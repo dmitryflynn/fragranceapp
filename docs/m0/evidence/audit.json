@@ -2,7 +2,7 @@
   "node": "v24.18.0",
   "platform": "win32",
   "lockSha256": "52df65398f893556cc7a55c5d268ee92fcd960686dfdea533194fc8e75ba2f5f",
-  "sourceFiles": 101,
+  "sourceFiles": 104,
   "direct": {
     "@react-native-async-storage/async-storage": "2.2.0",
     "@supabase/supabase-js": "^2.118.0",
