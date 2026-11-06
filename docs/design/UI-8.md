@@ -1,0 +1,21 @@
+# UI revision — issue 8
+
+## Direction
+A collector's index: objects first, quiet dividers, neutral canvas, dark type, restrained green as an action/status accent. Preserve system typography for native familiarity (user's Bevel reference takes precedence over generic font novelty). Zero letter spacing. Repeated items and controls use <=8px radii; product viewer remains unframed. No schema, payments or data ownership changes.
+
+## Guidance used
+User's pasted frontend guidance, plus https://github.com/Trystan-SA/claude-design-system-prompt (Codex system prompt and polish-pass procedure), adapted to Expo/React Native. External prompt is reference material, not a replacement for project instructions. No upstream prompt text vendored.
+
+## Implemented
+Object-led Discover composition, open catalog grid, divided collection counts, higher-contrast shared tokens, persistent navigation, flatter details/rotation sections, tighter controls/dialogs, Lucide cap controls. Remote photographs now show loading and bounded unavailable states rather than silently blank tiles. Existing routes and accessible action names preserved.
+
+## Review evidence
+- TypeScript, lint and 25 tests.
+- Production web export; 14 phone/desktop browser cases.
+- Captures: artifacts/ui-8 (ignored local artifacts), reproducible with node scripts/capture-ui-8.mjs while preview runs on 8108.
+- Six route captures checked for horizontal overflow/page errors: none.
+- Actual WebGL screenshots visually inspected; cap/spray changed screenshot pixels on phone and desktop. Pixel evidence in artifacts/ui-8/pixels.json.
+- Sequential review: accessibility/contrast, visual tropes, hierarchy/spacing, interaction states. Removed inert filter icon; kept real missing-photo feedback.
+
+## Remaining decisions and limitations
+Founder aesthetic approval still required. Photography permissions, broad catalog coverage, exact 3D/spray realism, native device testing and full accessibility-service audit remain separate gates. Web screenshots do not establish iPhone/Android GPU quality. No public deployment or PR merge.
