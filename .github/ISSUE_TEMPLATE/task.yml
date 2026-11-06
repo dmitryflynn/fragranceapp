@@ -1,0 +1,30 @@
+name: Implementation task
+description: Evidence-driven milestone task
+title: "[M0-XX] "
+body:
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Problem, outcome and scope
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies, owner, effort and cash required
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria and tests
+    validations:
+      required: true
+  - type: textarea
+    id: safety
+    attributes:
+      label: Privacy, rights, migration and rollback
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Completion evidence and limitations

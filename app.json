@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "Scent Library",
+    "slug": "scent-library",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.scentlibrary.collector"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E9EFED",
+        "foregroundImage": "./assets/adaptive-foreground.png",
+        "monochromeImage": "./assets/adaptive-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.scentlibrary.collector"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sharing"
+    ],
+    "scheme": "scentlibrary"
+  }
+}

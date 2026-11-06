@@ -1,0 +1,10 @@
+// Original app mark. Pure Node PNG encoder; no external image service.
+import fs from 'node:fs/promises';
+import zlib from 'node:zlib';
+const crcTable=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0;});
+function crc(bytes){let c=0xffffffff;for(const b of bytes)c=crcTable[(c^b)&255]^(c>>>8);return(c^0xffffffff)>>>0;}
+function chunk(type,body){const t=Buffer.from(type),len=Buffer.alloc(4),checksum=Buffer.alloc(4);len.writeUInt32BE(body.length);checksum.writeUInt32BE(crc(Buffer.concat([t,body])));return Buffer.concat([len,t,body,checksum]);}
+function rounded(x,y,left,top,w,h,r){const dx=Math.max(left+r-x,0,x-(left+w-r)),dy=Math.max(top+r-y,0,y-(top+h-r));return x>=left&&x<=left+w&&y>=top&&y<=top+h&&dx*dx+dy*dy<=r*r;}
+async function make(name,size,transparent=false,mono=false){const raw=Buffer.alloc(size*(size*4+1));for(let y=0;y<size;y++){const row=y*(size*4+1);for(let x=0;x<size;x++){const px=x*1024/size,py=y*1024/size;let color=transparent?[0,0,0,0]:[233,239,237,255];const body=rounded(px,py,345,365,334,385,35),cap=rounded(px,py,398,235,228,80,16),neck=rounded(px,py,448,305,128,70,8);if(body||cap||neck)color=mono?[255,255,255,255]:[33,57,70,255];if(!mono&&rounded(px,py,399,478,226,160,5))color=[242,245,240,255];if(!mono&&((px>442&&px<582&&py>516&&py<531)||(px>451&&px<573&&py>553&&py<563)||(px>466&&px<558&&py>585&&py<593)))color=[72,97,105,255];if(!mono&&(px-695)**2+(py-344)**2<28**2)color=[113,144,121,255];for(let c=0;c<4;c++)raw[row+1+x*4+c]=color[c];}}const header=Buffer.alloc(13);header.writeUInt32BE(size,0);header.writeUInt32BE(size,4);header[8]=8;header[9]=6;await fs.writeFile(`assets/${name}.png`,Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',header),chunk('IDAT',zlib.deflateSync(raw)),chunk('IEND',Buffer.alloc(0))]));}
+await make('icon',1024);await make('adaptive-foreground',1024,true);await make('adaptive-monochrome',1024,true,true);await make('favicon',64);
+console.log('Original Scent Library app icons generated.');

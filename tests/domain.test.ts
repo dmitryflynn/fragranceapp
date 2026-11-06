@@ -1,0 +1,23 @@
+import { describe,it,expect } from 'vitest';
+import { emptySnapshot,edit,items,progress,earnedAwards,mergeRemote,acceptWrite,resolve,validateImport,recommendations,Bottle,Wear,CloudItem } from '../src/domain';
+import { catalog } from '../src/catalog';
+const bottle=(id:string,format:Bottle['format']='bottle'):Bottle=>({fragranceId:id,format,size:100,remaining:100,currency:'USD',finished:false,packaging:'test'});
+const lineup={id:'snapshot',brand:'Test',title:'Test edit',date:'2026-11-01',ids:['a','b']};
+describe('collection identity and achievements',()=>{
+ it('retains separate bottles and excludes samples/decants from ownership',()=>{let s=edit(emptySnapshot(),'bottle',bottle('a'),'one');s=edit(s,'bottle',bottle('a'),'two');s=edit(s,'bottle',bottle('b','decant'),'three');expect(items(s,'bottle')).toHaveLength(3);expect(progress(s,lineup)).toEqual({owned:1,explored:2,total:2});expect(earnedAwards(s,[lineup]).map(a=>a.path)).toEqual(['explorer']);});
+ it('does not count a finished or empty bottle toward current ownership',()=>{let s=edit(emptySnapshot(),'bottle',{...bottle('a'),remaining:0});s=edit(s,'bottle',{...bottle('b'),finished:true});expect(progress(s,lineup).owned).toBe(0);});
+ it('preserves earned snapshots after removing bottles or adding a new release',()=>{let s=edit(emptySnapshot(),'bottle',bottle('a'),'one');s=edit(s,'bottle',bottle('b'),'two');const awards=earnedAwards(s,[lineup]);for(const award of awards)s=edit(s,'award',award);s=edit(s,'bottle',bottle('b'),'two',true);expect(items(s,'award')).toHaveLength(2);expect(progress(s,{...lineup,ids:['a','b','c']}).owned).toBe(1);expect((items<any>(s,'award')[0]).qualifyingIds).toHaveLength(2);expect(earnedAwards(s,[lineup])).toHaveLength(0);});
+ it('counts concentrations separately, not sizes',()=>{let s=edit(emptySnapshot(),'bottle',bottle('br540-edp'));s=edit(s,'bottle',{...bottle('br540-edp'),size:70});expect(progress(s,{...lineup,ids:['br540-edp','br540-extrait']}).owned).toBe(1);});
+});
+describe('offline and concurrent synchronization',()=>{
+ it('round-trips pending changes, deletions and private records',()=>{let s=edit(emptySnapshot(),'bottle',bottle('a'),'one');s=edit(s,'bottle',bottle('a'),'one',true);const restored=validateImport(JSON.parse(JSON.stringify(s)));expect(restored.records.one.pending).toBe(true);expect(restored.records.one.deleted).toBe(true);});
+ it('keeps both versions of a concurrent change rather than overwriting',()=>{const s=edit(emptySnapshot(),'bottle',bottle('a'),'one');const remote={...s.records.one,data:{...bottle('a'),remaining:25},version:2,mutation:'other-device'};const merged=mergeRemote(s,[remote]);expect(merged.records.one.data).toEqual(bottle('a'));expect(merged.conflicts.one.remote.data).toEqual(remote.data);const chosen=resolve(merged,'one','local');expect(chosen.records.one.version).toBe(2);expect(chosen.records.one.pending).toBe(true);});
+ it('handles an acknowledgment arriving after another local edit',()=>{const s=edit(emptySnapshot(),'bottle',bottle('a'),'one');const sent=s.records.one;const next=edit(s,'bottle',{...bottle('a'),remaining:30},'one');const result=acceptWrite(next,sent,{...sent,version:1});expect((result.records.one.data as Bottle).remaining).toBe(30);expect(result.records.one.pending).toBe(true);expect(result.records.one.version).toBe(1);});
+ it('recognizes an idempotent response after a lost connection',()=>{const s=edit(emptySnapshot(),'bottle',bottle('a'),'one');const result=mergeRemote(s,[{...s.records.one,version:1}]);expect(result.records.one.pending).toBe(false);expect(result.conflicts).toEqual({});});
+ it('keeps cloud tombstones and permits an explicit incoming-version choice',()=>{const s=edit(emptySnapshot(),'bottle',bottle('a'),'one');const merged=mergeRemote(s,[{...s.records.one,mutation:'remote-delete',deleted:true,version:2}]);expect(resolve(merged,'one','remote').records.one.deleted).toBe(true);});
+ it('rejects malformed backup values',()=>{expect(()=>validateImport({schema:2,records:{}})).toThrow();const s=edit(emptySnapshot(),'bottle',{...bottle('a'),remaining:150},'one');expect(()=>validateImport(s)).toThrow();});
+});
+describe('evidence and recommendations',()=>{
+ it('does not seed fictional community ratings or a note pyramid',()=>{expect(catalog.every(f=>f.noteStructure==='key')).toBe(true);expect(catalog.some(f=>(f as any).communityRating)).toBe(false);});
+ it('explains matches and respects disliked notes',()=>{const s=edit(emptySnapshot(),'wear',{fragranceId:'oud-wood',date:'2026-11-01',rating:5,occasion:'Home',notes:''} as Wear);const results=recommendations(s,catalog,['Cherry']);expect(results.every(r=>!r.fragrance.notes.includes('Cherry'))).toBe(true);expect(results.some(r=>r.reason.includes('Shares'))).toBe(true);});
+});
