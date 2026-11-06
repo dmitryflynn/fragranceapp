@@ -24,3 +24,6 @@ Inventory entries are evidence pointers, never permissions. Default status is pe
 
 ## Permission record fields
 Asset ID; owner; evidence location (private); commercial display; modification/derivatives; redistribution; territory; attribution; expiry; withdrawal; reviewer; decision date. Do not commit private agreements or personal correspondence.
+
+## Kirkland and eligibility update
+Research must include Kirkland city licensing/endorsements as well as Washington State obligations. Vendor agreements and paid launch are blocked pending confirmed contracting eligibility; founder reports March 1 (assumed 2027). Do not submit filings or onboard payments under an unsupported identity. WD Passport backup setup and restore testing remain M0 work; do not treat a proposed device as completed recovery.

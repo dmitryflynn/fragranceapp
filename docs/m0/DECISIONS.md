@@ -28,3 +28,10 @@
 
 ## Change log
 2026-11-05: M0 grounded in relocated workspace. Original implementation imported without dependencies, private environment files or generated distributions. No vendor registration or paid service enabled.
+
+## Founder update — November 5, 2026
+- Operating city: Kirkland, Washington (King County).
+- Founder states they cannot legally enter vendor agreements until March 1. Planning interpretation: March 1, 2027; year and eligibility must be confirmed before relying on this date. Do not infer date of birth or legal status.
+- Block vendor agreements, payment onboarding, business filings requiring contracting authority and paid launch until authority is established. Continue local development, documentation and reference preparation within authorized scope. Do not misstate age or account eligibility, use another person's identity, or assume an adult can informally substitute.
+- Founder has a Windows-computer GitHub passkey. This does not establish independent recovery access, backup authentication or recovery-code storage. Confirm these privately; never place credentials in issues.
+- WD Passport is an available candidate backup destination. Encryption, connection, available space, actual backup and restore have not been verified. Do not mark independent backup complete yet.
