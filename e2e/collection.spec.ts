@@ -77,3 +77,10 @@ test('cap control opens the interactive view directly from the product photo',as
  await expect(page.getByRole('button',{name:'Remove cap',exact:true})).toBeVisible();
  await expect(page.getByRole('button',{name:'Spray',exact:true})).toBeDisabled();
 });
+
+test('rotation starts honestly and wishlist shortcut selects the correct tab',async({page})=>{
+ await expect(page.getByRole('button',{name:'Start your wear journal',exact:true})).toBeVisible();
+ await page.getByRole('link',{name:'Open wishlist',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Wishlist',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'New shelf',exact:false})).toHaveCount(0);
+});

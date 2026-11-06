@@ -27,7 +27,8 @@ export {default as FragranceDetail} from './detail';
 
 export function Collection(){
  const {catalog,notice}=useApp();const {state}=useLibrary();const {width}=useWindowDimensions();
- const [tab,setTab]=useState('Owned'),[query,setQuery]=useState(''),[shelf,setShelf]=useState('All shelves'),[newShelf,setNewShelf]=useState(false),[shelfName,setShelfName]=useState(''),[custom,setCustom]=useState(false),[selected,setSelected]=useState<(Bottle&{id:string})|null>(null),[remove,setRemove]=useState<string|null>(null);
+ const params=useLocalSearchParams<{tab?:string}>();
+ const [tab,setTab]=useState(['Owned','Wishlist','Sampling','Tested','Finished'].includes(params.tab??'')?params.tab!:'Owned'),[query,setQuery]=useState(''),[shelf,setShelf]=useState('All shelves'),[newShelf,setNewShelf]=useState(false),[shelfName,setShelfName]=useState(''),[custom,setCustom]=useState(false),[selected,setSelected]=useState<(Bottle&{id:string})|null>(null),[remove,setRemove]=useState<string|null>(null);
  const bottles=items<Bottle>(state,'bottle'),lists=items<ListEntry>(state,'list'),shelves=items<{name:string}>(state,'shelf');
  const shown=bottles.filter(b=>(tab==='Finished'?b.finished:!b.finished)&&(shelf==='All shelves'||b.shelfId===shelf)&&`${catalog.find(f=>f.id===b.fragranceId)?.name} ${catalog.find(f=>f.id===b.fragranceId)?.brand}`.toLowerCase().includes(query.toLowerCase()));
  const listed=lists.filter(l=>l.status===(tab==='Wishlist'?'wishlist':tab==='Sampling'?'sampling':'tested'));
