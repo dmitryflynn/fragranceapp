@@ -1,4 +1,8 @@
-# Current baseline validation
+# Historical baseline validation (M0)
+
+> Historical record: this is the November 5, 2026 M0 baseline. The current
+> repository state is validated in [VALIDATION.md](../../VALIDATION.md) and the
+> backend contract is in [docs/backend](../backend/).
 
 Verified November 5, 2026 in the relocated Windows workspace.
 

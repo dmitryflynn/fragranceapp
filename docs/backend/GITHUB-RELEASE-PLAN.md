@@ -1,0 +1,240 @@
+# Backend release plan — GitHub issues, project and PRs
+
+This is the reviewable issue/PR plan for the backend increment. The code and
+tests are implemented on the task branch; issue and PR creation requires GitHub
+API authorization that this cloud workspace does not have. Create the issues from
+these drafts (or connect GitHub and ask the agent to file them), then link the
+branch/PRs.
+
+## Epic
+
+**Title:** Backend v1.1 — trustworthy account lifecycle, billing and sync
+
+**Labels:** `area:backend`, `type:epic`, `priority:p0`, `release:v1.1`
+
+**Problem:** The local-first app has a credible library, but the server side is
+not release-grade: no account export/deletion, a verifier without a webhook or
+reconciliation, full-snapshot sync with no server validation, and catalog writes
+without an audit trail.
+
+**Outcome:** A Supabase backend that a collector can trust with their archive and
+that an operator can run: portable export, permanent deletion, verifiable billing
+lifecycle, bounded/incremental sync, validated and auditable catalog publishing,
+health/observability and CI.
+
+**Evidence:** `docs/backend/MARKET-RESEARCH.md`, `docs/backend/ARCHITECTURE.md`,
+`docs/backend/API.md`, `docs/backend/RUNBOOK.md`, `tests/backend.test.ts`,
+`tests/revenuecat.test.ts`, `tests/storage.test.ts`.
+
+**Exclusions:** social feed, marketplace, authenticity verification, AI note
+inference, live store products, legal/privacy page text, deployed-environment
+QA.
+
+**Dependencies:** Supabase project access; RevenueCat products/webhook; store
+sandbox accounts; owner authorization for deployment and merge.
+
+**Cash required:** $0 for this repository work. Production may require Supabase
+plan/PITR and RevenueCat Pro (webhooks), which the owner must approve separately.
+
+**Migration/rollback:** Apply 001→002→003. 003 is additive. Roll back code by
+redeploying the previous functions/client; do not drop tables or erase records.
+Account deletion is irreversible by design.
+
+**Acceptance:** all child issues accepted; `npm run check` and `npm run build`
+pass; backend checklist in the runbook passes on a deployed preview; no P0/P1
+open.
+
+---
+
+## Issue 1 — Account export and deletion (store compliance)
+
+**Labels:** `area:backend`, `type:feature`, `priority:p0`, `release:v1.1`
+
+**Problem:** Apple 5.1.1(v) and Google Play require in-app deletion plus a web
+resource; users repeatedly ask to download their collection. The app currently
+has local export but no server account export or deletion.
+
+**Scope:** `export-account`, `delete-account`, `export_library()`,
+`account_deletion_receipts`, `billing_erasure_queue`, Profile account controls,
+`/delete-account` web route, auth sign-out behavior.
+
+**Exclusions:** email-based deletion without sign-in; soft deletion; legal
+retention policy.
+
+**Acceptance criteria:**
+- Signed-in export returns only the caller's records, entitlement and own
+  account metadata; no `user_id` inside records.
+- Deletion requires `confirm: "DELETE"`; active Plus requires explicit billing
+  acknowledgement and explains that store billing is separate.
+- RevenueCat subscriber erasure is attempted; failure is queued, not used to
+  block the user's exit.
+- Auth deletion cascades library/entitlement/history; a receipt has no email or
+  user id.
+- `/delete-account` is a stable web URL that opens the authenticated flow.
+- Signed-out calls return 401; wrong confirmation returns 400; active billing
+  without acknowledgement returns 409.
+
+**Tests:** `tests/backend.test.ts` export/RLS/rules; manual deployed export and
+two-account isolation; deletion of a disposable account; receipt/queue queries.
+**Privacy:** no email in receipts/logs; export is the user's own data.
+**Rollback:** disable functions, restore previous client; account deletion is
+not reversible.
+
+---
+
+## Issue 2 — Billing webhook, canonical state and reconciliation
+
+**Labels:** `area:backend`, `type:feature`, `priority:p0`, `release:v1.1`
+
+**Problem:** The verifier only reads RevenueCat on demand. Refunds, expirations,
+transfers and billing issues do not propagate; retries lack an idempotency
+ledger; there is no reconciliation.
+
+**Scope:** `revenuecat-webhook`, shared RevenueCat mapping, `billing_events`,
+`apply_entitlement_state`, `expire_stale_entitlements`,
+`revoke_transferred_entitlement`, `reconcile-entitlements`, verifier cache,
+entitlement history.
+
+**Acceptance criteria:**
+- Authorization header is checked in constant time; HMAC is verified when
+  configured; unsigned/malformed requests are rejected.
+- Duplicate event ids are no-ops; out-of-order events cannot revoke newer
+  access.
+- Canonical subscriber state is preferred; event fallback is recorded.
+- Cancellation keeps access until expiry; refund/expiration revoke; billing
+  grace; transfer revokes sources.
+- Sandbox/test events are recorded but do not change production entitlements.
+- Reconciliation expires stale rows, re-reads bounded subscribers and retries
+  erasure jobs.
+- Entitlements remain client-read-only; history is account-scoped.
+
+**Tests:** `tests/backend.test.ts` billing suite; `tests/revenuecat.test.ts` event
+matrix/HMAC; sandbox webhook test in a non-production project.
+**Rollback:** disable webhook, redeploy previous function, run reconciliation
+from canonical state; no manual premium edits.
+
+---
+
+## Issue 3 — Incremental sync, validation and quotas
+
+**Labels:** `area:backend`, `type:feature`, `priority:p1`, `release:v1.1`
+
+**Problem:** Every sync downloads the whole library; the server accepts any JSON
+object under the size cap; a compromised client can use the database as bulk
+storage. Existing clients need a safe fallback.
+
+**Scope:** `pull_library_records`, `library_snapshot_at`, `(updated,id)` index,
+`validate_record_payload`, write-RPC validation, active-record ceiling, client
+cursor and full-pull fallback.
+
+**Acceptance criteria:**
+- Keyset pagination returns no duplicates and never crosses accounts; limit is
+  clamped to 1..1000.
+- Cursor persists per account and is cleared on device reset.
+- Client bounds the first pull by the server snapshot, uses the RPC on later
+  syncs, and falls back on `PGRST202`.
+- Invalid bottle/wear/list/shelf/fragrance/award/preference payloads are
+  rejected server-side.
+- Active records are capped at 10,000; tombstones still work and deleting frees a
+  slot.
+- The revision/conflict/idempotency protocol is unchanged.
+
+**Tests:** `tests/backend.test.ts` cursor/validation/quota; `tests/storage.test.ts`
+delta/fallback/reset; existing domain/storage tests.
+**Rollback:** client full-pull fallback; migration is additive.
+
+---
+
+## Issue 4 — Catalog validation, provenance and revision audit
+
+**Labels:** `area:backend`, `type:feature`, `priority:p1`, `release:v1.1`
+
+**Problem:** Catalog publishing trusts the admin client for shape and rights.
+There is no history to investigate a bad or disputed record.
+
+**Scope:** `validate_catalog_entry`, `normalize_catalog_entry`,
+`audit_catalog_change`, `catalog_revisions`, publication metadata, catalog
+indexes.
+
+**Acceptance criteria:**
+- Invalid source (non-HTTPS), missing summary/family/status, invalid arrays/sizes
+  and a model URL without `modelRights` are rejected by the database.
+- Publish sets `published_at` and `published_by` on transition.
+- Insert/update/delete each append an immutable revision with actor and payload.
+- Only catalog admins can read revisions; clients still see only published rows.
+- Existing admin JSON flow continues to work; server errors are shown.
+
+**Tests:** `tests/backend.test.ts` catalog suite; admin publish in a deployed
+preview.
+**Rollback:** unpublish and restore the prior payload from `catalog_revisions`;
+do not delete the audit table.
+
+---
+
+## Issue 5 — CI, health and operational runbook
+
+**Labels:** `area:backend`, `type:chore`, `priority:p1`, `release:v1.1`
+
+**Problem:** Backend rules are only verified manually; there is no health probe,
+CI gate or operator runbook.
+
+**Scope:** `.github/workflows/ci.yml`, `scripts/backend-check.mjs`, `health`
+function, `docs/backend/*`, README/VALIDATION/RISK updates.
+
+**Acceptance criteria:**
+- CI runs install, typecheck, lint, unit/PostgreSQL tests, backend policy check,
+  web build, Playwright install and e2e.
+- `backend:check` fails on missing RLS, unsafe `security definer`, missing
+  function config/JWT policy, service-role/secret references in the client, and
+  secret patterns in server code.
+- `GET /health` verifies database reachability without exposing values.
+- Runbook covers deploy order, secrets, webhook, cron, verification, monitoring,
+  backup/restore, rollback, incidents, retention and known gaps.
+
+**Tests:** CI on the PR; local `npm run check`, `npm run build`, `npm run
+test:e2e`; deployed health/401/CORS checks.
+**Rollback:** remove the workflow/health route; no data impact.
+
+---
+
+## GitHub Project
+
+Create a project **Scent Library — Backend v1.1** with fields:
+
+| Field | Values |
+|---|---|
+| Status | Backlog, Ready, In progress, In review, Done |
+| Priority | P0, P1, P2, P3 |
+| Area | Backend, Client, Docs, CI |
+| Release | v1.1 |
+| Evidence | PR link, test command/result, deployed preview |
+
+Views: board by Status, table filtered to `area:backend`, roadmap by Release.
+Put the epic in Backlog; child issues move to Ready only when dependencies and
+owner authorization are present. Done requires accepted criteria, test evidence,
+deployed verification where applicable, and updated risks/limitations.
+
+## Branches and PRs
+
+Repository policy requires `<type>/<issue-number>-<short-description>`. Until
+issue numbers exist, use the umbrella branch `feat/backend-trust-lifecycle`.
+After filing, split or rename to:
+
+- `feat/<n>-account-export-deletion`
+- `feat/<n>-billing-webhook-reconciliation`
+- `feat/<n>-incremental-sync-validation`
+- `feat/<n>-catalog-governance`
+- `chore/<n>-backend-ci-runbook`
+
+Each PR body must include: linked issue, outcome, validation commands/results,
+privacy/authorization notes, migration/rollback, deployed checks, and remaining
+gates. Use `Refs #<n>` unless merging satisfies the entire issue. Do not merge
+without owner authorization.
+
+## Current execution note
+
+The workspace has no GitHub API token and `gh auth status` is unauthenticated;
+`cloud_git` can push the task branch but cannot create issues, projects or PRs.
+The branch/commit and this plan are the handoff. Once the owner authorizes
+GitHub access, file the five issues, attach the project fields above, and open
+the PRs with the stated evidence.

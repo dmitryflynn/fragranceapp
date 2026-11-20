@@ -30,6 +30,9 @@ yarn-error.*
 .DS_Store
 *.pem
 
+# local Playwright runtime libraries used by the cloud workspace
+.pw-libs/
+
 # local env files
 .env*.local
 .env
@@ -38,6 +41,10 @@ yarn-error.*
 .npm-cache/
 .baseline/
 artifacts/
+# Keep the research deliverable; other artifacts remain local.
+!artifacts/
+artifacts/*
+!artifacts/niche-research.md
 *.log
 native-dist/
 test-results/

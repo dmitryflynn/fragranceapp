@@ -1,5 +1,4 @@
 import { Fragrance, Lineup } from './domain';
-import {productPhotos} from './productPhotos';
 const tf = 'https://www.tomfordbeauty.com';
 const mfk = 'https://www.franciskurkdjian.com';
 const by = 'https://www.byredo.com';
@@ -28,11 +27,10 @@ const seeds: Seed[] = [
 export const catalog: Fragrance[] = seeds.map(([id,name,brand,family,notes,summary,color,source]) => ({
  id,name,brand,family,notes,summary,color,source: source!, concentration: id === 'br540-extrait' ? 'Extrait de parfum' : id === 'aqua-universalis' ? 'Eau de toilette' : 'Eau de parfum',
  noteStructure:'key', sizes: brand==='Maison Francis Kurkdjian' ? [35,70,200] : brand==='Diptyque' ? [75] : [50,100],
- sourceStatus: 'editorial', packaging: 'Current-style bottle • packaging not independently verified',
+ sourceStatus: 'editorial', packaging: 'Generated illustration • real packaging not depicted',
  seasons: family==='Citrus'||family==='Green' ? ['Spring','Summer'] : family==='Amber'||family==='Leather' ? ['Autumn','Winter'] : ['Year-round'],
  occasions: family==='Amber'||family==='Leather' ? ['Evenings','Personal time'] : ['Everyday','Personal time'],
- ...productPhotos[id],
- ...(id==='fabulous' ? {model:'fabulous' as const, photo:'fabulous'} : {}),
+ ...(id==='fabulous' ? {model:'fabulous' as const} : {}),
 }));
 export const lineups: Lineup[] = [
  {id:'mfk-study-2026-11',brand:'Maison Francis Kurkdjian',title:'MFK discovery edit',date:'2026-11-01',ids:['br540-edp','br540-extrait','grand-soir','gentle-fluidity','aqua-universalis']},

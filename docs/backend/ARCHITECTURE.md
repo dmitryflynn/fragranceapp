@@ -1,0 +1,169 @@
+# Backend architecture
+
+## Scope
+
+The backend is Supabase Postgres plus Edge Functions. The mobile/web client uses
+the public URL and anon/publishable key; authorization is enforced by row-level
+security (RLS) and narrowly granted RPCs. The service-role key exists only in
+server functions.
+
+```
+Expo client ── anon key + user JWT ──> PostgREST (RLS, RPCs)
+      │                                      │
+      └── user JWT ──> Edge Functions ───────┘
+                         │  service role (server only)
+                         ├── RevenueCat REST API
+                         └── Supabase Auth admin API
+```
+
+## Trust boundaries
+
+| Boundary | Rule |
+|---|---|
+| `library_records` | Clients may only `select` their own rows. All writes go through `write_library_record`, which derives the owner from `auth.uid()` and checks the expected revision plus mutation id. |
+| `entitlements` | Clients may only read their own row. Writes come from `apply_entitlement_state` (service-role only) or trusted manual tooling. |
+| `billing_events`, `billing_erasure_queue`, `account_deletion_receipts` | No client grants. Service role only. |
+| `entitlement_history` | Client may read its own history; inserts are service-role only. |
+| `catalog` | Anyone may read published rows; catalog admins (server-assigned `app_metadata.catalog_admin`) may write. Admin writes are validated and audited. |
+| `catalog_revisions` | Catalog admins may read; inserts come from the audit trigger. |
+| Edge functions | User functions verify the JWT; machine functions verify a shared secret/HMAC. CORS is an allowlist, never authentication. |
+
+## Data model
+
+| Table | Purpose | Retention |
+|---|---|---|
+| `library_records` | One row per synced object: bottle, wear, list entry, shelf, private fragrance, award, preference. `data` is a validated JSON object, `version` implements optimistic concurrency, `mutation` makes retries idempotent, `deleted` is a tombstone. | Until the user deletes the record/account. |
+| `entitlements` | Current server-verified Plus state: premium, expiry, source, environment, product, renewal, revocation, last event/order. | Until account deletion. |
+| `entitlement_history` | Append-only state transitions for support and audit. | 400 days, then prune (documented operation). |
+| `billing_events` | Sanitized RevenueCat event ledger keyed by provider event id; processing outcome/error. | 400 days. |
+| `billing_erasure_queue` | Vendor erasure retries when RevenueCat is unavailable during account deletion. | Until completed, then delete. |
+| `account_deletion_receipts` | Non-identifying proof that a deletion ran: timestamp, record count, billing erasure flag, source. | 90 days. |
+| `catalog` | Published/editorial metadata plus publication timestamp and actor. | Until retired. |
+| `catalog_revisions` | Immutable before/after snapshots of catalog writes. | Indefinite for rights/provenance review. |
+
+## Sync protocol
+
+1. Client hydrates its local snapshot and refuses to mix owners.
+2. On first sync it asks for `library_snapshot_at()` and pages
+   `pull_library_records(null, null, 500, snapshot)`, so an edit committed
+   between pages is excluded from the first pass and picked up by the next
+   delta. If migration 003 is not deployed, it falls back to the older
+   `id`-ordered full pull. Later syncs call
+   `pull_library_records(p_after_updated, p_after_id, 500)`.
+3. The cursor starts at the server snapshot for a first pull, then becomes the
+   maximum `(updated, id)` received. The keyset comparison is stable when
+   several rows share a transaction timestamp.
+4. Remote rows merge into local state. A local pending record with a different
+   version becomes an explicit conflict; both versions are retained. A remote
+   row with the same mutation acknowledges the local write.
+5. Pending records are pushed one at a time through `write_library_record`.
+   `version = 0` creates; `version > 0` updates; `mutation` makes an interrupted
+   retry idempotent. A version mismatch returns a conflict instead of
+   overwriting.
+6. Only after a complete pull does the client persist the cursor. A failed pull
+   is retried from the previous cursor; a failed push leaves `pending` set.
+
+Server guarantees:
+
+- `write_library_record` validates the record shape by kind, enforces an id and
+  payload size, and counts only active records against the 10,000-record
+  ceiling.
+- A tombstone is accepted at the ceiling so deletion is never blocked.
+- `pull_library_records` is `security invoker`; RLS prevents cross-account pages.
+- The client falls back to the full pull on `PGRST202`/schema-cache errors, so a
+  client release is safe before the migration lands.
+
+## Billing state machine
+
+```
+RevenueCat ──webhook──> verify auth/HMAC ──> canonical GET /subscribers
+                                   │                    │
+                                   └── fallback event ──┤
+                                                        v
+                                   apply_entitlement_state (service role)
+                                     ├── billing_events idempotency
+                                     ├── stale-order guard (last_event_at)
+                                     ├── entitlements upsert
+                                     └── entitlement_history append
+```
+
+- Duplicate event ids are no-ops; RevenueCat retries reuse the id.
+- Canonical subscriber state is preferred because RevenueCat recommends it for
+  consistent shape. If the API fails, the event mapping is used and the outcome
+  is recorded as `event_fallback`.
+- An older event cannot overwrite a newer applied state. Canonical reads use
+  processing time as the ordering value because they describe current state.
+- `EXPIRATION` revokes; an ordinary `CANCELLATION` keeps access until expiry but
+  stops renewal; a `REFUND` cancellation revokes immediately; `BILLING_ISSUE`
+  honors the grace period; `TRANSFER` grants the destination and revokes each
+  transferred-from account.
+- `expire_stale_entitlements` is deterministic and runs at the start of every
+  reconciliation, even if no webhook or vendor call succeeds.
+- Sandbox events are recorded but ignored unless `ALLOW_SANDBOX=true`.
+- Reconciliation is bounded (100 candidates, 50 vendor reads per run) and
+  processes up to 10 queued billing erasures.
+
+## Account lifecycle
+
+**Export**: `POST /functions/v1/export-account` authenticates the user, calls
+`export_library()` through the user's JWT (RLS applies), adds account id/email/
+created-at, and returns a JSON document. The client saves it locally. No account
+password, token, entitlement secret or other user's data is included.
+
+**Deletion**: `POST /functions/v1/delete-account` requires `confirm: "DELETE"`.
+If Plus is active, `acknowledgeActiveBilling: true` is required because deleting
+the account does not cancel an App Store/Play Store subscription. The function:
+
+1. counts the user's records;
+2. asks RevenueCat to delete the subscriber profile when the secret is set;
+3. queues a retry instead of blocking deletion if the vendor call fails;
+4. deletes the Supabase auth user (cascading library/entitlement/history);
+5. writes a receipt with no user id or email;
+6. returns `{deleted, receiptId, recordCount, billingErased, retained}`.
+
+The client signs out locally and keeps device data, explaining that resetting the
+device library is a separate action. The stable web resource is `/delete-account`
+(redirects to the authenticated Profile flow), suitable for the Google Play
+console URL and store listings.
+
+## Catalog governance
+
+- `validate_catalog_entry` runs before every insert/update and requires identity,
+  summary, family, presentation, HTTPS source, note structure/status, arrays,
+  positive sizes, a pyramid when declared, and HTTPS model URL plus a rights
+  record when a remote model is attached.
+- `normalize_catalog_entry` sets `updated`, and on a false→true publication
+  transition sets `published_at` and `published_by` from the JWT.
+- `audit_catalog_change` appends an immutable revision for insert/update/delete.
+  The trigger is `security definer` with an empty `search_path`, so an admin
+  cannot bypass the audit by writing directly through PostgREST.
+- The client continues to read only published payloads; unpublished drafts and
+  revision history remain admin-only.
+
+## Failure handling
+
+| Failure | Behavior |
+|---|---|
+| Client crashes after local write, before push | Record stays `pending`; next sync retries with the same mutation id. |
+| Push interrupted after server commit | Retry returns the stored row as `ok` via mutation id; no duplicate version. |
+| Two devices edit the same version | Second push gets a conflict; both versions remain for explicit review. |
+| Pull fails mid-page | Cursor is not advanced; next sync repeats from the last durable cursor. |
+| Migration 003 missing | Client catches the missing RPC and performs a full pull. |
+| Webhook duplicated | `billing_events` primary key returns `{applied:false, reason:"duplicate"}`. |
+| Webhook out of order | Stale-order guard ignores the event and records `stale_ignored`. |
+| RevenueCat outage during webhook | 5xx tells RevenueCat to retry; event-processing failures are visible in logs. |
+| RevenueCat outage during account deletion | Auth deletion proceeds; erasure is queued and retried by reconciliation. |
+| Catalog admin writes an invalid source/rights record | Database trigger rejects the write; the admin UI shows the error. |
+
+## Known limits
+
+- No live Supabase project was used in this workspace. RLS/RPC behavior is
+  exercised in PGlite with simulated `auth.uid()`/`auth.jwt()`; deployed JWT,
+  SMTP and two-device QA remain external gates.
+- No load test at 10,000 records/account or 100k accounts.
+- No RevenueCat sandbox account, store product, or live webhook delivery was
+  available.
+- Local storage still serializes a whole snapshot; the server delta reduces
+  network transfer but not local rewrite cost. Scale/eviction testing remains a
+  release gate.
+- Legal retention periods and the privacy policy need owner/counsel review.
