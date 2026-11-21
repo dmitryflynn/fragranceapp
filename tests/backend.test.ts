@@ -71,6 +71,7 @@ beforeAll(async () => {
     'supabase/migrations/003_backend_hardening.sql',
     'supabase/migrations/004_catalog_discovery_and_submissions.sql',
     'supabase/migrations/005_collection_sharing.sql',
+    'supabase/migrations/006_bottle_date_validation.sql',
   ]) {
     await db.exec(await fs.readFile(file, 'utf8'));
   }
@@ -181,6 +182,15 @@ describe('record integrity', () => {
     const bottle = {fragranceId: 'fabulous', format: 'bottle', size: 100, remaining: 150, currency: 'USD', finished: false, packaging: 'Box'};
     await expect(write('bad-bottle', 0, 'm', bottle, 'bottle')).rejects.toThrow('remaining');
     await expect(write('bad-format', 0, 'm', {...bottle, remaining: 50, format: 'barrel'}, 'bottle')).rejects.toThrow('format');
+  });
+
+  it('accepts ISO purchase and opening dates and rejects malformed ones', async () => {
+    await login(a);
+    const bottle = {fragranceId: 'fabulous', format: 'bottle', size: 100, remaining: 50, currency: 'USD', finished: false, packaging: 'Box', purchased: '2025-03-03', opened: '2025-04-04'};
+    const result = await write('dated-bottle', 0, 'm-date', bottle, 'bottle');
+    expect(result.status).toBe('ok');
+    await expect(write('bad-purchased', 0, 'm-bad-date', {...bottle, purchased: '2025-3-03'}, 'bottle')).rejects.toThrow('purchase date');
+    await expect(write('bad-opened', 0, 'm-bad-date', {...bottle, opened: '04/04/2025'}, 'bottle')).rejects.toThrow('opening date');
   });
 
   it('accepts a valid record and preserves the revision protocol', async () => {

@@ -9,7 +9,8 @@ CLI is authenticated and the repository is linked to the intended project.
 1. **Database**: apply `supabase/migrations/001_library.sql`,
    `002_reject_null_revision.sql`, `003_backend_hardening.sql`,
    `004_catalog_discovery_and_submissions.sql`, then
-   `005_collection_sharing.sql` in filename order. Never skip 002; it closes the
+   `005_collection_sharing.sql`, then `006_bottle_date_validation.sql` in
+   filename order. Never skip 002; it closes the
    NULL-revision bypass. 004 and 005 are additive and safe to apply while the
    current client is live.
 2. **Functions**: deploy `verify-premium`, `export-account`, `delete-account`,

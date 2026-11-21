@@ -104,6 +104,7 @@ beforeAll(async () => {
     'supabase/migrations/003_backend_hardening.sql',
     'supabase/migrations/004_catalog_discovery_and_submissions.sql',
     'supabase/migrations/005_collection_sharing.sql',
+    'supabase/migrations/006_bottle_date_validation.sql',
   ]) {
     await db.exec(await fs.readFile(file, 'utf8'));
   }
