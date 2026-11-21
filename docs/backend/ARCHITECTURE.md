@@ -176,6 +176,18 @@ console URL and store listings.
   the row; `purge_collection_shares` is the service-only retention job.
 - Limits: 25 active links, 50 creations per rolling 24 hours, 1-365 day expiry,
   500 bottles and a 1 MB snapshot ceiling.
+- A served snapshot appends a `collection_share_redemptions` row with only the
+  share id and timestamp. There is no visitor identifier, so volume can be
+  measured without turning the public endpoint into a tracking surface.
+- Migration 007 owns the operational layer. pg_cron runs
+  `run_collection_share_purge(30)` at 04:45 UTC daily; the wrapper records one
+  `collection_share_purge_runs` row per attempt, catches failures so the audit
+  row persists, and prunes redemption/purge telemetry after 90 days. The named
+  job is replaced rather than duplicated on re-run.
+- `collection_share_operations(window_hours)` is the service-only health
+  contract: active and purge-eligible links, window/previous volume, trailing
+  daily baseline, distinct links, last purge status and alerts. It is read-only
+  and cannot change shares.
 
 ## Failure handling
 
@@ -193,6 +205,9 @@ console URL and store listings.
 | Catalog admin writes an invalid source/rights record | Database trigger rejects the write; the admin UI shows the error. |
 | Share token leaks | Owner revokes; the token hash and snapshot are cleared immediately and the link stops resolving. |
 | Share link expires | Public redemption returns `{available:false}` with no condition detail; retention job removes the payload later. |
+| Share purge fails | The wrapper records a `failed` run with a bounded error and returns `status:"failed"`; the next day's run retries. Expired/revoked links already stop resolving, so failure affects storage retention, not access. |
+| Purge job is missing or stale | `collection_share_operations` alerts with `purge_schedule_missing`, `purge_never_ran` or `purge_stale`; `npm run sharing:ops` exits non-zero. |
+| Redemption volume spikes | The operations snapshot flags `redemption_spike` above 50 redemptions and five times the trailing daily baseline; the owner can revoke the link immediately. |
 
 ## Known limits
 

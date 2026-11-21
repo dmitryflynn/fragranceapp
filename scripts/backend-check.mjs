@@ -59,6 +59,29 @@ for (const required of ['apply_entitlement_state', 'expire_stale_entitlements', 
 }
 checks.push('service-role-functions:3');
 
+// --- Sharing operations ---------------------------------------------------
+const operationsMigration = '007_collection_sharing_operations.sql';
+if (!migrations.includes(operationsMigration)) {
+  fail('sharing-operations-migration', operationsMigration);
+} else {
+  const operationsSql = await fs.readFile(path.join(migrationDir, operationsMigration), 'utf8');
+  const required = [
+    ['sharing-purge-schedule', /cron\.schedule\(\s*'scent-purge-collection-shares'/],
+    ['sharing-purge-run-wrapper', /create or replace function public\.run_collection_share_purge/],
+    ['sharing-operations-snapshot', /create or replace function public\.collection_share_operations/],
+    ['sharing-schedule-status', /create or replace function public\.collection_share_schedule_status/],
+    ['sharing-redemption-events', /create table public\.collection_share_redemptions/],
+    ['sharing-purge-runs', /create table public\.collection_share_purge_runs/],
+    ['sharing-operations-service-only', /revoke all on function public\.collection_share_operations\(integer\) from public, anon, authenticated/],
+    ['sharing-operations-grant', /grant execute on function public\.collection_share_operations\(integer\) to service_role/],
+    ['sharing-telemetry-retention', /delete from public\.collection_share_redemptions/],
+  ];
+  for (const [rule, pattern] of required) {
+    if (!pattern.test(operationsSql)) fail(rule, operationsMigration);
+  }
+}
+checks.push('sharing-operations:ok');
+
 // --- Edge functions -------------------------------------------------------
 const functionDir = path.join(root, 'supabase', 'functions');
 const directories = (await fs.readdir(functionDir, { withFileTypes: true }))
@@ -117,6 +140,7 @@ checks.push('env-example:client-only');
 
 const packageJson = JSON.parse(await fs.readFile(path.join(root, 'package.json'), 'utf8'));
 if (!packageJson.scripts?.['backend:check']) fail('script-missing', 'backend:check');
+if (!packageJson.scripts?.['sharing:ops']) fail('script-missing', 'sharing:ops');
 if (!packageJson.scripts?.check?.includes('backend:check')) fail('check-integration', 'npm run check');
 
 // --- Secret patterns in server code --------------------------------------

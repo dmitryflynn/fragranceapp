@@ -1,13 +1,14 @@
 # Implementation status
 
-Validated November 20, 2026 in the Linux cloud workspace.
+Last full validation November 20, 2026; backend rows re-run November 21, 2026 in the
+Linux cloud workspace.
 
 | Check | Result |
 |---|---|
 | TypeScript strict check | Passed |
 | Expo ESLint | Passed |
-| Domain, storage, CSV, rotation, entitlement, PostgreSQL and RevenueCat tests | 70 passed across 9 files |
-| Backend policy guard | Passed: 3 migrations, 8 tables with RLS, 6 functions with JWT policy, no service-role/secret references in the client |
+| Domain, storage, CSV, rotation, entitlement, PostgreSQL and RevenueCat tests | 120 passed across 15 files (November 21) |
+| Backend policy guard | Passed: 7 migrations, 13 tables with RLS, 20 security-definer functions, 6 edge functions with JWT policy, no service-role/secret references in the client |
 | Chrome phone-sized and desktop user flows | 20 passed (10 flows × 2 viewports) |
 | Production web export | Passed; 44-file offline shell, including the `/delete-account` route |
 | iOS/Android JavaScript/Hermes export | Not rerun in this pass; the previous revision passed and no native-only module changed |
@@ -28,6 +29,9 @@ Validated November 20, 2026 in the Linux cloud workspace.
   id size checks and a 10,000-active-record ceiling.
 - **Catalog**: database-side validation of sources/rights/editorial fields,
   publication timestamp/actor, and an immutable admin-only revision audit.
+- **Sharing operations**: scheduled pg_cron retention purge with a durable run
+  audit, 90-day telemetry pruning, served-redemption volume, stale/failed/spike
+  alerts and a service-only operator check.
 - **Operations**: public health endpoint, static backend policy guard, CI
   workflow and deployment/rollback/backup/incident runbook.
 
@@ -43,7 +47,7 @@ minimization.
 
 ## External setup and release work
 
-- Create the Supabase project, apply 001→002→003, deploy the six functions and
+- Create the Supabase project, apply 001→007, deploy the six functions and
   configure the secrets/webhook/scheduler in `docs/backend/RUNBOOK.md`.
 - Supply a reviewed, permissioned fragrance catalog and product imagery. Included
   content is a 16-edition editorial seed, not full market or complete brand

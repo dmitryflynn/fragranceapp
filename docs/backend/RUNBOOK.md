@@ -9,10 +9,11 @@ CLI is authenticated and the repository is linked to the intended project.
 1. **Database**: apply `supabase/migrations/001_library.sql`,
    `002_reject_null_revision.sql`, `003_backend_hardening.sql`,
    `004_catalog_discovery_and_submissions.sql`, then
-   `005_collection_sharing.sql`, then `006_bottle_date_validation.sql` in
-   filename order. Never skip 002; it closes the
-   NULL-revision bypass. 004 and 005 are additive and safe to apply while the
-   current client is live.
+   `005_collection_sharing.sql`, then `006_bottle_date_validation.sql`, then
+   `007_collection_sharing_operations.sql` in filename order. Never skip 002; it
+   closes the NULL-revision bypass. 004, 005 and 007 are additive and safe to
+   apply while the current client is live. 007 enables pg_cron when the platform
+   exposes it and schedules the share purge.
 2. **Functions**: deploy `verify-premium`, `export-account`, `delete-account`,
    `revenuecat-webhook`, `reconcile-entitlements` and `health` with the
    `supabase/config.toml` JWT policy.
@@ -102,16 +103,36 @@ missed webhook cannot leave premium active past `expires_at`.
 
 ### Collection-share retention
 
-Expired and revoked links stop resolving immediately. Schedule the service-only
-purge so their snapshots do not remain indefinitely:
+Expired and revoked links stop resolving immediately. Migration 007 installs
+the service-only purge job so their snapshots do not remain indefinitely:
+
+- pg_cron job `scent-purge-collection-shares`, `45 4 * * *` UTC, command
+  `select public.run_collection_share_purge(30)`.
+- The wrapper records every attempt in `collection_share_purge_runs`, catches a
+  failure so the row persists, and prunes redemption/purge telemetry after 90
+days.
+
+Verify after deployment:
 
 ```sql
-select cron.schedule(
-  'scent-purge-collection-shares',
-  '45 4 * * *',
-  $$select public.purge_collection_shares(30)$$
-);
+select jobid, jobname, schedule, active
+from cron.job where jobname = 'scent-purge-collection-shares';
+
+select jobid, status, return_message, start_time, end_time
+from cron.job_run_details
+where jobid = (select jobid from cron.job where jobname = 'scent-purge-collection-shares')
+order by start_time desc limit 5;
+
+select public.run_collection_share_purge(30, 'manual');
+select public.collection_share_operations(24);
 ```
+
+If migration 007 reports that pg_cron is unavailable, enable Supabase Cron and
+run `select public.schedule_collection_share_purge();` once as the service role.
+An external scheduler is an acceptable fallback; call
+`select public.run_collection_share_purge(30, 'manual')` daily and alert on a
+non-`succeeded` result or a stale `lastSuccessAt`. Do not schedule the raw
+`purge_collection_shares` call: it has no audit row.
 
 ## 5. Store/account URLs
 
@@ -154,6 +175,26 @@ A failed run exits non-zero. Attach the report to the release issue and paste
 the summary into the project item's Evidence field. A gate that needs optional
 configuration reports SKIP with the missing variable; SKIP is not PASS.
 
+### Sharing operations check
+
+`scripts/sharing-ops.mjs` is the operating check for the sharing retention job
+and public redemption volume. It calls the service-only
+`collection_share_operations` RPC, so the key is read from the environment and
+never printed or written to the report.
+
+```bash
+export SHARE_OPS_SUPABASE_URL="https://<project-ref>.supabase.co"
+export SHARE_OPS_SERVICE_ROLE_KEY="<service role key>"   # server-only; never ship it
+export SHARE_OPS_MAX_DAILY_REDEMPTIONS=10000             # optional
+npm run sharing:ops -- --report artifacts/sharing-ops.json
+```
+
+It exits `2` when configuration is missing, `1` on any alert, and `0` when the
+purge and volume are healthy. Alerts are `purge_never_ran`, `purge_stale`,
+`purge_failed`, `purge_schedule_missing`, `purge_job_inactive`,
+`scheduler_not_installed`, `redemption_spike` and `redemption_volume_high`.
+Run it after every deployment and on the same schedule as the monitor.
+
 Manual checks below that the runner cannot cover remain required:
 
 - [ ] `npm run backend:check` is clean locally.
@@ -186,8 +227,20 @@ Manual checks below that the runner cannot cover remain required:
       revocation clears the snapshot and stored token hash.
 - [ ] Account B cannot list or revoke A's share, or create a shelf share from
       A's shelf.
-- [ ] `purge_collection_shares(30)` removes only links past retention and is
-      denied to ordinary clients.
+- [ ] `cron.job` contains an active `scent-purge-collection-shares` job at
+      `45 4 * * *` pointing at `run_collection_share_purge(30)`; re-running
+      `schedule_collection_share_purge()` does not create a duplicate.
+- [ ] `cron.job_run_details` shows a completed scheduler run, and a manual
+      `run_collection_share_purge(30,'manual')` returns `succeeded` with one
+      audit row.
+- [ ] `collection_share_operations(24)` returns `healthy: true` with no alerts,
+      or every alert has an owner/ticket.
+- [ ] `npm run sharing:ops` passes against the deployed project and its report
+      contains no key or token.
+- [ ] A served snapshot adds one redemption row; invalid, expired and revoked
+      tokens add none.
+- [ ] `purge_collection_shares(30)` and the operations tables are denied to
+      ordinary clients; the audited wrapper removes only links past retention.
 - [ ] `SELECT count(*) FROM billing_events WHERE processed_at IS NULL` is 0
       after processing settles.
 - [ ] `SELECT count(*) FROM billing_erasure_queue WHERE completed_at IS NULL`
@@ -204,6 +257,9 @@ Alert on:
   reconciliation).
 - Database size, connection saturation, slow queries, and RLS denial spikes.
 - `/health` non-200 for two consecutive probes.
+- `collection_share_operations(24)` alerts: no successful purge for 26 hours,
+  latest purge failed, missing/inactive job, or a redemption spike.
+- `SHARE_OPS_MAX_DAILY_REDEMPTIONS` breach (default 10000 in a 24-hour window).
 
 Useful queries:
 
@@ -218,6 +274,15 @@ select count(*) from public.billing_erasure_queue where completed_at is null;
 
 select count(*) from public.entitlements
 where premium and expires_at is not null and expires_at < now();
+
+select public.collection_share_operations(24);
+
+select status, count(*) from public.collection_share_purge_runs
+where started_at > now() - interval '7 days' group by status;
+
+select count(distinct share_id) as links, count(*) as redemptions
+from public.collection_share_redemptions
+where redeemed_at > now() - interval '24 hours';
 ```
 
 Never log emails, JWTs, RevenueCat secrets, service keys or full webhook
@@ -251,6 +316,14 @@ payloads. The functions log event ids, types, outcomes and counts.
   an audited admin write.
 - **Share link exposed**: revoke the share. The token hash and snapshot are
   cleared immediately; create a new link rather than trying to rotate a token.
+- **Share purge failing**: read the latest `collection_share_purge_runs` row and
+  its `error_message`, fix the cause, then call
+  `run_collection_share_purge(30,'manual')` and confirm a `succeeded` row. Do not
+  hand-delete share rows; expired links are already unavailable and the audit
+  trail is the incident record.
+- **Share redemption spike**: inspect `collection_share_operations`, identify the
+  busiest `share_id`, and ask the owner to revoke if it is abusive. Do not add IP
+  logging to investigate; the privacy contract intentionally excludes it.
 
 ## 10. Incidents
 
@@ -284,16 +357,18 @@ states without a vendor read.
 | Billing erasure queue | Until completed, then delete. |
 | Catalog revisions | Indefinite for provenance; review before pruning. |
 | Collection shares | Metadata until account deletion; revoked/expired payloads purged 30 days after end. |
+| Share redemption telemetry | 90 days; cascade-deleted with the share. |
+| Share purge-run audit | 90 days. |
 
 These are engineering defaults, not legal advice. Confirm them against the
 privacy policy, tax/consumer record obligations and counsel before launch.
 
 ## 12. Known operational gaps
 
-- No live project, SMTP, store sandbox, two-device or load test was available in
-  this workspace.
-- No automated alerting integration is configured; the queries above are the
-  contract for whichever monitor is chosen.
+- Live database migrations, RPC behavior and the pg_cron job were verified on
+  the project; SMTP, store sandbox, two-device and load tests remain external.
+- No automated alerting integration is configured; `npm run sharing:ops` and the
+  queries above are the contract for whichever monitor is chosen.
 - No backup restore has been executed for this project.
 - No custom domain, WAF or rate-limit product is assumed; abuse protection
   relies on JWT auth, payload caps, the 10,000-record quota and provider limits.

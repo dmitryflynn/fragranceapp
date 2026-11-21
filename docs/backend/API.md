@@ -173,7 +173,11 @@ Only configuration presence is reported, never values.
 | `list_collection_shares()` | `authenticated` | Lists the caller's share metadata and view counts; never returns tokens or hashes. |
 | `revoke_collection_share(p_id)` | `authenticated` | Revokes the caller's link, clears its snapshot and nulls the token hash. |
 | `get_collection_share(p_token)` | `anon`, `authenticated` | Public redemption of an active token; uniform unavailable response otherwise. |
-| `purge_collection_shares(p_retain_days)` | `service_role` | Deletes links past their retention window; run daily. |
+| `purge_collection_shares(p_retain_days)` | `service_role` | Deletes links past their retention window. Prefer the audited wrapper below. |
+| `run_collection_share_purge(p_retain_days, p_triggered_by)` | `service_role` | Audited purge wrapper: records one `collection_share_purge_runs` row, prunes 90-day telemetry, returns a JSON result and never aborts the scheduler transaction on failure. |
+| `schedule_collection_share_purge()` | `service_role` | Idempotently installs or replaces the `scent-purge-collection-shares` pg_cron job; raises when pg_cron is absent. |
+| `collection_share_schedule_status()` | `service_role` | Returns the installed/scheduled/active/schedule state of the named job. |
+| `collection_share_operations(p_window_hours)` | `service_role` | Returns the sharing health snapshot and alerts; window is 1-168 hours (default 24). |
 
 `validate_record_payload` is internal to the write RPC and is not executable by
 clients. `validate_catalog_entry`, `normalize_catalog_entry` and
@@ -313,10 +317,58 @@ Response when active:
 
 Invalid, expired and revoked tokens return exactly `{"available":false}`; the
 endpoint does not reveal which condition applied. A served snapshot increments
-`view_count` and sets `last_viewed_at` for the owner.
+`view_count`, sets `last_viewed_at` for the owner and appends one
+`collection_share_redemptions` row containing only the share id and time. No IP
+address, user agent, account id or token is stored.
+
+## Share operations
 
 `purge_collection_shares(p_retain_days)` is service-role only and removes rows
 whose revocation/expiry is older than the retention window (default 30 days).
+Ordinary clients cannot execute it or read the share tables.
+
+Migration 007 schedules the purge at **04:45 UTC daily** through pg_cron as
+`scent-purge-collection-shares`, calling
+`run_collection_share_purge(30)`. The wrapper writes one
+`collection_share_purge_runs` row per attempt with `status`, `retain_days`,
+`deleted_count`, a bounded `error_message` and `triggered_by`. A failure is
+recorded as `failed` and returned in the JSON result instead of being re-raised,
+so the audit row survives an autocommit scheduler run. The wrapper also prunes
+redemption and purge-run rows older than 90 days; deletion of a share cascades
+to its redemption rows.
+
+`POST /rest/v1/rpc/collection_share_operations` (service role)
+
+```json
+{ "p_window_hours": 24 }
+```
+
+Response (abridged):
+
+```json
+{
+  "windowHours": 24,
+  "shares": {"active": 2, "expiredPendingPurge": 0, "revokedPendingPurge": 0, "oldestPendingPurgeDays": null},
+  "redemptions": {"window": 3, "previousWindow": 1, "dailyBaseline": 0.43, "distinctShares": 2, "spike": false},
+  "purge": {
+    "lastRunStatus": "succeeded", "lastRunDeleted": 0, "lastSuccessAt": "...",
+    "failures7d": 0, "stale": false, "schedulerInstalled": true,
+    "schedule": {"installed": true, "scheduled": true, "active": true, "schedule": "45 4 * * *"}
+  },
+  "alerts": [],
+  "healthy": true
+}
+```
+
+Alerts are `purge_never_ran`, `purge_stale` (no success for 26 hours),
+`purge_failed` (latest attempt failed), `purge_schedule_missing` (pg_cron is
+installed but the job is not) and `redemption_spike` (window volume above 50 and
+more than five times the trailing daily baseline). `failures7d` remains in the
+payload as trend data but does not page after a clean retry.
+
+Run `npm run sharing:ops` for the operator check. It calls this RPC with the
+service key, fails on any alert or above `SHARE_OPS_MAX_DAILY_REDEMPTIONS`
+(default 10000), and writes an optional JSON report. See the runbook.
 
 ## Error shape
 
