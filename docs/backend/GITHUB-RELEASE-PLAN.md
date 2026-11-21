@@ -13,7 +13,11 @@ Project and pull request — are filed and populated.
 - Catalog governance: [#15](https://github.com/dmitryflynn/fragranceapp/issues/15)
 - CI/health/runbook: [#16](https://github.com/dmitryflynn/fragranceapp/issues/16)
 - Review PR: [#18](https://github.com/dmitryflynn/fragranceapp/pull/18)
-  (PR #17 was closed when the branch was renamed; #18 is the live review)
+  (PR #17 was closed when the branch was renamed; #18 is the live review).
+  Merged 2026-11-21 as `72b4643`.
+- Deployed gate runner: [#19](https://github.com/dmitryflynn/fragranceapp/issues/19)
+  and PR [#20](https://github.com/dmitryflynn/fragranceapp/pull/20), merged
+  2026-11-21 as `fbc957a`.
 - Branch: `feat/11-backend-trust-lifecycle` (renamed from the umbrella branch
   after issue numbers existed; PR #18 tracks it)
 - Project: [Scent Library — Backend v1.1](https://github.com/users/dmitryflynn/projects/1)
@@ -229,8 +233,9 @@ Views: **Delivery table** (table) and **Release board** (board by Status).
 
 Attached and populated: epic #11, children #12–#16, PR #18.
 
-- Status: epic **In progress**; children and the PR **In review** — code is
-  complete and CI is green, but review and merge are outstanding.
+- Status: epic **In progress**; #12-#16 and #19 **In review** because their
+  acceptance criteria still require a deployed run; PR #18 and PR #20 **Done**
+  (merged, CI green).
 - Priority: P0 for #12 account lifecycle, #13 billing, #16 CI/ops and the PR;
   P1 for #14 sync, #15 catalog and the epic.
 - Area: Backend, except #16 which is CI & Operations.
@@ -259,10 +264,20 @@ without owner authorization.
 
 ## Current execution note (2026-11-21)
 
-The six issues, the Project and PR #18 are filed, the branch rename is complete,
-and CI run 44844671700 is green on `a6bf4c5`. Project creation through
-`GITHUB_KEY` returns `Resource not accessible by personal access token
-(createProjectV2)` because the stored credential is a fine-grained token, which
-cannot access user-owned Projects v2 at all; board work therefore runs through
-the authenticated GitHub app integration. No merge or deployment has been
-authorized, and the deployed gates in `docs/backend/RUNBOOK.md` remain open.
+Backend v1.1 is merged. PR #18 landed as `72b4643` (CI 44849820040 green) and
+PR #20, the deployed gate runner, landed as `fbc957a` (CI 44851160816 green).
+The epic and its children are on `master`; local verification is `npm run check`
+with 75 tests in 10 files.
+
+Project creation through `GITHUB_KEY` returns `Resource not accessible by
+personal access token (createProjectV2)` because the stored credential is a
+fine-grained token, which cannot access user-owned Projects v2 at all; board
+work therefore runs through the authenticated GitHub app integration.
+
+What is left is deployed verification, not repository work: deploy migrations
+and functions, set the function secrets, register the RevenueCat webhook and
+reconciliation schedule, then run `npm run release:gates` per `RUNBOOK.md`
+section 6 and attach the JSON report to #19 and #12-#16. No Supabase project,
+store sandbox, scheduler, backup or device was available in this workspace, so
+none of those gates is evidenced yet and no item is marked Done on their
+behalf.
