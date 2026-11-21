@@ -69,6 +69,7 @@ beforeAll(async () => {
     'supabase/migrations/001_library.sql',
     'supabase/migrations/002_reject_null_revision.sql',
     'supabase/migrations/003_backend_hardening.sql',
+    'supabase/migrations/004_catalog_discovery_and_submissions.sql',
   ]) {
     await db.exec(await fs.readFile(file, 'utf8'));
   }
@@ -85,6 +86,8 @@ beforeEach(async () => {
     delete from public.entitlement_history;
     delete from public.account_deletion_receipts;
     delete from public.billing_erasure_queue;
+    delete from public.catalog_submission_events;
+    delete from public.catalog_submissions;
     delete from public.catalog;
     delete from public.catalog_revisions;
   `);
