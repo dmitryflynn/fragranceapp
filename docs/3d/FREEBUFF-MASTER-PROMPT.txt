@@ -30,7 +30,7 @@ For this frozen MFK project, the original live asset folder was:
 <USER_HOME>/Downloads/MFK_Bottle_Models_2026-11-20
 The source snapshot comprises 36 fragrance/concentration editions and 72 official product images. It excludes size variants, historical editions, travel/discovery/body products. Most reference packages are 70 mL; Cologne Pour le Matin and Cologne Pour le Soir use tall 200 mL references. That scope is a dated snapshot, not a permanent assertion about MFK's worldwide catalog.
 
-Do not apply the MFK square bottle template to unrelated packaging such as Tom Ford, Dior or Bond No. 9. Reuse methods, not another brand's silhouette.
+Do not apply the MFK square bottle template to unrelated packaging such as Tom Ford, Dior or Bond No. 9. Reuse methods, not another brand's silhouette. For new targets, derive their own cap form, mark, materials and assembly; never place the MFK emblem on a different brand.
 
 NONNEGOTIABLE RULES
 
@@ -315,7 +315,7 @@ bpy.ops.wm.obj_export(filepath=..., export_selected_objects=True,
 
 Export only the product meshes, not the floor, cameras or light rig. Keep OBJ, its MTL and referenced PNG files together. Native image packing does not supply missing external textures to an OBJ importer.
 
-The refined-cap output should import as seven independent meshes: bottle, liquid, collar, actuator, outlet, cap and artwork. Earlier metal-cap baseline files had an additional separate top surface and could import as eight. Validate the correct version rather than blindly using one count for every historical artifact.
+For the frozen MFK set, the refined-cap output should import as seven independent meshes: bottle, liquid, collar, actuator, outlet, cap and artwork. Earlier metal-cap baseline files had an additional separate top surface and could import as eight. Validate the correct version rather than blindly using one count for every historical artifact.
 
 Use import split-objects enabled and split-groups disabled for the verification. Canonicalize spaces/underscores when checking names. Preserve the cap as one object with its detail, even when it contains multiple material slots/closed interior components.
 
