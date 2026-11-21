@@ -1,0 +1,14 @@
+{
+  "_note": "ILLUSTRATIVE ONLY. These numbers are not a real bottle; replace them with caliper measurements and the matching capture before use.",
+  "id": "example-bottle-100ml",
+  "fragranceId": "example",
+  "sizeMl": 100,
+  "units": "m",
+  "dimensionsMm": { "height": 121.4, "width": 61.8, "depth": 39.2 },
+  "toleranceMm": 1,
+  "baseToleranceMm": 1,
+  "budget": { "triangles": 120000, "bytes": 8000000 },
+  "source": "photogrammetry",
+  "measuredBy": "replace with initials and date",
+  "rights": "replace with the asset rights record used by modelRights"
+}

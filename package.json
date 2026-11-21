@@ -54,6 +54,7 @@
     "check": "npm run typecheck && npm run lint && npm test && npm run backend:check",
     "backend:check": "node scripts/backend-check.mjs",
     "release:gates": "node scripts/release-gates.mjs",
+    "models:check": "node scripts/model-check.mjs",
     "preview": "node scripts/serve.mjs",
     "test:e2e": "playwright test",
     "build:mobile": "expo export --platform ios --platform android --output-dir native-dist"
