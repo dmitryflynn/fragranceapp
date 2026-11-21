@@ -1,7 +1,7 @@
 // Authenticated, portable account export. RLS does the scoping; the edge
 // function only adds account metadata. Deploy with JWT verification enabled.
 // deno-lint-ignore-file no-explicit-any
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.118.0';
+import { createClient } from '../_shared/supabase-rest.ts';
 import { cors, errorResponse, json, log, preflight } from '../_shared/http.ts';
 
 Deno.serve(async (request: Request) => {

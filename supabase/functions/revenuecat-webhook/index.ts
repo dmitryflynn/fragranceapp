@@ -3,7 +3,7 @@
 // HMAC signing. Return 200 for handled/ignored events so RevenueCat does not
 // retry; return 401/500 for authentication or transient processing failures.
 // deno-lint-ignore-file no-explicit-any
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.118.0';
+import { createClient } from '../_shared/supabase-rest.ts';
 import { json, log, timingSafeEqual } from '../_shared/http.ts';
 import {
   decideFromEvent,
