@@ -104,7 +104,38 @@ missed webhook cannot leave premium active past `expires_at`.
 
 ## 6. Verification checklist
 
-Run after every backend deployment:
+Run after every backend deployment.
+
+### Automated gate runner
+
+`scripts/release-gates.mjs` executes the remote half of this checklist against
+the deployed project and writes a JSON report that can be attached as release
+evidence. It never prints or stores tokens, secrets or passwords. Create two
+disposable test accounts (A and B) in the project first.
+
+```bash
+export GATE_SUPABASE_URL="https://<project-ref>.supabase.co"
+export GATE_SUPABASE_ANON_KEY="<publishable/anon key>"   # client-safe key
+export GATE_USER_A_EMAIL=... GATE_USER_A_PASSWORD=...
+export GATE_USER_B_EMAIL=... GATE_USER_B_PASSWORD=...
+export GATE_WEBHOOK_AUTH="<REVENUECAT_WEBHOOK_AUTH>"
+export GATE_WEBHOOK_SIGNING_SECRET="<HMAC secret>"        # optional
+export GATE_CRON_SECRET="<CRON_SECRET>"
+export GATE_ALLOWED_ORIGIN="https://<web-host>"           # optional
+npm run release:gates -- --report artifacts/release-gates.json
+```
+
+Flags: `--json` also prints the report, `--report <path>` writes it, and
+`--delete-account` (with `GATE_DELETE_USER_EMAIL`/`GATE_DELETE_USER_PASSWORD`)
+permanently deletes that disposable account and confirms it can no longer sign
+in. Never point the deletion gate at a real user.
+
+The runner writes one probe shelf record per run and immediately tombstones it.
+A failed run exits non-zero. Attach the report to the release issue and paste
+the summary into the project item's Evidence field. A gate that needs optional
+configuration reports SKIP with the missing variable; SKIP is not PASS.
+
+Manual checks below that the runner cannot cover remain required:
 
 - [ ] `npm run backend:check` is clean locally.
 - [ ] `npx supabase db push --dry-run` shows only the intended migrations.
