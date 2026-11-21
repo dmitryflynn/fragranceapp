@@ -2,7 +2,7 @@
 -- The deployed function stored two backslashes before "d", so PostgreSQL
 -- matched a literal backslash and rejected every valid bottle date. Explicit
 -- digit classes make the pattern independent of string-escaping behavior.
--- This recreates the function unchanged except for those two checks.
+-- This recreates the function unchanged except for those checks.
 
 create or replace function public.validate_record_payload(p_kind text, p_data jsonb)
 returns void
@@ -79,7 +79,7 @@ begin
   if p_kind = 'wear' then
     if jsonb_typeof(p_data->'fragranceId') is distinct from 'string'
       or jsonb_typeof(p_data->'date') is distinct from 'string'
-      or (p_data->>'date') !~ '^\d{4}-\d{2}-\d{2}' then
+      or (p_data->>'date') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}' then
       raise exception 'Wear identity or date is invalid';
     end if;
     if jsonb_typeof(p_data->'rating') is distinct from 'number'

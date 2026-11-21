@@ -193,6 +193,13 @@ describe('record integrity', () => {
     await expect(write('bad-opened', 0, 'm-bad-date', {...bottle, opened: '04/04/2025'}, 'bottle')).rejects.toThrow('opening date');
   });
 
+  it('accepts ISO wear dates and rejects malformed ones', async () => {
+    await login(a);
+    const wear = {fragranceId: 'fabulous', date: '2026-05-01', rating: 4, occasion: 'day', notes: 'test'};
+    expect((await write('dated-wear', 0, 'm-wear', wear, 'wear')).status).toBe('ok');
+    await expect(write('bad-wear', 0, 'm-wear-bad', {...wear, date: '2026-5-01'}, 'wear')).rejects.toThrow('date');
+  });
+
   it('accepts a valid record and preserves the revision protocol', async () => {
     await login(a);
     const bottle = {fragranceId: 'fabulous', format: 'bottle', size: 100, remaining: 50, currency: 'USD', finished: false, packaging: 'Box'};
