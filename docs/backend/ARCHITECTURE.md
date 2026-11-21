@@ -26,6 +26,7 @@ Expo client ── anon key + user JWT ──> PostgREST (RLS, RPCs)
 | `entitlement_history` | Client may read its own history; inserts are service-role only. |
 | `catalog` | Anyone may read published rows; catalog admins (server-assigned `app_metadata.catalog_admin`) may write. Admin writes are validated and audited. |
 | `catalog_revisions` | Catalog admins may read; inserts come from the audit trigger. |
+| `collection_shares` | No client table grants. Owner-only security-definer RPCs create/list/revoke; public redemption goes through `get_collection_share` using a hashed bearer token. |
 | Edge functions | User functions verify the JWT; machine functions verify a shared secret/HMAC. CORS is an allowlist, never authentication. |
 
 ## Data model
@@ -42,6 +43,7 @@ Expo client ── anon key + user JWT ──> PostgREST (RLS, RPCs)
 | `catalog_revisions` | Immutable before/after snapshots of catalog writes. | Indefinite for rights/provenance review. |
 | `catalog_submissions` | Contributor proposals with status, normalised fingerprint, reviewer, note and resulting draft catalog id. | Until reviewed; then retained for audit. |
 | `catalog_submission_events` | Append-only submission audit (submitted/approved/rejected/duplicate). | Indefinite. |
+| `collection_shares` | Owner-scoped share metadata, SHA-256 token hash and a minimised bottle snapshot. The plaintext token exists only in the create response. | Metadata until account deletion; revoked/expired payloads purged 30 days after end. |
 
 ## Sync protocol
 
@@ -153,6 +155,28 @@ console URL and store listings.
 - Every submission insert and status transition appends to
   `catalog_submission_events`; clients have no direct table writes.
 
+## Collection sharing
+
+- A share is a **snapshot**, not a live view. `create_collection_share` reads the
+  caller's own bottles and joins the matching private fragrance or published
+  catalog entry. It copies a fixed projection into `collection_shares`; later
+  edits to the source records do not change what visitors see.
+- The projection deliberately excludes price, batch, purchase/acquisition
+  details, opened date, shelf membership, account id and email. Wishlist, wear
+  log, awards and preferences are never included.
+- The token is 64 hex characters from two UUIDs (244 bits). Only
+  `sha256(token)` is stored. The plaintext token is returned exactly once and
+  cannot be recovered from `list_collection_shares`.
+- `get_collection_share` is `security definer` because the table has no public
+  grants. It validates the token shape, updates only the view counter and
+  timestamp, and returns `{available:false}` uniformly for invalid, expired and
+  revoked tokens. No library row is touched on the public path.
+- Revocation nulls the token hash and replaces the snapshot with `{}` before the
+  row is retained for owner history. Expiry stops redemption without mutating
+  the row; `purge_collection_shares` is the service-only retention job.
+- Limits: 25 active links, 50 creations per rolling 24 hours, 1-365 day expiry,
+  500 bottles and a 1 MB snapshot ceiling.
+
 ## Failure handling
 
 | Failure | Behavior |
@@ -167,6 +191,8 @@ console URL and store listings.
 | RevenueCat outage during webhook | 5xx tells RevenueCat to retry; event-processing failures are visible in logs. |
 | RevenueCat outage during account deletion | Auth deletion proceeds; erasure is queued and retried by reconciliation. |
 | Catalog admin writes an invalid source/rights record | Database trigger rejects the write; the admin UI shows the error. |
+| Share token leaks | Owner revokes; the token hash and snapshot are cleared immediately and the link stops resolving. |
+| Share link expires | Public redemption returns `{available:false}` with no condition detail; retention job removes the payload later. |
 
 ## Known limits
 

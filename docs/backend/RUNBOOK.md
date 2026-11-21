@@ -7,10 +7,11 @@ CLI is authenticated and the repository is linked to the intended project.
 ## 1. Deploy order
 
 1. **Database**: apply `supabase/migrations/001_library.sql`,
-   `002_reject_null_revision.sql`, `003_backend_hardening.sql`, then
-   `004_catalog_discovery_and_submissions.sql` in filename order. Never skip
-   002; it closes the NULL-revision bypass. 004 is additive and safe to apply
-   while the current client is live.
+   `002_reject_null_revision.sql`, `003_backend_hardening.sql`,
+   `004_catalog_discovery_and_submissions.sql`, then
+   `005_collection_sharing.sql` in filename order. Never skip 002; it closes the
+   NULL-revision bypass. 004 and 005 are additive and safe to apply while the
+   current client is live.
 2. **Functions**: deploy `verify-premium`, `export-account`, `delete-account`,
    `revenuecat-webhook`, `reconcile-entitlements` and `health` with the
    `supabase/config.toml` JWT policy.
@@ -18,8 +19,9 @@ CLI is authenticated and the repository is linked to the intended project.
 4. **Client**: ship the client after or with the migration. The client has a
    full-pull fallback for the missing delta RPC, so it is safe to ship first.
 5. **Verification**: run the checklist in section 6 before enabling store
-   purchase traffic, and call `search_catalog` anonymously to confirm published
-   catalog rows are searchable.
+   purchase traffic, call `search_catalog` anonymously to confirm published
+   catalog rows are searchable, and create/revoke a share to confirm the public
+   token path and owner controls.
 
 ```bash
 npx supabase link --project-ref <project-ref>
@@ -97,6 +99,19 @@ An external scheduler is equally valid; it must send `x-cron-secret` and treat a
 non-200 as an alert. Reconciliation expires stale access first, so a delayed or
 missed webhook cannot leave premium active past `expires_at`.
 
+### Collection-share retention
+
+Expired and revoked links stop resolving immediately. Schedule the service-only
+purge so their snapshots do not remain indefinitely:
+
+```sql
+select cron.schedule(
+  'scent-purge-collection-shares',
+  '45 4 * * *',
+  $$select public.purge_collection_shares(30)$$
+);
+```
+
 ## 5. Store/account URLs
 
 - Account deletion web resource: `https://<web-host>/delete-account` (redirects
@@ -164,6 +179,14 @@ Manual checks below that the runner cannot cover remain required:
 - [ ] Catalog insert with an HTTP source/model without rights is rejected;
       admin publish writes a revision with actor and timestamp.
 - [ ] Ordinary users cannot read drafts or `catalog_revisions`.
+- [ ] A share link returns only the minimised snapshot: no price, batch,
+      purchase/acquisition data, shelf id, account id or email.
+- [ ] Revoked, expired and malformed tokens all return `{available:false}`;
+      revocation clears the snapshot and stored token hash.
+- [ ] Account B cannot list or revoke A's share, or create a shelf share from
+      A's shelf.
+- [ ] `purge_collection_shares(30)` removes only links past retention and is
+      denied to ordinary clients.
 - [ ] `SELECT count(*) FROM billing_events WHERE processed_at IS NULL` is 0
       after processing settles.
 - [ ] `SELECT count(*) FROM billing_erasure_queue WHERE completed_at IS NULL`
@@ -225,6 +248,8 @@ payloads. The functions log event ids, types, outcomes and counts.
 - **Catalog bad publish**: unpublish the entry immediately (clients refresh the
   published set) and restore the previous payload from `catalog_revisions` with
   an audited admin write.
+- **Share link exposed**: revoke the share. The token hash and snapshot are
+  cleared immediately; create a new link rather than trying to rotate a token.
 
 ## 10. Incidents
 
@@ -257,6 +282,7 @@ states without a vendor read.
 | Deletion receipts | 90 days. |
 | Billing erasure queue | Until completed, then delete. |
 | Catalog revisions | Indefinite for provenance; review before pruning. |
+| Collection shares | Metadata until account deletion; revoked/expired payloads purged 30 days after end. |
 
 These are engineering defaults, not legal advice. Confirm them against the
 privacy policy, tax/consumer record obligations and counsel before launch.

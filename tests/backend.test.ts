@@ -70,6 +70,7 @@ beforeAll(async () => {
     'supabase/migrations/002_reject_null_revision.sql',
     'supabase/migrations/003_backend_hardening.sql',
     'supabase/migrations/004_catalog_discovery_and_submissions.sql',
+    'supabase/migrations/005_collection_sharing.sql',
   ]) {
     await db.exec(await fs.readFile(file, 'utf8'));
   }
@@ -80,6 +81,7 @@ beforeEach(async () => {
     reset role;
     select set_config('test.uid','',false);
     select set_config('test.jwt','{}',false);
+    delete from public.collection_shares;
     delete from public.library_records;
     delete from public.entitlements;
     delete from public.billing_events;
