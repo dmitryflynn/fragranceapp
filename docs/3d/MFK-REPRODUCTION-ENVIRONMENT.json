@@ -1,0 +1,61 @@
+{
+  "blender": "5.2.3 LTS",
+  "blender_build_hash": "e13b728c6880",
+  "bundled_python": "3.13.13 (main, May  8 2026, 12:37:03) [MSC v.1944 64 bit (AMD64)]",
+  "renderer": "CYCLES",
+  "device": "CPU",
+  "samples": 48,
+  "seed": 0,
+  "denoising": true,
+  "max_bounces": 16,
+  "transmission_bounces": 12,
+  "resolution": [
+    700,
+    850,
+    100
+  ],
+  "view_transform": "AgX",
+  "look": "AgX - Medium High Contrast",
+  "exposure": -0.699999988079071,
+  "gamma": 1.0,
+  "units": "METRIC",
+  "scale_length": 1.0,
+  "camera": {
+    "type": "ORTHO",
+    "location": [
+      0.08500000089406967,
+      -0.25,
+      0.10000000149011612
+    ],
+    "rotation_euler": [
+      1.373695731163025,
+      2.9915800392465997e-10,
+      0.32773852348327637
+    ],
+    "ortho_scale": 0.12762899696826935,
+    "clip_start": 0.0010000000474974513,
+    "clip_end": 10.0
+  },
+  "external_python": "3.13.14",
+  "pillow": "12.3.0",
+  "numpy": "2.5.3",
+  "reference_date": "2026-11-20",
+  "handoff_date": "2026-11-21",
+  "cap_inspection": {
+    "devices_used": [
+      "CPU",
+      "NVIDIA GeForce RTX 3050 Laptop GPU / OPTIX"
+    ],
+    "native_scene_device": "CPU",
+    "native_scene_samples": 48,
+    "inspection_samples": [
+      24,
+      48
+    ],
+    "cap_study_samples": [
+      64,
+      96
+    ],
+    "note": "Late inspection-only GPU selection occurs after native save. Per-edition rows without an inspection_device field used CPU. Cached PNGs are supplied; new renders may differ across devices."
+  }
+}

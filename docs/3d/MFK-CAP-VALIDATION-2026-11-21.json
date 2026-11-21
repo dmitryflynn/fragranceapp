@@ -1,0 +1,722 @@
+[
+  {
+    "slug": "absolue_pour_le_matin_edp",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09462299942970276
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 7.769349047630366e-06,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "le_beau_parfum_edp",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09462299942970276
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 7.769349047630366e-06,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "baccarat_rouge_540_edp",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09462299942970276
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 7.769349047630366e-06,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "grand_soir_edp",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09462299942970276
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 7.769349047630366e-06,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "oud_edp",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09462299942970276
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 7.769349047630366e-06,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "oud_satin_mood_edp",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09462299942970276
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 7.769349047630366e-06,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "oud_silk_mood_edp",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09462299942970276
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 7.769349047630366e-06,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "gentle_fluidity_gold_edp",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09462299942970276
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 7.769349047630366e-06,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "gentle_fluidity_silver_edp",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09462299942970276
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 7.769349047630366e-06,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "724_edp",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09462299942970276
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 7.769349047630366e-06,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "kurky_edp",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09462299942970276
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 7.769349047630366e-06,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "a_la_rose_edp",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09462299942970276
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 7.769349047630366e-06,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "l_homme_a_la_rose_edp",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09462299942970276
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 7.769349047630366e-06,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "amyris_femme_edp",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09462299942970276
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 7.769349047630366e-06,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "feminin_pluriel_edp",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09462299942970276
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 7.769349047630366e-06,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "petit_matin_edp",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09462299942970276
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 7.769349047630366e-06,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "absolue_pour_le_soir_edp",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09462299942970276
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 7.769349047630366e-06,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "reflets_d_ambre_edp",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09462299942970276
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 7.769349047630366e-06,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "apom_edp",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09462299942970276
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 7.769349047630366e-06,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "aqua_universalis_cologne_forte_edp",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09453999996185303
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 1.3081128655978763e-05,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "aqua_media_cologne_forte_edp",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09453999996185303
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 1.3081128655978763e-05,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "aqua_vitae_cologne_forte_edp",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09453999996185303
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 1.3081128655978763e-05,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "aqua_celestia_cologne_forte_edp",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09453999996185303
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 1.3081128655978763e-05,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "cologne_pour_le_matin_edc",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.1323229968547821
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 7.76934903777962e-06,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "cologne_pour_le_soir_edc",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.1323229968547821
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 7.76934903777962e-06,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "oud_velvet_mood_extrait",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09462299942970276
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 7.769349047630366e-06,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "amyris_homme_extrait",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09462299942970276
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 7.769349047630366e-06,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "amyris_femme_extrait",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09462299942970276
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 7.769349047630366e-06,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "baccarat_rouge_540_extrait",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09462299942970276
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 7.769349047630366e-06,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "oud_extrait",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09462299942970276
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 7.769349047630366e-06,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "oud_satin_mood_extrait",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09462299942970276
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 7.769349047630366e-06,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "oud_silk_mood_extrait",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09462299942970276
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 7.769349047630366e-06,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "l_eau_a_la_rose_edt",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09462299942970276
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 7.769349047630366e-06,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "amyris_homme_edt",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09462299942970276
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 7.769349047630366e-06,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "masculin_pluriel_edt",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09462299942970276
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 7.769349047630366e-06,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  },
+  {
+    "slug": "aqua_universalis_edt",
+    "status": "passed",
+    "obj_meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09462299942970276
+    ],
+    "monogram_integrated_into_cap": true,
+    "cap_nonmanifold_edges": 0,
+    "virtual_cap_volume_m3": 7.769349047630366e-06,
+    "cap_actuator_nozzle_path_clear": true,
+    "protected_mesh_hashes_match": true,
+    "textures_packed_and_resolved": true,
+    "cap_animation_and_actuator_parenting": true,
+    "near_clip_m": 0.0010000000474974513,
+    "physical_scale_verified": false,
+    "actual_retention_verified": false
+  }
+]
