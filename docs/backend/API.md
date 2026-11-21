@@ -166,10 +166,84 @@ Only configuration presence is reported, never values.
 | `apply_entitlement_state(...)` | `service_role` | Idempotent event ledger insert, stale-order guard, entitlement upsert, history append. |
 | `revoke_transferred_entitlement(p_user_id, p_event_id, p_reason)` | `service_role` | Revokes a source account on a RevenueCat transfer and records history. |
 | `expire_stale_entitlements()` | `service_role` | Deterministically expires past-due premium rows and records history. |
+| `search_catalog(p_query, p_family, p_limit, p_offset)` | `anon`, `authenticated` | Published-only ranked full-text search over brand, name, concentration, family, summary and notes. |
+| `submit_catalog_entry(p_payload, p_message)` | `authenticated` | Validated contribution to the catalog moderation queue with duplicate and rate-limit checks. |
+| `review_catalog_submission(p_id, p_decision, p_note, p_catalog_payload)` | `authenticated` (catalog admin) | Approves into a draft catalog row or rejects with a required note. |
 
 `validate_record_payload` is internal to the write RPC and is not executable by
 clients. `validate_catalog_entry`, `normalize_catalog_entry` and
 `audit_catalog_change` are trigger functions on `catalog`.
+
+## Catalog discovery
+
+`POST /rest/v1/rpc/search_catalog`
+
+```json
+{ "p_query": "amber woody", "p_family": "Amber", "p_limit": 24, "p_offset": 0 }
+```
+
+All fields are optional. `p_limit` is clamped to 1-100 (default 24) and
+`p_offset` to 0-5000. Only published entries are returned. Ranking uses
+`ts_rank` over the brand, name, concentration, family, summary and notes
+document with an exact brand-prefix fallback; ties break on brand, name and id
+so pagination is stable. The response is an array of
+`{ id, payload, rank }`; an empty query returns the catalog in brand/name order
+with `rank: 0`. Anonymous callers may search.
+
+## Catalog contributions
+
+`POST /rest/v1/rpc/submit_catalog_entry` (signed in)
+
+```json
+{
+  "p_payload": {
+    "name": "Le Chat Noir", "brand": "Alkemia",
+    "concentration": "Eau de parfum", "family": "Amber",
+    "notes": ["fur", "musk", "spices"],
+    "summary": "Optional context for the reviewer.",
+    "source": "https://alkemiaperfumes.com/products/le-chat-noir",
+    "year": 2025
+  },
+  "p_message": "Not in the catalog; official product page attached."
+}
+```
+
+Server checks: name/brand 1-120 characters, concentration 1-60, family 1-60,
+1-30 notes of 1-120 characters, summary at most 600, source HTTPS and at most
+500 characters, year 1900-2100, message at most 2000. At most 5 pending
+submissions and 20 submissions per rolling 24 hours per account.
+
+Response `200`:
+
+```json
+{ "status": "pending", "submissionId": "uuid" }
+```
+
+An identical pending submission returns `{status:"pending", existing:true}`.
+A match against a published entry returns
+`{status:"duplicate", catalogId:"..."}` and writes no row.
+
+The submitter reads only their own rows from `catalog_submissions`. A catalog
+admin (`app_metadata.catalog_admin`) reads all rows and the append-only
+`catalog_submission_events` trail. Clients have no insert/update grants; the
+RPCs are the only write path.
+
+`POST /rest/v1/rpc/review_catalog_submission` (catalog admin)
+
+```json
+{
+  "p_id": "submission-uuid",
+  "p_decision": "approve",
+  "p_note": "Verified against the brand page",
+  "p_catalog_payload": { "id": "le-chat-noir", "name": "...", "brand": "...", "concentration": "...", "summary": "...", "family": "...", "color": "#...", "packaging": "...", "source": "https://...", "sourceStatus": "brand", "noteStructure": "key", "notes": [], "sizes": [], "seasons": [], "occasions": [] }
+}
+```
+
+`approve` requires the complete catalog payload and inserts it with
+`published = false`, so the existing catalog validation, normalisation and
+revision audit run before a separate publish action. `reject` requires a note.
+Reviewing a non-pending submission returns
+`{status:"not_pending", current:"..."}`.
 
 ## Error shape
 

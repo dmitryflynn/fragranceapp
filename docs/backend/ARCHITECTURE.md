@@ -40,6 +40,8 @@ Expo client ── anon key + user JWT ──> PostgREST (RLS, RPCs)
 | `account_deletion_receipts` | Non-identifying proof that a deletion ran: timestamp, record count, billing erasure flag, source. | 90 days. |
 | `catalog` | Published/editorial metadata plus publication timestamp and actor. | Until retired. |
 | `catalog_revisions` | Immutable before/after snapshots of catalog writes. | Indefinite for rights/provenance review. |
+| `catalog_submissions` | Contributor proposals with status, normalised fingerprint, reviewer, note and resulting draft catalog id. | Until reviewed; then retained for audit. |
+| `catalog_submission_events` | Append-only submission audit (submitted/approved/rejected/duplicate). | Indefinite. |
 
 ## Sync protocol
 
@@ -139,6 +141,17 @@ console URL and store listings.
   cannot bypass the audit by writing directly through PostgREST.
 - The client continues to read only published payloads; unpublished drafts and
   revision history remain admin-only.
+- `search_catalog` is a `security invoker` RPC over an immutable
+  `catalog_search_vector(payload)` with a GIN expression index. It filters on
+  `published` and clamps limit/offset; RLS remains the second line of defence.
+- Contributions do not write catalog rows. `submit_catalog_entry` derives the
+  author from `auth.uid()`, validates and normalises the payload, detects
+  duplicates against published entries and pending submissions by fingerprint,
+  and enforces 5-pending/20-per-day limits. `review_catalog_submission` checks
+  the admin claim, runs under `security definer`, and inserts an approved entry
+  as a draft so the 003 validation and audit triggers still apply.
+- Every submission insert and status transition appends to
+  `catalog_submission_events`; clients have no direct table writes.
 
 ## Failure handling
 

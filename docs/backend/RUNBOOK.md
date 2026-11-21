@@ -7,8 +7,10 @@ CLI is authenticated and the repository is linked to the intended project.
 ## 1. Deploy order
 
 1. **Database**: apply `supabase/migrations/001_library.sql`,
-   `002_reject_null_revision.sql`, then `003_backend_hardening.sql` in filename
-   order. Never skip 002; it closes the NULL-revision bypass.
+   `002_reject_null_revision.sql`, `003_backend_hardening.sql`, then
+   `004_catalog_discovery_and_submissions.sql` in filename order. Never skip
+   002; it closes the NULL-revision bypass. 004 is additive and safe to apply
+   while the current client is live.
 2. **Functions**: deploy `verify-premium`, `export-account`, `delete-account`,
    `revenuecat-webhook`, `reconcile-entitlements` and `health` with the
    `supabase/config.toml` JWT policy.
@@ -16,7 +18,8 @@ CLI is authenticated and the repository is linked to the intended project.
 4. **Client**: ship the client after or with the migration. The client has a
    full-pull fallback for the missing delta RPC, so it is safe to ship first.
 5. **Verification**: run the checklist in section 6 before enabling store
-   purchase traffic.
+   purchase traffic, and call `search_catalog` anonymously to confirm published
+   catalog rows are searchable.
 
 ```bash
 npx supabase link --project-ref <project-ref>
