@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
-import { Snapshot, emptySnapshot, edit, Kind, RecordData, mergeRemote, resolve, acceptWrite, validateImport, earnedAwards, Item, uid,CloudItem } from './domain';
+import { Snapshot, emptySnapshot, edit, Kind, RecordData, mergeRemote, resolve, acceptWrite, validateImport, earnedAwards, Item,CloudItem } from './domain';
 import { lineups } from './catalog';
 
 const KEY = 'scent-library.v1';
@@ -10,6 +10,107 @@ let error = '';
 const listeners = new Set<() => void>();
 let queue: Promise<unknown> = Promise.resolve();
 const emit = () => listeners.forEach(fn => fn());
+type SyncCursor = { updated: string; id: string };
+const cursorKey = (userId: string) => `scent.sync.cursor.v1.${userId}`;
+
+function isNewer(row: CloudItem, cursor: SyncCursor): boolean {
+  const rowTime = Date.parse(row.updated);
+  const cursorTime = Date.parse(cursor.updated);
+  if (Number.isFinite(rowTime) && Number.isFinite(cursorTime)) {
+    return rowTime > cursorTime || (rowTime === cursorTime && row.id > cursor.id);
+  }
+  return row.updated > cursor.updated || (row.updated === cursor.updated && row.id > cursor.id);
+}
+
+function pickCursor(rows: CloudItem[], current: SyncCursor | null): SyncCursor | null {
+  let cursor = current;
+  for (const row of rows) {
+    if (!cursor || isNewer(row, cursor)) cursor = { updated: row.updated, id: row.id };
+  }
+  return cursor;
+}
+
+async function readCursor(userId: string): Promise<SyncCursor | null> {
+  try {
+    const raw = await AsyncStorage.getItem(cursorKey(userId));
+    if (!raw) return null;
+    const value = JSON.parse(raw);
+    if (value && typeof value.updated === 'string' && typeof value.id === 'string') return value;
+  } catch {
+    // A corrupt cursor is equivalent to a first sync; a full pull is safe.
+  }
+  return null;
+}
+
+function missingPullFunction(error: unknown): boolean {
+  const value = error as { code?: string; message?: string } | null;
+  return value?.code === 'PGRST202' || /could not find the function|schema cache/i.test(value?.message ?? '');
+}
+
+async function pullChanges(client: any, userId: string): Promise<{ rows: CloudItem[]; cursor: SyncCursor | null }> {
+  const existing = await readCursor(userId);
+  const rows: CloudItem[] = [];
+  if (existing) {
+    let after = existing;
+    for (let page = 0; page < 2000; page += 1) {
+      const response = await client.rpc('pull_library_records', {
+        p_after_updated: after.updated, p_after_id: after.id, p_limit: 500,
+      });
+      if (response.error) {
+        if (!missingPullFunction(response.error)) throw response.error;
+        rows.length = 0;
+        break;
+      }
+      const data = (response.data ?? []) as CloudItem[];
+      rows.push(...data);
+      if (data.length < 500) return { rows, cursor: data.length ? { updated: data[data.length - 1].updated, id: data[data.length - 1].id } : existing };
+      after = { updated: data[data.length - 1].updated, id: data[data.length - 1].id };
+      if (page === 1999) return { rows, cursor: after };
+    }
+  }
+
+  // First sync: prefer a server snapshot so an edit between pages cannot be
+  // missed. If the snapshot RPC is absent, fall back to the older full pull.
+  rows.length = 0;
+  let snapshot: string | null = null;
+  try {
+    const response = await client.rpc('library_snapshot_at');
+    if (response && !response.error && typeof response.data === 'string') snapshot = response.data;
+  } catch {
+    // Older schema; the PostgREST fallback below remains valid.
+  }
+  if (snapshot) {
+    let after: SyncCursor | null = null;
+    for (let page = 0; page < 2000; page += 1) {
+      const response = await client.rpc('pull_library_records', {
+        p_after_updated: after?.updated ?? null,
+        p_after_id: after?.id ?? null,
+        p_limit: 500,
+        p_as_of: snapshot,
+      });
+      if (response.error) throw response.error;
+      const data = (response.data ?? []) as CloudItem[];
+      rows.push(...data);
+      if (data.length < 500) return { rows, cursor: { updated: snapshot, id: '' } };
+      after = { updated: data[data.length - 1].updated, id: data[data.length - 1].id };
+      if (page === 1999) return { rows, cursor: { updated: snapshot, id: '' } };
+    }
+  }
+
+  // Older server that has not received migration 003 yet.
+  rows.length = 0;
+  for (let page = 0; ; page += 1) {
+    const response = await client.from('library_records')
+      .select('id,kind,data,version,mutation,deleted,updated')
+      .order('id')
+      .range(page * 500, page * 500 + 499);
+    if (response.error) throw response.error;
+    const data = (response.data ?? []) as CloudItem[];
+    rows.push(...data);
+    if (data.length < 500) break;
+  }
+  return { rows, cursor: pickCursor(rows, null) };
+}
 function serialize<T>(action: () => Promise<T>): Promise<T> {
   const result = queue.then(action); queue = result.catch(() => {}); return result;
 }
@@ -53,19 +154,21 @@ export const store = {
       await persist(next);
     });
   },
-  reset() { return serialize(() => persist(emptySnapshot())); },
+  reset() {
+    return serialize(async () => {
+      const owner = snapshot.owner;
+      if (owner) await AsyncStorage.removeItem(cursorKey(owner));
+      await persist(emptySnapshot());
+    });
+  },
   async sync(client: any, userId: string) {
     await queue;
     if (snapshot.owner && snapshot.owner !== userId) throw new Error('This device library belongs to another account. Export it and reset this device library before syncing a different account.');
     await store.update(s => ({ ...s, owner: userId }));
-    const rows:CloudItem[]=[];
-    for(let page=0;;page++){
-      const response = await client.from('library_records').select('id,kind,data,version,mutation,deleted,updated').order('id').range(page*500,page*500+499);
-      if (response.error) throw response.error;
-      rows.push(...(response.data??[]));
-      if((response.data??[]).length<500)break;
-    }
-    await store.update(s => mergeRemote(s, rows));
+    const pulled = await pullChanges(client, userId);
+    await store.update(s => mergeRemote(s, pulled.rows));
+    if (pulled.cursor) await AsyncStorage.setItem(cursorKey(userId), JSON.stringify(pulled.cursor));
+    else await AsyncStorage.removeItem(cursorKey(userId));
     const pending = Object.values(store.get().records).filter(r => r.pending && !store.get().conflicts[r.id]);
     for (const sent of pending) {
       const result = await client.rpc('write_library_record', { p_id: sent.id, p_kind: sent.kind, p_data: sent.data,
@@ -82,4 +185,3 @@ export function useLibrary() {
   return { state, ...store.status() };
 }
 export function tombstone(record: Item) { return store.mutate(record.kind, record.data, record.id, true); }
-export function restoreCopy(record: Item) { return store.mutate(record.kind, record.data, uid(), false); }

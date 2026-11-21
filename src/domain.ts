@@ -4,10 +4,12 @@ export type Fragrance = {
   summary: string; family: string; notes: string[]; noteStructure: 'key' | 'pyramid';
   pyramid?: { top: string[]; heart: string[]; base: string[] };
   sizes: number[]; perfumer?: string; color: string; source: string;
-  sourceStatus: 'brand' | 'editorial' | 'private'; model?: 'fabulous'; modelUrl?: string; modelRights?: string; photo?: string;
-  photoRights?: string; packaging: string; seasons: string[]; occasions: string[];
+  sourceStatus: 'brand' | 'editorial' | 'private'; model?: 'fabulous'; modelUrl?: string; modelRights?: string;
+  packaging: string; seasons: string[]; occasions: string[];
 };
-export type Bottle = { fragranceId: string; format: Format; size: number; remaining: number; price?: number; currency: string; purchased?: string; shelfId?: string; finished: boolean; packaging: string };
+// An item is one physical object: a bottle, a backup, a decant or a sample.
+// batch, acquiredFrom and opened are optional so existing libraries stay valid.
+export type Bottle = { fragranceId: string; format: Format; size: number; remaining: number; price?: number; currency: string; purchased?: string; shelfId?: string; finished: boolean; packaging: string; batch?: string; acquiredFrom?: string; opened?: string };
 export type Wear = { fragranceId: string; date: string; rating: number; occasion: string; notes: string; longevity?: number; projection?: string; trail?: string };
 export type ListEntry = { fragranceId: string; status: 'wishlist' | 'sampling' | 'tested'; notes?: string; decision?: 'undecided' | 'buy' | 'pass'; rating?: number };
 export type Award = { title: string; path: 'collector' | 'explorer'; earned: string; lineupId: string; qualifyingIds: string[] };
@@ -113,6 +115,9 @@ export function validateImport(raw: unknown): Snapshot {
     const d = r.data as Record<string, unknown>;
     if (['bottle', 'wear', 'list'].includes(r.kind) && typeof d.fragranceId !== 'string') throw new Error('A fragrance reference is missing.');
     if (r.kind === 'bottle' && (!['bottle','sample','decant'].includes(d.format as string) || typeof d.size !== 'number' || d.size <= 0 || typeof d.remaining !== 'number' || d.remaining < 0 || d.remaining > 100)) throw new Error('A bottle has invalid measurements.');
+    if (r.kind === 'bottle' && (d.batch !== undefined && (typeof d.batch !== 'string' || d.batch.length > 60)
+      || d.acquiredFrom !== undefined && (typeof d.acquiredFrom !== 'string' || d.acquiredFrom.length > 60)
+      || d.opened !== undefined && (typeof d.opened !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d.opened) || Number.isNaN(Date.parse(d.opened))))) throw new Error('A bottle has an invalid batch, source or opening date.');
     if (r.kind === 'wear' && (typeof d.date !== 'string' || Number.isNaN(Date.parse(d.date)) || typeof d.rating !== 'number' || d.rating < 1 || d.rating > 5)) throw new Error('A diary entry is invalid.');
     if (r.kind === 'list' && !['wishlist','sampling','tested'].includes(d.status as string)) throw new Error('A list status is invalid.');
     if (r.kind === 'fragrance' && !isFragrance(r.data)) throw new Error('A custom fragrance is invalid.');

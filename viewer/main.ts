@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-declare global{interface Window{MODEL_BASE64:string;MODEL_URL?:string;LABEL_IMAGE?:string;REDUCED:boolean;ReactNativeWebView?:{postMessage:(m:string)=>void}}}
+declare global{interface Window{MODEL_BASE64:string;MODEL_URL?:string;REDUCED:boolean;ReactNativeWebView?:{postMessage:(m:string)=>void}}}
 const send=(type:string)=>{const msg=JSON.stringify({type});window.ReactNativeWebView?.postMessage(msg);window.parent?.postMessage(msg,'*');};
 try{
  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'});
@@ -37,20 +37,8 @@ try{
  for(let i=0;i<128*128;i++){const v=185+Math.floor(random()*70);grainBytes.set([v,v,v,255],i*4);}
  const grain=new THREE.DataTexture(grainBytes,128,128,THREE.RGBAFormat);grain.wrapS=grain.wrapT=THREE.RepeatWrapping;grain.repeat.set(9,12);grain.needsUpdate=true;
  const lacquer=new THREE.MeshPhysicalMaterial({color:0x111112,roughness:.39,metalness:0,clearcoat:.12,clearcoatRoughness:.34,bumpMap:grain,bumpScale:.0000025,roughnessMap:grain});
- if(!window.MODEL_URL&&window.LABEL_IMAGE){
-  const referencePhoto=new THREE.TextureLoader().load(window.LABEL_IMAGE,()=>request());referencePhoto.colorSpace=THREE.SRGBColorSpace;referencePhoto.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
-  lacquer.onBeforeCompile=shader=>{
-   shader.uniforms.referencePhoto={value:referencePhoto};
-   shader.vertexShader='attribute vec2 referenceUV;attribute float referenceFacing;varying vec2 vReferenceUV;varying float vReferenceFacing;\n'+shader.vertexShader;
-   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvReferenceUV=referenceUV;vReferenceFacing=referenceFacing;');
-   shader.fragmentShader='uniform sampler2D referencePhoto;varying vec2 vReferenceUV;varying float vReferenceFacing;\n'+shader.fragmentShader;
-   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nvec3 captured=texture2D(referencePhoto,vReferenceUV).rgb;float surface=1.-smoothstep(.22,.34,max(max(captured.r,captured.g),captured.b));float printedLabel=step(.19,vReferenceUV.x)*step(vReferenceUV.x,.82)*step(.30,vReferenceUV.y)*step(vReferenceUV.y,.625);diffuseColor.rgb=mix(diffuseColor.rgb,captured,clamp(vReferenceFacing,0.,1.)*surface*(1.-printedLabel)*.86);');
-  };
-  lacquer.customProgramCacheKey=()=> 'fabulous-reference-lacquer-v2';
- }
  const polymer=new THREE.MeshPhysicalMaterial({color:0x171719,roughness:.4,clearcoat:.08,clearcoatRoughness:.45});
  const paper=new THREE.MeshStandardMaterial({color:0xf4f3f0,roughness:.92});
- const print=new THREE.MeshStandardMaterial({color:0x070708,roughness:.98});
 
  const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=256;
  const shadowContext=shadowCanvas.getContext('2d')!;const shadowGradient=shadowContext.createRadialGradient(128,128,0,128,128,125);
@@ -124,7 +112,6 @@ try{
  renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();send('error');});
  const loaded=(gltf:{scene:THREE.Group})=>{
   scene.add(gltf.scene);
-  let labelPosition:THREE.Vector3|undefined;
   scene.updateMatrixWorld(true);
   gltf.scene.traverse(obj=>{
    const name=obj.name.toLowerCase();
@@ -134,36 +121,16 @@ try{
    if(obj instanceof THREE.Mesh){
     const material=obj.material as THREE.Material;
     const matName=material.name.toLowerCase();
-    if(!window.MODEL_URL&&window.LABEL_IMAGE&&!name.includes('nozzle')&&(matName.includes('label')||matName.includes('ink'))){
-     if(!matName.includes('ink'))labelPosition=obj.getWorldPosition(new THREE.Vector3());
-     obj.visible=false;
-    }else if(name.startsWith('bottle')||name.startsWith('cap')){
+    // The modelled brand lettering is packaging artwork. Keep the blank ivory
+    // label plate, drop the printed wordmark and every photographic path.
+    if(matName.includes('ink')){obj.visible=false;return;}
+    if(name.startsWith('bottle')||name.startsWith('cap')){
      obj.material=lacquer;
-     if(!window.MODEL_URL&&window.LABEL_IMAGE){
-      const position=obj.geometry.attributes.position,normal=obj.geometry.attributes.normal;
-      const referenceUV=new Float32Array(position.count*2),facing=new Float32Array(position.count);
-      const p=new THREE.Vector3(),n=new THREE.Vector3(),matrix=new THREE.Matrix3().getNormalMatrix(obj.matrixWorld);
-      for(let i=0;i<position.count;i++){
-       p.fromBufferAttribute(position,i).applyMatrix4(obj.matrixWorld);n.fromBufferAttribute(normal,i).applyMatrix3(matrix).normalize();
-       referenceUV[i*2]=p.x/.073*.992+.5;referenceUV[i*2+1]=p.y/.145*.948+.047;
-       facing[i]=Math.max(0,(n.z-.35)/.65);
-      }
-      obj.geometry.setAttribute('referenceUV',new THREE.BufferAttribute(referenceUV,2));obj.geometry.setAttribute('referenceFacing',new THREE.BufferAttribute(facing,1));
-     }
      if(!obj.geometry.attributes.uv){const position=obj.geometry.attributes.position;const uv=new Float32Array(position.count*2);for(let i=0;i<position.count;i++){uv[i*2]=position.getX(i)*12;uv[i*2+1]=position.getZ(i)*12+position.getY(i)*4;}obj.geometry.setAttribute('uv',new THREE.BufferAttribute(uv,2));}
     }else if(matName.includes('paper')||matName.includes('label')&& !matName.includes('ink'))obj.material=paper;
-    else if(matName.includes('ink'))obj.material=print;
     else if(matName.includes('polymer')&&!name.includes('insert'))obj.material=polymer;
    }
   });
-  if(labelPosition&&window.LABEL_IMAGE){
-   // UV crop of the supplied reference preserves the actual printed typography.
-   // The source photograph itself is retained unchanged.
-   const labelMap=new THREE.TextureLoader().load(window.LABEL_IMAGE,request);
-   labelMap.colorSpace=THREE.SRGBColorSpace;labelMap.repeat.set(.602,.299);labelMap.offset.set(.204,.313);labelMap.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
-   const label=new THREE.Mesh(new THREE.PlaneGeometry(.04449,.04464),new THREE.MeshStandardMaterial({map:labelMap,roughness:.9,metalness:0}));
-   label.position.copy(labelPosition);label.position.z+=.00014;scene.add(label);
-  }
   if(!cap||!actuator||!nozzle){send('error');return;}
   capRest=cap.position.clone();capRotation=cap.quaternion.clone();buttonRest=actuator.position.y;
   request();send('ready');

@@ -5,7 +5,7 @@
 - You and AI build; 10 hands-on founder hours/week, excluding AI execution time.
 - $100 initial funding; $20/month including existing AI subscription. No new paid services authorized.
 - Initial financial objective: cover operating expenses.
-- Curated realistic models, photography elsewhere; do not claim exact physical spray without evidence.
+- Curated realistic models, generated vector artwork elsewhere; no product photography is shipped. Do not claim exact physical spray without evidence.
 - iPhone 14 and Apple Watch available. No Android device available. Watch app is out of scope.
 - Physical access: Dior Sauvage; By the Fireplace tester; some Bond No. 9 testers. Concentration, sizes, specific Bond editions, packaging and photo rights unconfirmed.
 - Repository: https://github.com/dmitryflynn/fragranceapp (private, empty at inspection).

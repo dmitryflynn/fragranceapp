@@ -1,5 +1,5 @@
 import { describe,it,expect } from 'vitest';
-import { emptySnapshot,edit,items,progress,earnedAwards,mergeRemote,acceptWrite,resolve,validateImport,recommendations,Bottle,Wear,CloudItem } from '../src/domain';
+import { emptySnapshot,edit,items,progress,earnedAwards,mergeRemote,acceptWrite,resolve,validateImport,recommendations,Bottle,Wear } from '../src/domain';
 import { catalog } from '../src/catalog';
 const bottle=(id:string,format:Bottle['format']='bottle'):Bottle=>({fragranceId:id,format,size:100,remaining:100,currency:'USD',finished:false,packaging:'test'});
 const lineup={id:'snapshot',brand:'Test',title:'Test edit',date:'2026-11-01',ids:['a','b']};

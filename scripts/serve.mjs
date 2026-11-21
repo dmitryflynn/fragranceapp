@@ -2,7 +2,10 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 const root=path.resolve('dist');
-const mime={'.js':'text/javascript','.html':'text/html','.png':'image/png','.json':'application/json','.ico':'image/x-icon','.css':'text/css','.glb':'model/gltf-binary'};
+const port=Number(process.env.PORT ?? 8087);
+// Loopback by default. Set HOST=0.0.0.0 only to review the built app from another machine.
+const host=process.env.HOST??'127.0.0.1';
+const mime={'.js':'text/javascript','.html':'text/html','.png':'image/png','.json':'application/json','.ico':'image/x-icon','.css':'text/css','.glb':'model/gltf-binary','.ttf':'font/ttf','.woff':'font/woff','.woff2':'font/woff2'};
 http.createServer(async(req,res)=>{
  try{
   const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
@@ -15,4 +18,4 @@ http.createServer(async(req,res)=>{
   }
   res.writeHead(200,{'Content-Type':mime[path.extname(file)]??'application/octet-stream','Cache-Control':'no-cache'});res.end(body);
  }catch{res.writeHead(500);res.end('Preview unavailable');}
-}).listen(Number(process.env.PORT ?? 8087),'127.0.0.1',()=>console.log(`Scent Library preview: http://127.0.0.1:${process.env.PORT ?? 8087}`));
+}).listen(port,host,()=>console.log(`Scent Library preview: http://${host}:${port}`));
