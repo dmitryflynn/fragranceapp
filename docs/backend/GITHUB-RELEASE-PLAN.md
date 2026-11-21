@@ -12,9 +12,10 @@ The Project remains blocked by the configured credential's Projects permission.
 - Incremental sync/validation: [#14](https://github.com/dmitryflynn/fragranceapp/issues/14)
 - Catalog governance: [#15](https://github.com/dmitryflynn/fragranceapp/issues/15)
 - CI/health/runbook: [#16](https://github.com/dmitryflynn/fragranceapp/issues/16)
-- Review PR: [#17](https://github.com/dmitryflynn/fragranceapp/pull/17)
+- Review PR: [#18](https://github.com/dmitryflynn/fragranceapp/pull/18)
+  (PR #17 was closed when the branch was renamed; #18 is the live review)
 - Branch: `feat/11-backend-trust-lifecycle` (renamed from the umbrella branch
-  after issue numbers existed; PR #17 tracks it)
+  after issue numbers existed; PR #18 tracks it)
 - Project: **not created** — `createProjectV2` returned `Resource not accessible
   by personal access token`. The credential can read Projects but needs Project
   write/project scope. The field and view design below is ready to apply.
@@ -230,7 +231,7 @@ deployed verification where applicable, and updated risks/limitations.
 ## Branches and PRs
 
 Repository policy requires `<type>/<issue-number>-<short-description>`. The live
-release branch is `feat/11-backend-trust-lifecycle` (epic #11); PR #17 references
+release branch is `feat/11-backend-trust-lifecycle` (epic #11); PR #18 references
 #11–#16. If the review is split, use:
 
 - `feat/12-account-export-deletion`
@@ -246,7 +247,7 @@ without owner authorization.
 
 ## Current execution note (2026-11-21)
 
-The six issues and PR #17 are filed, and the branch rename is complete. Project
+The six issues and PR #18 are filed, and the branch rename is complete. Project
 creation is blocked by the configured credential: GitHub returns
 `Resource not accessible by personal access token (createProjectV2)`. Grant the
 credential Projects read/write (or use a classic token with `project` scope),
