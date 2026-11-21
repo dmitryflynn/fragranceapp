@@ -1,10 +1,23 @@
 # Backend release plan — GitHub issues, project and PRs
 
 This is the reviewable issue/PR plan for the backend increment. The code and
-tests are implemented on the task branch; issue and PR creation requires GitHub
-API authorization that this cloud workspace does not have. Create the issues from
-these drafts (or connect GitHub and ask the agent to file them), then link the
-branch/PRs.
+tests are implemented on the task branch, and the live GitHub artifacts are filed.
+The Project remains blocked by the configured credential's Projects permission.
+
+## Live artifacts (2026-11-21)
+
+- Epic: [#11](https://github.com/dmitryflynn/fragranceapp/issues/11)
+- Account export/deletion: [#12](https://github.com/dmitryflynn/fragranceapp/issues/12)
+- Billing/reconciliation: [#13](https://github.com/dmitryflynn/fragranceapp/issues/13)
+- Incremental sync/validation: [#14](https://github.com/dmitryflynn/fragranceapp/issues/14)
+- Catalog governance: [#15](https://github.com/dmitryflynn/fragranceapp/issues/15)
+- CI/health/runbook: [#16](https://github.com/dmitryflynn/fragranceapp/issues/16)
+- Review PR: [#17](https://github.com/dmitryflynn/fragranceapp/pull/17)
+- Branch: `feat/11-backend-trust-lifecycle` (renamed from the umbrella branch
+  after issue numbers existed; PR #17 tracks it)
+- Project: **not created** — `createProjectV2` returned `Resource not accessible
+  by personal access token`. The credential can read Projects but needs Project
+  write/project scope. The field and view design below is ready to apply.
 
 ## Epic
 
@@ -216,25 +229,26 @@ deployed verification where applicable, and updated risks/limitations.
 
 ## Branches and PRs
 
-Repository policy requires `<type>/<issue-number>-<short-description>`. Until
-issue numbers exist, use the umbrella branch `feat/backend-trust-lifecycle`.
-After filing, split or rename to:
+Repository policy requires `<type>/<issue-number>-<short-description>`. The live
+release branch is `feat/11-backend-trust-lifecycle` (epic #11); PR #17 references
+#11–#16. If the review is split, use:
 
-- `feat/<n>-account-export-deletion`
-- `feat/<n>-billing-webhook-reconciliation`
-- `feat/<n>-incremental-sync-validation`
-- `feat/<n>-catalog-governance`
-- `chore/<n>-backend-ci-runbook`
+- `feat/12-account-export-deletion`
+- `feat/13-billing-webhook-reconciliation`
+- `feat/14-incremental-sync-validation`
+- `feat/15-catalog-governance`
+- `chore/16-backend-ci-runbook`
 
 Each PR body must include: linked issue, outcome, validation commands/results,
 privacy/authorization notes, migration/rollback, deployed checks, and remaining
 gates. Use `Refs #<n>` unless merging satisfies the entire issue. Do not merge
 without owner authorization.
 
-## Current execution note
+## Current execution note (2026-11-21)
 
-The workspace has no GitHub API token and `gh auth status` is unauthenticated;
-`cloud_git` can push the task branch but cannot create issues, projects or PRs.
-The branch/commit and this plan are the handoff. Once the owner authorizes
-GitHub access, file the five issues, attach the project fields above, and open
-the PRs with the stated evidence.
+The six issues and PR #17 are filed, and the branch rename is complete. Project
+creation is blocked by the configured credential: GitHub returns
+`Resource not accessible by personal access token (createProjectV2)`. Grant the
+credential Projects read/write (or use a classic token with `project` scope),
+then create the project above, attach #11–#16 and set the fields. No merge or
+deployment has been authorized.
