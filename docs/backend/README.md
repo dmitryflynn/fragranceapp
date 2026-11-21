@@ -10,8 +10,8 @@ The backend is Supabase Postgres plus Edge Functions. Read in this order:
 3. [API.md](API.md) — edge-function and RPC contracts, auth, errors, examples.
 4. [RUNBOOK.md](RUNBOOK.md) — deploy order, secrets, webhook, scheduler,
    verification checklist, monitoring, backup/restore, rollback and incidents.
-5. [GITHUB-RELEASE-PLAN.md](GITHUB-RELEASE-PLAN.md) — epic/child issues, project
-   fields, branches, live issue/PR links and the Projects-permission gate.
+5. [GITHUB-RELEASE-PLAN.md](GITHUB-RELEASE-PLAN.md) — epic/child issues, live
+   project fields and views, branches, issue/PR links and current run state.
 
 Implementation lives in:
 

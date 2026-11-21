@@ -1,8 +1,8 @@
 # Backend release plan — GitHub issues, project and PRs
 
 This is the reviewable issue/PR plan for the backend increment. The code and
-tests are implemented on the task branch, and the live GitHub artifacts are filed.
-The Project remains blocked by the configured credential's Projects permission.
+tests are implemented on the task branch, and the live GitHub artifacts — issues,
+Project and pull request — are filed and populated.
 
 ## Live artifacts (2026-11-21)
 
@@ -16,9 +16,11 @@ The Project remains blocked by the configured credential's Projects permission.
   (PR #17 was closed when the branch was renamed; #18 is the live review)
 - Branch: `feat/11-backend-trust-lifecycle` (renamed from the umbrella branch
   after issue numbers existed; PR #18 tracks it)
-- Project: **not created** — `createProjectV2` returned `Resource not accessible
-  by personal access token`. The credential can read Projects but needs Project
-  write/project scope. The field and view design below is ready to apply.
+- Project: [Scent Library — Backend v1.1](https://github.com/users/dmitryflynn/projects/1)
+  — fields, views and all seven items attached and populated. Fine-grained
+  personal access tokens cannot write user-owned Projects v2 (a documented
+  schema limit, not a missing scope), so the Project is managed through the
+  authenticated GitHub app integration rather than `GITHUB_KEY`.
 
 ## Epic
 
@@ -213,19 +215,29 @@ test:e2e`; deployed health/401/CORS checks.
 
 ## GitHub Project
 
-Create a project **Scent Library — Backend v1.1** with fields:
+Live at [Scent Library — Backend v1.1](https://github.com/users/dmitryflynn/projects/1).
 
-| Field | Values |
-|---|---|
-| Status | Backlog, Ready, In progress, In review, Done |
-| Priority | P0, P1, P2, P3 |
-| Area | Backend, Client, Docs, CI |
-| Release | v1.1 |
-| Evidence | PR link, test command/result, deployed preview |
+| Field | Type | Values |
+|---|---|---|
+| Status | single select | Backlog, Ready, In progress, In review, Done |
+| Priority | single select | P0 - Critical, P1 - High |
+| Area | single select | Backend, CI & Operations |
+| Release | single select | v1.1 |
+| Evidence | text | PR/CI link, test command and result, deployed check |
 
-Views: board by Status, table filtered to `area:backend`, roadmap by Release.
-Put the epic in Backlog; child issues move to Ready only when dependencies and
-owner authorization are present. Done requires accepted criteria, test evidence,
+Views: **Delivery table** (table) and **Release board** (board by Status).
+
+Attached and populated: epic #11, children #12–#16, PR #18.
+
+- Status: epic **In progress**; children and the PR **In review** — code is
+  complete and CI is green, but review and merge are outstanding.
+- Priority: P0 for #12 account lifecycle, #13 billing, #16 CI/ops and the PR;
+  P1 for #14 sync, #15 catalog and the epic.
+- Area: Backend, except #16 which is CI & Operations.
+- Release: `v1.1` on every item.
+
+Rules: child issues move to **Ready** only when dependencies and owner
+authorization are present; **Done** requires accepted criteria, test evidence,
 deployed verification where applicable, and updated risks/limitations.
 
 ## Branches and PRs
@@ -247,9 +259,10 @@ without owner authorization.
 
 ## Current execution note (2026-11-21)
 
-The six issues and PR #18 are filed, and the branch rename is complete. Project
-creation is blocked by the configured credential: GitHub returns
-`Resource not accessible by personal access token (createProjectV2)`. Grant the
-credential Projects read/write (or use a classic token with `project` scope),
-then create the project above, attach #11–#16 and set the fields. No merge or
-deployment has been authorized.
+The six issues, the Project and PR #18 are filed, the branch rename is complete,
+and CI run 44844671700 is green on `a6bf4c5`. Project creation through
+`GITHUB_KEY` returns `Resource not accessible by personal access token
+(createProjectV2)` because the stored credential is a fine-grained token, which
+cannot access user-owned Projects v2 at all; board work therefore runs through
+the authenticated GitHub app integration. No merge or deployment has been
+authorized, and the deployed gates in `docs/backend/RUNBOOK.md` remain open.
