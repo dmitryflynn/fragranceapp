@@ -169,6 +169,11 @@ Only configuration presence is reported, never values.
 | `search_catalog(p_query, p_family, p_limit, p_offset)` | `anon`, `authenticated` | Published-only ranked full-text search over brand, name, concentration, family, summary and notes. |
 | `submit_catalog_entry(p_payload, p_message)` | `authenticated` | Validated contribution to the catalog moderation queue with duplicate and rate-limit checks. |
 | `review_catalog_submission(p_id, p_decision, p_note, p_catalog_payload)` | `authenticated` (catalog admin) | Approves into a draft catalog row or rejects with a required note. |
+| `create_collection_share(p_scope, p_shelf_id, p_title, p_expires_in_days)` | `authenticated` | Creates a revocable collection/shelf snapshot and returns the 64-character token exactly once. |
+| `list_collection_shares()` | `authenticated` | Lists the caller's share metadata and view counts; never returns tokens or hashes. |
+| `revoke_collection_share(p_id)` | `authenticated` | Revokes the caller's link, clears its snapshot and nulls the token hash. |
+| `get_collection_share(p_token)` | `anon`, `authenticated` | Public redemption of an active token; uniform unavailable response otherwise. |
+| `purge_collection_shares(p_retain_days)` | `service_role` | Deletes links past their retention window; run daily. |
 
 `validate_record_payload` is internal to the write RPC and is not executable by
 clients. `validate_catalog_entry`, `normalize_catalog_entry` and
@@ -244,6 +249,74 @@ RPCs are the only write path.
 revision audit run before a separate publish action. `reject` requires a note.
 Reviewing a non-pending submission returns
 `{status:"not_pending", current:"..."}`.
+
+## Collection sharing
+
+A share is an owner-created, read-only snapshot of bottles, not a public
+profile. The plaintext token is returned once and never stored; the server keeps
+only its SHA-256 hash. Public redemption never reads `library_records`.
+
+`POST /rest/v1/rpc/create_collection_share` (signed in)
+
+```json
+{ "p_scope": "shelf", "p_shelf_id": "shelf-1", "p_title": "Evening rotation", "p_expires_in_days": 30 }
+```
+
+- `p_scope` is `collection` or `shelf`; a shelf must belong to the caller and
+  contain at least one active bottle.
+- `p_expires_in_days` is 1-365 (default 30).
+- `p_title` is optional, at most 80 characters, single-line; the default is the
+  shelf name or `My collection`.
+- At most 25 active links and 50 creations per rolling 24 hours per account.
+- A snapshot is capped at 500 bottles and contains only `fragranceId`, `name`,
+  `brand`, `concentration`, `family`, `notes`, `color`, `packaging`, `format`,
+  `size`, `remaining` and `finished`. Price, batch, purchase date, acquisition
+  source, opened date, shelf membership, account id and email are excluded.
+
+Response `200`:
+
+```json
+{
+  "id": "uuid", "token": "64-hex", "scope": "shelf",
+  "title": "Evening rotation", "expiresAt": "2026-12-21T...", "itemCount": 8
+}
+```
+
+The token is shown once; treat it as a bearer secret. The client builds the share
+URL, for example `https://<web-host>/share/<token>`.
+
+`POST /rest/v1/rpc/list_collection_shares` (signed in) returns the caller's rows
+with `id, scope, title, item_count, created_at, expires_at, revoked_at,
+view_count, last_viewed_at`; token and hash are never returned. Revoke with
+`POST /rest/v1/rpc/revoke_collection_share` and `{ "p_id": "uuid" }`; revocation
+is immediate and clears the snapshot and stored hash. Revoking twice returns
+`false`.
+
+`POST /rest/v1/rpc/get_collection_share` (public)
+
+```json
+{ "p_token": "64-hex" }
+```
+
+Response when active:
+
+```json
+{
+  "available": true,
+  "share": {
+    "schema": 1, "title": "Evening rotation", "scope": "shelf",
+    "createdAt": "...", "expiresAt": "...", "itemCount": 8,
+    "items": [ { "fragranceId": "...", "name": "...", "brand": "...", "format": "bottle", "size": 100, "remaining": 70, "finished": false } ]
+  }
+}
+```
+
+Invalid, expired and revoked tokens return exactly `{"available":false}`; the
+endpoint does not reveal which condition applied. A served snapshot increments
+`view_count` and sets `last_viewed_at` for the owner.
+
+`purge_collection_shares(p_retain_days)` is service-role only and removes rows
+whose revocation/expiry is older than the retention window (default 30 days).
 
 ## Error shape
 
