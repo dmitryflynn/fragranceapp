@@ -104,3 +104,15 @@ Nominal fill is a catalog identity field, not a dimensional scale reference. All
 ## Repository boundary
 
 The actual models, original reference product images and private rejected backup remain in the local Downloads asset folder. This repository records source URLs, hashes and technical evidence only. No MFK models or imagery are wired into the app by this change; no asset is promoted through the app's 1:1 acceptance gate. See [BOTTLE-MODELS.md](BOTTLE-MODELS.md) for that separate release process.
+
+## Executed technical validation
+
+Blender 5.2.3 completed all 36 corrected previews and imported all 36 OBJ files into clean scenes. Each preserved 7 meshes (transparent cap family) or 8 meshes (metal caps with separate relief surface), including an independent cap, actuator and outlet. All geometry was finite and nonempty, OBJ texture references resolved, and the selected preview envelope/base checks passed. These are checks of virtual asset integrity, not measurements of real bottles.
+
+All 36 native scenes passed packed-image byte hashes against their sibling PNGs, cap/actuator motion, outlet parenting, attached cap-top surface where present, and zero liquid/glass surface intersections. Contact-sheet review caught and corrected clipped direct printing, photographic rectangle patches, shoulder liquid overlap and missing gray ink on four editions. All 36 artwork masks contain visible content. Native files open framed close to the bottle in material preview; the aggregate contains 36 scenes.
+
+The complete technical records are [OBJ round trips](MFK-roundtrip-validation-2026-11-20.json), [native scenes](MFK-native-validation-2026-11-20.json), and [artwork content](MFK-artwork-validation-2026-11-20.json). `npm run lint`, `npm run typecheck`, JSON invariants and staged-diff/secret-pattern checks passed on the task branch.
+
+Remaining visual limitations include approximate engraving/embossing, uncalibrated liquid/glass appearance, fine print extraction, unverified hidden/back/bottom surfaces and differences from official studio lighting. No edition is marked appearance-approved. No exact dimensional, mechanical, product-specific spray, commercial-rights or app-release claim is made. The separate 1:1 GLB/app acceptance gate has not been run or bypassed.
+
+Installation verification: 577 installed file hashes matched the staged files, spanning both 36-product legacy locations and the unified native collection. The original rejected archive passed CRC verification and remains recoverable. Old generators/diagnostic entry points were retired to prevent restoring the rejected geometry accidentally.
