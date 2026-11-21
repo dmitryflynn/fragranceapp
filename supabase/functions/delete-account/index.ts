@@ -2,7 +2,7 @@
 // User Data policy. The user is authenticated; deletion is confirmed in the
 // body. Billing erasure failure is queued rather than blocking the user's exit.
 // deno-lint-ignore-file no-explicit-any
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.118.0';
+import { createClient } from '../_shared/supabase-rest.ts';
 import { cors, errorResponse, HttpError, json, log, preflight, readJson } from '../_shared/http.ts';
 import { deleteSubscriber } from '../_shared/revenuecat.ts';
 

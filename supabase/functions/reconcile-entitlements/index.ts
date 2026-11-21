@@ -2,7 +2,7 @@
 // scheduler with x-cron-secret. It expires deterministic stale access, then
 // re-reads a bounded number of RevenueCat subscribers and retries erasure jobs.
 // deno-lint-ignore-file no-explicit-any
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.118.0';
+import { createClient } from '../_shared/supabase-rest.ts';
 import { cors, errorResponse, json, log, preflight, timingSafeEqual } from '../_shared/http.ts';
 import {
   deleteSubscriber,

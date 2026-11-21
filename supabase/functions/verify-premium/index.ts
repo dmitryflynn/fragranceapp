@@ -1,7 +1,7 @@
 // Verify a signed-in user's store entitlement. Deploy with JWT verification
 // enabled. The service-role key and RevenueCat secret stay server-side.
 // deno-lint-ignore-file no-explicit-any
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.118.0';
+import { createClient } from '../_shared/supabase-rest.ts';
 import { cors, errorResponse, HttpError, json, log, preflight, readJson } from '../_shared/http.ts';
 import {
   PRODUCT_ENTITLEMENT,

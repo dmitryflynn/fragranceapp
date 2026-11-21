@@ -2,7 +2,7 @@
 // whether capabilities are configured, never their values, and performs one
 // RLS-protected read to prove the database is reachable.
 // deno-lint-ignore-file no-explicit-any
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.118.0';
+import { createClient } from '../_shared/supabase-rest.ts';
 import { cors, json, preflight } from '../_shared/http.ts';
 
 Deno.serve(async (request: Request) => {
