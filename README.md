@@ -89,6 +89,8 @@ The **Catalog workspace** validates/exports drafts. Publishing requires a signed
 
 Remote interactive models use GLB, meters and Y-up. Their node names must begin with **Cap**, **Actuator**, and **Nozzle emitter** (spaces or underscores supported). Actuator children must include the nozzle. Cap origin is its opening; the common controller lifts it 27 mm then moves it 59 mm sideways. Actuator movement is 2.2 mm along local Y and mist initially follows global +Z. These are **the included bottle's controls**, not universal physics. New packaging must be authored to this contract or supplied with a dedicated controller before publication. The current editor does not automatically derive arbitrary mechanical assemblies.
 
+Every interactive model must pass the 1:1 acceptance gate, `npm run models:check -- <file.glb> --spec <spec.json>`. It measures the real-world bounding box in millimetres, checks it against a measured spec within tolerance, verifies the Cap/Actuator/Nozzle-emitter contract, and enforces triangle and byte budgets. Measured today, `assets/fabulous.glb` is 144.42 × 72.94 × 38.22 mm with no textures, so it is a study, not a verified replica. The capture protocol, the three legitimate model sources and the limits of generated 3D are documented in [docs/3d/BOTTLE-MODELS.md](docs/3d/BOTTLE-MODELS.md).
+
 `assets/fabulous.glb` is about 560 KiB. The self-contained Three.js viewer is about 1.36 MiB and loads only on request. It renders on interaction, uses a reusable fine-scattering/soft-packet mist with 2,800 fine samples and 140 soft packets, limits device pixel ratio and avoids network/CDN dependencies. WebGL failure retains the bottle illustration and collection tools. To rebuild after changing viewer code/model:
 
 ```powershell
