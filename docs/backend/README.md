@@ -28,6 +28,8 @@ Automated evidence:
 - `tests/revenuecat.test.ts` (event matrix, subscriber state, HMAC, sanitization)
 - `tests/storage.test.ts` (delta cursor, snapshot, fallback, reset)
 - `scripts/backend-check.mjs` (static RLS/search-path/JWT/secret boundary guard)
+- `scripts/release-gates.mjs` (deployed health, 401, CORS, sync RPC, export,
+  two-account isolation, webhook, reconciliation and deletion gates)
 - `.github/workflows/ci.yml`
 
 No live Supabase project, RevenueCat sandbox, scheduler run, backup restore or
