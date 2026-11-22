@@ -4,7 +4,7 @@ export type Fragrance = {
   summary: string; family: string; notes: string[]; noteStructure: 'key' | 'pyramid';
   pyramid?: { top: string[]; heart: string[]; base: string[] };
   sizes: number[]; perfumer?: string; color: string; source: string;
-  sourceStatus: 'brand' | 'editorial' | 'private'; model?: 'fabulous'; modelUrl?: string; modelRights?: string;
+  sourceStatus: 'brand' | 'editorial' | 'private'; model?: string; modelUrl?: string; modelRights?: string;
   packaging: string; seasons: string[]; occasions: string[];
 };
 // An item is one physical object: a bottle, a backup, a decant or a sample.

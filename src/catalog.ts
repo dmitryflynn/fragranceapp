@@ -24,14 +24,23 @@ const seeds: Seed[] = [
  ['do-son','Do Son','Diptyque','Floral',['Tuberose','Orange blossom','Jasmine'],'White flowers centered on a lush tuberose impression.','#9eaaba',dip],
  ['tam-dao','Tam Dao','Diptyque','Woody',['Sandalwood','Cedar','Cypress'],'A quiet woody composition centered on sandalwood.','#ac906e',dip],
 ];
-export const catalog: Fragrance[] = seeds.map(([id,name,brand,family,notes,summary,color,source]) => ({
+// The MFK archive is not in this repository. These entries share an explicitly
+// illustrative test bottle until rights-cleared, measured GLBs are supplied.
+const mfkTestModel: Record<string,string> = {
+ 'br540-edp':'mfk-test','br540-extrait':'mfk-test','grand-soir':'mfk-test',
+ 'gentle-fluidity':'mfk-test','aqua-universalis':'mfk-test',
+};
+export const catalog: Fragrance[] = seeds.map(([id,name,brand,family,notes,summary,color,source]) => {
+ const model = id === 'fabulous' ? 'fabulous' : mfkTestModel[id];
+ return {
  id,name,brand,family,notes,summary,color,source: source!, concentration: id === 'br540-extrait' ? 'Extrait de parfum' : id === 'aqua-universalis' ? 'Eau de toilette' : 'Eau de parfum',
  noteStructure:'key', sizes: brand==='Maison Francis Kurkdjian' ? [35,70,200] : brand==='Diptyque' ? [75] : [50,100],
- sourceStatus: 'editorial', packaging: 'Generated illustration • real packaging not depicted',
+ sourceStatus: 'editorial', packaging: model==='mfk-test' ? 'Illustrative 3D test model • real packaging not depicted' : 'Generated illustration • real packaging not depicted',
  seasons: family==='Citrus'||family==='Green' ? ['Spring','Summer'] : family==='Amber'||family==='Leather' ? ['Autumn','Winter'] : ['Year-round'],
  occasions: family==='Amber'||family==='Leather' ? ['Evenings','Personal time'] : ['Everyday','Personal time'],
- ...(id==='fabulous' ? {model:'fabulous' as const} : {}),
-}));
+ ...(model ? {model} : {}),
+ };
+});
 export const lineups: Lineup[] = [
  {id:'mfk-study-2026-11',brand:'Maison Francis Kurkdjian',title:'MFK discovery edit',date:'2026-11-01',ids:['br540-edp','br540-extrait','grand-soir','gentle-fluidity','aqua-universalis']},
  {id:'tf-study-2026-11',brand:'Tom Ford',title:'Tom Ford discovery edit',date:'2026-11-01',ids:['fabulous','oud-wood','lost-cherry','tobacco-vanille']},

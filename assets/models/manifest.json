@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "default": "fabulous",
+  "models": [
+    {
+      "key": "fabulous",
+      "file": "assets/fabulous.glb",
+      "label": "Tom Ford Fucking Fabulous study model"
+    },
+    {
+      "key": "mfk-test",
+      "file": "assets/models/mfk-test.glb",
+      "label": "Illustrative square-bottle test asset — not an MFK replica"
+    }
+  ]
+}

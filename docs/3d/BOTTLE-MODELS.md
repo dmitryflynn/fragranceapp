@@ -7,17 +7,60 @@ spray). This document separates what is achievable, what it costs, and what
 
 ## Current state
 
-- The only shipped model is `assets/fabulous.glb`, generated in-repo. Measured
-  by `npm run models:check` it is **144.42 mm H × 72.94 mm W × 38.22 mm D**,
+- `assets/fabulous.glb` is generated in-repo. Measured by
+  `npm run models:check` it is **144.42 mm H × 72.94 mm W × 38.22 mm D**,
   16,384 triangles, **no textures**, base 0.58 mm above the origin. The README
   already calls its dimensions approximations; that is now confirmed, not
   assumed.
+- `assets/models/mfk-test.glb` is an original, procedurally generated square
+  bottle for integration testing. It is **not an MFK replica**, has no brand
+  artwork and its envelope is illustrative, not measured. It exists so the
+  brand, collection and 360° paths can be exercised before rights-cleared
+  assets arrive.
+- Both local models are bundled through `assets/models/manifest.json`. A
+  catalog entry's `model` key selects one; an `https://` `modelUrl` overrides
+  it. The viewer preserves GLTF materials for non-`fabulous` keys and keeps the
+  legacy lacquer treatment only for the Tom Ford study model.
 - Remote models can be attached per catalog entry through `modelUrl` +
   `modelRights`. The viewer requires a `Cap`, an `Actuator` and a
   `Nozzle emitter` node, metres, Y-up, base at the origin.
 - Nothing in the repository proves a model's real-world size, and no capture or
   authoring pipeline is documented. This document and the checker close the
   verification gap; the assets themselves still have to be produced.
+
+## Local model manifest
+
+`assets/models/manifest.json` is the source of truth for bundled geometry:
+
+```json
+{
+  "schema": 1,
+  "default": "fabulous",
+  "models": [
+    { "key": "fabulous", "file": "assets/fabulous.glb", "label": "…" },
+    { "key": "mfk-test", "file": "assets/models/mfk-test.glb", "label": "…" }
+  ]
+}
+```
+
+`npm run viewer:build` validates the schema, keys, default, repository-relative
+paths and the 12 MiB per-model limit, then embeds every file in the offline
+viewer. Catalog entries reference a `key` through `Fragrance.model`; the five
+MFK entries currently point at `mfk-test`.
+
+To replace the fixture with a real, rights-cleared MFK asset:
+
+1. Put the GLB under `assets/models/` and keep the `Cap`, `Actuator` and
+   `Nozzle emitter` node contract, metres, Y-up and base at the origin.
+2. Add or update its manifest entry, then point the affected `Fragrance.model`
+   values at the new key.
+3. Measure it with `npm run models:check -- <file>` and pair it with a measured
+   spec only when the numbers are real.
+4. Rebuild the viewer and re-run the app checks. No catalog or component code
+   needs to change.
+
+The test fixture's `mfk-test.spec.json` is explicitly marked illustrative; do
+not present it as a 1:1 acceptance result.
 
 ## Why generated 3D cannot meet this bar
 

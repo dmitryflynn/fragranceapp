@@ -1,0 +1,18 @@
+{
+  "_note": "ILLUSTRATIVE TEST FIXTURE ONLY. This is original procedural geometry for integration testing, not an MFK replica, not measured packaging, and not a rights-cleared brand asset. Do not use these values as a 1:1 acceptance spec.",
+  "illustrative": true,
+  "id": "mfk-test",
+  "label": "Illustrative square-bottle test asset",
+  "units": "m",
+  "dimensionsMm": {
+    "height": 94.55,
+    "width": 58.0,
+    "depth": 58.08
+  },
+  "baseToleranceMm": 0.1,
+  "toleranceMm": 0.1,
+  "budget": {
+    "triangles": 20000,
+    "bytes": 600000
+  }
+}

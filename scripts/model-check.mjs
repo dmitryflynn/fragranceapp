@@ -284,7 +284,7 @@ function format(report) {
     '',
     ...report.checks.map((check) => `${check.status === 'pass' ? 'PASS' : 'FAIL'}  ${check.id} — ${check.detail}`),
     '',
-    report.ok ? 'Model passes the 1:1 acceptance gate.' : 'Model FAILS the 1:1 acceptance gate.',
+    report.checks.length === 0 ? 'Measurement only — no spec comparison was performed.' : report.ok ? 'Model passes the 1:1 acceptance gate.' : 'Model FAILS the 1:1 acceptance gate.',
   ].join('\n');
 }
 

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-declare global{interface Window{MODEL_BASE64:string;MODEL_URL?:string;REDUCED:boolean;ReactNativeWebView?:{postMessage:(m:string)=>void}}}
+declare global{interface Window{MODEL_BASE64?:string;MODEL_BASE64_MAP?:Record<string,string>;MODEL_KEY?:string;MODEL_URL?:string;REDUCED:boolean;ReactNativeWebView?:{postMessage:(m:string)=>void}}}
 const send=(type:string)=>{const msg=JSON.stringify({type});window.ReactNativeWebView?.postMessage(msg);window.parent?.postMessage(msg,'*');};
 try{
  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'});
@@ -111,14 +111,15 @@ try{
  window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);mistMaterial.uniforms.pixelScale.value=innerHeight*renderer.getPixelRatio()/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)));request();});
  renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();send('error');});
  const loaded=(gltf:{scene:THREE.Group})=>{
+  const legacyLook=!window.MODEL_URL&&(!window.MODEL_KEY||window.MODEL_KEY==='fabulous');
   scene.add(gltf.scene);
   scene.updateMatrixWorld(true);
   gltf.scene.traverse(obj=>{
    const name=obj.name.toLowerCase();
-   if(name.startsWith('cap')){cap=obj;}
-   if(name.startsWith('actuator'))actuator=obj;
-   if(name.startsWith('nozzle_emitter')||name.startsWith('nozzle emitter'))nozzle=obj;
-   if(obj instanceof THREE.Mesh){
+   if(!cap&&name.startsWith('cap'))cap=obj;
+   if(!actuator&&name.startsWith('actuator'))actuator=obj;
+   if(!nozzle&&(name.startsWith('nozzle_emitter')||name.startsWith('nozzle emitter')))nozzle=obj;
+   if(legacyLook&&obj instanceof THREE.Mesh){
     const material=obj.material as THREE.Material;
     const matName=material.name.toLowerCase();
     // The modelled brand lettering is packaging artwork. Keep the blank ivory
@@ -136,6 +137,8 @@ try{
   request();send('ready');
  };
  const loader=new GLTFLoader();
+ const base64=window.MODEL_KEY?window.MODEL_BASE64_MAP?.[window.MODEL_KEY]:window.MODEL_BASE64;
  if(window.MODEL_URL?.startsWith('https://'))loader.load(window.MODEL_URL,loaded,undefined,()=>send('error'));
- else{const bytes=Uint8Array.from(atob(window.MODEL_BASE64),c=>c.charCodeAt(0));loader.parse(bytes.buffer,'',loaded,()=>send('error'));}
+ else if(base64){const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));loader.parse(bytes.buffer,'',loaded,()=>send('error'));}
+ else send('error');
 }catch{send('error');}
