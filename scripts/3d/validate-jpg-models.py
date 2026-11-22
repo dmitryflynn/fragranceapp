@@ -36,6 +36,9 @@ for r in catalog:
         bpy.ops.wm.open_mainfile(filepath=str(f));scene=bpy.context.scene;scene.frame_set(1);bpy.context.view_layer.update()
         body=bpy.data.objects['Bottle_Glass_Continuous_Wall_Heavy_Heel'];liquid=bpy.data.objects['Liquid_Meniscus_Headspace'];act=bpy.data.objects['Actuator_PRESS'];emitter=bpy.data.objects['SPRAY_ORIGIN_LOCAL_MINUS_Y'];closure=next(o for o in scene.objects if o.name.startswith('CLOSURE_REMOVE_'));spray=bpy.data.objects['SPRAY_PREVIEW_ARTISTIC_NOT_MEASURED']
         products=[o for o in scene.objects if o.get('product_id')==slug and o.type=='MESH'];native=bounds(products);report['native_bounds_m']=native;report['product_meshes']=len(products);report['product_faces']=sum(len(o.data.polygons) for o in products)
+        if a.study:
+            report['components']=[{'name':o.name,'parent':o.parent.name if o.parent else None,'world_bounds_m':bounds([o]),'local_origin_m':list(o.location),'materials':[m.name for m in o.data.materials if m]} for o in products]
+            report['timeline_fps']=scene.render.fps/scene.render.fps_base
         for o in products:
             if not all(math.isfinite(t) for v in o.data.vertices for t in v.co):errors.append('nonfinite geometry '+o.name)
         for o in [body,liquid]:
@@ -48,6 +51,31 @@ for r in catalog:
             if atree.overlap(tree(o)):hits.append(o.name)
         report['closure_actuator_intersections']=hits
         if hits:errors.append('closure intersects actuator')
+        if a.study:
+            # New reconstruction must clear the entire removal path, including
+            # the fixed ferrule/stem, rather than only its first/last poses.
+            obstacles=[body,act,bpy.data.objects['Fixed_Crimp_Collar'],bpy.data.objects['Pump_Stem_Provisional']]
+            fixed_trees={o.name:tree(o) for o in obstacles};path_hits=[]
+            for frame in range(1,56):
+                scene.frame_set(frame);bpy.context.view_layer.update()
+                for cap in caps:
+                    cap_tree=tree(cap)
+                    for name,obstacle in fixed_trees.items():
+                        if cap_tree.overlap(obstacle):path_hits.append({'frame':frame,'part':cap.name,'obstacle':name})
+            report['closure_removal_path_intersections']=path_hits
+            report['closure_removal_frames_checked']=55
+            if path_hits:errors.append('closure removal path collides with packaging')
+            press_hits=[];fixed=[bpy.data.objects['Fixed_Crimp_Collar'],bpy.data.objects['Pump_Stem_Provisional']]
+            fixed_trees={o.name:tree(o) for o in fixed}
+            for frame in range(85,123):
+                scene.frame_set(frame);bpy.context.view_layer.update();button_tree=tree(act)
+                for name,obstacle in fixed_trees.items():
+                    if button_tree.overlap(obstacle):press_hits.append({'frame':frame,'obstacle':name})
+            report['actuator_press_path_intersections']=press_hits;report['actuator_press_frames_checked']=38
+            report['actuator_topology']=topology(act)
+            if press_hits:errors.append('button intersects fixed packaging during press')
+            if report['actuator_topology']['nonmanifold_edges'] or report['actuator_topology']['signed_volume_m3']<=0:errors.append('invalid hollow actuator volume')
+            scene.frame_set(1);bpy.context.view_layer.update()
         report['packed_images']=[im.name for im in bpy.data.images if im.source=='FILE' and im.packed_file]
         if any(im.source=='FILE' and not im.packed_file for im in bpy.data.images):errors.append('unpacked file image')
         if scene.camera.data.clip_start>.002:errors.append('close camera clipping')
@@ -86,5 +114,6 @@ for r in catalog:
     report['errors']=errors;report['technical_pass']=not errors;report['exact_dimensions_validated']=False;report['physical_spray_validated']=False
     results.append(report);print('JPG_VALIDATED',slug,'PASS' if not errors else errors,flush=True)
     (root/('study-validation.json' if a.study else 'technical-validation.json')).write_text(json.dumps(results,indent=2),encoding='utf-8')
-if any(not r['technical_pass'] for r in results):raise RuntimeError('See technical-validation.json')
+if not results:raise RuntimeError('No catalog entries matched this validation request')
+if any(not r['technical_pass'] for r in results):raise RuntimeError('See study-validation.json' if a.study else 'See technical-validation.json')
 print('JPG_VALIDATION_COMPLETE',len(results),flush=True)

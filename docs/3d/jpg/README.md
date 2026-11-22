@@ -29,11 +29,48 @@ the same neutral front/side/three-quarter inspection conditions. Do not compare
 unmatched lighting and call a shader change a geometric improvement. The study
 has a separate `--study` technical report; that report is not visual acceptance.
 
+The current Le Male checkpoint corrects the observed eight pale bands, including
+the broad shoulder band. An intermediate seven-band reading omitted that top
+band; it was caught by compositing the original transparent PNG onto white and
+comparing the complete decoration. Hidden RGB outside the PNG alpha is not
+bottle geometry or printing. The native study also has a frosted-surface shader,
+flatter pectoral planes, a long central pelvic contour and truncated arm faces.
+These remain artist reconstructions, not measured current-production CAD.
+
+The study's actuator now has a closed, hollow-bottom shell rather than a solid
+cylinder penetrating the support sleeve on a press. The inferred U clip opens
+toward the back and withdraws forward before the exploded-view lift. Wall/roof
+thickness, clip engagement/depth and withdrawal distance are provisional fitting
+choices. The current study check covers all 55 removal frames against the bottle,
+collar, stem and button, plus all 38 press/return frames against fixed hardware.
+The saved 2026-11-21 checkpoint passes with no detected surface intersections;
+the hollow button, glass and liquid have closed positive-volume topology. This
+does not validate real retention forces, pump internals or spray physics.
+
+For review, run `render-le-male-cutout.py`, `inspect-le-male-clay.py`, then
+`make-le-male-review.py`, passing the same output `--root`. The first two run via
+Blender; the last uses ordinary Python/Pillow. The board compares the alpha-cut
+official photograph and actual model render at the same displayed height on
+white, followed by neutral front/three-quarter/side geometry views. Lighting
+remains different and is not presented as calibrated photometry. Its manifest
+records source/native/render hashes and explicitly leaves visual acceptance
+false. Generation refuses stale renders or a validation report for a different
+native file. No AI-generated product photograph is used.
+
+The source root's `MODELS` directory is still the rejected baseline. Open the
+isolated `REFINEMENT/LE_MALE_LIKENESS/LE_MALE_TORSO_REWORK.blend` for the new study.
+It opens with a framed material-preview viewport; its paired OBJ files have the
+locking clip assembled or removed. No other family has inherited this body.
+
 Additional geometry evidence: [US D381577, original design filing](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/D381577)
 contains front, rear, side, top and bottom views of the historical Le Male design.
 The single-body study uses its side photograph for an asymmetric depth envelope,
 with the modern official front silhouette. This is a documented inference across
 packaging generations; it does not establish current-batch CAD or exact dimensions.
+The historical basal side taper is not imposed on the modern study: it introduced
+a horizontal undercut absent from the current front evidence. The modern lower
+depth continues the lower pelvis tangent and remains an unsupported reconstruction
+until a matching modern side reference is available.
 The source PDF and rendered sheets are saved locally. Free artist-made Sketchfab
 candidates were inspected but not imported: their preview quality was inadequate,
 and the authorized download endpoints require authentication. No third-party mesh
