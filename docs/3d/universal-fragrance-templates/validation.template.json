@@ -1,0 +1,34 @@
+{
+  "variant_id": null,
+  "asset_revision": null,
+  "environment_profile": null,
+  "expected_assembly_manifest": null,
+  "artifacts": [],
+  "checks": [],
+  "visual_review": {
+    "status": "not_run",
+    "reviewer": null,
+    "views_reviewed": [],
+    "findings": []
+  },
+  "motion_review": {
+    "status": "not_run",
+    "sampled_times_s": [],
+    "coordinate_frame": null,
+    "tolerances": null,
+    "expected_contacts": [],
+    "findings": []
+  },
+  "gates": {
+    "technical": "not_evaluated",
+    "appearance": "not_evaluated",
+    "metric_scale": "not_evaluated",
+    "actual_mechanics": "not_evaluated",
+    "spray_calibration": "not_evaluated",
+    "rights": "not_evaluated",
+    "target_platform": "not_evaluated"
+  },
+  "installed_files": [],
+  "rollback_archive": null,
+  "limitations": []
+}

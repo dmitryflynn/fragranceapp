@@ -1,0 +1,21 @@
+UNIVERSAL ACCEPTANCE CHECKLIST
+
+Identity: exact variant/format/market/generation documented; scope enumerated.
+References: verified identity, coverage/limits, original cache, URLs/dates/hashes.
+Evidence: bottle/carton boundaries and units checked; conflicts retained.
+Specifications: unsupported targets null; assumptions separate; source links valid.
+Geometry: target-specific silhouette and appropriate solid/sheet topology.
+Materials: target-specific optical/finish behavior and declared color spaces.
+Artwork: correct wording/layout; no clipped/erased glyphs or pasted photo blocks.
+Closure: applicable profile/interior/emblem/path; correct assembly attachments.
+Dispenser: actual format represented; irrelevant controls/effects not fabricated.
+Spray: applicability and calibration status declared; preview versus physical
+        claims separated; event coupling/timing/visibility tested if included.
+Visuals: actual full/detail/open renders reviewed against matching references.
+Exports: every file freshly imported; expected assembly and dependencies checked.
+Motion: world-space tests at relevant times; contacts/tolerances documented.
+Runtime: target-specific optimization/device tests only if actually in scope.
+Delivery: native/interchange/dependencies/specs/refs/scripts/environment supplied.
+Replacement: staging/backup/late edits/installed hashes/active copies verified.
+Claims: technical, appearance, scale, mechanics, spray, rights and platform gates
+        report their actual state; not-run checks never become passed by default.

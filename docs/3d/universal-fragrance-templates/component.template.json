@@ -1,0 +1,18 @@
+{
+  "component_id": null,
+  "name": null,
+  "role": null,
+  "geometry_type": null,
+  "parent_id": null,
+  "origin_definition": null,
+  "local_transform": null,
+  "materials": [],
+  "motion_constraint": null,
+  "moves_with": null,
+  "expected_contacts": [],
+  "topology_expectation": null,
+  "evidence_status": "unknown",
+  "source_ids": [],
+  "export_mapping": null,
+  "notes": null
+}

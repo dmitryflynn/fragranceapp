@@ -1,0 +1,20 @@
+{
+  "operating_system": null,
+  "blender_executable": null,
+  "blender_version": null,
+  "blender_build": null,
+  "bundled_python": null,
+  "external_python": null,
+  "image_libraries": null,
+  "renderer": null,
+  "device": null,
+  "render_seed": null,
+  "denoiser": null,
+  "native_render_settings": null,
+  "inspection_render_settings": null,
+  "color_management": null,
+  "camera_settings": null,
+  "units_and_axes": null,
+  "export_operator_and_options": null,
+  "target_platform": null
+}

@@ -1,0 +1,55 @@
+FREEBUFF UNIVERSAL FRAGRANCE WORKFLOW — 21 November 2026
+
+Open this folder as a Freebuff project with real file, Blender, research and image
+inspection capabilities. Read FREEBUFF-MASTER-PROMPT.txt completely. It is the
+brand-independent production task; the JSON templates are editable starting points.
+
+DEFAULT: NEW_FRAGRANCE. The user supplies the target fragrance/variant and scope.
+Use REFINE_EXISTING for a bounded edit of an existing asset. Use
+REPRODUCE_PROVIDED_ASSET only when the user supplies and selects an actual project.
+No previous catalog, model count, resolution, bottle size, logo, cap form, material
+palette or spray behavior is assumed.
+
+PASTE THIS STARTER
+"Modeling request: [brand, fragrance, concentration, size/package and scope].
+Read FREEBUFF-MASTER-PROMPT.txt, START-HERE.txt, AGENTS.md and the supplied
+check-specs skill plus its specification and spray references. Select the mode
+from my request; use NEW_FRAGRANCE for a new target. Create the job, variant,
+component, reference and acceptance manifests using the templates. Confirm real
+Blender and image-inspection access. Research the exact package, derive its own
+geometry/artwork/materials/closure/dispenser, build and render it, inspect and
+correct it, export and re-import it, validate applicable interactions, and deliver
+portable files with specifications, evidence, checksums and rollback. Do not
+reuse another target's silhouette, dimensions, emblem, count or spray preset.
+Keep unknown physical targets null and record artistic choices separately.
+Execute the workflow; do not stop at an unexecuted script or a plan."
+
+CONTENTS
+- A 6,000+ word prompt covering 24 phases from identity to validated delivery.
+- check-specs/SKILL.md with its complete specification and spray references.
+- Optional research-routing guidance; tool availability must be checked.
+- Brand-neutral job, specification, reference, component, environment and
+  validation templates plus a measurement-record schema.
+- An acceptance checklist and an explicit optional-example policy.
+- CHECKSUMS.json for this package's actual files.
+
+USING THE TEMPLATES
+Copy templates into a new job directory, fill the user's known facts, and keep
+unknown fields null. Choose applicable components/controls from the actual format.
+Gate statuses begin not_evaluated; checks begin not_run. Empty reference lists,
+component lists and targets must be populated before they can support completion.
+The templates are not a universal bottle generator, an already researched
+catalog or proof of accuracy. The agent must write/adapt target-specific build
+and validation code against the installed Blender version and actual evidence.
+
+QUALITY AND REPRODUCIBILITY
+The workflow is reusable across fragrances. Absolute accuracy depends on the
+target's available references and measurements. A supplied asset can be reused
+exactly; rebuilding/new renders can differ across software/hardware and methods.
+Record measured facts, inferences, artistic previews and unsupported mechanics
+separately. Non-spray packages must not receive an invented atomizer/effect.
+Review the actual renders and imports; a successful export is not visual approval.
+
+Optional prior projects may be used as quality examples. Their product-specific
+scripts, dimensions, masks, logos and shaders are not this workflow's defaults.
+No universal fixed mesh count, image count, cap stroke or material constants exist.

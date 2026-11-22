@@ -1,0 +1,55 @@
+{
+  "job_id": null,
+  "mode": "NEW_FRAGRANCE",
+  "requested_by": null,
+  "created_on": null,
+  "targets": [],
+  "scope": {
+    "catalog_date": null,
+    "markets": [],
+    "include_sizes": null,
+    "include_historical": null,
+    "include_testers": null,
+    "include_refills": null,
+    "include_travel": null,
+    "exclusions": []
+  },
+  "condition": null,
+  "paths": {
+    "source_root": null,
+    "immutable_benchmark_root": null,
+    "work_root": null,
+    "output_root": null
+  },
+  "interactions": {
+    "requested": [],
+    "format_applicability_to_determine": true,
+    "physical_validation_required": null
+  },
+  "delivery": {
+    "formats": [
+      "blend",
+      "obj"
+    ],
+    "coordinate_system": {
+      "units": "m",
+      "up_axis": null,
+      "front_axis": null,
+      "origin_convention": null
+    },
+    "runtime_node_contract": null,
+    "performance_budgets": null
+  },
+  "repository": {
+    "path": null,
+    "issue": null,
+    "branch": null,
+    "pull_request": null
+  },
+  "acceptance": {
+    "appearance_reviewer": null,
+    "measurement_tolerances": null,
+    "target_devices": [],
+    "required_checks": []
+  }
+}
