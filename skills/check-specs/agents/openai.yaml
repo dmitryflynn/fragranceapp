@@ -1,0 +1,6 @@
+interface:
+  display_name: "Check Specs"
+  short_description: "Research bottle geometry, fidelity, closures and spray"
+  default_prompt: "Use $check-specs to research this exact fragrance variant, inspect multi-angle references and return a reconstruction specification with visual fidelity checks, the actual removable closure and evidence-backed atomizer behavior."
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,62 @@
+{
+  "status": "Front projection fit only, NOT a likeness score or dimension validation",
+  "alignment": "Uniform height scale and measured image sprayer axis; no anisotropic image stretching",
+  "render_method": "Blender Workbench flat transparent mask at 420 x 560, resampled uniformly to source height",
+  "alpha_threshold": 180,
+  "input_geometry_condition": "Local control surface before the width correction; the final builder applies the selected factor once",
+  "reproduction_warning": "Do not repeat the width sweep on the corrected native file without first restoring the uncorrected control surface. These trials did not record an input-native hash.",
+  "source_head_axis_px": 556.0,
+  "best": {
+    "yaw_deg": 3,
+    "pitch_deg": 5.5,
+    "roll_deg": -0.4,
+    "body_width_factor": 1.016,
+    "image": "yaw_3_pitch_5.5_roll_-0.4_width_1.016.png",
+    "front_silhouette_iou": 0.9870853904833892,
+    "different_mask_pixels": 5365
+  },
+  "trials": [
+    {
+      "yaw_deg": 3,
+      "pitch_deg": 5.5,
+      "roll_deg": -0.4,
+      "body_width_factor": 1.016,
+      "image": "yaw_3_pitch_5.5_roll_-0.4_width_1.016.png",
+      "front_silhouette_iou": 0.9870853904833892,
+      "different_mask_pixels": 5365
+    },
+    {
+      "yaw_deg": 3,
+      "pitch_deg": 5.5,
+      "roll_deg": -0.4,
+      "body_width_factor": 1.008,
+      "image": "yaw_3_pitch_5.5_roll_-0.4_width_1.008.png",
+      "front_silhouette_iou": 0.9848515568428675,
+      "different_mask_pixels": 6276
+    },
+    {
+      "yaw_deg": 3,
+      "pitch_deg": 5.5,
+      "roll_deg": -0.4,
+      "body_width_factor": 1.024,
+      "image": "yaw_3_pitch_5.5_roll_-0.4_width_1.024.png",
+      "front_silhouette_iou": 0.9841730205489466,
+      "different_mask_pixels": 6603
+    },
+    {
+      "yaw_deg": 3,
+      "pitch_deg": 5.5,
+      "roll_deg": -0.4,
+      "body_width_factor": 1,
+      "image": "yaw_3_pitch_5.5_roll_-0.4_width_1.png",
+      "front_silhouette_iou": 0.9793948116362688,
+      "different_mask_pixels": 8533
+    }
+  ],
+  "limitations": [
+    "Orthographic camera assumption",
+    "Uncalibrated source",
+    "Hidden surfaces unconstrained",
+    "Ring/nozzle geometry can affect mask score"
+  ]
+}

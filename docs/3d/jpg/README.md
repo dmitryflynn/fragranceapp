@@ -7,6 +7,14 @@ integrate it. Work has moved to a single Le Male clay-geometry study in
 The remaining catalog scope is preserved, but the requested quality has not been
 achieved. Packaging/delivery scripts below describe tooling, not completed delivery.
 
+The [2026-11-22 research/remodel revision](research-remodel-2026-11-22.md)
+adds an industrial-design thesis, inspected physical-video references, curved
+ink-boundary observations, independent local surface controls and six optical
+trials. It replaces the earlier whole-row depth normalization and constant-height
+stripe assignment. The source-specific limits remain explicit; the exact-replica
+requirement has not been relaxed or declared achieved. The installed skill is
+updated and its source is versioned at `skills/check-specs`.
+
 The v1 failure was substantive: all horizontal depth profiles followed front
 width, producing vase-like torsos; muscle landmarks were shallow/misplaced, and
 source-specific ornamentation was overgeneralized. Reflections obscured these
@@ -43,7 +51,7 @@ toward the back and withdraws forward before the exploded-view lift. Wall/roof
 thickness, clip engagement/depth and withdrawal distance are provisional fitting
 choices. The current study check covers all 55 removal frames against the bottle,
 collar, stem and button, plus all 38 press/return frames against fixed hardware.
-The saved 2026-11-21 checkpoint passes with no detected surface intersections;
+The saved 2026-11-22 research revision passes with no detected surface intersections;
 the hollow button, glass and liquid have closed positive-volume topology. This
 does not validate real retention forces, pump internals or spray physics.
 
@@ -51,7 +59,7 @@ For review, run `render-le-male-cutout.py`, `inspect-le-male-clay.py`, then
 `make-le-male-review.py`, passing the same output `--root`. The first two run via
 Blender; the last uses ordinary Python/Pillow. The board compares the alpha-cut
 official photograph and actual model render at the same displayed height on
-white, followed by neutral front/three-quarter/side geometry views. Lighting
+white, followed by neutral front/three-quarter/side/rear/top/bottom geometry views. Lighting
 remains different and is not presented as calibrated photometry. Its manifest
 records source/native/render hashes and explicitly leaves visual acceptance
 false. Generation refuses stale renders or a validation report for a different
@@ -64,13 +72,13 @@ locking clip assembled or removed. No other family has inherited this body.
 
 Additional geometry evidence: [US D381577, original design filing](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/D381577)
 contains front, rear, side, top and bottom views of the historical Le Male design.
-The single-body study uses its side photograph for an asymmetric depth envelope,
-with the modern official front silhouette. This is a documented inference across
-packaging generations; it does not establish current-batch CAD or exact dimensions.
-The historical basal side taper is not imposed on the modern study: it introduced
-a horizontal undercut absent from the current front evidence. The modern lower
-depth continues the lower pelvis tangent and remains an unsupported reconstruction
-until a matching modern side reference is available.
+An earlier checkpoint imposed a depth envelope from its side photograph and
+normalized every cross-section to that envelope. The 2026-11-22 revision removes
+that normalization because it distorted local anatomy and produced false bands.
+The historical views now inform qualitative landmark hypotheses only. Independent
+front/back control curves supply the current depth; they remain artist choices
+until matching modern views or measurements constrain them. No historical-to-modern
+CAD or exact-dimension claim follows from these references.
 The source PDF and rendered sheets are saved locally. Free artist-made Sketchfab
 candidates were inspected but not imported: their preview quality was inadequate,
 and the authorized download endpoints require authentication. No third-party mesh
