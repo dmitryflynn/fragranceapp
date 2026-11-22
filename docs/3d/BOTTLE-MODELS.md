@@ -7,6 +7,13 @@ spray). This document separates what is achievable, what it costs, and what
 
 ## Current state
 
+The rejected local MFK batch has a separate [reference research and replacement
+record](MFK-RESEARCH-2026-11-20.md), tracked in issue #25. It has 36 edition
+records and 72 official image sources. Those reference-informed assets remain
+outside the app: metric accuracy, mechanical fidelity, spray behavior,
+appearance approval and commercial rights are still open gates. The research
+does not qualify them for a 1:1 claim or replace the acceptance process below.
+
 - The only shipped model is `assets/fabulous.glb`, generated in-repo. Measured
   by `npm run models:check` it is **144.42 mm H × 72.94 mm W × 38.22 mm D**,
   16,384 triangles, **no textures**, base 0.58 mm above the origin. The README

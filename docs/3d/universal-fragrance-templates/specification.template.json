@@ -1,0 +1,274 @@
+{
+  "variant_id": null,
+  "identity": {
+    "brand": null,
+    "fragrance": null,
+    "concentration": null,
+    "nominal_volume_ml": null,
+    "format": null,
+    "market": null,
+    "packaging_generation": null,
+    "batch": null,
+    "sku": null,
+    "identifier": null,
+    "identifier_status": null
+  },
+  "coordinate_system": {
+    "units": "m",
+    "up_axis": null,
+    "front_axis": null,
+    "origin_convention": null,
+    "absolute_scale_supported": null
+  },
+  "dimensions": {
+    "height_closed": {
+      "value": null,
+      "unit": "mm",
+      "status": "unknown",
+      "source_ids": [],
+      "method": null,
+      "uncertainty": null,
+      "notes": null
+    },
+    "height_open": {
+      "value": null,
+      "unit": "mm",
+      "status": "unknown",
+      "source_ids": [],
+      "method": null,
+      "uncertainty": null,
+      "notes": null
+    },
+    "width": {
+      "value": null,
+      "unit": "mm",
+      "status": "unknown",
+      "source_ids": [],
+      "method": null,
+      "uncertainty": null,
+      "notes": null
+    },
+    "depth": {
+      "value": null,
+      "unit": "mm",
+      "status": "unknown",
+      "source_ids": [],
+      "method": null,
+      "uncertainty": null,
+      "notes": null
+    },
+    "wall_thickness": {
+      "value": null,
+      "unit": "mm",
+      "status": "unknown",
+      "source_ids": [],
+      "method": null,
+      "uncertainty": null,
+      "notes": null
+    },
+    "base_thickness": {
+      "value": null,
+      "unit": "mm",
+      "status": "unknown",
+      "source_ids": [],
+      "method": null,
+      "uncertainty": null,
+      "notes": null
+    },
+    "neck_inner_diameter": {
+      "value": null,
+      "unit": "mm",
+      "status": "unknown",
+      "source_ids": [],
+      "method": null,
+      "uncertainty": null,
+      "notes": null
+    },
+    "neck_outer_diameter": {
+      "value": null,
+      "unit": "mm",
+      "status": "unknown",
+      "source_ids": [],
+      "method": null,
+      "uncertainty": null,
+      "notes": null
+    },
+    "closure_width": {
+      "value": null,
+      "unit": "mm",
+      "status": "unknown",
+      "source_ids": [],
+      "method": null,
+      "uncertainty": null,
+      "notes": null
+    },
+    "closure_depth": {
+      "value": null,
+      "unit": "mm",
+      "status": "unknown",
+      "source_ids": [],
+      "method": null,
+      "uncertainty": null,
+      "notes": null
+    },
+    "closure_height": {
+      "value": null,
+      "unit": "mm",
+      "status": "unknown",
+      "source_ids": [],
+      "method": null,
+      "uncertainty": null,
+      "notes": null
+    },
+    "closure_cavity": {
+      "value": null,
+      "unit": "mm",
+      "status": "unknown",
+      "source_ids": [],
+      "method": null,
+      "uncertainty": null,
+      "notes": null
+    },
+    "closure_clearance": {
+      "value": null,
+      "unit": "mm",
+      "status": "unknown",
+      "source_ids": [],
+      "method": null,
+      "uncertainty": null,
+      "notes": null
+    },
+    "actuator_travel": {
+      "value": null,
+      "unit": "mm",
+      "status": "unknown",
+      "source_ids": [],
+      "method": null,
+      "uncertainty": null,
+      "notes": null
+    },
+    "outlet_diameter": {
+      "value": null,
+      "unit": "mm",
+      "status": "unknown",
+      "source_ids": [],
+      "method": null,
+      "uncertainty": null,
+      "notes": null
+    }
+  },
+  "format_applicability": {
+    "closure": "unknown",
+    "actuator": "unknown",
+    "spray": "unknown"
+  },
+  "components": [],
+  "motion_controls": [],
+  "expected_contacts": [],
+  "materials": [],
+  "artwork": [],
+  "preview_assumptions": [],
+  "spray": {
+    "applicability": "unknown",
+    "pump_type": null,
+    "supplier": null,
+    "supplier_link_status": "unknown",
+    "dose_mass": {
+      "value": null,
+      "unit": "mg",
+      "status": "unknown",
+      "source_ids": [],
+      "method": null,
+      "uncertainty": null,
+      "notes": null
+    },
+    "dose_volume": {
+      "value": null,
+      "unit": "mL",
+      "status": "unknown",
+      "source_ids": [],
+      "method": null,
+      "uncertainty": null,
+      "notes": null
+    },
+    "cone_full_angle": {
+      "value": null,
+      "unit": "degrees",
+      "status": "unknown",
+      "source_ids": [],
+      "method": null,
+      "uncertainty": null,
+      "notes": null
+    },
+    "velocity": {
+      "value": null,
+      "unit": "m/s",
+      "status": "unknown",
+      "source_ids": [],
+      "method": null,
+      "uncertainty": null,
+      "notes": null
+    },
+    "pulse_duration": {
+      "value": null,
+      "unit": "s",
+      "status": "unknown",
+      "source_ids": [],
+      "method": null,
+      "uncertainty": null,
+      "notes": null
+    },
+    "dv10": {
+      "value": null,
+      "unit": "um",
+      "status": "unknown",
+      "source_ids": [],
+      "method": null,
+      "uncertainty": null,
+      "notes": null
+    },
+    "dv50": {
+      "value": null,
+      "unit": "um",
+      "status": "unknown",
+      "source_ids": [],
+      "method": null,
+      "uncertainty": null,
+      "notes": null
+    },
+    "dv90": {
+      "value": null,
+      "unit": "um",
+      "status": "unknown",
+      "source_ids": [],
+      "method": null,
+      "uncertainty": null,
+      "notes": null
+    },
+    "flow_curve": null,
+    "force_stroke_curve": null,
+    "priming": null,
+    "tail_and_drips": null,
+    "sound": null,
+    "liquid_properties": null,
+    "test_conditions": null,
+    "preview_parameters": null,
+    "calibration_status": "unknown"
+  },
+  "reference_ids": [],
+  "conflicts": [],
+  "unknowns": [],
+  "rights": {
+    "records": [],
+    "status": "not_reviewed"
+  },
+  "gates": {
+    "technical": "not_evaluated",
+    "appearance": "not_evaluated",
+    "metric_scale": "not_evaluated",
+    "actual_mechanics": "not_evaluated",
+    "spray_calibration": "not_evaluated",
+    "rights": "not_evaluated",
+    "target_platform": "not_evaluated"
+  }
+}

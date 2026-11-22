@@ -1,0 +1,24 @@
+{
+  "references": [],
+  "record_fields": [
+    "reference_id",
+    "variant_id",
+    "view",
+    "asset_url",
+    "source_page",
+    "retrieved_on",
+    "local_path",
+    "format",
+    "width_px",
+    "height_px",
+    "bytes",
+    "sha256",
+    "source_type",
+    "identity_support",
+    "features_supported",
+    "limitations",
+    "rights_record",
+    "processing_history"
+  ],
+  "note": "Populate a separate record for each actual source. No fixed number, resolution or brand-specific URL scheme is assumed."
+}

@@ -1,0 +1,506 @@
+[
+  {
+    "slug": "absolue_pour_le_matin_edp",
+    "status": "passed",
+    "meshes": 8,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.0945499986410141
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "le_beau_parfum_edp",
+    "status": "passed",
+    "meshes": 8,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.0945499986410141
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "baccarat_rouge_540_edp",
+    "status": "passed",
+    "meshes": 8,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.0945499986410141
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "grand_soir_edp",
+    "status": "passed",
+    "meshes": 8,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.0945499986410141
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "oud_edp",
+    "status": "passed",
+    "meshes": 8,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.0945499986410141
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "oud_satin_mood_edp",
+    "status": "passed",
+    "meshes": 8,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.0945499986410141
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "oud_silk_mood_edp",
+    "status": "passed",
+    "meshes": 8,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.0945499986410141
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "gentle_fluidity_gold_edp",
+    "status": "passed",
+    "meshes": 8,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.0945499986410141
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "gentle_fluidity_silver_edp",
+    "status": "passed",
+    "meshes": 8,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.0945499986410141
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "724_edp",
+    "status": "passed",
+    "meshes": 8,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.0945499986410141
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "kurky_edp",
+    "status": "passed",
+    "meshes": 8,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.0945499986410141
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "a_la_rose_edp",
+    "status": "passed",
+    "meshes": 8,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.0945499986410141
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "l_homme_a_la_rose_edp",
+    "status": "passed",
+    "meshes": 8,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.0945499986410141
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "amyris_femme_edp",
+    "status": "passed",
+    "meshes": 8,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.0945499986410141
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "feminin_pluriel_edp",
+    "status": "passed",
+    "meshes": 8,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.0945499986410141
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "petit_matin_edp",
+    "status": "passed",
+    "meshes": 8,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.0945499986410141
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "absolue_pour_le_soir_edp",
+    "status": "passed",
+    "meshes": 8,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.0945499986410141
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "reflets_d_ambre_edp",
+    "status": "passed",
+    "meshes": 8,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.0945499986410141
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "apom_edp",
+    "status": "passed",
+    "meshes": 8,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.0945499986410141
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "aqua_universalis_cologne_forte_edp",
+    "status": "passed",
+    "meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09453999996185303
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "aqua_media_cologne_forte_edp",
+    "status": "passed",
+    "meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09453999996185303
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "aqua_vitae_cologne_forte_edp",
+    "status": "passed",
+    "meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09453999996185303
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "aqua_celestia_cologne_forte_edp",
+    "status": "passed",
+    "meshes": 7,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.09453999996185303
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "cologne_pour_le_matin_edc",
+    "status": "passed",
+    "meshes": 8,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.13224999606609344
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "cologne_pour_le_soir_edc",
+    "status": "passed",
+    "meshes": 8,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.13224999606609344
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "oud_velvet_mood_extrait",
+    "status": "passed",
+    "meshes": 8,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.0945499986410141
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "amyris_homme_extrait",
+    "status": "passed",
+    "meshes": 8,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.0945499986410141
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "amyris_femme_extrait",
+    "status": "passed",
+    "meshes": 8,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.0945499986410141
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "baccarat_rouge_540_extrait",
+    "status": "passed",
+    "meshes": 8,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.0945499986410141
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "oud_extrait",
+    "status": "passed",
+    "meshes": 8,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.0945499986410141
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "oud_satin_mood_extrait",
+    "status": "passed",
+    "meshes": 8,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.0945499986410141
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "oud_silk_mood_extrait",
+    "status": "passed",
+    "meshes": 8,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.0945499986410141
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "l_eau_a_la_rose_edt",
+    "status": "passed",
+    "meshes": 8,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.0945499986410141
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "amyris_homme_edt",
+    "status": "passed",
+    "meshes": 8,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.0945499986410141
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "masculin_pluriel_edt",
+    "status": "passed",
+    "meshes": 8,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.0945499986410141
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  },
+  {
+    "slug": "aqua_universalis_edt",
+    "status": "passed",
+    "meshes": 8,
+    "preview_envelope_m": [
+      0.058000002056360245,
+      0.058080002665519714,
+      0.0945499986410141
+    ],
+    "base_z_m": 0.0,
+    "textures_resolved": true,
+    "physical_accuracy_verified": false,
+    "material_fidelity": "MTL limitation; use native .blend"
+  }
+]

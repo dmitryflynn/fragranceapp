@@ -1,0 +1,758 @@
+[
+  {
+    "slug": "absolue_pour_le_matin_edp",
+    "name": "Absolue Pour le Matin",
+    "concentration": "EDP",
+    "reference_volume_ml": 70,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dwe123659a/ABSOLUE_MATIN/FRAGRANCE/3700559622278_RA120621_ABSOLUE_MATIN_EDP_70ML_FULL_FACE_2000X2000.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "80e1da96e163f70657601e6953befc7f529bd253ec9519730f14d345d5f5d8e0",
+      "bytes": 726810
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw81987179/ABSOLUE_MATIN/FRAGRANCE/3700559622278_RA120621_ABSOLUE_MATIN_EDP_70ML_VIEW2_2000X2000.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "899f7320f00174d8fd4a2dc03df0cfcecbc40263375cd530f9d62473c1a55c8d",
+      "bytes": 685541
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "le_beau_parfum_edp",
+    "name": "Le Beau Parfum",
+    "concentration": "EDP",
+    "reference_volume_ml": 70,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw29ebf3d2/BEAU_PARFUM/FRAGRANCE/3700559623770_RA128521_LE_BEAU_EDP_70ML_FULL_FACE_2000X2000.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "6d779d92c0dd277c809dee264dd60dcc3e398df5445f436bfdaee4bf5c46a2cd",
+      "bytes": 761168
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw187ff0d8/BEAU_PARFUM/FRAGRANCE/3700559623770_RA128521_LE_BEAU_EDP_70ML_VIEW2_2000X2000.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "b70abad6879d05e18688b9ea2ddcbff88a1b38420e590c834de6631a72c981dc",
+      "bytes": 742588
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "baccarat_rouge_540_edp",
+    "name": "Baccarat Rouge 540",
+    "concentration": "EDP",
+    "reference_volume_ml": 70,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dwa46019b3/BACCARAT_ROUGE_540/FRAGRANCE/3700559603116_BR540_EDP_70ML_1.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "ff23137f73623541162a47f2ea56f4288ec12e790aa5ac7d96b46fbd2af617d1",
+      "bytes": 847761
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw029699e3/BACCARAT_ROUGE_540/FRAGRANCE/3700559603116_BR540_EDP_70ML_2.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "55f8fcbe795851eb67cbecd7450c7ca4f0cf2f61f12fb0d6256d5d71e94afcae",
+      "bytes": 1002156
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "grand_soir_edp",
+    "name": "Grand Soir",
+    "concentration": "EDP",
+    "reference_volume_ml": 70,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dwf271d704/GRAND_SOIR/FRAGRANCE/3700559614242_GRAND_SOIR_EDP_70ML_1.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "cc241d26b57a697ea750d931757ff726cf6d5ddde497144d07b6f091a4e989f6",
+      "bytes": 763520
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw35e2b9ef/GRAND_SOIR/FRAGRANCE/3700559614242_GRAND_SOIR_EDP_70ML_2.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "95e7bc8b3c9cc06adae659a4f12b7efa2f0ffcfab50ae07ee7b331ced3ca92a0",
+      "bytes": 1054294
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "oud_edp",
+    "name": "OUD",
+    "concentration": "EDP",
+    "reference_volume_ml": 70,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dwa515a250/OUD/FRAGRANCE/3700559613337_OUD_70ML_EDP_1.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "642ff7c528690bb1fdb3f5918ec62c41ef04d003bc3ec3249e6eaf04f7879e93",
+      "bytes": 473182
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dwcfa9f58c/OUD/FRAGRANCE/3700559613337_OUD_70ML_EDP_2.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "ab21ebc4eccec44e52ac7240095c9733e69e0a868012af126f10a81e45bc25f9",
+      "bytes": 785758
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "oud_satin_mood_edp",
+    "name": "OUD satin mood",
+    "concentration": "EDP",
+    "reference_volume_ml": 70,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dwd38a559b/OSAM/FRAGRANCE/3700559602607_OUD_SATIN_MOOD_EDP_70ML_1.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "7df62f3d629ff0310ec462e7d8233991c22bae825fb76268a59114cc1bad745e",
+      "bytes": 461387
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dwaf47e9a0/OSAM/FRAGRANCE/3700559602607_OUD_SATIN_MOOD_EDP_70ML_2.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "0ee5efc4297e0fb518e29bbfb55ece425f73d4298a1d4c7e67b7521c31f42750",
+      "bytes": 658025
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "oud_silk_mood_edp",
+    "name": "OUD silk mood",
+    "concentration": "EDP",
+    "reference_volume_ml": 70,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dwbf04e460/OSILK/FRAGRANCE/3700559606513_OUD_SILK_MOOD_EDP_70ML_1.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "1b4ff35edfde3b69aef1af51b42253cd4cca1d56c9d189fe5f8877661f2a5399",
+      "bytes": 489863
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw196cb21d/OSILK/FRAGRANCE/3700559606513_OUD_SILK_MOOD_EDP_70ML_2.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "723309ef22828535416d513fa1b9eb18a75875b34b293670b2553300da2ce722",
+      "bytes": 673806
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "gentle_fluidity_gold_edp",
+    "name": "gentle Fluidity Gold",
+    "concentration": "EDP",
+    "reference_volume_ml": 70,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dwee562a97/GENTLE_FLUIDITY/GOLD/FRAGRANCE/3700559618189_GENTLE_FLUIDITY_GOLD_EDP_70ML_1.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "430a0ce4b059e90da58b422774e4230b42bc1844f907e8cc64217518764ac62c",
+      "bytes": 780216
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dwcf8fd180/GENTLE_FLUIDITY/GOLD/FRAGRANCE/3700559618189_GENTLE_FLUIDITY_GOLD_EDP_70ML_2.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "5654a1598a530e303e60ba15e4061a6ab2250376942482bbb8cd3a1008dee17a",
+      "bytes": 1091899
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "gentle_fluidity_silver_edp",
+    "name": "Gentle fluidity Silver",
+    "concentration": "EDP",
+    "reference_volume_ml": 70,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw52ae396b/GENTLE_FLUIDITY/SILVER/FRAGRANCE/3700559618219_GENTLE_FLUIDITY_SILVER_EDP_70ML_1.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "49b89c3385be55ff8f64b43fb270ed5c72d0719e50e20dbf7bb6cc1ca6868d60",
+      "bytes": 598182
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw2a23c5e4/GENTLE_FLUIDITY/SILVER/FRAGRANCE/3700559618219_GENTLE_FLUIDITY_SILVER_EDP_70ML_2.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "029800eceb8dc01b47ebcf5b70715918ac93ea09c7f5bc75d31f3fa3496e27bc",
+      "bytes": 909830
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "724_edp",
+    "name": "724",
+    "concentration": "EDP",
+    "reference_volume_ml": 70,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw9fbe5b67/724/FRAGRANCE/3700559613610_724_EDP_70ML_1.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "55bce03b155cc4a4ee8676817a952c5071d0e0556784056371afd6ac86d48159",
+      "bytes": 728530
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dwd6860eac/724/FRAGRANCE/3700559613610_724_EDP_70ML_2.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "fa9b0f0c7e7902276925fbf97c862e9273173aec4ed0c32e60d6f04e38b0ef8b",
+      "bytes": 908558
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "kurky_edp",
+    "name": "Kurky",
+    "concentration": "EDP",
+    "reference_volume_ml": 70,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw6eec7be2/KURKY/FRAGRANCE/3700559623855_KURKY_EDP_70ML_1.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "1fd17d17ef7124fdd5c378ddbd26b5b593701af6ac687f65150f32a3e677e31b",
+      "bytes": 768710
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw0070babe/KURKY/FRAGRANCE/3700559623855_KURKY_EDP_70ML_2.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "d3725878b8db83b145859deb965463a4d4e3cc5b431700c849f52310ed977b86",
+      "bytes": 763804
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "a_la_rose_edp",
+    "name": "A la rose",
+    "concentration": "EDP",
+    "reference_volume_ml": 70,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw2ddda9d3/A_LA_ROSE/FRAGRANCE/3700559612255_A_LA_ROSE_EDP_70ML_1.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "e82e869da14ca300bb8c0f0098c22eb1131eefbe74ca0b680edacb19f27f1963",
+      "bytes": 771423
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw2f988e75/A_LA_ROSE/FRAGRANCE/3700559612255_A_LA_ROSE_EDP_70ML_2.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "0457d676d52c948793a606a00e69b31f7d185d800d28f8600cf74a6348046fef",
+      "bytes": 975085
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "l_homme_a_la_rose_edp",
+    "name": "l Homme A la rose",
+    "concentration": "EDP",
+    "reference_volume_ml": 70,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw2e91a2e1/HOMME_A_LA_ROSE/FRAGRANCE/3700559609989_HOMME_A_LA_ROSE_EDT_70ML_1.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "eece5b4f97dfc13bc234898be8dc0ee2f096106499c09df3f6ea62e6576cb2a8",
+      "bytes": 761112
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dwf30d49c5/HOMME_A_LA_ROSE/FRAGRANCE/3700559609989_HOMME_A_LA_ROSE_EDT_70ML_2.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "5c4741a80f1b0718b8da84c82c3ba54610256ca1365ee4107dff075b3e344c25",
+      "bytes": 824623
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "amyris_femme_edp",
+    "name": "Amyris femme",
+    "concentration": "EDP",
+    "reference_volume_ml": 70,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dwd61a3e49/AMYRIS/FEMME/FRAGRANCE/3700559620267_AMYRIS_FEMME_EDP_70ML_1.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "2dd0314b85ff683f76e7e50e592572f12bdf19cae82511f0ec9864ec02baa738",
+      "bytes": 783254
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw5ae0ca59/AMYRIS/FEMME/FRAGRANCE/3700559620267_AMYRIS_FEMME_EDP_70ML_2.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "408a7868d26c92aac52f2d8e597bccc7ec23c21fc2dca4d1dbee6b3c27fc2c37",
+      "bytes": 806551
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "feminin_pluriel_edp",
+    "name": "feminin Pluriel",
+    "concentration": "EDP",
+    "reference_volume_ml": 70,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw47fccb94/PLURIEL/FEMININ/3700559613276_FEMININ_PLURIEL_EDP_70ML_1.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "136cb7113bfc7a592b654272d8da899821cb751f3487927bf9959c54939a5474",
+      "bytes": 751055
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dwe22c010a/PLURIEL/FEMININ/3700559613276_FEMININ_PLURIEL_EDP_70ML_2.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "cc766bcd727df6a8a82bc2e2a04190650885e7f87fba12b3fa34ff61a9c947c0",
+      "bytes": 884555
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "petit_matin_edp",
+    "name": "Petit Matin",
+    "concentration": "EDP",
+    "reference_volume_ml": 70,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw76c221e3/PETIT_MATIN/FRAGRANCE/3700559614228_PETIT_MATIN_EDP_70ML_1.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "ab232dce84ae4d3857297f77d3b9e3e3b78f30409714980f19c9a4a6329a3508",
+      "bytes": 744930
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw7ca44081/PETIT_MATIN/FRAGRANCE/3700559614228_PETIT_MATIN_EDP_70ML_2.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "87175e3a4e05e208964902d5d72d19fa2b34073a10b1662fa939882e7b311d16",
+      "bytes": 667052
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "absolue_pour_le_soir_edp",
+    "name": "Absolue Pour le Soir",
+    "concentration": "EDP",
+    "reference_volume_ml": 70,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw9b790c36/ABSOLUE_SOIR/FRAGRANCE/3700559622308_RA120721_ABSOLUE_SOIR_EDP_70ML_FULL_FACE_2000X2000.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "8483e3164de451e4c6cf00176ce681880d325dbee755a68c7b4bd4b5a99b4b05",
+      "bytes": 757219
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dwc5cbe169/ABSOLUE_SOIR/FRAGRANCE/3700559622308_RA120721_ABSOLUE_SOIR_EDP_70ML_VIEW2_2000X2000.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "f495865c1b636b4393f86007e5447a6f292e58a3154fd49452e02428fc49a7bd",
+      "bytes": 817296
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "reflets_d_ambre_edp",
+    "name": "Reflets d ambre",
+    "concentration": "EDP",
+    "reference_volume_ml": 70,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw3409a326/REFLET_AMBRE/FRAGRANCE/3700559623800_RA123821_REFLETS_D_AMBRE_EDP_70ML_FULL_FACE_2000X2000.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "0bd39502018f9bc84f579526ad7047b2396c3ac63611454ae23b029f6af2d489",
+      "bytes": 820216
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dwf897f2da/REFLET_AMBRE/FRAGRANCE/3700559623800_RA123821_REFLETS_D_AMBRE_EDP_70ML_VIEW2_2000X2000.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "287bf6ffc945ac4804b75a6038260cfaa8d8d5f869af360a2819ebf169d33326",
+      "bytes": 881782
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "apom_edp",
+    "name": "APOM",
+    "concentration": "EDP",
+    "reference_volume_ml": 70,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw3166b552/APOM/FRAGRANCE/3700559620472_APOM_EDP_70ML_1.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "c184a144b9d21c5d25fe34702f67af712d1f997f88eacf19928826f98f6fc1cd",
+      "bytes": 846002
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw8c3000fa/APOM/FRAGRANCE/3700559620472_APOM_EDP_70ML_2.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "e5faf4e95cd10de5a348fd51e5f6c9918cf58791c69959defb04306de5a2190b",
+      "bytes": 824419
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "aqua_universalis_cologne_forte_edp",
+    "name": "Aqua Universalis Cologne forte",
+    "concentration": "EDP",
+    "reference_volume_ml": 70,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dwec2c90d5/AQUA_UNIVERSALIS/FRAGRANCE/3700559610992_AQUA_UNIVERSALIS_COLOGNE_EDP_70ML_1.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "ae61d4aa5c63671a59557eac6772c50ec5a37da5f4a1a8a239aee6db70c6a829",
+      "bytes": 523871
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dwad8870da/AQUA_UNIVERSALIS/FRAGRANCE/3700559610992_AQUA_UNIVERSALIS_COLOGNE_EDP_70ML_2.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "142e45add934b4a3e1c688f256de0629c05b0cf1900c9df15a9d8c4734d3695a",
+      "bytes": 887090
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "aqua_media_cologne_forte_edp",
+    "name": "Aqua Media Cologne forte",
+    "concentration": "EDP",
+    "reference_volume_ml": 70,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dwc486a82e/AQUA_MEDIA/FRAGRANCE/3700559615492_AQUA_MEDIA_COLOGNE_EDP_70ML_1.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "adfef2130ff6d3de85e4bbf374bae6447844244486167bc9d9998d794afa4170",
+      "bytes": 807584
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dwa2db6868/AQUA_MEDIA/FRAGRANCE/3700559615492_AQUA_MEDIA_COLOGNE_EDP_70ML_2.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "3dab4908ae99cc42b106aefebc874d3a1950378f6c5ee48b26f55b78b5681a6a",
+      "bytes": 1021096
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "aqua_vitae_cologne_forte_edp",
+    "name": "Aqua Vitae Cologne forte",
+    "concentration": "EDP",
+    "reference_volume_ml": 70,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw1e42ac95/AQUA_VITAE/FRAGRANCE/3700559611029_AQUA_VITAE_COLOGNE_EDP_70ML_1.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "2c5ae03146d0a487cf9484ffbefde3e780b2fcf77726768aa049b9d495860aef",
+      "bytes": 721133
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw65ba1dbb/AQUA_VITAE/FRAGRANCE/3700559611029_AQUA_VITAE_COLOGNE_EDP_70ML_2.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "48d91eecd3f6e7ca65be2b843ced3544a17b1b13e7f6a5d5ef055fdf3abe374a",
+      "bytes": 1099199
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "aqua_celestia_cologne_forte_edp",
+    "name": "Aqua Celestia Cologne forte",
+    "concentration": "EDP",
+    "reference_volume_ml": 70,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dwa44d2ad7/AQUA_CELESTIA/FRAGRANCE/3700559611050_AQUA_CELESTIA_COLOGNE_EDP_70ML_1.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "dd6e927614d40587457b21af80ea6a2c88dc214ce614fabdb4e96c2942d54d3a",
+      "bytes": 710634
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw95b34dbb/AQUA_CELESTIA/FRAGRANCE/3700559611050_AQUA_CELESTIA_COLOGNE_EDP_70ML_2.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "4dee1586089e4a69d61d0812e0ac67b7de199630e740569f47d9c004801137ae",
+      "bytes": 1077679
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "cologne_pour_le_matin_edc",
+    "name": "Cologne Pour le Matin",
+    "concentration": "EDC",
+    "reference_volume_ml": 200,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw100d6aa8/Colognes/3700559627662_RA110111_POUR_LE_MATIN_COLOGNE_200ML_FULL_FACE_2000X2000%20%281%29.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "f835fbe141af4da4cead1bfedc551dab2df619b2562f7d7566daf9db47fb10e5",
+      "bytes": 1026677
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dwc51af7e1/Colognes/3700559627662_RA110111_POUR_LE_MATIN_COLOGNE_200ML_VIEW2_2000X2000.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "cce836f91de1896f7f573b7a240a200dba71d8bdc3c4254b97f14ba6557a793d",
+      "bytes": 1104510
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "cologne_pour_le_soir_edc",
+    "name": "Cologne Pour le Soir",
+    "concentration": "EDC",
+    "reference_volume_ml": 200,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw5976a4ed/Colognes/3700559627679_RA110211_POUR_LE_SOIR_COLOGNE_200ML_FULL_FACE_2000X2000%20%281%29.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "051797351755cda97ed88be2cd8a4f159ed3c92139d9abf85bb796ccdf724803",
+      "bytes": 1184914
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw8771020e/Colognes/3700559627679_RA110211_POUR_LE_SOIR_COLOGNE_200ML_VIEW2_2000X2000.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "ecc0b252ffb404521b0c8f4ab8b8593c205e7cf047c4e3e964550bba63d3b668",
+      "bytes": 1399064
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "oud_velvet_mood_extrait",
+    "name": "OUD velvet mood",
+    "concentration": "Extrait",
+    "reference_volume_ml": 70,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dwa1010e91/OVM/FRAGRANCES/3700559630969_RA141622_OUD_VELVET_MOOD_EXT_70ML_VIEW1_2000X2000.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "7d79e8776c76d935b501711aa9063812f3fc3bf74136cfa231a149d055476aa7",
+      "bytes": 664611
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw11c65267/OVM/FRAGRANCES/3700559630969_RA141622_OUD_VELVET_MOOD_EXT_70ML_VIEW2_2000X2000.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "fa3bcd12caf142f6afd47933b418e608df6614f48f667ef2b319ef484e2992ad",
+      "bytes": 645179
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "amyris_homme_extrait",
+    "name": "Amyris homme",
+    "concentration": "Extrait",
+    "reference_volume_ml": 70,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw7fbbdb91/AMYRIS/HOMME/FRAGRANCE/3700559609224_AMYRIS_HOMME_EXT_70ML_1.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "c4e628fe80424166046c47ffa46332df8101a946725ee55f463e0d504cee75b2",
+      "bytes": 883653
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dwba3520d1/AMYRIS/HOMME/FRAGRANCE/3700559609224_AMYRIS_HOMME_EXT_70ML_2.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "a30a7afc1834bfbbd7e180b3459189ced8ce848caa5eaf986c9b3411f5c1d742",
+      "bytes": 908443
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "amyris_femme_extrait",
+    "name": "Amyris femme",
+    "concentration": "Extrait",
+    "reference_volume_ml": 70,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dwf436c591/AMYRIS/FEMME/FRAGRANCE/3700559609231_AMYRIS_FEMME_EXT_70ML_1.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "1e1793736ed8ad2b874f7d3670af91f775c04238c3b6b80a88e8c71428f48514",
+      "bytes": 829706
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw519e5317/AMYRIS/FEMME/FRAGRANCE/3700559609231_AMYRIS_FEMME_EXT_70ML_2.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "069a94f695ba11dd91be91618f4384b6aa21cef47df8ed9da68960efc278fc0d",
+      "bytes": 921221
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "baccarat_rouge_540_extrait",
+    "name": "Baccarat Rouge 540",
+    "concentration": "Extrait",
+    "reference_volume_ml": 70,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dweaaffafb/BACCARAT_ROUGE_540/FRAGRANCE/3700559605905_BR540_EXT_70ML_1.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "92f119e3f876e32732e46eb568766401a5b1434f12b325c3d331e3b91f1292b8",
+      "bytes": 718860
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw5ed89c82/BACCARAT_ROUGE_540/FRAGRANCE/3700559605905_BR540_EXT_70ML_2.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "90be24dc95eea304a6b56d8729137afeca433266d134ff1149355058a7dd5a0a",
+      "bytes": 971975
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "oud_extrait",
+    "name": "OUD",
+    "concentration": "Extrait",
+    "reference_volume_ml": 70,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dwab3b9749/OUD/FRAGRANCE/3700559606506_OUD_EXT_70ML_1.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "03de1959319323bde5ee3fb96b1ad65b960f025c6b88127a093f68db250394e1",
+      "bytes": 657682
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw1e7e95d8/OUD/FRAGRANCE/3700559606506_OUD_EXT_70ML_2.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "85b82c50a87cc5d3c6350f7a249d9176d42fdbe1f826f01462124c1640984644",
+      "bytes": 826527
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "oud_satin_mood_extrait",
+    "name": "OUD satin mood",
+    "concentration": "Extrait",
+    "reference_volume_ml": 70,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw67f50206/OSAM/FRAGRANCE/3700559615577_OUD_SATIN_MOOD_EXT_70ML_1.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "476365504d77852b2a4920801248ec84f52f9c3844fac98ea21f88d8330b164f",
+      "bytes": 664729
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw6b73238f/OSAM/FRAGRANCE/3700559615577_OUD_SATIN_MOOD_EXT_70ML_2.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "b46d2954383d12ccabcc2dd7e3e339b7a1e435fc5f5c1408fd7d8a03a761e2b9",
+      "bytes": 705342
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "oud_silk_mood_extrait",
+    "name": "OUD silk mood",
+    "concentration": "Extrait",
+    "reference_volume_ml": 70,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw78b53e42/OSILK/FRAGRANCE/3700559613092_OUD_SILK_MOOD_EXT_70ML_1.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "b48bb6ff147fae4a6f6ace36585e1af7c497c82715b4a54a8f6794e5fd6df346",
+      "bytes": 665277
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw51943418/OSILK/FRAGRANCE/3700559613092_OUD_SILK_MOOD_EXT_70ML_2.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "3a7971945bc3a7bfa8799cf55a34d8555f9d2478486e97e77684f2268f74b9fa",
+      "bytes": 701138
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "l_eau_a_la_rose_edt",
+    "name": "l eau A la rose",
+    "concentration": "EDT",
+    "reference_volume_ml": 70,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw05c0d6d2/EAU_A_LA_ROSE/FRAGRANCE/3700559618066_EAU_A_LA_ROSE_EDT_70ML_1.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "47b3c1c9f0eace650106eccc62b6601584308e0bbc522b3fb0c763f2ea2c2912",
+      "bytes": 807822
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw541a7897/EAU_A_LA_ROSE/FRAGRANCE/3700559618066_EAU_A_LA_ROSE_EDT_70ML_2.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "9dae57f27e3174b59f497c017ab0b0407522c713a5dff36a52d6e265b17fb407",
+      "bytes": 952974
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "amyris_homme_edt",
+    "name": "Amyris homme",
+    "concentration": "EDT",
+    "reference_volume_ml": 70,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw67055ad9/AMYRIS/HOMME/FRAGRANCE/3700559613054_AMYRIS_HOMME_EDT_70ML_1.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "a681102debd66e56590bb61145e4a672dbf2ab82ba63c3f08f73d3dc7a905883",
+      "bytes": 833466
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dwede34beb/AMYRIS/HOMME/FRAGRANCE/3700559613054_AMYRIS_HOMME_EDT_70ML_2.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "da9c79340cbe4fc2bdf4fe679eac896f2679b936444cedd15c1988b7e839ad3d",
+      "bytes": 930149
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "masculin_pluriel_edt",
+    "name": "masculin Pluriel",
+    "concentration": "EDT",
+    "reference_volume_ml": 70,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw934179cf/PLURIEL/MASCULIN/3700559615621_MASCULIN_PLURIEL_EDT_70ML_1.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "56acdd6a009660e8e2198c61822f704145bba4e75584ddbfb3177bdc91dd1477",
+      "bytes": 755972
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw82899010/PLURIEL/MASCULIN/3700559615621_MASCULIN_PLURIEL_EDT_70ML_2.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "52275efa990d8673c7740fee35a4aaa48cb054fdaa0df2798ffb3f9f6412a0e6",
+      "bytes": 830222
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  },
+  {
+    "slug": "aqua_universalis_edt",
+    "name": "Aqua Universalis",
+    "concentration": "EDT",
+    "reference_volume_ml": 70,
+    "retrieved_on": "2026-11-20",
+    "front": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw5f315913/AQUA_UNIVERSALIS/FRAGRANCE/3700559612187_AQUA_UNIVERSALIS_EDT_70ML_1.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "1089e6adf4653ec26262f5c452b12aaca5b0956b2ba643727b855711f7c9e951",
+      "bytes": 717329
+    },
+    "elevated": {
+      "url": "https://www.franciskurkdjian.com/dw/image/v2/BJSB_PRD/on/demandware.static/-/Sites-mfk-master-catalog/default/dw91de5b6c/AQUA_UNIVERSALIS/FRAGRANCE/3700559612187_AQUA_UNIVERSALIS_EDT_70ML_2.png?q=85&sfrm=png&sh=1600&strip=true&sw=1600",
+      "sha256": "1acdf7f0d14cffdbb939e55f50a58e836d391e1ae1cef2f3f6fb4ebc191aa6ec",
+      "bytes": 944743
+    },
+    "measured_dimensions_mm": null,
+    "exact_replica": false,
+    "spray_validated": false,
+    "commercial_rights_cleared": false
+  }
+]
