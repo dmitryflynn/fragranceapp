@@ -38,6 +38,7 @@
     "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
     "eslint-config-expo": "~58.0.4",
+    "obj2gltf": "^3.2.0",
     "typescript": "~6.0.3",
     "vitest": "^5.0.5"
   },
@@ -56,6 +57,7 @@
     "release:gates": "node scripts/release-gates.mjs",
     "sharing:ops": "node scripts/sharing-ops.mjs",
     "models:check": "node scripts/model-check.mjs",
+    "models:import": "node scripts/import-mfk-models.mjs",
     "preview": "node scripts/serve.mjs",
     "test:e2e": "playwright test",
     "build:mobile": "expo export --platform ios --platform android --output-dir native-dist"

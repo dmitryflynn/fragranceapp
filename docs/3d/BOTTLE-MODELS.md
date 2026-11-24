@@ -12,12 +12,14 @@ spray). This document separates what is achievable, what it costs, and what
   16,384 triangles, **no textures**, base 0.58 mm above the origin. The README
   already calls its dimensions approximations; that is now confirmed, not
   assumed.
-- `assets/models/mfk-test.glb` is an original, procedurally generated square
-  bottle for integration testing. It is **not an MFK replica**, has no brand
-  artwork and its envelope is illustrative, not measured. It exists so the
-  brand, collection and 360° paths can be exercised before rights-cleared
-  assets arrive.
-- Both local models are bundled through `assets/models/manifest.json`. A
+- `assets/models/mfk-*.glb` are five MFK editions (Baccarat Rouge 540 EDP and
+  Extrait, Grand Soir, Gentle Fluidity Silver, Aqua Universalis EDT) converted
+  from the 2026-11-20 OBJ export by `npm run models:import`. Each measures
+  **94.62 mm H × 58 mm W × 58 mm D**, base at the origin, 15,565 triangles and
+  **no textures**. The 58 mm width is the export's artist preview scale, not a
+  measurement, and commercial rights are uncleared: these are reference-informed
+  reconstructions, not verified replicas.
+- All bundled models are registered in `assets/models/manifest.json`. A
   catalog entry's `model` key selects one; an `https://` `modelUrl` overrides
   it. The viewer preserves GLTF materials for non-`fabulous` keys and keeps the
   legacy lacquer treatment only for the Tom Ford study model.
@@ -38,7 +40,7 @@ spray). This document separates what is achievable, what it costs, and what
   "default": "fabulous",
   "models": [
     { "key": "fabulous", "file": "assets/fabulous.glb", "label": "…" },
-    { "key": "mfk-test", "file": "assets/models/mfk-test.glb", "label": "…" }
+    { "key": "mfk-br540-edp", "file": "assets/models/mfk-br540-edp.glb", "label": "…" }
   ]
 }
 ```
@@ -46,21 +48,25 @@ spray). This document separates what is achievable, what it costs, and what
 `npm run viewer:build` validates the schema, keys, default, repository-relative
 paths and the 12 MiB per-model limit, then embeds every file in the offline
 viewer. Catalog entries reference a `key` through `Fragrance.model`; the five
-MFK entries currently point at `mfk-test`.
+MFK entries point at their own key (`mfk-br540-edp` and so on).
 
-To replace the fixture with a real, rights-cleared MFK asset:
+To import a new edition, or replace one of the five:
 
-1. Put the GLB under `assets/models/` and keep the `Cap`, `Actuator` and
-   `Nozzle emitter` node contract, metres, Y-up and base at the origin.
-2. Add or update its manifest entry, then point the affected `Fragrance.model`
+1. Copy its `<edition>/<edition>.obj` and `.mtl` into the export folder and add
+   the key/edition pair to `scripts/import-mfk-models.mjs`.
+2. Run `npm run models:import -- --source <export folder>`. The script rotates
+   Z-up to Y-up, drops the reference-derived label artwork and its texture, and
+   writes `assets/models/<key>.glb` with glass, liquid and metal materials.
+3. Add or update its manifest entry, then point the affected `Fragrance.model`
    values at the new key.
-3. Measure it with `npm run models:check -- <file>` and pair it with a measured
-   spec only when the numbers are real.
-4. Rebuild the viewer and re-run the app checks. No catalog or component code
-   needs to change.
+4. Measure it with `npm run models:check -- <file>` and pair it with a measured
+   spec only when the numbers are measured, not inferred.
+5. Rebuild the viewer and re-run the app checks.
 
-The test fixture's `mfk-test.spec.json` is explicitly marked illustrative; do
-not present it as a 1:1 acceptance result.
+The import deliberately drops `Front_artwork_reference_crop` and `label.png`:
+that artwork is derived from official product imagery and its commercial rights
+are uncleared, so no brand artwork ships in the bundle. None of these files is
+a 1:1 acceptance result.
 
 ## Why generated 3D cannot meet this bar
 

@@ -8,9 +8,29 @@
       "label": "Tom Ford Fucking Fabulous study model"
     },
     {
-      "key": "mfk-test",
-      "file": "assets/models/mfk-test.glb",
-      "label": "Illustrative square-bottle test asset — not an MFK replica"
+      "key": "mfk-br540-edp",
+      "file": "assets/models/mfk-br540-edp.glb",
+      "label": "Baccarat Rouge 540 EDP reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-br540-extrait",
+      "file": "assets/models/mfk-br540-extrait.glb",
+      "label": "Baccarat Rouge 540 Extrait reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-grand-soir",
+      "file": "assets/models/mfk-grand-soir.glb",
+      "label": "Grand Soir EDP reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-gentle-fluidity-silver",
+      "file": "assets/models/mfk-gentle-fluidity-silver.glb",
+      "label": "Gentle Fluidity Silver EDP reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-aqua-universalis-edt",
+      "file": "assets/models/mfk-aqua-universalis-edt.glb",
+      "label": "Aqua Universalis EDT reference-informed reconstruction, preview scale"
     }
   ]
 }
