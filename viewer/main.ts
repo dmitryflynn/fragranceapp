@@ -1,13 +1,16 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RectAreaLightUniformsLib} from 'three/addons/lights/RectAreaLightUniformsLib.js';
 declare global{interface Window{MODEL_BASE64?:string;MODEL_BASE64_MAP?:Record<string,string>;MODEL_KEY?:string;MODEL_URL?:string;REDUCED:boolean;ReactNativeWebView?:{postMessage:(m:string)=>void}}}
 const send=(type:string)=>{const msg=JSON.stringify({type});window.ReactNativeWebView?.postMessage(msg);window.parent?.postMessage(msg,'*');};
 try{
  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'});
  renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
  renderer.setClearColor(0xffffff,0);renderer.outputColorSpace=THREE.SRGBColorSpace;
- renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
+ // Blender 5 renders with the AgX view transform; match it rather than ACES.
+ renderer.toneMapping=THREE.NeutralToneMapping;renderer.toneMappingExposure=1;
+ renderer.transmissionResolutionScale=.55;
  document.body.appendChild(renderer.domElement);
  const scene=new THREE.Scene();
  const camera=new THREE.PerspectiveCamera(31,innerWidth/innerHeight,.001,5);
@@ -17,20 +20,69 @@ try{
  controls.minPolarAngle=.15;controls.maxPolarAngle=Math.PI-.15;controls.enableDamping=false;
  controls.update();controls.saveState();
 
- // A photographed-product lighting arrangement: broad reflected softboxes,
- // dark flags, restrained fill. No external HDR or CDN dependency.
- const studio=new THREE.Scene();studio.background=new THREE.Color(.26,.27,.29);
+ // Studio rig rebuilt from the .blend: three disk area lights around a 95 mm
+ // flacon, a dim grey world (strength 0.15) and a white sweep. Areas become
+ // emissive panels baked into an environment map, which is how a rasteriser
+ // approximates Cycles' soft area-light reflections.
+ const studio=new THREE.Scene();studio.background=new THREE.Color(.07,.07,.075);
  const panel=(position:number[],scale:number[],strength:number,color=0xffffff)=>{
   const mesh=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}));
   (mesh.material as THREE.MeshBasicMaterial).color.multiplyScalar(strength);
-  mesh.position.fromArray(position);mesh.scale.fromArray(scale);mesh.lookAt(0,0,0);studio.add(mesh);
+  mesh.position.fromArray(position);mesh.scale.fromArray(scale);mesh.lookAt(0,.05,0);studio.add(mesh);
  };
- panel([-3,1.8,3],[1.4,5,1],4.5);panel([3.5,1,1.5],[1,4.5,1],2.4);
- panel([0,5,0],[4,3,1],2.2);panel([0,.6,5],[2.8,4,1],.65);
- panel([1,.5,3],[.45,4,1],.035,0x101013);
- const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(studio,.045).texture;
- scene.environmentIntensity=.95;pmrem.dispose();
- const fill=new THREE.DirectionalLight(0xffffff,.45);fill.position.set(-.2,.3,.3);scene.add(fill);
+ panel([-.48,-.32,.72],[.34,.62,1],11);
+ panel([.48,.24,.64],[.3,.56,1],9);
+ panel([0,.48,.56],[.36,.56,1],6);
+ panel([0,-.05,1.1],[1.2,1,1],.7);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(3,3),new THREE.MeshBasicMaterial({color:0x8a8a8a}));
+ ground.rotation.x=-Math.PI/2;ground.position.y=-.0005;studio.add(ground);
+ const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(studio,.012).texture;
+ scene.environmentIntensity=.9;pmrem.dispose();
+ // The .blend lights the bottle with three DISK area lights. RectAreaLights
+ // recreate their soft, shaped highlights on metal and glass edges.
+ RectAreaLightUniformsLib.init();
+ const areaLight=(position:number[],size:number,energy:number)=>{
+  const light=new THREE.RectAreaLight(0xffffff,energy*12,size,size);
+  light.position.fromArray(position);light.lookAt(0,.05,0);scene.add(light);
+ };
+ areaLight([-.12,-.08,.18],.12,3);
+ areaLight([.12,.06,.16],.1,2.2);
+ areaLight([0,.12,.14],.12,1.4);
+
+ // --- studio backdrop, used only by the glass catalogue models -------------
+ const gradientTexture=(stops:[number,string][],width=8,height=256)=>{
+  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+  const context=canvas.getContext('2d')!;const gradient=context.createLinearGradient(0,0,0,height);
+  for(const [offset,color] of stops)gradient.addColorStop(offset,color);
+  context.fillStyle=gradient;context.fillRect(0,0,width,height);
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+  return texture;
+ };
+ const studioBackground=gradientTexture([[0,'#8c8d8f'],[.46,'#bfc0c1'],[.62,'#e6e5e3'],[.72,'#f1f0ee'],[1,'#f1f0ee']]);
+ const floorTexture=(()=>{
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
+  const context=canvas.getContext('2d')!;
+  const gradient=context.createRadialGradient(128,150,10,128,150,180);
+  gradient.addColorStop(0,'#fbfaf8');gradient.addColorStop(.55,'#f1f0ee');gradient.addColorStop(1,'#dcdbd9');
+  context.fillStyle=gradient;context.fillRect(0,0,256,256);
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;return texture;
+ })();
+ const studioFloor=new THREE.Mesh(new THREE.PlaneGeometry(5,5),new THREE.MeshBasicMaterial({map:floorTexture,toneMapped:false}));
+ studioFloor.rotation.x=-Math.PI/2;studioFloor.position.y=-.0002;studioFloor.visible=false;scene.add(studioFloor);
+ // A real cyclorama: the sweep and the backdrop meet at the horizon with no seam.
+ const sweep=new THREE.Mesh(new THREE.SphereGeometry(3,32,20),new THREE.MeshBasicMaterial({map:studioBackground,side:THREE.BackSide,toneMapped:false}));
+ sweep.visible=false;scene.add(sweep);
+ const softShadow=(()=>{
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=512;
+  const context=canvas.getContext('2d')!;
+  const gradient=context.createRadialGradient(256,256,6,256,256,250);
+  gradient.addColorStop(0,'rgba(52,50,50,.42)');gradient.addColorStop(.28,'rgba(52,50,50,.22)');
+  gradient.addColorStop(.62,'rgba(52,50,50,.07)');gradient.addColorStop(1,'rgba(52,50,50,0)');
+  context.fillStyle=gradient;context.fillRect(0,0,512,512);
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(.19,.13),new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,toneMapped:false}));
+  mesh.rotation.x=-Math.PI/2;mesh.position.y=.0002;mesh.visible=false;scene.add(mesh);return mesh;
+ })();
 
  const grainBytes=new Uint8Array(128*128*4);
  let seed=3107;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
@@ -110,8 +162,47 @@ try{
  controls.addEventListener('change',request);
  window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);mistMaterial.uniforms.pixelScale.value=innerHeight*renderer.getPixelRatio()/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)));request();});
  renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();send('error');});
+
+ // Glass catalogue models render against a real sweep: three's transmission
+ // pass samples opaque geometry and the scene background, so a transparent
+ // canvas would make the glass read as flat white.
+ function installStudio(){
+  studioFloor.visible=true;softShadow.visible=true;shadow.visible=false;
+  sweep.visible=true;
+  camera.fov=30;camera.position.set(.048,.072,.335);camera.updateProjectionMatrix();
+  controls.target.set(0,.047,0);controls.minDistance=.18;controls.maxDistance=.5;
+  controls.minPolarAngle=.5;controls.maxPolarAngle=Math.PI/2-.02;
+  controls.update();controls.saveState();
+ }
+
+ function dressBottle(root:THREE.Object3D){
+  root.traverse(obj=>{
+   if(!(obj instanceof THREE.Mesh))return;
+   const material=obj.material as THREE.MeshPhysicalMaterial;
+   if(!material||!('isMeshStandardMaterial' in material))return;
+   const name=(material.name||'').toLowerCase();
+   if(material.transmission>0){
+    if(name.includes('liquid')){
+     // Three only refracts opaque geometry through glass, so the juice stays
+     // an opaque pale volume: at this scale it is what the Cycles frame shows.
+     material.transmission=1;material.thickness=.012;material.ior=1.36;
+     material.attenuationColor=new THREE.Color(1,.93,.72);material.attenuationDistance=.05;
+     material.roughness=.02;material.envMapIntensity=.7;
+    }else{
+     // ~12 mm optical cavity behind the 3 mm wall: enough refraction that the
+     // shoulder, fill line and back wall bend like the .blend render.
+     material.thickness=.012;material.attenuationDistance=.55;
+     material.attenuationColor=new THREE.Color(1,1,1);
+     material.ior=1.5;material.envMapIntensity=1.3;material.specularIntensity=1;
+    }
+    material.needsUpdate=true;
+   }else if(material.metalness>.5)material.envMapIntensity=.7;
+  });
+ }
+
  const loaded=(gltf:{scene:THREE.Group})=>{
   const legacyLook=!window.MODEL_URL&&(!window.MODEL_KEY||window.MODEL_KEY==='fabulous');
+  if(!legacyLook)installStudio();
   scene.add(gltf.scene);
   scene.updateMatrixWorld(true);
   gltf.scene.traverse(obj=>{
@@ -132,7 +223,9 @@ try{
     else if(matName.includes('polymer')&&!name.includes('insert'))obj.material=polymer;
    }
   });
+  if(!legacyLook)dressBottle(gltf.scene);
   if(!cap||!actuator||!nozzle){send('error');return;}
+  (window as unknown as {__bottle:unknown}).__bottle={renderer,scene,camera,model:gltf.scene};
   capRest=cap.position.clone();capRotation=cap.quaternion.clone();buttonRest=actuator.position.y;
   request();send('ready');
  };

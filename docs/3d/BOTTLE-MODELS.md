@@ -13,11 +13,14 @@ spray). This document separates what is achievable, what it costs, and what
   already calls its dimensions approximations; that is now confirmed, not
   assumed.
 - `assets/models/mfk-*.glb` are five MFK editions (Baccarat Rouge 540 EDP and
-  Extrait, Grand Soir, Gentle Fluidity Silver, Aqua Universalis EDT) converted
-  from the 2026-11-20 OBJ export by `npm run models:import`. Each measures
-  **94.62 mm H × 58 mm W × 58 mm D**, base at the origin, 15,565 triangles and
-  **no textures**. The 58 mm width is the export's artist preview scale, not a
-  measurement, and commercial rights are uncleared: these are reference-informed
+  Extrait, Grand Soir, Gentle Fluidity Silver, Aqua Universalis EDT) exported
+  from each edition's native `.blend` by `npm run models:import`. Each measures
+  **94.62 mm H × 58 mm W × 58 mm D**, base at the origin, 15,596 triangles and
+  **no textures**. Glass exports as `KHR_materials_transmission` with the source
+  IOR of 1.46 and the liquid at 1.36; the cap keeps its baked metal roughness,
+  including the procedural value glTF would otherwise drop to a matte 1.0. The
+  58 mm width is the export's artist preview scale, not a measurement, and
+  commercial rights are uncleared: these are reference-informed
   reconstructions, not verified replicas.
 - All bundled models are registered in `assets/models/manifest.json`. A
   catalog entry's `model` key selects one; an `https://` `modelUrl` overrides
@@ -52,11 +55,16 @@ MFK entries point at their own key (`mfk-br540-edp` and so on).
 
 To import a new edition, or replace one of the five:
 
-1. Copy its `<edition>/<edition>.obj` and `.mtl` into the export folder and add
-   the key/edition pair to `scripts/import-mfk-models.mjs`.
-2. Run `npm run models:import -- --source <export folder>`. The script rotates
-   Z-up to Y-up, drops the reference-derived label artwork and its texture, and
-   writes `assets/models/<key>.glb` with glass, liquid and metal materials.
+1. Copy its `<edition>/<edition>.blend` into the export folder and add the
+   key/edition pair to `scripts/import-mfk-models.mjs`. The `.blend` is the
+   source of truth; the sibling `.obj`/`.mtl` cannot carry transmission, IOR or
+   procedural roughness.
+2. Run `BLENDER_BIN=<blender 5.2+> npm run models:import -- --source <export
+   folder>`. Blender `scripts/blender/export-mfk-model.py` drops the
+   reference-derived label artwork and the studio floor, bakes linked roughness
+   and metallic values, converts Z-up to glTF Y-up and writes
+   `assets/models/<key>.glb`. The script then verifies metres, base, control
+   nodes, IOR, zero textures and the absence of artwork before reporting.
 3. Add or update its manifest entry, then point the affected `Fragrance.model`
    values at the new key.
 4. Measure it with `npm run models:check -- <file>` and pair it with a measured
@@ -178,6 +186,30 @@ meaningful for a hand-measured bottle and a consumer screen.
 fidelity. Scale and rigging are objective; "looks real" needs a visual review
 against reference photos at matched focal length, plus a check that the label
 and glass read correctly under studio lighting.
+
+## What the shipped viewer matches, and what it cannot
+
+The viewer is a real-time rasteriser, not a path tracer. For the glass editions
+it rebuilds the `.blend` studio: the three DISK area lights become
+`RectAreaLight`s plus an environment map, the sweep is drawn in-canvas so the
+transmission pass has something to refract, and glTF transmission + IOR render
+the flacon with its real glass response. Tone mapping is Neutral rather than
+AgX so mid-tone metal stays as saturated as the Cycles frame.
+
+What is deliberately different from Cycles, and cannot be closed in WebGL:
+
+- **No caustics and no dispersion.** Light does not focus through the flacon onto
+the floor, and the glass does not split colour.
+- **The juice is a thin transmissive volume, not an absorbing fluid.** three.js
+  renders only opaque geometry into the transmission buffer, so a transmissive
+  liquid behind transmissive glass would vanish entirely; the material is kept
+  refractive with a short attenuation path instead of being drawn as opaque milk.
+- **Area-light shadows are faked.** A soft radial contact shadow stands in for a
+  ray-traced penumbra.
+- **No label.** The plaque crop is official packaging artwork with uncleared
+  rights, so both the GLB and the in-app render show bare glass where it sits.
+
+The supplied `preview.png` in each edition folder is the comparison target.
 
 ## Rendering requirements for "as if I was holding it"
 

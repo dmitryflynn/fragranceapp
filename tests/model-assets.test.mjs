@@ -16,6 +16,12 @@ const MFK_MODELS = {
   'aqua-universalis': 'mfk-aqua-universalis-edt',
 };
 
+function glbJson(bytes) {
+  const view = Buffer.from(bytes);
+  const length = view.readUInt32LE(12);
+  return JSON.parse(view.subarray(20, 20 + length).toString('utf8'));
+}
+
 describe('local model manifest', () => {
   it('has unique keys, valid files and a bundled default', () => {
     expect(manifest.schema).toBe(1);
@@ -52,13 +58,48 @@ describe('MFK reconstruction assets', () => {
       expect(measured.sizeMm.height).toBeCloseTo(94.62, 1);
       expect(measured.sizeMm.width).toBeCloseTo(58, 1);
       expect(measured.sizeMm.depth).toBeCloseTo(58, 1);
-      expect(measured.nodeNames).toEqual(
-        expect.arrayContaining(['Cap_removable', 'Actuator', 'Nozzle_emitter_outlet']),
+      // Blender keeps its spaced object names in the GLB; the viewer matches
+      // prefixes case-insensitively, so assert on the normalized form.
+      const normalized = measured.nodeNames.map((name) => name.toLowerCase().replace(/\s+/g, '_'));
+      expect(normalized).toEqual(
+        expect.arrayContaining(['cap_removable', 'actuator', 'nozzle_emitter_outlet']),
       );
       expect(measured.triangles).toBeLessThan(20000);
       // The label is reference-derived packaging artwork with uncleared rights,
-      // so the import must not embed it.
+      // so the import must not embed it or any texture.
       expect(measured.textures).toBe(0);
+    }
+  });
+
+  it('keeps the .blend glass physically transmissive instead of alpha-blended plastic', () => {
+    for (const key of Object.values(MFK_MODELS)) {
+      const entry = manifest.models.find((model) => model.key === key);
+      const json = glbJson(fs.readFileSync(path.join(root, entry.file)));
+      expect(json.extensionsUsed, key).toEqual(
+        expect.arrayContaining(['KHR_materials_transmission', 'KHR_materials_ior']),
+      );
+      const glass = json.materials.find((material) => material.extensions?.KHR_materials_transmission);
+      expect(glass, `${key} has no transmissive glass`).toBeDefined();
+      expect(glass.extensions.KHR_materials_ior.ior).toBeCloseTo(1.46, 2);
+      expect(glass.pbrMetallicRoughness.roughnessFactor).toBeLessThan(0.1);
+      const liquid = json.materials.find((material) => /liquid/i.test(material.name ?? ''));
+      expect(liquid?.extensions?.KHR_materials_ior?.ior, `${key} liquid IOR`).toBeCloseTo(1.36, 2);
+    }
+  });
+
+  it('ships the cap relief and metal finish but never the label artwork', () => {
+    for (const key of Object.values(MFK_MODELS)) {
+      const entry = manifest.models.find((model) => model.key === key);
+      const json = glbJson(fs.readFileSync(path.join(root, entry.file)));
+      const names = (json.nodes ?? []).map((node) => node.name ?? '');
+      expect(names.some((name) => /artwork/i.test(name)), key).toBe(false);
+      expect((json.images ?? []).length, key).toBe(0);
+      // The procedural roughness in the .blend must be baked, otherwise glTF
+      // falls back to 1.0 and the cap renders matte.
+      const cap = json.materials.find((material) => /cap finish/i.test(material.name ?? ''));
+      expect(cap, key).toBeDefined();
+      expect(cap.pbrMetallicRoughness.roughnessFactor).toBeLessThan(0.3);
+      expect(cap.pbrMetallicRoughness.metallicFactor ?? 1).toBeGreaterThan(0.5);
     }
   });
 

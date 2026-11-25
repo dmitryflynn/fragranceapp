@@ -38,7 +38,6 @@
     "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
     "eslint-config-expo": "~58.0.4",
-    "obj2gltf": "^3.2.0",
     "typescript": "~6.0.3",
     "vitest": "^5.0.5"
   },
