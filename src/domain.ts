@@ -4,7 +4,7 @@ export type Fragrance = {
   summary: string; family: string; notes: string[]; noteStructure: 'key' | 'pyramid';
   pyramid?: { top: string[]; heart: string[]; base: string[] };
   sizes: number[]; perfumer?: string; color: string; source: string;
-  sourceStatus: 'brand' | 'editorial' | 'private'; model?: string; modelUrl?: string; modelRights?: string;
+  sourceStatus: 'brand' | 'editorial' | 'private' | 'study'; model?: string; modelUrl?: string; modelRights?: string;
   packaging: string; seasons: string[]; occasions: string[];
 };
 // An item is one physical object: a bottle, a backup, a decant or a sample.
@@ -27,7 +27,7 @@ export function isFragrance(value:unknown):value is Fragrance{
   return ['id','name','brand','concentration','summary','family','color','source','packaging'].every(k=>typeof (f as any)[k]==='string')
     &&[f.notes,f.seasons,f.occasions].every(a=>Array.isArray(a)&&a.every(n=>typeof n==='string'))
     &&Array.isArray(f.sizes)&&f.sizes.every(n=>typeof n==='number'&&Number.isFinite(n)&&n>0)
-    &&['key','pyramid'].includes(f.noteStructure)&&['brand','editorial','private'].includes(f.sourceStatus)
+    &&['key','pyramid'].includes(f.noteStructure)&&['brand','editorial','private','study'].includes(f.sourceStatus)
     &&(f.noteStructure!=='pyramid'||!!f.pyramid&&[f.pyramid.top,f.pyramid.heart,f.pyramid.base].every(a=>Array.isArray(a)&&a.every(n=>typeof n==='string')));
 }
 export function items<T extends RecordData>(s: Snapshot, kind: Kind): (T & { id: string })[] {

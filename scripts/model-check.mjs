@@ -114,7 +114,7 @@ function accessorBounds(gltf, bin, accessorIndex) {
   return { min, max };
 }
 
-export function inspectGlb(bytes) {
+export function inspectGlb(bytes, options = {}) {
   const { json, bin } = parseGlb(bytes);
   const nodes = [];
   const bounds = { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
@@ -156,7 +156,13 @@ export function inspectGlb(bytes) {
     for (const child of node.children ?? []) visit(child, world);
   };
 
-  const scene = json.scenes?.[json.scene ?? 0];
+  // A single GLB can hold many scenes (the MFK library keeps one per edition
+  // so they can share geometry), so allow the caller to pick one by name.
+  const scene =
+    typeof options.scene === 'string'
+      ? json.scenes?.find((entry) => entry.name === options.scene)
+      : json.scenes?.[options.scene ?? json.scene ?? 0];
+  if (options.scene !== undefined && !scene) throw new ModelError(`No scene named ${options.scene}`);
   for (const root of scene?.nodes ?? []) visit(root, IDENTITY);
   if (!Number.isFinite(bounds.min[0])) throw new ModelError('Model contains no renderable geometry');
 
@@ -172,8 +178,8 @@ export function inspectGlb(bytes) {
   };
 }
 
-export function measure(bytes) {
-  const info = inspectGlb(bytes);
+export function measure(bytes, options = {}) {
+  const info = inspectGlb(bytes, options);
   const size = (axis) => Number(((info.bounds.max[axis] - info.bounds.min[axis]) * 1000).toFixed(2));
   const units = largest(info.bounds);
   return {
@@ -186,6 +192,7 @@ export function measure(bytes) {
     generator: info.generator,
     nodeNames: info.nodes.map((node) => node.name),
     likelyUnits: units,
+    scene: options.scene ?? null,
   };
 }
 

@@ -5,12 +5,42 @@ import path from 'node:path';
 const root = process.cwd();
 const manifestPath = path.join(root, 'assets/models/manifest.json');
 const manifest = JSON.parse(await fs.readFile(manifestPath, 'utf8'));
-if (manifest.schema !== 1 || !Array.isArray(manifest.models) || manifest.models.length === 0) {
-  throw new Error('assets/models/manifest.json must have schema 1 and at least one model');
+if (manifest.schema !== 2 || !Array.isArray(manifest.models) || manifest.models.length === 0) {
+  throw new Error('assets/models/manifest.json must have schema 2 and at least one model');
+}
+
+const readInside = async (file, label) => {
+  if (typeof file !== 'string' || !file) throw new Error(`${label} has no file`);
+  const absolute = path.resolve(root, file);
+  const relative = path.relative(root, absolute);
+  if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) {
+    throw new Error(`${label} must live inside the project`);
+  }
+  return fs.readFile(absolute);
+};
+
+// A shared library holds one scene per edition so 36 editions cost one copy of
+// the meshes instead of 36. Keep it a single asset: the viewer parses it once.
+const libraries = manifest.libraries ?? [];
+if (libraries.length > 1) throw new Error('Only one shared model library is supported');
+let libraryBase64 = '';
+let libraryScenes = new Set();
+let libraryBytes = 0;
+for (const entry of libraries) {
+  const bytes = await readInside(entry.file, 'Model library');
+  if (bytes.length === 0) throw new Error('Model library is empty');
+  if (bytes.length > 4 * 1024 * 1024) throw new Error('Model library exceeds 4 MiB');
+  libraryBytes = bytes.length;
+  libraryBase64 = bytes.toString('base64');
+  const jsonLength = bytes.readUInt32LE(12);
+  const json = JSON.parse(bytes.subarray(20, 20 + jsonLength).toString('utf8'));
+  libraryScenes = new Set((json.scenes ?? []).map((scene) => scene.name));
+  console.log(`  library: ${entry.file} (${(bytes.length / 1024).toFixed(0)} KiB, ${libraryScenes.size} scenes)`);
 }
 
 const seen = new Set();
 const bundled = {};
+const sceneMap = {};
 let bytesTotal = 0;
 for (const entry of manifest.models) {
   if (!entry || typeof entry.key !== 'string' || !/^[a-z0-9][a-z0-9-]*$/.test(entry.key)) {
@@ -18,24 +48,28 @@ for (const entry of manifest.models) {
   }
   if (seen.has(entry.key)) throw new Error(`Duplicate model key: ${entry.key}`);
   seen.add(entry.key);
-  if (typeof entry.file !== 'string' || !entry.file) throw new Error(`Model ${entry.key} has no file`);
-  const absolute = path.resolve(root, entry.file);
-  const relative = path.relative(root, absolute);
-  if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) {
-    throw new Error(`Model ${entry.key} must live inside the project`);
+  if (entry.scene) {
+    if (!libraryScenes.has(entry.scene)) throw new Error(`Model ${entry.key} wants missing library scene ${entry.scene}`);
+    sceneMap[entry.key] = entry.scene;
+    continue;
   }
-  const bytes = await fs.readFile(absolute);
+  const bytes = await readInside(entry.file, `Model ${entry.key}`);
   if (bytes.length === 0) throw new Error(`Model ${entry.key} is empty`);
   if (bytes.length > 12 * 1024 * 1024) throw new Error(`Model ${entry.key} exceeds 12 MiB`);
   bytesTotal += bytes.length;
   bundled[entry.key] = bytes.toString('base64');
-  console.log(`  ${entry.key}: ${relative} (${(bytes.length / 1024).toFixed(0)} KiB)`);
+  console.log(`  ${entry.key}: ${entry.file} (${(bytes.length / 1024).toFixed(0)} KiB)`);
 }
 if (!seen.has(manifest.default)) throw new Error(`Default model ${manifest.default} is not in the manifest`);
+if (!bundled[manifest.default]) throw new Error(`Default model ${manifest.default} is not a bundled file`);
 
 const result = await build({ entryPoints: ['viewer/main.ts'], bundle: true, minify: true, write: false, format: 'iife', target: 'es2020' });
 const code = result.outputFiles[0].text.replaceAll('</script', '<\\/script');
-const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}canvas{display:block;touch-action:none}</style></head><body><script>window.MODEL_BASE64_MAP=${JSON.stringify(bundled)};window.MODEL_KEY="";window.MODEL_URL="";window.MODEL_BASE64=${JSON.stringify(bundled[manifest.default])};window.REDUCED=false;</script><script>${code}</script></body></html>`;
+const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}canvas{display:block;touch-action:none}</style></head><body><script>window.MODEL_BASE64_MAP=${JSON.stringify(bundled)};window.MODEL_LIBRARY=${JSON.stringify(libraryBase64)};window.MODEL_SCENE_MAP=${JSON.stringify(sceneMap)};window.MODEL_KEY="";window.MODEL_URL="";window.MODEL_BASE64=${JSON.stringify(bundled[manifest.default])};window.REDUCED=false;</script><script>${code}</script></body></html>`;
 await fs.mkdir('src/generated', { recursive: true });
 await fs.writeFile('src/generated/viewer.ts', `// Generated by npm run viewer:build.\nexport default ${JSON.stringify(html)};\n`);
-console.log(`Offline viewer: ${(Buffer.byteLength(html) / 1024).toFixed(0)} KB; ${Object.keys(bundled).length} models, ${(bytesTotal / 1024).toFixed(0)} KiB geometry`);
+console.log(
+  `Offline viewer: ${(Buffer.byteLength(html) / 1024).toFixed(0)} KB; ${Object.keys(bundled).length} standalone models, ` +
+    `${Object.keys(sceneMap).length} library editions, ${(bytesTotal / 1024).toFixed(0)} KiB standalone geometry, ` +
+    `${(libraryBytes / 1024).toFixed(0)} KiB shared library`,
+);

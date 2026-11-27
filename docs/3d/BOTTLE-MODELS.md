@@ -12,16 +12,20 @@ spray). This document separates what is achievable, what it costs, and what
   16,384 triangles, **no textures**, base 0.58 mm above the origin. The README
   already calls its dimensions approximations; that is now confirmed, not
   assumed.
-- `assets/models/mfk-*.glb` are five MFK editions (Baccarat Rouge 540 EDP and
-  Extrait, Grand Soir, Gentle Fluidity Silver, Aqua Universalis EDT) exported
-  from each edition's native `.blend` by `npm run models:import`. Each measures
-  **94.62 mm H × 58 mm W × 58 mm D**, base at the origin, 15,596 triangles and
-  **no textures**. Glass exports as `KHR_materials_transmission` with the source
-  IOR of 1.46 and the liquid at 1.36; the cap keeps its baked metal roughness,
-  including the procedural value glTF would otherwise drop to a matte 1.0. The
-  58 mm width is the export's artist preview scale, not a measurement, and
-  commercial rights are uncleared: these are reference-informed
-  reconstructions, not verified replicas.
+- `assets/models/mfk-library.glb` holds all **36 MFK editions** exported from
+  the supplied `MFK_Draft_Collection.blend` by `npm run models:import`, merged
+  into one shared-geometry library: **36 scenes, 33 meshes, 26 materials,
+  623 KiB**. Each scene keeps its own node, material and size but shares the
+  deduplicated accessors, buffer views and meshes. 30 editions measure
+  **94.62 mm H × 58 mm W × 58 mm D** at 15,596 triangles, the four Cologne
+  forte 94.54 mm at 11,044 triangles and the two Colognes 132.32 mm at 15,588;
+  every base is at the origin and **no textures** ship. Glass exports as
+  `KHR_materials_transmission` with the source IOR of 1.46 and the liquid at
+  1.36; the cap keeps its baked metal roughness, including the procedural value
+  glTF would otherwise drop to a matte 1.0. The heights and the 58 mm width are
+  the export's artist preview scale, not a measurement, and commercial rights
+  are uncleared: these are reference-informed reconstructions, not verified
+  replicas.
 - All bundled models are registered in `assets/models/manifest.json`. A
   catalog entry's `model` key selects one; an `https://` `modelUrl` overrides
   it. The viewer preserves GLTF materials for non-`fabulous` keys and keeps the
@@ -39,42 +43,74 @@ spray). This document separates what is achievable, what it costs, and what
 
 ```json
 {
-  "schema": 1,
+  "schema": 2,
   "default": "fabulous",
+  "libraries": [
+    { "file": "assets/models/mfk-library.glb", "note": "Shared geometry, one scene per edition." }
+  ],
   "models": [
     { "key": "fabulous", "file": "assets/fabulous.glb", "label": "…" },
-    { "key": "mfk-br540-edp", "file": "assets/models/mfk-br540-edp.glb", "label": "…" }
+    { "key": "mfk-br540-edp", "scene": "mfk-br540-edp", "label": "…" }
   ]
 }
 ```
 
 `npm run viewer:build` validates the schema, keys, default, repository-relative
-paths and the 12 MiB per-model limit, then embeds every file in the offline
-viewer. Catalog entries reference a `key` through `Fragrance.model`; the five
-MFK entries point at their own key (`mfk-br540-edp` and so on).
+paths, the scene count and the size limits (4 MiB per library, 12 MiB per
+standalone model), then embeds one library file plus the key → scene map in the
+offline viewer. Catalog entries reference a `key` through `Fragrance.model`; all
+36 MFK entries point at keys served from the shared library.
 
-To import a new edition, or replace one of the five:
+To rebuild the library, or add an edition:
 
-1. Copy its `<edition>/<edition>.blend` into the export folder and add the
-   key/edition pair to `scripts/import-mfk-models.mjs`. The `.blend` is the
-   source of truth; the sibling `.obj`/`.mtl` cannot carry transmission, IOR or
-   procedural roughness.
-2. Run `BLENDER_BIN=<blender 5.2+> npm run models:import -- --source <export
-   folder>`. Blender `scripts/blender/export-mfk-model.py` drops the
-   reference-derived label artwork and the studio floor, bakes linked roughness
-   and metallic values, converts Z-up to glTF Y-up and writes
-   `assets/models/<key>.glb`. The script then verifies metres, base, control
-   nodes, IOR, zero textures and the absence of artwork before reporting.
-3. Add or update its manifest entry, then point the affected `Fragrance.model`
-   values at the new key.
+1. Drop `MFK_Draft_Collection.blend` somewhere local and run
+   `BLENDER_BIN=<blender 5.2+> npm run models:import -- --collection <file>`.
+   The `.blend` is the source of truth; the sibling `.obj`/`.mtl` cannot carry
+   transmission, IOR or procedural roughness. `--source <dir>` still works for
+   a folder of per-edition `.blend` exports, and `--source <dir> --only <key>`
+   rebuilds and verifies a single edition.
+2. Blender `scripts/blender/export-mfk-collection.py` renders every scene once,
+   drops the reference-derived label artwork and the studio props, bakes linked
+   roughness and metallic values, converts Z-up to glTF Y-up and writes one GLB
+   per scene. `scripts/build-mfk-library.mjs` then merges them into one scene
+   per edition, deduplicating accessors, buffer views, materials and meshes and
+   dropping `TEXCOORD_*` (the asset is texture-free, and the UVs were most of
+   the bytes).
+3. Add the edition to `scripts/mfk-editions.mjs` and its manifest entry, then
+   point the affected `Fragrance.model` value at the new key.
 4. Measure it with `npm run models:check -- <file>` and pair it with a measured
    spec only when the numbers are measured, not inferred.
-5. Rebuild the viewer and re-run the app checks.
+5. Rebuild the viewer (`npm run viewer:build`) and re-run the app checks.
 
 The import deliberately drops `Front_artwork_reference_crop` and `label.png`:
 that artwork is derived from official product imagery and its commercial rights
 are uncleared, so no brand artwork ships in the bundle. None of these files is
 a 1:1 acceptance result.
+
+## Editions without editorial data
+
+Five editions have supplied notes and a family. The other 31 have no notes,
+family, seasons, occasions or perfumer anywhere in this repository, so the app
+presents them as **model studies**: the catalog row keeps the real name,
+concentration and size, the family chip is omitted rather than guessed, and the
+detail screen shows “Not recorded” with a one-line explanation. Do not fill
+these fields from memory, marketing copy or another catalogue — that would turn
+a model study into fabricated editorial data. `tests/model-assets.test.mjs`
+asserts the 31 studies ship with empty notes, family, seasons and occasions.
+
+## Matching the Cycles preview
+
+The viewer can be compared with the source render directly. `viewer/main.ts`
+switches to the `.blend`'s own orthographic camera when the URL hash is
+`#catalogue` (700×850, ortho scale 0.127629 m, same position and direction), and
+the studio rig around the flacon is tuned against Cycles frames of the same
+scenes: a screen-space backdrop for the studio sweep, AgX at exposure 1.25,
+the three disk lights as rect lights, front-face transmission for glass, a
+Beer-Lambert juice tint per edition and a clearcoat on the sealed OUD lacquer.
+Measured on the shared regions of four editions, the backdrop and body tones
+land within a few levels of the path tracer, the champagne cap runs ~20 levels
+hot, and the clear-glass editions still lack the total-internal-reflection edge
+bands, caustics and internal parallax that only a path tracer produces.
 
 ## Why generated 3D cannot meet this bar
 

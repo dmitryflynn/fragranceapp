@@ -1,6 +1,12 @@
 {
-  "schema": 1,
+  "schema": 2,
   "default": "fabulous",
+  "libraries": [
+    {
+      "file": "assets/models/mfk-library.glb",
+      "note": "Shared geometry, one scene per edition."
+    }
+  ],
   "models": [
     {
       "key": "fabulous",
@@ -9,28 +15,183 @@
     },
     {
       "key": "mfk-br540-edp",
-      "file": "assets/models/mfk-br540-edp.glb",
-      "label": "Baccarat Rouge 540 EDP reference-informed reconstruction, preview scale"
+      "scene": "mfk-br540-edp",
+      "label": "Baccarat Rouge 540 Eau de parfum reference-informed reconstruction, preview scale"
     },
     {
       "key": "mfk-br540-extrait",
-      "file": "assets/models/mfk-br540-extrait.glb",
-      "label": "Baccarat Rouge 540 Extrait reference-informed reconstruction, preview scale"
+      "scene": "mfk-br540-extrait",
+      "label": "Baccarat Rouge 540 Extrait de parfum reference-informed reconstruction, preview scale"
     },
     {
       "key": "mfk-grand-soir",
-      "file": "assets/models/mfk-grand-soir.glb",
-      "label": "Grand Soir EDP reference-informed reconstruction, preview scale"
+      "scene": "mfk-grand-soir",
+      "label": "Grand Soir Eau de parfum reference-informed reconstruction, preview scale"
     },
     {
       "key": "mfk-gentle-fluidity-silver",
-      "file": "assets/models/mfk-gentle-fluidity-silver.glb",
-      "label": "Gentle Fluidity Silver EDP reference-informed reconstruction, preview scale"
+      "scene": "mfk-gentle-fluidity-silver",
+      "label": "Gentle Fluidity Silver Eau de parfum reference-informed reconstruction, preview scale"
     },
     {
       "key": "mfk-aqua-universalis-edt",
-      "file": "assets/models/mfk-aqua-universalis-edt.glb",
-      "label": "Aqua Universalis EDT reference-informed reconstruction, preview scale"
+      "scene": "mfk-aqua-universalis-edt",
+      "label": "Aqua Universalis Eau de toilette reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-724",
+      "scene": "mfk-724",
+      "label": "724 Eau de parfum reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-a-la-rose",
+      "scene": "mfk-a-la-rose",
+      "label": "A la rose Eau de parfum reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-absolue-matin",
+      "scene": "mfk-absolue-matin",
+      "label": "Absolue Pour le Matin Eau de parfum reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-absolue-soir",
+      "scene": "mfk-absolue-soir",
+      "label": "Absolue Pour le Soir Eau de parfum reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-amyris-femme-edp",
+      "scene": "mfk-amyris-femme-edp",
+      "label": "Amyris femme Eau de parfum reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-amyris-femme-extrait",
+      "scene": "mfk-amyris-femme-extrait",
+      "label": "Amyris femme Extrait de parfum reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-amyris-homme-edt",
+      "scene": "mfk-amyris-homme-edt",
+      "label": "Amyris homme Eau de toilette reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-amyris-homme-extrait",
+      "scene": "mfk-amyris-homme-extrait",
+      "label": "Amyris homme Extrait de parfum reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-apom",
+      "scene": "mfk-apom",
+      "label": "APOM Eau de parfum reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-aqua-celestia",
+      "scene": "mfk-aqua-celestia",
+      "label": "Aqua Celestia Cologne forte Eau de parfum reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-aqua-media",
+      "scene": "mfk-aqua-media",
+      "label": "Aqua Media Cologne forte Eau de parfum reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-aqua-universalis-cologne-forte",
+      "scene": "mfk-aqua-universalis-cologne-forte",
+      "label": "Aqua Universalis Cologne forte Eau de parfum reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-aqua-vitae",
+      "scene": "mfk-aqua-vitae",
+      "label": "Aqua Vitae Cologne forte Eau de parfum reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-cologne-matin",
+      "scene": "mfk-cologne-matin",
+      "label": "Cologne Pour le Matin Eau de cologne reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-cologne-soir",
+      "scene": "mfk-cologne-soir",
+      "label": "Cologne Pour le Soir Eau de cologne reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-feminin-pluriel",
+      "scene": "mfk-feminin-pluriel",
+      "label": "feminin Pluriel Eau de parfum reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-gentle-fluidity-gold",
+      "scene": "mfk-gentle-fluidity-gold",
+      "label": "gentle Fluidity Gold Eau de parfum reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-kurky",
+      "scene": "mfk-kurky",
+      "label": "Kurky Eau de parfum reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-l-eau-a-la-rose",
+      "scene": "mfk-l-eau-a-la-rose",
+      "label": "l'eau A la rose Eau de toilette reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-l-homme-a-la-rose",
+      "scene": "mfk-l-homme-a-la-rose",
+      "label": "l Homme A la rose Eau de parfum reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-le-beau-parfum",
+      "scene": "mfk-le-beau-parfum",
+      "label": "Le Beau Parfum Eau de parfum reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-masculin-pluriel",
+      "scene": "mfk-masculin-pluriel",
+      "label": "masculin Pluriel Eau de toilette reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-oud",
+      "scene": "mfk-oud",
+      "label": "OUD Eau de parfum reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-oud-extrait",
+      "scene": "mfk-oud-extrait",
+      "label": "OUD Extrait de parfum reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-oud-satin",
+      "scene": "mfk-oud-satin",
+      "label": "OUD satin mood Eau de parfum reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-oud-satin-extrait",
+      "scene": "mfk-oud-satin-extrait",
+      "label": "OUD satin mood Extrait de parfum reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-oud-silk",
+      "scene": "mfk-oud-silk",
+      "label": "OUD silk mood Eau de parfum reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-oud-silk-extrait",
+      "scene": "mfk-oud-silk-extrait",
+      "label": "OUD silk mood Extrait de parfum reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-oud-velvet",
+      "scene": "mfk-oud-velvet",
+      "label": "OUD velvet mood Extrait de parfum reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-petit-matin",
+      "scene": "mfk-petit-matin",
+      "label": "Petit Matin Eau de parfum reference-informed reconstruction, preview scale"
+    },
+    {
+      "key": "mfk-reflets-d-ambre",
+      "scene": "mfk-reflets-d-ambre",
+      "label": "Reflets d'ambre Eau de parfum reference-informed reconstruction, preview scale"
     }
   ]
 }

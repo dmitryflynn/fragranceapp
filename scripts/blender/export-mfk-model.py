@@ -15,14 +15,15 @@ What it does:
   * exports metres / Y-up with KHR_materials_transmission, KHR_materials_ior and
     KHR_materials_anisotropy intact, which is what makes the glass read as glass.
 """
-import bpy, json, sys
+import bpy, json, re, sys
 
-STUDIO_OBJECTS = {"studio floor", "studio backdrop"}
+STUDIO_OBJECTS = {"studio floor", "studio backdrop", "white studio"}
 ARTWORK = "artwork"
 
 
 def is_studio_junk(name):
-    lower = name.lower()
+    # Blender appends `.001` per scene copy, so compare the base name.
+    lower = re.sub(r"\.\d+$", "", name).lower()
     return ARTWORK in lower or lower in STUDIO_OBJECTS
 
 
