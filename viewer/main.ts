@@ -24,47 +24,79 @@ try{
  let view:THREE.Camera=camera;
 
  // Studio rig rebuilt from the .blend: three DISK area lights around the
- // flacon, a dim grey world (strength 0.15) and a white studio floor. The
- // background is the same sweep the Cycles frame shows, and it is also the
- // environment, because a metal cap reflects what the camera can see.
- const studio=new THREE.Scene();
- const panel=(position:number[],scale:number[],strength:number,color=0xffffff)=>{
-  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}));
-  (mesh.material as THREE.MeshBasicMaterial).color.multiplyScalar(strength);
-  mesh.position.fromArray(position);mesh.scale.fromArray(scale);mesh.lookAt(0,.05,0);studio.add(mesh);
- };
+ // flacon, a white studio floor and a dark room above it.
 
- // --- studio backdrop, used only by the glass catalogue models -------------
- const gradientTexture=(stops:[number,string][],width=8,height=256)=>{
-  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
-  const context=canvas.getContext('2d')!;const gradient=context.createLinearGradient(0,0,0,height);
-  for(const [offset,color] of stops)gradient.addColorStop(offset,color);
-  context.fillStyle=gradient;context.fillRect(0,0,width,height);
+ // --- studio environment ---------------------------------------------------
+ // An equirect studio, not a plane rig: a metal cap only looks like metal if
+ // its faces reflect a map with real structure. Dark room above, white floor
+ // below, one big softbox in front of the flacon and a dim card behind the
+ // camera. The cap's top plate reflects the front softbox, its front face
+ // reflects the dim card, and the glass chamfers catch the floor and the sides.
+ const studioEnvironment=()=>{
+  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=512;
+  const context=canvas.getContext('2d')!;
+  const sweep=context.createLinearGradient(0,0,0,512);
+  sweep.addColorStop(0,'#1d2024');sweep.addColorStop(.3,'#33363b');
+  sweep.addColorStop(.43,'#6a6c70');sweep.addColorStop(.5,'#9a9b9d');
+  sweep.addColorStop(.55,'#d3d1ce');sweep.addColorStop(.64,'#f1efec');sweep.addColorStop(1,'#ffffff');
+  context.fillStyle=sweep;context.fillRect(0,0,1024,512);
+  const ellipse=(u:number,v:number,rx:number,ry:number,style:(strength:number)=>string)=>{
+   // rx/ry are fractions of the map, not pixels.
+   const x=u*1024,y=(1-v)*512,radius=rx*1024;
+   context.save();context.translate(x,y);context.scale(1,(ry*512)/radius);
+   const glow=context.createRadialGradient(0,0,0,0,0,radius);
+   glow.addColorStop(0,style(1));
+   glow.addColorStop(.5,style(.72));
+   glow.addColorStop(1,style(0));
+   context.fillStyle=glow;context.beginPath();context.arc(0,0,radius,0,Math.PI*2);context.fill();context.restore();
+  };
+  const box=(u:number,v:number,rx:number,ry:number,strength:number)=>ellipse(u,v,rx,ry,alpha=>`rgba(255,255,255,${alpha*strength})`);
+  const flag=(u:number,v:number,rx:number,ry:number,strength:number)=>ellipse(u,v,rx,ry,alpha=>`rgba(0,0,0,${alpha*strength})`);
+  // Equirect u=.25 is in front of the flacon (-z), u=.75 behind the camera (+z).
+  // The top plate of the cap is at grazing incidence and reflects the bright
+  // front horizon, so that band has to be wide and white. The cap's front face
+  // reflects the card behind the camera: keep that dark, the way the .blend's
+  // studio has a flag there.
+  box(.25,.56,.27,.13,1);
+  box(.23,.68,.2,.12,.85);
+  box(.33,.54,.1,.07,.55);
+  box(.5,.55,.12,.16,.34);
+  box(.55,.55,.1,.18,.6);
+  box(.05,.55,.1,.18,.5);
+  box(.94,.56,.1,.14,.34);
+  // Narrow vertical strips at the angle the flacon's chamfers reflect: they
+  // are the crisp bright lines that make the walls read as glass.
+  box(.52,.53,.055,.1,1.7);
+  box(.965,.53,.05,.1,1.4);
+  box(.75,.65,.12,.06,.4);
+  // One narrow card behind the camera: it darkens the cap's front face without
+  // swallowing the bottle's own chamfers, which reflect the sides of the map.
+  flag(.76,.53,.14,.13,.7);
+  flag(.02,.53,.1,.13,.22);
   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
   return texture;
  };
- // The Cycles frame's backdrop is a dark grey world above a white floor, and
- // the horizon crosses the flacon's lower third. Keep the dark band there so
- // the glass refracts grey above the liquid and white below it.
- const studioBackground=gradientTexture([[0,'#55585c'],[.22,'#64676b'],[.40,'#7b7e82'],[.50,'#919496'],[.56,'#adaeaf'],[.62,'#d9d8d6'],[.68,'#efeeec'],[1,'#f6f5f3']]);
- const envSweep=new THREE.Mesh(new THREE.SphereGeometry(4,32,20),new THREE.MeshBasicMaterial({map:studioBackground,side:THREE.BackSide}));
- studio.add(envSweep);
- panel([-.48,-.32,.72],[.34,.62,1],1.1);
- panel([.48,.24,.64],[.3,.56,1],.95);
- panel([0,.48,.56],[.36,.56,1],.7);
- const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(studio,.02).texture;
- scene.environmentIntensity=.7;pmrem.dispose();
+ const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromEquirectangular(studioEnvironment()).texture;
+ scene.environmentIntensity=.9;pmrem.dispose();
  // The .blend lights the bottle with three DISK area lights at 3 W, 4 W and
  // 2 W. RectAreaLights recreate their soft, shaped highlights on metal and
  // glass edges; the scale below is tuned against the Cycles frame.
  RectAreaLightUniformsLib.init();
- const areaLight=(position:number[],size:number,energy:number)=>{
-  const light=new THREE.RectAreaLight(0xffffff,energy*7,size,size);
+ const areaLight=(position:number[],size:number,energy:number,height=size)=>{
+  // The environment carries the key; the area lights are the crisp edge strips.
+  const light=new THREE.RectAreaLight(0xffffff,energy*1.1,size,height);
   light.position.fromArray(position);light.lookAt(0,.05,0);scene.add(light);
  };
  areaLight([-.12,-.08,.18],.12,3);
  areaLight([.12,.06,.16],.1,4);
  areaLight([0,.12,.14],.12,2);
+ // A low right-hand fill lifts the right chamfer the way the .blend's floor
+ // bounce does; without it that facet reads as a grey wall.
+ areaLight([.17,-.02,.05],.11,1.6);
+ // Tall narrow strips just outside each chamfer: they draw the bright vertical
+ // lines that read as glass edges.
+ areaLight([-.2,.035,.08],.022,8,.22);
+ areaLight([.2,.035,.08],.022,8,.22);
  // The Cycles backdrop is the studio floor receding to the horizon: grey at the
  // top of the frame, white where the flacon sits. A perspective sweep would
  // flatten under the .blend's orthographic camera, so draw the gradient in
@@ -73,20 +105,22 @@ try{
   depthTest:false,depthWrite:false,toneMapped:false,
   // Authored in display space: the backdrop is a photograph of a lit floor, not
   // a surface the renderer should re-light or tone-map.
-  uniforms:{top:{value:new THREE.Color().setHex(0x7a7c7e,THREE.LinearSRGBColorSpace)},mid:{value:new THREE.Color().setHex(0xb4b6b7,THREE.LinearSRGBColorSpace)},bottom:{value:new THREE.Color().setHex(0xf6f5f3,THREE.LinearSRGBColorSpace)}},
+  uniforms:{top:{value:new THREE.Color().setHex(0x747678,THREE.LinearSRGBColorSpace)},mid:{value:new THREE.Color().setHex(0xd3d3d2,THREE.LinearSRGBColorSpace)},bottom:{value:new THREE.Color().setHex(0xf5f4f2,THREE.LinearSRGBColorSpace)}},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,1.,1.);}',
-  fragmentShader:'varying vec2 vUv;uniform vec3 top;uniform vec3 mid;uniform vec3 bottom;void main(){float t=clamp(vUv.y,0.,1.);vec3 c=mix(bottom,mid,smoothstep(0.,.62,t));c=mix(c,top,smoothstep(.34,1.,t));gl_FragColor=vec4(c,1.);}'
+  // The floor is lit brightest right behind the flacon; that halo is what the
+  // glass refracts and what gives the edges their glow.
+  fragmentShader:'varying vec2 vUv;uniform vec3 top;uniform vec3 mid;uniform vec3 bottom;void main(){float t=clamp(vUv.y,0.,1.);vec3 c=mix(bottom,mid,smoothstep(0.,.62,t));c=mix(c,top,smoothstep(.18,1.,t));vec2 d=(vUv-vec2(.5,.32))/vec2(.44,.34);c+=vec3(.1)*exp(-dot(d,d)*2.2);gl_FragColor=vec4(c,1.);}'
  }));
  backdrop.frustumCulled=false;backdrop.renderOrder=-1;backdrop.visible=false;scene.add(backdrop);
  const softShadow=(()=>{
   const canvas=document.createElement('canvas');canvas.width=canvas.height=512;
   const context=canvas.getContext('2d')!;
   const gradient=context.createRadialGradient(256,256,6,256,256,250);
-  gradient.addColorStop(0,'rgba(52,50,50,.42)');gradient.addColorStop(.28,'rgba(52,50,50,.22)');
-  gradient.addColorStop(.62,'rgba(52,50,50,.07)');gradient.addColorStop(1,'rgba(52,50,50,0)');
+  gradient.addColorStop(0,'rgba(48,46,46,.62)');gradient.addColorStop(.3,'rgba(48,46,46,.4)');
+  gradient.addColorStop(.62,'rgba(48,46,46,.18)');gradient.addColorStop(1,'rgba(48,46,46,0)');
   context.fillStyle=gradient;context.fillRect(0,0,512,512);
   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
-  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(.19,.13),new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,toneMapped:false}));
+  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(.088,.056),new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,toneMapped:false}));
   mesh.rotation.x=-Math.PI/2;mesh.position.y=.0002;mesh.visible=false;scene.add(mesh);return mesh;
  })();
 
@@ -172,11 +206,23 @@ try{
  // Glass catalogue models render against a real sweep: three's transmission
  // pass samples opaque geometry and the scene background, so a transparent
  // canvas would make the glass read as flat white.
- function installStudio(){
+ function installStudio(model?:THREE.Object3D){
   softShadow.visible=true;shadow.visible=false;
   backdrop.visible=true;
-  camera.fov=30;camera.position.set(.087,.092,.252);camera.updateProjectionMatrix();
-  controls.target.set(0,.047,0);controls.minDistance=.18;controls.maxDistance=.5;
+  camera.fov=30;
+  // Frame each edition from its own bounds: the library runs from the 95 mm
+  // flacon to the 132 mm Cologne bottle, and one fixed camera crops the tall
+  // ones. 1.47 reproduces the .blend's margin around the standard flacon.
+  const box=new THREE.Box3();
+  if(model)box.setFromObject(model);
+  const size=box.isEmpty()?new THREE.Vector3(.059,.095,.059):box.getSize(new THREE.Vector3());
+  const center=box.isEmpty()?new THREE.Vector3(0,.047,0):box.getCenter(new THREE.Vector3());
+  const aspect=innerWidth/innerHeight;
+  const extent=Math.max(size.y,size.x/Math.max(aspect,.5));
+  const distance=Math.max(.2,extent*1.47/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))));
+  const direction=new THREE.Vector3(.087,.045,.252).normalize();
+  camera.position.copy(center).addScaledVector(direction,distance);camera.updateProjectionMatrix();
+  controls.target.copy(center);controls.minDistance=distance*.65;controls.maxDistance=distance*2.1;
   controls.minPolarAngle=.5;controls.maxPolarAngle=Math.PI/2-.02;
   controls.update();controls.saveState();
  }
@@ -222,27 +268,50 @@ try{
     // over the lacquer. Only clear editions show a fill.
     obj.visible=!sealed;
     if(sealed)return;
-    // The .blend juice is a tinted volume, not a surface. Screen-space
-    // transmission cannot pass the juice through the glass, so tint it by the
-    // flacon's own wall colour and let Beer-Lambert carry the edition's hue.
-    // A transmissive surface only bends the frame's backdrop; the colour of a
-    // liquid comes from absorption over the path, so put the edition's tint (and
-    // the flacon's wall tint) into Beer-Lambert, not into the base colour.
+    // three's screen-space transmission pass only renders OPAQUE objects into
+    // the buffer the glass samples. A transmissive juice is skipped there and
+    // then painted over the glass, which flattened every bottle into a milky
+    // slab. Keep the juice in the opaque pass so the glass refracts it like the
+    // .blend's volume; the height shader below carries the light profile the
+    // source volume gets from the floor.
     const tint=material.color.clone().lerp(new THREE.Color(1,1,1),.25).multiply(wall);
-    material.transmission=1;material.thickness=.04;material.ior=1.36;
-    material.color.setRGB(1,1,1);
-    // A nearly white juice needs almost no absorption; a saturated one (an
-    // orange flacon's fill) needs a short path or it stays washed out.
-    const saturation=1-Math.min(tint.r,tint.g,tint.b);
-    material.attenuationColor=tint;
-    material.attenuationDistance=Math.max(.015,Math.min(.05,.05-.08*saturation));
-    material.roughness=.02;material.envMapIntensity=.25;material.specularIntensity=.4;
-    material.side=THREE.FrontSide;
-    // The juice sits inside the glass. Both are transmissive and neither writes
-    // depth, so submission order decides the result: draw the fill after the
-    // glass, otherwise the glass's opaque fragment covers it completely.
-    material.depthWrite=false;
-    obj.renderOrder=2;
+    material.transmission=0;material.transparent=false;material.opacity=1;
+    material.depthWrite=true;material.side=THREE.FrontSide;
+    // The .blend juice is a transmissive volume lit through the glass. An
+    // opaque stand-in has to sit well below the white backdrop in value or AgX
+    // turns it into a sheet of paper.
+    material.color.copy(tint).multiplyScalar(.76);
+    material.roughness=.22;material.metalness=0;
+    material.clearcoat=.5;material.clearcoatRoughness=.07;
+    material.envMapIntensity=.5;material.specularIntensity=1;
+    // The .blend juice is lit from below through the white floor: dark at the
+    // fill line, almost white at the heel, with the glass base cutting a dark
+    // band under it. A flat opaque stand-in loses all of that, so shade it by
+    // world height.
+    material.onBeforeCompile=(shader)=>{
+     shader.vertexShader='varying float vJuiceY;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\nvJuiceY=(modelMatrix*vec4(transformed,1.0)).y;',
+     );
+     shader.fragmentShader='varying float vJuiceY;\n'+shader.fragmentShader.replace(
+      '#include <color_fragment>',
+      // The fill line sits at 56 mm; the glass headspace above it reads as
+      // bright glass, the juice below darkens toward the fill and brightens
+      // toward the lit heel, and the glass base cuts a dark band at the bottom.
+      '#include <color_fragment>\n'+
+      'float juiceFill=smoothstep(.0505,.0535,vJuiceY);\n'+
+      'float juiceH=smoothstep(.0125,.0500,vJuiceY);\n'+
+      'float juiceLight=mix(2.3,.8,juiceH);\n'+
+      'juiceLight*=mix(.7,1.,smoothstep(.0085,.0125,vJuiceY));\n'+
+      'juiceLight=mix(juiceLight,1.95,juiceFill);\n'+
+      // A crisp meniscus line is what makes the fill read as a liquid rather
+      // than a painted block.
+      'juiceLight*=1.-.5*smoothstep(.0500,.0512,vJuiceY)*(1.-smoothstep(.0524,.0536,vJuiceY));\n'+
+      'diffuseColor.rgb*=juiceLight;',
+     );
+    };
+    material.customProgramCacheKey=()=>'juice-height';
+    obj.renderOrder=1;
     material.needsUpdate=true;
    }else if(material.transmission>0){
     // Blender exports every material double-sided. On a closed glass volume
@@ -250,36 +319,51 @@ try{
     // frosted milk; the front surface is what the .blend's camera sees.
     material.side=THREE.FrontSide;
     if(!sealed){
-     // The juice is a second transmissive surface inside this one; if the glass
-     // writes depth it hides the fill, so let both blend in submission order.
+     // The hollow shell has inner and outer faces in one draw call. Depth writes
+     // would make whichever face happens to be indexed first occlude the rest,
+     // so keep the glass out of the depth buffer and let the transmission pass
+     // composite it in order.
      material.depthWrite=false;
-     // Solid optical glass: the 60 mm path and mild dispersion bend the
-     // shoulder and the wall the way the .blend render does.
-     material.thickness=.06;material.attenuationDistance=1.5;
-     material.attenuationColor=new THREE.Color(1,1,1);
-     material.ior=1.46;material.envMapIntensity=.5;material.specularIntensity=1;
-     material.roughness=.012;material.dispersion=.3;
+     // Solid optical glass. Thickness is a world-space refraction offset: a
+     // 10 mm path through the wall bends the juice's edges like the .blend's
+     // thick shell, while a 60 mm offset sampled the backdrop far from the
+     // flacon and erased every internal edge. A faint absorption gives the
+     // 10 mm wall its grey weight; the .blend glass has no dispersion.
+     // Keep the offset near the real 4 mm wall: a larger one fans the
+     // refraction across the chamfer and smears the juice into frosted glass.
+     material.thickness=.0042;material.attenuationDistance=.0125;
+     material.attenuationColor=new THREE.Color(.78,.82,.78);
+     material.ior=1.46;material.envMapIntensity=1.2;material.specularIntensity=1;
+     material.roughness=0;material.dispersion=0;
     }else{
      // The lacquered OUD body: the preview's environment is hotter than the
      // .blend's, so match the midtone in albedo and let a clearcoat carry the
      // broad facet highlight the Cycles frame has.
      // The lacquer's facets are mirrors in the Cycles frame: a sharp clearcoat
      // picks up the light floor at the right-hand facet instead of staying matte.
-     material.color.multiplyScalar(.5);
-     material.clearcoat=1;material.clearcoatRoughness=.03;
+     material.color.multiplyScalar(.95);
+     material.clearcoat=1;material.clearcoatRoughness=.035;
     }
     material.needsUpdate=true;
    }else if(material.metalness>.5){
-    // AgX flattens highlight response, so a metal's value has to be matched in
-    // albedo: the Cycles cap sits in the midtones, the preview's env is hotter.
-    material.envMapIntensity=.6;material.color.multiplyScalar(.72);
+    // The cap is polished metal: the .blend frame gets its contrast from the
+    // studio map (dark room, bright floor, front softbox). Keep the albedo as
+    // authored and let the environment shape the facets. Anisotropy needs
+    // tangents, and the merged library drops UVs, so turn it off.
+    material.envMapIntensity=1.1;material.anisotropy=0;
+    material.color.multiplyScalar(.76);
+    // The .blend's champagne/polished caps are mirror-finished: at the glTF
+    // roughness the studio map blurs into a flat beige face. Satin silver keeps
+    // its authored roughness.
+    if(/champagne_gold|polished_silver/.test(name))material.roughness=.055;
+    material.needsUpdate=true;
    }
   });
  }
 
  const loaded=(gltf:{scene:THREE.Group})=>{
   const legacyLook=!window.MODEL_URL&&!window.MODEL_SCENE_MAP?.[window.MODEL_KEY??'']&&(!window.MODEL_KEY||window.MODEL_KEY==='fabulous');
-  if(!legacyLook)installStudio();
+  if(!legacyLook)installStudio(gltf.scene);
   if(/catalogue/.test(location.hash))catalogueFraming();
   scene.add(gltf.scene);
   scene.updateMatrixWorld(true);

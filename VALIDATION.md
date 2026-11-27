@@ -1,19 +1,37 @@
 # Implementation status
 
-Last full validation November 20, 2026; backend rows re-run November 21, 2026 in the
-Linux cloud workspace.
+Last full validation November 27, 2026 (3D viewer glass pass); backend rows re-run
+November 21, 2026 in the Linux cloud workspace.
 
 | Check | Result |
 |---|---|
 | TypeScript strict check | Passed |
 | Expo ESLint | Passed |
-| Domain, storage, CSV, rotation, entitlement, PostgreSQL and RevenueCat tests | 120 passed across 15 files (November 21) |
+| Domain, storage, CSV, rotation, entitlement, PostgreSQL and RevenueCat tests | 130 passed across 16 files (November 27) |
 | Backend policy guard | Passed: 7 migrations, 13 tables with RLS, 20 security-definer functions, 6 edge functions with JWT policy, no service-role/secret references in the client |
 | Chrome phone-sized and desktop user flows | 20 passed (10 flows × 2 viewports) |
 | Production web export | Passed; 44-file offline shell, including the `/delete-account` route |
 | iOS/Android JavaScript/Hermes export | Not rerun in this pass; the previous revision passed and no native-only module changed |
 | Expo Doctor | Not rerun in this pass |
 | Deployed Supabase project, SMTP, RevenueCat sandbox, webhook delivery, backup restore | Not performed |
+
+## 3D viewer glass pass (November 27, 2026)
+
+- **Checks:** `npm run lint`, `npm run typecheck`, `npx vitest run` (130 tests /
+  16 files), `npm run viewer:build` (3,209 KB; 1 standalone + 36 library
+  editions) and `npm run build` all pass.
+- **Rendering:** the four Cycles references were re-shot at the `.blend`'s
+  700×850 orthographic framing. Shared-region means now sit within ~15 levels
+  on the backdrop, glass walls and body; the champagne cap is within 10 levels,
+  the silver cap within 1, and the OUD lacquer centre within 1/6/11.
+- **All editions:** a 36-cell contact sheet at the interactive camera confirms
+  every edition loads and is framed; the camera now fits each edition's own
+  bounds (95–132 mm), so the tall Cologne bottles are no longer cropped.
+- **Residual:** screen-space transmission still lacks the path tracer's
+  total-internal-reflection edge bands, caustics and back-wall parallax; the
+  sealed OUD right facet runs ~40 levels dark; no label artwork ships.
+- **Not run:** native iOS/Android WebView on a physical device (no device
+  available); the viewer was exercised in desktop Chromium/SwiftShader.
 
 ## Backend coverage added
 

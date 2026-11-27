@@ -102,15 +102,46 @@ asserts the 31 studies ship with empty notes, family, seasons and occasions.
 
 The viewer can be compared with the source render directly. `viewer/main.ts`
 switches to the `.blend`'s own orthographic camera when the URL hash is
-`#catalogue` (700×850, ortho scale 0.127629 m, same position and direction), and
-the studio rig around the flacon is tuned against Cycles frames of the same
-scenes: a screen-space backdrop for the studio sweep, AgX at exposure 1.25,
-the three disk lights as rect lights, front-face transmission for glass, a
-Beer-Lambert juice tint per edition and a clearcoat on the sealed OUD lacquer.
-Measured on the shared regions of four editions, the backdrop and body tones
-land within a few levels of the path tracer, the champagne cap runs ~20 levels
-hot, and the clear-glass editions still lack the total-internal-reflection edge
-bands, caustics and internal parallax that only a path tracer produces.
+`#catalogue` (700×850, ortho scale 0.127629 m, same position and direction).
+The interactive camera instead frames each edition from its own bounds, so the
+95 mm flacon and the 132 mm Cologne bottle both sit in frame with the same
+relative margin.
+
+The studio is rebuilt from the `.blend` values and then measured against four
+Cycles frames at that framing:
+
+- **Studio map.** A 1024×512 equirectangular canvas painted in code — dark room
+  above, white floor below, a broad softbox in front of the flacon, a narrow
+  dark card behind the camera, side and chamfer strips — converted with
+  `PMREMGenerator.fromEquirectangular`. This is what gives the polished cap its
+  white top and dark gold front; a featureless gradient left it flat beige.
+- **Glass.** `MeshPhysicalMaterial` transmission 1, IOR 1.46, roughness 0,
+  front faces only, 4.2 mm `thickness` (the mesh's real wall), a faint
+  `attenuationColor` over a 12.5 mm attenuation distance, no dispersion. The
+  thickness is a world-space refraction offset: 60 mm sampled the backdrop far
+  from the juice and erased every internal edge.
+- **Juice.** three.js renders only opaque objects into the transmission buffer,
+  so a transmissive liquid behind transmissive glass vanished and its own pass
+  then painted a flat slab over the glass. The juice is now an opaque
+  `MeshPhysicalMaterial` (its colour is the edition tint × the wall tint) whose
+  shader adds the `.blend`'s vertical light profile — dark at the fill line,
+  brightening to the lit heel, a 2 mm meniscus band, and the glass base's dark
+  band below it.
+- **Cap and collar.** Polished champagne-gold and polished-silver finishes drop
+  to roughness 0.055 so the softbox and the dark card produce the reference's
+  white top plate and graded front; satin silver keeps its authored roughness
+  and the actuator stays at its baked 0.21.
+- **Shadow.** A tighter soft contact shadow under the base; no baked drop
+  shadow.
+
+Measured on shared regions of four editions (Cycles → app mean RGB): backdrop
+121→121 and 240→245, BR540 cap 160/147/119→150/139/118, its neck
+175/160/126→174/162/139, body centre 219/215/203→214/213/206 and right wall
+202/200/196→202/200/195. The silver cap is within 1 level and the OUD lacquer
+centre within 1/6/11. The residuals are the path tracer's: total-internal-
+reflection bands at the clear-glass edges, caustics and the internal parallax
+of the hollow shell still read crisper in Cycles, and its cap top plate is
+nearly white where the app stays gold at some angles.
 
 ## Why generated 3D cannot meet this bar
 
@@ -227,19 +258,25 @@ and glass read correctly under studio lighting.
 
 The viewer is a real-time rasteriser, not a path tracer. For the glass editions
 it rebuilds the `.blend` studio: the three DISK area lights become
-`RectAreaLight`s plus an environment map, the sweep is drawn in-canvas so the
-transmission pass has something to refract, and glTF transmission + IOR render
-the flacon with its real glass response. Tone mapping is Neutral rather than
-AgX so mid-tone metal stays as saturated as the Cycles frame.
+`RectAreaLight`s plus a painted equirectangular environment map, the sweep is
+drawn in-canvas so the transmission pass has something to refract, and glTF
+transmission + IOR render the flacon with its real glass response. Tone mapping
+is AgX at exposure 1.25, matching the source view transform.
 
 What is deliberately different from Cycles, and cannot be closed in WebGL:
 
 - **No caustics and no dispersion.** Light does not focus through the flacon onto
 the floor, and the glass does not split colour.
-- **The juice is a thin transmissive volume, not an absorbing fluid.** three.js
-  renders only opaque geometry into the transmission buffer, so a transmissive
-  liquid behind transmissive glass would vanish entirely; the material is kept
-  refractive with a short attenuation path instead of being drawn as opaque milk.
+- **The juice is an opaque stand-in, not an absorbing fluid.** three.js renders
+  only opaque geometry into the transmission buffer. A transmissive liquid is
+  excluded from the glass's refraction and then painted over it, so the juice
+  is shaded to the `.blend`'s measured height profile instead of being a second
+  transmissive surface. Its opacity is the price of a visible fill.
+- **Screen-space transmission is one surface deep.** The hollow shell's inner
+  walls are not refracted a second time, so the clear editions lack total-
+  internal-reflection edge bands and the back-wall parallax a path tracer
+  produces. The walls, edge strips and fill line are real geometry and shading,
+  not baked highlights.
 - **Area-light shadows are faked.** A soft radial contact shadow stands in for a
   ray-traced penumbra.
 - **No label.** The plaque crop is official packaging artwork with uncleared
