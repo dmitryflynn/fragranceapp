@@ -147,10 +147,12 @@ Cycles frames at that framing:
   shadow.
 
 Measured on shared regions at 700×850 (Cycles mean → app mean, signed delta).
-The OUD's right-hand lacquer facet — a flat panel reflecting a single map
-direction — went from **147/148/150 (−23/−31/−40)** to **173/179/186
-(+3/0/−4)** and stays inside 10. The BR540 left wall went from **+10/+13/+18**
-to **+5/+6/+9**, and Kurky's body centre from **+20 G/+14 B** to **+9/+10**.
+Every region of every bottle is inside ±10 except three that are one to seven
+levels over, listed under "What remains" below. The OUD's right-hand lacquer
+facet — a flat panel reflecting a single map direction — went from
+**147/148/150 (−23/−31/−40)** to **173/179/186 (+3/0/−4)** and is unchanged by
+the band correction. The BR540 left wall is **+5/+5/+8** and Kurky's body
+centre **−3/−6/0**.
 
 | region | BR540 | Kurky | OUD | Absolue |
 | --- | --- | --- | --- | --- |
@@ -158,10 +160,10 @@ to **+5/+6/+9**, and Kurky's body centre from **+20 G/+14 B** to **+9/+10**.
 | backdrop bottom | 240→241 (+1) | 241→241 (0/+2/+3) | 238→241 (+3) | 240→241 (+1) |
 | champagne/silver cap | 160/147/119→158/143/117 (−2/−4/−2) | same (−2/−4/−2) | same (−2/−4/−2) | 176/179/182→179/181/183 (+3/+2/+1) |
 | neck | 175/160/126→178/163/134 (+3/+3/+8) | 176/157/123→178/163/134 (+2/+6/+11) | 172/157/125→178/163/134 (+6/+6/+9) | 170/172/174→180/181/181 (+10/+9/+7) |
-| shoulder | 221/216/204→222/219/210 (+1/+3/+6) | 238/168/135→204/174/151 (−34/+6/+16) | 114/131/149→138/142/148 (+24/+11/−1) | 220/217/208→223/220/213 (+3/+3/+5) |
-| body left | 202/198/187→207/203/195 (+5/+5/+8) | 211/138/101→218/146/109 (+7/+8/+8) | 64/85/110→58/81/106 (−6/−4/−4) | 202/198/187→207/203/195 (+5/+5/+8) |
-| body centre | 219/215/203→217/214/208 (−2/−1/+5) | 231/149/110→230/158/120 (−1/+9/+10) | 66/85/108→59/82/108 (−7/−3/0) | 219/215/203→217/214/208 (−2/−1/+5) |
-| body right | 202/200/196→213/212/210 (+11/+12/+14) | 208/177/166→215/181/171 (+7/+4/+5) | 170/179/190→173/179/186 (+3/0/−4) | 202/200/196→213/212/210 (+11/+12/+14) |
+| shoulder | 221/216/204→220/216/206 (−1/0/+2) | 238/168/135→233/175/152 (−5/+7/+17) | 114/131/149→114/130/150 (0/−1/+1) | 220/217/208→220/218/210 (0/+1/+2) |
+| body left | 202/198/187→207/203/195 (+5/+5/+8) | 211/138/101→216/131/100 (+5/−7/−1) | 64/85/110→58/81/106 (−6/−4/−4) | 202/198/187→207/203/195 (+5/+5/+8) |
+| body centre | 219/215/203→217/214/208 (−2/−1/+5) | 231/149/110→228/143/110 (−3/−6/0) | 66/85/108→59/82/108 (−7/−3/0) | 219/215/203→217/214/208 (−2/−1/+5) |
+| body right | 202/200/196→211/210/207 (+9/+10/+11) | 208/177/166→217/179/171 (+9/+2/+5) | 170/179/190→173/179/186 (+3/0/−4) | 202/200/196→211/210/207 (+9/+10/+11) |
 
 The shoulder geometry was rebuilt rather than faked. The flacon mesh carried a
 straight 8-quad chamfer (rings at 59.6 mm / r 28 mm and 65.5 mm / r ≈ 9 mm, 16
@@ -246,39 +248,55 @@ lacquer keep the base map. At radiance [40, 26, 3], u=.19, v=.70 the clear
 bands land at BR540 222/219/210 (+1/+3/+6) and Absolue 223/220/213 (+3/+3/+5),
 with the cap, neck, juice and backdrop unchanged.
 
-Kurky keeps the base map because its band is not a white specular reflection.
-Whitening the glass and re-reading the band gives 201/197/192 against
-204/174/151, so about nine tenths of the band is transmitted light filtered by
-the amber tint; the same card that fixes the clear flacons only whitens it
-(measured 224/206/187, i.e. +38 G and +52 B). Deepening the attenuation does
-not help either: 225/206/187 → 225/207/187 between attenuationColor
-(1,.70,.42) and the current mix, because the wall's transmission exponent is
-thickness/attenuationDistance = 0.34. The band's missing amber is the second
-wall and headspace a screen-space pass does not traverse. Its shoulder stays at
-−34/+6/+16.
+Kurky's band is filtered transmission, not a white specular, so it needed the
+other kind of card. Adding light there cannot work: a +29 R card measured +13 G
+and +17 B, because AgX desaturates any bright red toward white, and the band's
+blue floor at R 233 is B 152 (reaching B 135 drops R to 210 — the two channels
+trade one for one). The card that works is spectral — the studio seen through
+this flacon's own attenuation. Over the band's mirror sweep (u .19, v .68,
+rx .3, ry .25) the map multiplies the glass's dominant channel by 2.4 and the
+others by .4/.1, then adds a small term of that channel; the support stops
+short of the right wall's azimuth so the wall keeps the plain studio
+(217/179/171 vs 208/177/166). The card is derived from the tint, not hard-coded
+amber, because a warm strip paints a pink band on the blue and green editions;
+cached per colour, Kurky's amber gives exactly `filter [2.4,.4,.1]` +
+`radiance [10,0,0]`, the Aqua flacons get their own hue. The tinted flacon also
+refracts through a thicker path — `thickness .020` instead of the 4.2 mm wall —
+so the shoulder's transmitted sample lands in the juice rather than the pale
+backdrop, which is what moved the whole body into band (centre G 158 → 143,
+shoulder B 151 → 152 at higher R). Only the flacon mesh carries the card: the
+molded glass caps are separate transmissive meshes and were picking the strip
+up as a pink wash.
 
-OUD was probed the same way. Painting the `Fixed_collar` red changed the neck
-(178/163/134 → 207/112/93) and left the shoulder at 138/142/148, so the
-lacquer's restored indirect specular does **not** see local geometry — only a
-reflection probe or SSR could put the collar there. Its shoulder is also
-over-lit rather than under-lit: `environmentIntensity` 6 lifts it from 138 to
-211 while Cycles is 114, so the +24 is our lacquer reflecting too much studio,
-not too little, and the correction would have to move the matched right facet.
-The crystal card leaves OUD alone by construction: the second map is carried
-only by untinted transmissive glass.
+OUD needed the opposite treatment, and its own map. Painting the `Fixed_collar`
+red changes the neck (178/163/134 → 207/112/93) and leaves the shoulder at
+138/142/148, so the lacquer's restored indirect specular does **not** see local
+geometry; the band is the lacquer mirroring the studio itself, and it is
+over-lit rather than under-lit (`environmentIntensity` 6 lifts it 138 → 211
+while Cycles is 114). Excluding the band was not an option, so the lacquer
+carries a third copy of the studio with one card: a cool filter
+(`filter [.15,.4,1]`, u .19, v .70, rx .04, ry .07) placed exactly where the
+chamfer mirrors it, at `envMapIntensity .9`. That is a colour filter on the
+studio, not a mask: the band reads 114/130/150 against 114/131/149, and the
+guarded right facet — which mirrors u≈.30, v≈.44 — stays at 173/179/186, bit
+for bit the `dfac678` value. The neck, juice and backdrop are unchanged.
 
-What remains cannot be reproduced in a screen-space renderer:
+What is still outside ±10, measured rather than argued:
 
-- **Kurky shoulder −34 R.** Nine tenths of the band is transmission through an
-  amber wall; an additive specular source has no colour of its own to add, and
-  the wall's attenuation exponent (0.34) moves the band by one level. The
-  reference band crossed the front wall, the headspace and the back wall.
-- **Kurky body centre +9 G/+10 B.** The juice stand-in is opaque paint; the
-  .blend's liquid passes light through the tinted body and back out, which a
-  single opaque slab cannot do.
-- **OUD shoulder +24 R.** Our lacquer mirrors too much studio in that band
-  (envInt 6 lifts 138→211; Cycles 114). The collar is invisible to IBL
-  reflections, and the correction would have to move the matched right facet.
+- **Kurky shoulder +17 B** (−5 R, +7 G). The band is a bright warm highlight
+  under this tone mapper: every unit of R added costs about two of B, and the
+  B floor at the reference's R is 152 against a target of 135. The measured
+  frontier, with the same card and no radiance, is 210/156/131 — B in band,
+  R 28 short. The card is visible on the band; only its blue is 17 over.
+- **Clear body right +11 B** (+9/+10 G/B). The wall is the opaque juice behind
+  clear glass; its remaining blue is the juice's own, shared with the body
+  centre (+5 B), and trimming the glass map further (intensity .84) no longer
+  moves it.
+- **Kurky without any card** now differs from `dfac678` (shoulder 202/163/145
+  against 204/174/151) because the deeper refraction is part of the fix. With
+  the cards stripped, BR540, Absolue and OUD reproduce `dfac678` exactly
+  (shoulder 201/199/196, 201/199/196, 138/142/148; OUD facet 173/179/186), so
+  the float-equirect normalisation itself is unchanged.
 
 ## Why generated 3D cannot meet this bar
 

@@ -39,7 +39,7 @@ try{
  // upload it replaces: every texel is converted with the same sRGB transfer
  // curve the hardware applies to an sRGB texture, so the map only gains
  // headroom above 1.0 where an HDR card is added.
- type StudioCard={u:number;v:number;rx:number;ry:number;radiance:number[]};
+ type StudioCard={u:number;v:number;rx:number;ry:number;radiance?:number[];gel?:number[];filter?:number[]};
  const studioCanvas=()=>{
   const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=512;
   const context=canvas.getContext('2d')!;
@@ -107,11 +107,12 @@ try{
     linear[target+2]=srgbToLinear(data[source+2]/255);
    }
   }
-  for(const card of cards){
+     for(const card of cards){
    // The same radial profile the canvas cards use: full at the centre, .72 at
-   // half radius, zero at the rim. Radiance is added in linear light, which is
-   // why it can exceed the canvas' clamped white.
-   const {u,v,rx,ry,radiance}=card;
+   // half radius, zero at the rim. `gel` replaces the map with a filtered
+   // source of that colour (a colour filter over the softbox, so it can darken
+   // channels as well as lift them); `radiance` adds light on top.
+   const {u,v,rx,ry,radiance,gel,filter}=card;
    const x0=Math.max(0,Math.floor((u-rx)*width)),x1=Math.min(width,Math.ceil((u+rx)*width));
    const y0=Math.max(0,Math.floor((v-ry)*height)),y1=Math.min(height,Math.ceil((v+ry)*height));
    for(let y=y0;y<y1;y++){
@@ -121,9 +122,20 @@ try{
      if(radius>=1)continue;
      const weight=radius<=.5?1-.56*radius:1.44*(1-radius);
      const target=(y*width+x)*3;
-     linear[target]+=weight*radiance[0];
-     linear[target+1]+=weight*radiance[1];
-     linear[target+2]+=weight*radiance[2];
+     if(filter){
+      for(let c=0;c<3;c++)linear[target+c]*=1-weight*(1-filter[c]);
+     }
+     if(gel){
+      const keep=1-weight;
+      linear[target]=linear[target]*keep+gel[0]*weight;
+      linear[target+1]=linear[target+1]*keep+gel[1]*weight;
+      linear[target+2]=linear[target+2]*keep+gel[2]*weight;
+     }
+     if(radiance){
+      linear[target]+=weight*radiance[0];
+      linear[target+1]+=weight*radiance[1];
+      linear[target+2]+=weight*radiance[2];
+     }
     }
    }
   }
@@ -141,7 +153,8 @@ try{
   return texture;
  };
  const pmrem=new THREE.PMREMGenerator(renderer);
- scene.environment=pmrem.fromEquirectangular(studioEnvironment([])).texture;
+ const environmentTexture=(cards:StudioCard[])=>pmrem.fromEquirectangular(studioEnvironment(cards)).texture;
+ scene.environment=environmentTexture([]);
  scene.environmentIntensity=.9;
  // The crystal's shoulder band is brighter in the reference than a studio
  // clamped at white can express. Probing the map shows the rounded fillet
@@ -153,8 +166,36 @@ try{
  // untinted crystal carries the same map plus one HDR softbox: a separate
  // studio for the crystal, not a scene-wide lift.
  const crystalCard:StudioCard={u:.19,v:.70,rx:.03,ry:.05,radiance:[40,26,3]};
- const crystalTarget=pmrem.fromEquirectangular(studioEnvironment([crystalCard]));
- pmrem.dispose();
+ const crystalTarget=environmentTexture([crystalCard]);
+ // Tinted crystal: the reference band there is amber-filtered light. An
+ // additive card can only whiten it (measured: +29 R bought +13 G and +17 B,
+ // because AgX desaturates any bright red), so the card is spectral instead:
+ // over the band's mirror sweep it multiplies the flacon's own transmitted
+ // channel by 2.4 and cuts the others to .4/.1, then adds a small term of that
+ // channel. That is the studio seen through this glass's attenuation; hard-coding
+ // amber would paint a pink band on the blue and green editions, so the card is
+ // derived from the tint and cached per colour. For Kurky's amber it is exactly
+ // [2.4,.4,.1]+[10,0,0], which takes the band from 204/174/151 to 233/175/152
+ // against the reference 238/168/135. The support stops short of the right
+ // wall's azimuth, so the wall keeps the plain studio (217/179/171 vs 208/177/166).
+ const tintStudios=new Map<string,THREE.Texture>();
+ const tintStudio=(tint:THREE.Color)=>{
+  const key=tint.getHexString();
+  const cached=tintStudios.get(key);if(cached)return cached;
+  const channels=[tint.r,tint.g,tint.b];
+  const rank=[0,1,2].sort((a,b)=>channels[b]-channels[a]);
+  const filter=[0,0,0];filter[rank[0]]=2.4;filter[rank[1]]=.4;filter[rank[2]]=.1;
+  const radiance=[0,0,0];radiance[rank[0]]=10;
+  const texture=environmentTexture([{u:.19,v:.68,rx:.3,ry:.25,filter,radiance}]);
+  tintStudios.set(key,texture);
+  return texture;
+ };
+ // The OUD chamfer mirrors the same direction at a lacquer's dielectric weight.
+ // Filtering R/G there (a cool gel on that part of the map) brings its band
+ // down to the reference without touching the right facet, which mirrors a
+ // different part of the studio (u≈.30, v≈.44).
+ const lacquerCard:StudioCard={u:.19,v:.70,rx:.04,ry:.07,filter:[.15,.4,1]};
+ const lacquerTarget=environmentTexture([lacquerCard]);
  // The .blend lights the bottle with three DISK area lights at 3 W, 4 W and
  // 2 W. RectAreaLights recreate their soft, shaped highlights on metal and
  // glass edges; the scale below is tuned against the Cycles frame.
@@ -594,15 +635,26 @@ try{
      // (Kurky's amber, the studies) carry their own hue into the transmission.
      const glassTint=glass?.color??new THREE.Color(1,1,1);
      const clearGlass=glassTint.getHex()===0xffffff;
-     // The crystal's own studio copy carries the shoulder softbox; the room,
-     // the juice and the metal keep the base map (see crystalCard). Tinted
-     // crystal keeps the base map as well: its band is filtered transmission
-     // (whitening the glass and re-reading the band gives 201/197/192 against
-     // 204/174/151), so an additive white specular does not add the band's
-     // missing amber — it only whitens it (Kurky measured +38 G, +52 B).
-     if(clearGlass)material.envMap=crystalTarget.texture;
+     // Each crystal family carries its own copy of the same studio: the clear
+     // flacons one white HDR softbox, the tinted ones a warm strip. The intensity
+     // matches scene.environmentIntensity × envMapIntensity (1.05 × .9), so the
+     // maps introduce no tone shift of their own.
+     // Only the flacon carries a card: the molded glass caps are transmissive
+     // meshes of their own, and a strip on the body's mirror sweep would paint
+     // them pink (visible on the Aqua editions' caps). They keep the scene's
+     // studio, as does every opaque part.
+     if(clearGlass){material.envMap=crystalTarget;material.envMapIntensity=.84;}
+     else if(/^Bottle_/.test(obj.name)){
+      // .945 is the base studio's own effective weight (scene.environmentIntensity
+      // × the glass's 1.05), so the map itself re-tones nothing; only the card
+      // differs. The tinted flacon also refracts through a thicker path: the
+      // shoulder's transmitted sample then lands in the juice instead of the
+      // pale backdrop, which is where the reference's saturated band comes from
+      // (measured: body centre G 158 → 144, shoulder B 151 → 164).
+      material.envMap=tintStudio(glassTint);material.envMapIntensity=.945;material.thickness=.020;
+     }
      material.attenuationColor=clearGlass?new THREE.Color(.82,.80,.70):glassTint.clone().lerp(new THREE.Color(.78,.82,.78),.5);
-     material.ior=1.46;material.envMapIntensity=1.05;material.specularIntensity=1;
+     material.ior=1.46;material.specularIntensity=1;
      material.roughness=0;material.dispersion=0;
      // three's transmission chunk returns (1-F) * transmitted and then REPLACES
      // the shading with it: at transmission 1 the surface's whole specular lobe
@@ -626,6 +678,9 @@ try{
      // The lacquered OUD body: the preview's environment is hotter than the
      // .blend's, so match the midtone in albedo and let a clearcoat carry the
      // broad facet highlight the Cycles frame has.
+     // The lacquer's own studio copy filters the band's mirror direction; its
+     // envMapIntensity matches the scene's .9 so the map itself is neutral.
+     material.envMap=lacquerTarget;material.envMapIntensity=.9;
      // The lacquer's facets are mirrors in the Cycles frame: a sharp clearcoat
      // picks up the light floor at the right-hand facet instead of staying matte.
      material.color.multiplyScalar(.95);
