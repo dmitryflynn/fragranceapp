@@ -146,25 +146,50 @@ Cycles frames at that framing:
 - **Shadow.** A tighter soft contact shadow under the base; no baked drop
   shadow.
 
-Measured on shared regions at 700×850 (Cycles → app mean RGB). The OUD's
-right-hand lacquer facet — a flat panel reflecting a single map direction —
-went from **147/148/150 (−23/−31/−40)** before this pass to
-**173/179/186 (+3/0/−4)**. Backdrop 121/121/121→119/121/123 at the top and
-238/238/238→239/237/235 at the bottom; champagne caps 160/147/119→156/141/116;
-silver cap 176/179/182→177/180/182; BR540 body centre 219/215/203→217/216/210
-and right wall 202/200/196→206/206/202. Across the four families the sampled
-means now sit within 0–10 on the body and caps, 10–18 on the left wall, and
-10–13 on the neck. The remaining gaps are structural rather than rig errors:
+Measured on shared regions at 700×850 (Cycles mean → app mean, signed delta).
+The OUD's right-hand lacquer facet — a flat panel reflecting a single map
+direction — went from **147/148/150 (−23/−31/−40)** to **173/179/186
+(+3/0/−4)** and stays inside 10. The BR540 left wall went from **+10/+13/+18**
+to **+6/+7/+10**, and Kurky's body centre from **+20 G/+14 B** to **+11/+10**.
 
-- the lacquer shoulder runs +22 R because Cycles reflects the gold collar into
-  it — a local reflection screen-space materials have no probe for;
-- the clear bottles' shoulder runs −28: the bright band there is the thick
-  glass edge's total-internal reflection plus the hollow shell's internal
-  parallax, both path-tracer effects;
-- Kurky's juice stays +20 G/+14 B because an opaque stand-in cannot reproduce
-  light passing through the tinted liquid *and* back out through the glass;
-- the cap top plate reads whiter in Cycles at some angles;
-- the neck collar is 10–13 levels cooler than the reference.
+| region | BR540 | Kurky | OUD | Absolue |
+| --- | --- | --- | --- | --- |
+| backdrop top | 121→123 (+2) | 121→123 (+2) | 121→123 (+2) | 121→123 (+2) |
+| backdrop bottom | 240→241 (+1) | 241→241 (0/+2/+3) | 238→241 (+3) | 240→241 (+1) |
+| champagne/silver cap | 160/147/119→158/143/117 (−2/−4/−2) | same (−2/−4/−2) | same (−2/−4/−2) | 176/179/182→179/181/183 (+3/+2/+1) |
+| neck | 175/160/126→179/164/136 (+4/+4/+10) | 176/157/123→179/164/136 (+3/+7/+13) | 172/157/125→179/164/136 (+7/+7/+11) | 170/172/174→181/183/183 (+11/+11/+9) |
+| shoulder | 221/216/204→196/193/187 (−25/−23/−17) | 238/168/135→201/162/131 (−37/−6/−4) | 114/131/149→138/143/149 (+24/+12/0) | 220/217/208→197/196/195 (−23/−21/−13) |
+| body left | 202/198/187→208/205/197 (+6/+7/+10) | 211/138/101→221/146/107 (+10/+8/+6) | 64/85/110→58/81/106 (−6/−4/−4) | 202/198/187→208/205/197 (+6/+7/+10) |
+| body centre | 219/215/203→219/216/210 (0/+1/+7) | 231/149/110→232/160/120 (+1/+11/+10) | 66/85/108→59/82/108 (−7/−3/0) | 219/215/203→219/216/210 (0/+1/+7) |
+| body right | 202/200/196→208/207/203 (+6/+7/+7) | 208/177/166→215/167/147 (+7/−10/−19) | 170/179/190→173/179/186 (+3/0/−4) | 202/200/196→208/207/203 (+6/+7/+7) |
+
+Two mechanisms did most of the work. The studio sweep was three colours mixed
+in linear space, which flattened the frame's midtones by 20–30 levels; it is now
+a display-space ramp sampled at the reference's own levels (119 at the top,
+rising to 250 just below the flacon), and the backdrop matches within 3
+everywhere. The "left wall" turned out to be the liquid stand-in seen through
+the front glass, not the backdrop: painting the liquid material red proved it,
+and the fix is a shaded, warmer left side face above the label line plus a
+warmer clear-glass attenuation, which together also pulled the centre and right
+walls' blue excess down.
+
+What remains is structural, and each has a physical reason:
+
+- **Shoulder, clear bottles −23 and OUD +24 R.** The app's flacon mesh has a flat
+  shoulder chamfer. Cycles' shoulder is a curved crystal surface whose
+  grazing-angle specular lands on a bright softbox (239–255); a flat face at
+  near-normal incidence reflects only its ~4% Fresnel term and shows the
+  transmitted backdrop instead. The OUD's positive shoulder is the same
+  flat-face problem in reverse: Cycles reflects the gold collar into that band,
+  a local reflection that needs a probe. Adding curvature or a fake TIR band is
+  out of scope.
+- **Kurky right wall −19 B, necks +10…13 B.** The app filters transmission with
+  one constant-RGB attenuation colour; Cycles absorbs spectrally, so the thin
+  neck and the thick amber wall shift by different amounts. A single tint can
+  match the wall or the neck, not both.
+- **Kurky centre +11 G.** The opaque juice stand-in cannot pass light through
+  the tinted liquid *and* back out through the glass; the hue ramp is pushed as
+  far as it can go before the heel loses its warmth.
 
 No caustics, TIR edge bands or back-wall parallax were chased; the headspace
 discard and the tinted attenuation are the two places where the opaque-juice

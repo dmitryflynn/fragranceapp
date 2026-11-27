@@ -69,6 +69,10 @@ try{
   // leaves that reflection grey. This cool bounce is the light the Cycles
   // lacquer catches on the right-hand facet.
   box(.30,.44,.16,.065,1.8,[236,244,255]);
+  // The .blend has a broad softbox overhead: it is what the flacon's flat
+  // shoulder and cap plate mirror, and without it the shoulder sits ~25 levels
+  // under the reference while the lower body is already matched.
+  box(.5,.84,.46,.16,1.4,[255,248,238]);
 
   // Narrow vertical strips at the angle the flacon's chamfers reflect: they
   // are the crisp bright lines that make the walls read as glass.
@@ -116,11 +120,16 @@ try{
   depthTest:false,depthWrite:false,toneMapped:false,
   // Authored in display space: the backdrop is a photograph of a lit floor, not
   // a surface the renderer should re-light or tone-map.
-  uniforms:{top:{value:new THREE.Color().setHex(0x747678,THREE.LinearSRGBColorSpace)},mid:{value:new THREE.Color().setHex(0xd3d3d2,THREE.LinearSRGBColorSpace)},bottom:{value:new THREE.Color().setHex(0xeeecea,THREE.LinearSRGBColorSpace)}},
+  uniforms:{},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,1.,1.);}',
-  // The floor is lit brightest right behind the flacon; that halo is what the
-  // glass refracts and what gives the edges their glow.
-  fragmentShader:'varying vec2 vUv;uniform vec3 top;uniform vec3 mid;uniform vec3 bottom;void main(){float t=clamp(vUv.y,0.,1.);vec3 c=mix(bottom,mid,smoothstep(0.,.62,t));c=mix(c,top,smoothstep(.18,1.,t));vec2 d=(vUv-vec2(.5,.32))/vec2(.44,.34);c+=vec3(.1)*exp(-dot(d,d)*2.2);gl_FragColor=vec4(c,1.);}'
+  // The reference studio sweep is a photographic ramp: the frame reads ~119
+  // at the top and climbs almost linearly to ~250 just below the flacon, then
+  // sits at 240-250 across the foreground. A linear mix of three colours
+  // flattened the middle by 20-30 levels, so sample the ramp at the levels the
+  // reference actually has and write them straight out (this material is not
+  // tone-mapped or colour-managed). The faint lift at the lower right is the
+  // key spilling across the floor.
+  fragmentShader:'varying vec2 vUv;float sweep(float t){float v=mix(244.,240.,smoothstep(0.,.08,t));v=mix(v,250.,smoothstep(.08,.27,t));v=mix(v,240.,smoothstep(.27,.38,t));v=mix(v,225.,smoothstep(.38,.46,t));v=mix(v,202.,smoothstep(.46,.55,t));v=mix(v,178.,smoothstep(.55,.65,t));v=mix(v,158.,smoothstep(.65,.74,t));v=mix(v,138.,smoothstep(.74,.84,t));v=mix(v,119.,smoothstep(.84,.93,t));v=mix(v,112.,smoothstep(.93,1.,t));return v/255.;}void main(){float t=clamp(vUv.y,0.,1.);vec3 c=vec3(sweep(t));c+=vec3(.045)*smoothstep(.32,0.,t)*smoothstep(.35,1.,vUv.x);gl_FragColor=vec4(c,1.);}'
  }));
  backdrop.frustumCulled=false;backdrop.renderOrder=-1;backdrop.visible=false;scene.add(backdrop);
  const softShadow=(()=>{
@@ -217,9 +226,9 @@ try{
  // Glass catalogue models render against a real sweep: three's transmission
  // pass samples opaque geometry and the scene background, so a transparent
  // canvas would make the glass read as flat white.
+ let framedHeight=0;
  function installStudio(model?:THREE.Object3D){
-  softShadow.visible=true;shadow.visible=false;
-  backdrop.visible=true;
+   softShadow.visible=true;shadow.visible=false;backdrop.visible=true;
   camera.fov=30;
   // Frame each edition from its own bounds: the library runs from the 95 mm
   // flacon to the 132 mm Cologne bottle, and one fixed camera crops the tall
@@ -231,6 +240,7 @@ try{
   const aspect=innerWidth/innerHeight;
   const extent=Math.max(size.y,size.x/Math.max(aspect,.5));
   const distance=Math.max(.2,extent*1.47/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))));
+  framedHeight=size.y;
   const direction=new THREE.Vector3(.087,.045,.252).normalize();
   camera.position.copy(center).addScaledVector(direction,distance);camera.updateProjectionMatrix();
   controls.target.copy(center);controls.minDistance=distance*.65;controls.maxDistance=distance*2.1;
@@ -242,7 +252,14 @@ try{
  // camera (127.629 mm sensor, 700x850) so a screenshot can be compared with a
  // Cycles frame pixel for pixel. Normal use keeps the orbit camera.
  const catalogueFraming=()=>{
-  const scale=.127629,aspect=innerWidth/innerHeight;
+  // The .blend's ortho window is 127.6 mm, which frames the 95 mm flacon with
+  // the reference margin. The library also carries 132 mm Cologne bottles, and
+  // that window cut their shoulders off; open the window with the model's own
+  // height so every edition is framed whole, while the reference flacons keep
+  // the exact matched scale.
+  const fitHeight=Math.max(.127629,framedHeight*1.34);
+  const aspect=innerWidth/innerHeight;
+  const scale=aspect>=1?Math.max(.127629,fitHeight*aspect):fitHeight;
   const halfHeight=aspect>=1?scale/(2*aspect):scale/2,halfWidth=halfHeight*aspect;
   const ortho=new THREE.OrthographicCamera(-halfWidth,halfWidth,halfHeight,-halfHeight,.001,5);
   ortho.position.set(.085,.1,.25);
@@ -253,6 +270,10 @@ try{
   ortho.updateProjectionMatrix();
   controls.enabled=false;
   view=ortho;
+  // The ortho window is switched here, after the loader's last frame was
+  // scheduled: ask for one more draw or the screenshot keeps the perspective
+  // frame the app rendered a moment earlier.
+  request();
  };
 
  function dressBottle(root:THREE.Object3D){
@@ -300,11 +321,16 @@ try{
     // band under it. A flat opaque stand-in loses all of that, so shade it by
     // world height.
     material.onBeforeCompile=(shader)=>{
-     shader.vertexShader='varying float vJuiceY;\n'+shader.vertexShader.replace(
+     shader.vertexShader='varying float vJuiceY;varying float vJuiceX;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>',
-      '#include <begin_vertex>\nvJuiceY=(modelMatrix*vec4(transformed,1.0)).y;',
+      '#include <begin_vertex>\nvJuiceY=(modelMatrix*vec4(transformed,1.0)).y;vJuiceX=(modelMatrix*vec4(transformed,1.0)).x;',
      );
-     shader.fragmentShader='varying float vJuiceY;\n'+shader.fragmentShader.replace(
+     // Tinted editions read paler in the app than in Cycles because the opaque
+     // stand-in gets the glass's white sheen on top; deepen the tint toward the
+     // fill, where the reference juice is most saturated, and leave the heel.
+     const tinted=!!glass&&glass.color.getHex()!==0xffffff;
+     const hue=tinted?[1,.53,.51]:[1,1,1];
+     shader.fragmentShader='varying float vJuiceY;varying float vJuiceX;\n'+shader.fragmentShader.replace(
       '#include <color_fragment>',
       // The fill line sits at 56 mm; the glass headspace above it reads as
       // bright glass, the juice below darkens toward the fill and brightens
@@ -323,6 +349,22 @@ try{
       // A crisp meniscus line is what makes the fill read as a liquid rather
       // than a painted block.
       'juiceLight*=1.-.5*smoothstep(.0500,.0512,vJuiceY)*(1.-smoothstep(.0524,.0536,vJuiceY));\n'+
+      // The thick heel cuts the light at the lower-left corner; without this
+      // occlusion the whole lower body renders as an evenly lit slab and the
+      // left wall averages ~15 levels over the reference.
+      'float juiceEdge=mix(.65,1.,smoothstep(-.029,-.010,vJuiceX));\n'+
+      'juiceLight*=mix(juiceEdge,1.,smoothstep(.020,.045,vJuiceY));\n'+
+      // The left side face of the liquid is the shaded one: the key sits low
+      // right, so the reference's upper-left wall reads ~25 levels darker and
+      // warmer than the front face. The stand-in is one slab, so shade its
+      // left face separately or the whole front stays flat.
+      'float juiceSide=mix(.55,1.,smoothstep(-.029,-.006,vJuiceX));\n'+
+      'juiceSide=mix(1.,juiceSide,smoothstep(.030,.050,vJuiceY));\n'+
+      'juiceLight*=juiceSide;\n'+
+      'vec3 juiceWarm=mix(vec3(1.),vec3(1.,.94,.80),smoothstep(.030,.050,vJuiceY)*(1.-smoothstep(-.029,-.006,vJuiceX)));\n'+
+      'diffuseColor.rgb*=juiceWarm;\n'+
+      `vec3 juiceHue=mix(vec3(1.),vec3(${hue.join(',')}),smoothstep(.012,.050,vJuiceY));\n`+
+      'diffuseColor.rgb*=juiceHue;'+
       'diffuseColor.rgb*=juiceLight;',
      );
     };
@@ -354,7 +396,7 @@ try{
      // (Kurky's amber, the studies) carry their own hue into the transmission.
      const glassTint=glass?.color??new THREE.Color(1,1,1);
      const clearGlass=glassTint.getHex()===0xffffff;
-     material.attenuationColor=clearGlass?new THREE.Color(.78,.82,.78):glassTint.clone().lerp(new THREE.Color(.78,.82,.78),.5);
+     material.attenuationColor=clearGlass?new THREE.Color(.82,.80,.70):glassTint.clone().lerp(new THREE.Color(.78,.82,.78),.5);
      material.ior=1.46;material.envMapIntensity=1.05;material.specularIntensity=1;
      material.roughness=0;material.dispersion=0;
     }else{
