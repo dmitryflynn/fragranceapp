@@ -119,29 +119,56 @@ Cycles frames at that framing:
   front faces only, 4.2 mm `thickness` (the mesh's real wall), a faint
   `attenuationColor` over a 12.5 mm attenuation distance, no dispersion. The
   thickness is a world-space refraction offset: 60 mm sampled the backdrop far
-  from the juice and erased every internal edge.
+  from the juice and erased every internal edge. Tinted editions carry their
+  authored glass colour in `attenuationColor`; three does not tint transmitted
+  light with the material colour, so Kurky's amber otherwise washed out.
 - **Juice.** three.js renders only opaque objects into the transmission buffer,
   so a transmissive liquid behind transmissive glass vanished and its own pass
   then painted a flat slab over the glass. The juice is now an opaque
   `MeshPhysicalMaterial` (its colour is the edition tint × the wall tint) whose
   shader adds the `.blend`'s vertical light profile — dark at the fill line,
   brightening to the lit heel, a 2 mm meniscus band, and the glass base's dark
-  band below it.
+  band below it. The exported liquid mesh also contains the headspace as solid
+  geometry; above the 53.6 mm fill line those fragments are discarded, so the
+  glass above the liquid is genuinely clear instead of an opaque white block.
+- **OUD lacquer.** The near-opaque body is a blue dielectric, not a matte
+  plastic. With the orthographic catalogue camera every flat side panel mirrors
+  exactly one direction of the studio map: the right-hand face samples
+  `u≈.30, v≈.44`, the floor just under the horizon. The map carries a cool
+  bounce there, and the material's dielectric specular is tinted and lifted
+  (`specularColor` .45/.65/1, intensity 3) with no white clearcoat, so the facet
+  reads blue-grey instead of a neutral grey wall.
 - **Cap and collar.** Polished champagne-gold and polished-silver finishes drop
   to roughness 0.055 so the softbox and the dark card produce the reference's
   white top plate and graded front; satin silver keeps its authored roughness
-  and the actuator stays at its baked 0.21.
+  and the actuator stays at its baked 0.21. The champagne tint is warmed a few
+  percent so the cap and the collar behind it match the reference's hue.
 - **Shadow.** A tighter soft contact shadow under the base; no baked drop
   shadow.
 
-Measured on shared regions of four editions (Cycles → app mean RGB): backdrop
-121→121 and 240→245, BR540 cap 160/147/119→150/139/118, its neck
-175/160/126→174/162/139, body centre 219/215/203→214/213/206 and right wall
-202/200/196→202/200/195. The silver cap is within 1 level and the OUD lacquer
-centre within 1/6/11. The residuals are the path tracer's: total-internal-
-reflection bands at the clear-glass edges, caustics and the internal parallax
-of the hollow shell still read crisper in Cycles, and its cap top plate is
-nearly white where the app stays gold at some angles.
+Measured on shared regions at 700×850 (Cycles → app mean RGB). The OUD's
+right-hand lacquer facet — a flat panel reflecting a single map direction —
+went from **147/148/150 (−23/−31/−40)** before this pass to
+**173/179/186 (+3/0/−4)**. Backdrop 121/121/121→119/121/123 at the top and
+238/238/238→239/237/235 at the bottom; champagne caps 160/147/119→156/141/116;
+silver cap 176/179/182→177/180/182; BR540 body centre 219/215/203→217/216/210
+and right wall 202/200/196→206/206/202. Across the four families the sampled
+means now sit within 0–10 on the body and caps, 10–18 on the left wall, and
+10–13 on the neck. The remaining gaps are structural rather than rig errors:
+
+- the lacquer shoulder runs +22 R because Cycles reflects the gold collar into
+  it — a local reflection screen-space materials have no probe for;
+- the clear bottles' shoulder runs −28: the bright band there is the thick
+  glass edge's total-internal reflection plus the hollow shell's internal
+  parallax, both path-tracer effects;
+- Kurky's juice stays +20 G/+14 B because an opaque stand-in cannot reproduce
+  light passing through the tinted liquid *and* back out through the glass;
+- the cap top plate reads whiter in Cycles at some angles;
+- the neck collar is 10–13 levels cooler than the reference.
+
+No caustics, TIR edge bands or back-wall parallax were chased; the headspace
+discard and the tinted attenuation are the two places where the opaque-juice
+approximation was corrected rather than accepted.
 
 ## Why generated 3D cannot meet this bar
 

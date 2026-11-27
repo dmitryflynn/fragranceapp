@@ -21,15 +21,22 @@ November 21, 2026 in the Linux cloud workspace.
   16 files), `npm run viewer:build` (3,209 KB; 1 standalone + 36 library
   editions) and `npm run build` all pass.
 - **Rendering:** the four Cycles references were re-shot at the `.blend`'s
-  700×850 orthographic framing. Shared-region means now sit within ~15 levels
-  on the backdrop, glass walls and body; the champagne cap is within 10 levels,
-  the silver cap within 1, and the OUD lacquer centre within 1/6/11.
+  700×850 orthographic framing. The sealed OUD body's right-hand facet, which
+  renders as a neutral grey wall when the lacquer is treated as a white-coated
+  plastic, now samples the studio floor at the angle the ortho camera mirrors
+  (`u≈.30, v≈.44`) and carries a tinted dielectric specular: it moved from
+  −23/−31/−40 to **+3/0/−4** against Cycles. The liquid mesh's headspace is
+  discarded above the fill line, the tinted glasses carry their hue in
+  attenuation, and the champagne tint/backdrop bottom are matched; sampled
+  body and cap means are within 0–10, the left wall 10–18 and the neck 10–13.
 - **All editions:** a 36-cell contact sheet at the interactive camera confirms
-  every edition loads and is framed; the camera now fits each edition's own
-  bounds (95–132 mm), so the tall Cologne bottles are no longer cropped.
-- **Residual:** screen-space transmission still lacks the path tracer's
-  total-internal-reflection edge bands, caustics and back-wall parallax; the
-  sealed OUD right facet runs ~40 levels dark; no label artwork ships.
+  every edition loads and is framed; the camera fits each edition's own bounds
+  (95–132 mm), so the tall Cologne bottles are no longer cropped.
+- **Residual:** the lacquer shoulder runs +22 R (Cycles reflects the gold
+  collar into it locally); the clear bottles' shoulder −28 (thick-edge TIR and
+  internal parallax); Kurky's juice +20 G/+14 B (opaque juice cannot pass light
+  through the tint twice); the neck collar is 10–13 levels cool; screen-space
+  transmission still lacks caustics and TIR edge bands; no label artwork ships.
 - **Not run:** native iOS/Android WebView on a physical device (no device
   available); the viewer was exercised in desktop Chromium/SwiftShader.
 

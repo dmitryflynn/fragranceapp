@@ -50,7 +50,7 @@ try{
    glow.addColorStop(1,style(0));
    context.fillStyle=glow;context.beginPath();context.arc(0,0,radius,0,Math.PI*2);context.fill();context.restore();
   };
-  const box=(u:number,v:number,rx:number,ry:number,strength:number)=>ellipse(u,v,rx,ry,alpha=>`rgba(255,255,255,${alpha*strength})`);
+  const box=(u:number,v:number,rx:number,ry:number,strength:number,tint:[number,number,number]=[255,255,255])=>ellipse(u,v,rx,ry,alpha=>`rgba(${tint[0]},${tint[1]},${tint[2]},${alpha*strength})`);
   const flag=(u:number,v:number,rx:number,ry:number,strength:number)=>ellipse(u,v,rx,ry,alpha=>`rgba(0,0,0,${alpha*strength})`);
   // Equirect u=.25 is in front of the flacon (-z), u=.75 behind the camera (+z).
   // The top plate of the cap is at grazing incidence and reflects the bright
@@ -64,6 +64,12 @@ try{
   box(.55,.55,.1,.18,.6);
   box(.05,.55,.1,.18,.5);
   box(.94,.56,.1,.14,.34);
+  // The lacquered body's flat side panels mirror the floor just below the
+  // horizon (u~.30, v~.44) in the .blend's ortho camera; the sweep alone
+  // leaves that reflection grey. This cool bounce is the light the Cycles
+  // lacquer catches on the right-hand facet.
+  box(.30,.44,.16,.065,1.8,[236,244,255]);
+
   // Narrow vertical strips at the angle the flacon's chamfers reflect: they
   // are the crisp bright lines that make the walls read as glass.
   box(.52,.53,.055,.1,1.7);
@@ -93,6 +99,11 @@ try{
  // A low right-hand fill lifts the right chamfer the way the .blend's floor
  // bounce does; without it that facet reads as a grey wall.
  areaLight([.17,-.02,.05],.11,1.6);
+ // The .blend frame's lacquer front is not flatly lit: it runs from dark navy
+ // at the upper left to a lit blue at the lower right, and the same broad
+ // source is what the side panel mirrors. A large low-right card supplies
+ // that gradient without touching the cap's top plate.
+ areaLight([.17,-.075,.19],.17,2.4,.14);
  // Tall narrow strips just outside each chamfer: they draw the bright vertical
  // lines that read as glass edges.
  areaLight([-.2,.035,.08],.022,8,.22);
@@ -105,7 +116,7 @@ try{
   depthTest:false,depthWrite:false,toneMapped:false,
   // Authored in display space: the backdrop is a photograph of a lit floor, not
   // a surface the renderer should re-light or tone-map.
-  uniforms:{top:{value:new THREE.Color().setHex(0x747678,THREE.LinearSRGBColorSpace)},mid:{value:new THREE.Color().setHex(0xd3d3d2,THREE.LinearSRGBColorSpace)},bottom:{value:new THREE.Color().setHex(0xf5f4f2,THREE.LinearSRGBColorSpace)}},
+  uniforms:{top:{value:new THREE.Color().setHex(0x747678,THREE.LinearSRGBColorSpace)},mid:{value:new THREE.Color().setHex(0xd3d3d2,THREE.LinearSRGBColorSpace)},bottom:{value:new THREE.Color().setHex(0xeeecea,THREE.LinearSRGBColorSpace)}},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,1.,1.);}',
   // The floor is lit brightest right behind the flacon; that halo is what the
   // glass refracts and what gives the edges their glow.
@@ -299,6 +310,11 @@ try{
       // bright glass, the juice below darkens toward the fill and brightens
       // toward the lit heel, and the glass base cuts a dark band at the bottom.
       '#include <color_fragment>\n'+
+      // The authored mesh carries the juice AND its headspace as one solid. An
+      // opaque stand-in must not paint that headspace: cutting it at the fill
+      // line leaves real clear glass above the liquid, so the backdrop and the
+      // far wall show through instead of a white block.
+      'if(vJuiceY>.0536)discard;\n'+
       'float juiceFill=smoothstep(.0505,.0535,vJuiceY);\n'+
       'float juiceH=smoothstep(.0125,.0500,vJuiceY);\n'+
       'float juiceLight=mix(2.3,.8,juiceH);\n'+
@@ -332,8 +348,14 @@ try{
      // Keep the offset near the real 4 mm wall: a larger one fans the
      // refraction across the chamfer and smears the juice into frosted glass.
      material.thickness=.0042;material.attenuationDistance=.0125;
-     material.attenuationColor=new THREE.Color(.78,.82,.78);
-     material.ior=1.46;material.envMapIntensity=1.2;material.specularIntensity=1;
+     // The .blend's tinted glass filters what passes through it; three only
+     // carries that filter in attenuationColor, not in the authored colour.
+     // Keep the clear flacons at the neutral absorption and let tinted editions
+     // (Kurky's amber, the studies) carry their own hue into the transmission.
+     const glassTint=glass?.color??new THREE.Color(1,1,1);
+     const clearGlass=glassTint.getHex()===0xffffff;
+     material.attenuationColor=clearGlass?new THREE.Color(.78,.82,.78):glassTint.clone().lerp(new THREE.Color(.78,.82,.78),.5);
+     material.ior=1.46;material.envMapIntensity=1.05;material.specularIntensity=1;
      material.roughness=0;material.dispersion=0;
     }else{
      // The lacquered OUD body: the preview's environment is hotter than the
@@ -342,7 +364,12 @@ try{
      // The lacquer's facets are mirrors in the Cycles frame: a sharp clearcoat
      // picks up the light floor at the right-hand facet instead of staying matte.
      material.color.multiplyScalar(.95);
-     material.clearcoat=1;material.clearcoatRoughness=.035;
+     material.clearcoat=0;material.clearcoatRoughness=.035;
+     // The .blend lacquer is a blue pigment under a neutral coat: its facets
+     // keep the pigment's hue in the highlight, while a pure white clearcoat
+     // turns the whole side panel grey. Tint and lift the dielectric specular
+     // so the right-hand facet reads like the Cycles frame's blue-grey mirror.
+     material.specularColor=new THREE.Color(.45,.65,1);material.specularIntensity=3;
     }
     material.needsUpdate=true;
    }else if(material.metalness>.5){
@@ -352,6 +379,10 @@ try{
     // tangents, and the merged library drops UVs, so turn it off.
     material.envMapIntensity=1.1;material.anisotropy=0;
     material.color.multiplyScalar(.76);
+    // The champagne frames run a touch warmer than the straight glTF factor:
+    // the Cycles cap's red/green sit above the app's while the collar's blue
+    // sits below, so carry the difference in the metal tint.
+    if(/champagne_gold/.test(name))material.color.multiply(new THREE.Color(1.07,1.02,.94));
     // The .blend's champagne/polished caps are mirror-finished: at the glTF
     // roughness the studio map blurs into a flat beige face. Satin silver keeps
     // its authored roughness.
