@@ -276,7 +276,138 @@ try{
   request();
  };
 
+ // --- shoulder fillet ------------------------------------------------------
+ // The exported flacon body meets its neck through one straight eight-quad
+ // chamfer. Its normal is fixed at ~17 degrees off vertical, so the whole band
+ // faces the dark top of the studio map and reads as one flat grey plane,
+ // while the reference's rounded crystal shoulder breaks into a bright band at
+ // grazing angles. Rebuild that ring as a convex fillet: subdivide the chamfer
+ // into rings and push the middle outward, so the normals sweep from the body
+ // wall (horizontal, facing the bright horizon) up to the neck. The geometry
+ // is shared by every edition, so this runs once per BufferGeometry.
+ const filletDone=new Set<string>();
+ function roundShoulder(geometry:THREE.BufferGeometry){
+  if(filletDone.has(geometry.uuid))return;
+  filletDone.add(geometry.uuid);
+  const pos=geometry.getAttribute('position') as THREE.BufferAttribute|undefined;
+  const nrm=geometry.getAttribute('normal') as THREE.BufferAttribute|undefined;
+  const index=geometry.getIndex();
+  if(!pos||!nrm||!index)return;
+  const P=pos.array as Float32Array,N=nrm.array as Float32Array;
+  const I=index.array;
+  let maxY=0;for(let i=1;i<P.length;i+=3)if(P[i]>maxY)maxY=P[i];
+  if(maxY<.03)return;
+  const yA=maxY*.883,yB=maxY*.9705,tol=maxY*.004;
+  const radius=(i:number)=>Math.max(Math.abs(P[i*3]),Math.abs(P[i*3+2]));
+  const inA=new Set<number>(),inB=new Set<number>();
+  for(let i=0;i<P.length/3;i++){
+   const y=P[i*3+1],r=radius(i);
+   if(Math.abs(y-yA)<tol&&r>maxY*.30)inA.add(i);
+   if(Math.abs(y-yB)<tol&&r>maxY*.06&&r<maxY*.20)inB.add(i);
+  }
+  if(inA.size<6||inB.size<6)return;
+  // Every chamfer triangle has two vertices on one ring and one on the other.
+  // Subdivide each triangle into strips along its A->B edges; strip edges line
+  // up across shared edges, so the eight flat quads become a ring of curved
+  // facets without depending on the quad topology (the chamfer is split on
+  // diagonals, so a quad walk is not reliable).
+  const rings=7;
+  const drop=new Set<number>();
+  const extraP:number[]=[],extraN:number[]=[],extraU:number[]=[],extraTris:number[]=[];
+  const uv=geometry.getAttribute('uv') as THREE.BufferAttribute|undefined;
+  let base=P.length/3;
+  const posOf=(i:number)=>[P[i*3],P[i*3+1],P[i*3+2]];
+  for(let t=0;t<I.length;t+=3){
+   let p=[I[t],I[t+1],I[t+2]];
+   const aCount=p.filter(i=>inA.has(i)).length,bCount=p.filter(i=>inB.has(i)).length;
+   if(aCount+bCount!==3||!aCount||!bCount)continue;
+   drop.add(t);
+   // Cyclic rotation keeps the winding: put the lone vertex last (2A+1B) or
+   // first (1A+2B) so one parameter runs edge-to-apex in both cases.
+   if(aCount===2){while(!inB.has(p[2]))p=[p[1],p[2],p[0]];}
+   else{while(!inA.has(p[0]))p=[p[1],p[2],p[0]];}
+   const A0=posOf(p[0]),A1=posOf(p[1]),AP=posOf(p[2]);
+   const rA=Math.max(Math.abs(A0[0]),Math.abs(A0[2])),rB=Math.max(Math.abs(AP[0]),Math.abs(AP[2]));
+   // Quarter-round: vertical tangent where the shoulder leaves the body wall,
+   // horizontal where it meets the neck. Scaling the linear interpolation by
+   // this profile keeps the ring inside the chamfer's envelope (no lip) while
+   // turning its normal from the bright horizon up to the dark cap.
+   const ring=(t:number,s:number)=>{
+    const bx=A0[0]+(A1[0]-A0[0])*s,by=A0[1]+(A1[1]-A0[1])*s,bz=A0[2]+(A1[2]-A0[2])*s;
+    const x0=bx+(AP[0]-bx)*t,y0=by+(AP[1]-by)*t,z0=bz+(AP[2]-bz)*t;
+    const rLin=rA+(rB-rA)*t;
+    const scale=rLin>.001?(rB+(rA-rB)*Math.cos(Math.PI*t*.5))/rLin:1;
+    return [x0*scale,y0,z0*scale];
+   };
+   const rows:number[][]=[];
+   for(let k=0;k<=rings;k++){
+    const tt=k/rings,l=ring(tt,0),m=ring(tt,1);
+    rows.push([base++,base++]);
+    extraP.push(l[0],l[1],l[2],m[0],m[1],m[2]);
+    const eps=.04,ta=ring(Math.min(1,tt+eps),0),tb=ring(Math.max(0,tt-eps),0);
+    const px=tb[0]-ta[0],py=tb[1]-ta[1],pz=tb[2]-ta[2];
+    const sx=m[0]-l[0],sy=m[1]-l[1],sz=m[2]-l[2];
+    let nx=py*sz-pz*sy,ny=pz*sx-px*sz,nz=px*sy-py*sx;
+    const nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;
+    const ox=(l[0]+m[0])*.5,oz=(l[2]+m[2])*.5,rad=Math.hypot(ox,oz)||1;
+    if(nx*ox/rad+nz*oz/rad<0){nx=-nx;ny=-ny;nz=-nz;}
+    extraN.push(nx,ny,nz,nx,ny,nz);
+    if(uv){
+     const i0=p[0],i1=p[2];
+     extraU.push(uv.getX(i0)+(uv.getX(i1)-uv.getX(i0))*tt,uv.getY(i0)+(uv.getY(i1)-uv.getY(i0))*tt,uv.getX(i0)+(uv.getX(i1)-uv.getX(i0))*tt,uv.getY(i0)+(uv.getY(i1)-uv.getY(i0))*tt);
+    }
+   }
+   // Keep the chamfer's facing: test the first strip against the original
+   // triangle's normal and flip the strip winding when needed.
+   const q0=ring(0,0),q1=ring(0,1),q2=ring(1/rings,1);
+   const ex=q1[0]-q0[0],ey=q1[1]-q0[1],ez=q1[2]-q0[2];
+   const fx=q2[0]-q0[0],fy=q2[1]-q0[1],fz=q2[2]-q0[2];
+   const ref=N[p[0]*3]* (ey*fz-ez*fy) + N[p[0]*3+1]*(ez*fx-ex*fz) + N[p[0]*3+2]*(ex*fy-ey*fx);
+   const flip=ref<0;
+   for(let k=0;k<rings;k++){
+    const [l0,m0]=rows[k],[l1,m1]=rows[k+1];
+    if(flip)extraTris.push(l0,m1,m0,l0,l1,m1);
+    else extraTris.push(l0,m0,m1,l0,m1,l1);
+   }
+  }
+  if(!extraTris.length)return;
+  const oldCount=P.length/3;
+  const newP=new Float32Array(P.length+extraP.length);newP.set(P);newP.set(extraP,P.length);
+  const newN=new Float32Array(N.length+extraN.length);newN.set(N);newN.set(extraN,N.length);
+  const kept:number[]=[];
+  for(let t=0;t<I.length;t+=3)if(!drop.has(t))kept.push(I[t],I[t+1],I[t+2]);
+  for(const v of extraTris)kept.push(v);
+  const newI=oldCount+extraP.length/3>65535?new Uint32Array(kept):new Uint16Array(kept);
+  geometry.setAttribute('position',new THREE.BufferAttribute(newP,3));
+  geometry.setAttribute('normal',new THREE.BufferAttribute(newN,3));
+  if(uv){
+   const oldU=uv.array as Float32Array,newU=new Float32Array(oldU.length+extraU.length);
+   newU.set(oldU);newU.set(extraU,oldU.length);
+   geometry.setAttribute('uv',new THREE.BufferAttribute(newU,2));
+  }
+  geometry.setIndex(new THREE.BufferAttribute(newI,1));
+  geometry.computeBoundingSphere();geometry.computeBoundingBox();
+ }
+
  function dressBottle(root:THREE.Object3D){
+  // Only the transmissive crystal gets the rounded shoulder. The OUD family is
+  // an opaque lacquer whose authored chamfer already matches the Cycles facet;
+  // rounding it there caught a horizon highlight the reference does not have
+  // (measured +24 R before, +29 R after), and the geometry is shared between
+  // editions, so each glass model edits its own clone.
+  let glassFirst:THREE.MeshPhysicalMaterial|undefined;
+  root.traverse(obj=>{
+   if(!(obj instanceof THREE.Mesh))return;
+   const material=obj.material as THREE.MeshPhysicalMaterial;
+   if(material&&'isMeshStandardMaterial' in material&&/glass/i.test(material.name||'')&&(!glassFirst||material.transmission>glassFirst.transmission))glassFirst=material;
+  });
+  if(glassFirst&&glassFirst.transmission>.5){
+   root.traverse(obj=>{
+    if(!(obj instanceof THREE.Mesh)||!/faceted/i.test(obj.name))return;
+    obj.geometry=(obj.geometry as THREE.BufferGeometry).clone();
+    roundShoulder(obj.geometry as THREE.BufferGeometry);
+   });
+  }
   // Which flacon is this? The set has clear glass, deeply tinted glass and the
   // OUD family's near-opaque lacquered body; the preview treats them differently
   // because the .blend renders them differently.
@@ -399,6 +530,7 @@ try{
      material.attenuationColor=clearGlass?new THREE.Color(.82,.80,.70):glassTint.clone().lerp(new THREE.Color(.78,.82,.78),.5);
      material.ior=1.46;material.envMapIntensity=1.05;material.specularIntensity=1;
      material.roughness=0;material.dispersion=0;
+
     }else{
      // The lacquered OUD body: the preview's environment is hotter than the
      // .blend's, so match the midtone in albedo and let a clearcoat carry the

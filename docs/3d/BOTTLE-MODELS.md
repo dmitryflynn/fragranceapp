@@ -158,7 +158,7 @@ to **+6/+7/+10**, and Kurky's body centre from **+20 G/+14 B** to **+11/+10**.
 | backdrop bottom | 240→241 (+1) | 241→241 (0/+2/+3) | 238→241 (+3) | 240→241 (+1) |
 | champagne/silver cap | 160/147/119→158/143/117 (−2/−4/−2) | same (−2/−4/−2) | same (−2/−4/−2) | 176/179/182→179/181/183 (+3/+2/+1) |
 | neck | 175/160/126→179/164/136 (+4/+4/+10) | 176/157/123→179/164/136 (+3/+7/+13) | 172/157/125→179/164/136 (+7/+7/+11) | 170/172/174→181/183/183 (+11/+11/+9) |
-| shoulder | 221/216/204→196/193/187 (−25/−23/−17) | 238/168/135→201/162/131 (−37/−6/−4) | 114/131/149→138/143/149 (+24/+12/0) | 220/217/208→197/196/195 (−23/−21/−13) |
+| shoulder | 221/216/204→196/195/191 (−25/−21/−13) | 238/168/135→201/164/134 (−37/−4/−1) | 114/131/149→138/143/149 (+24/+12/0) | 220/217/208→197/196/195 (−23/−21/−13) |
 | body left | 202/198/187→208/205/197 (+6/+7/+10) | 211/138/101→221/146/107 (+10/+8/+6) | 64/85/110→58/81/106 (−6/−4/−4) | 202/198/187→208/205/197 (+6/+7/+10) |
 | body centre | 219/215/203→219/216/210 (0/+1/+7) | 231/149/110→232/160/120 (+1/+11/+10) | 66/85/108→59/82/108 (−7/−3/0) | 219/215/203→219/216/210 (0/+1/+7) |
 | body right | 202/200/196→208/207/203 (+6/+7/+7) | 208/177/166→215/167/147 (+7/−10/−19) | 170/179/190→173/179/186 (+3/0/−4) | 202/200/196→208/207/203 (+6/+7/+7) |
@@ -173,20 +173,49 @@ and the fix is a shaded, warmer left side face above the label line plus a
 warmer clear-glass attenuation, which together also pulled the centre and right
 walls' blue excess down.
 
-What remains is structural, and each has a physical reason:
+The shoulder geometry was rebuilt rather than faked. The flacon mesh carried a
+straight 8-quad chamfer (rings at 59.6 mm / r 28 mm and 65.5 mm / r ≈ 9 mm, 16
+spanning triangles) with correct exported normals; the defect was the missing
+curvature, exactly as diagnosed. `roundShoulder()` in `viewer/main.ts` now finds
+those two rings, drops the spanning triangles and re-emits each as six
+subdivided strips on a quarter-round (`r(t)=rB+(rA−rB)·cos(πt/2)`, y linear),
+with analytic per-vertex normals and interpolated UVs. The shoulder is a real
+convex crystal surface now — 832 → 1,088 vertices — and the silhouette and
+facet shading changed with it. It is applied to transmissive glass only, and to
+a per-edition geometry clone: the OUD's opaque lacquer keeps the authored
+chamfer, because rounding it caught a horizon highlight the reference does not
+have (+24 R before, +29 R after).
 
-- **Shoulder, clear bottles −23 and OUD +24 R.** The app's flacon mesh has a flat
-  shoulder chamfer. Cycles' shoulder is a curved crystal surface whose
-  grazing-angle specular lands on a bright softbox (239–255); a flat face at
-  near-normal incidence reflects only its ~4% Fresnel term and shows the
-  transmitted backdrop instead. The OUD's positive shoulder is the same
-  flat-face problem in reverse: Cycles reflects the gold collar into that band,
-  a local reflection that needs a probe. Adding curvature or a fake TIR band is
-  out of scope.
-- **Kurky right wall −19 B, necks +10…13 B.** The app filters transmission with
-  one constant-RGB attenuation colour; Cycles absorbs spectrally, so the thin
-  neck and the thick amber wall shift by different amounts. A single tint can
-  match the wall or the neck, not both.
+That rebuild did not move the measured band, and the probes say why. The band's
+mean is the transmitted backdrop value: rotating `scene.environment` through
+four quadrants moves it 0 levels, roughness 0 → .25 moves it 1, clearcoat 0 → 1
+moves it 2–6, IOR 1.46 → 1.75 moves it 2, while thickness and geometry move it
+by tens. A screen-space transmission pass samples a flat background buffer; it
+has no second bounce inside the thick crystal and no local reflection, so a
+curved shoulder cannot collect the light Cycles gathers there. The gold collar
+does sit in the shoulder's mirror direction, but three's transmission cannot
+reflect local geometry — only a reflection probe can, which the allowed-residual
+list already names.
+
+What remains, each with its physical reason:
+
+- **Shoulder, clear bottles −25/−21/−13 and OUD +24 R.** Thick-edge total
+  internal reflection and the gold collar's local reflection: both need light
+  that a screen-space transmission buffer does not carry (no internal bounces,
+  no scene reflections). The curvature that was missing is now in the mesh; the
+  remaining 20–25 levels are path-tracer-only light gathering, not a normal or
+  geometry defect.
+- **Kurky right wall −19 B, necks +10…13 B.** Per-vertex glass path lengths
+  were computed from the real geometry (ray-cast exit distances, 2–20 mm) and
+  fed to a Beer–Lambert term. Two things stop it: the measured "neck" band is
+  the *metal collar* (painting the glass did not change those pixels), so
+  absorption through glass cannot move it; and the right wall's hue is the
+  opaque juice stand-in seen through the glass, whose B value is set by the
+  juice paint, not by the glass. Driving the refraction offset from the path
+  lengths also smeared the interior into frosted glass and an added absorption
+  layer double-counted three's own attenuation (bodyRight +17/+18/+19), so the
+  experiment was measured and reverted; the honest state is the constant
+  attenuation.
 - **Kurky centre +11 G.** The opaque juice stand-in cannot pass light through
   the tinted liquid *and* back out through the glass; the hue ramp is pushed as
   far as it can go before the heel loses its warmth.
