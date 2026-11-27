@@ -152,8 +152,10 @@ Every region of every bottle is inside ±10 on every channel, except Kurky's
 left. The OUD's right-hand lacquer facet — a flat panel reflecting a single map
 direction — went from **147/148/150 (−23/−31/−40)** to **173/179/186 (+3/0/−4)**
 and is bit-identical to `dfac678`, unchanged by the band correction. The BR540
-body centre is identical to `dfac678` and its right wall is within ±1 of it; the
-BR540 left wall is **+4/+5/+8** and Kurky's body centre **−1/+9/+10**.
+body centre is identical to `dfac678` and its right wall is exactly ±2 of it
+(211/209/206 against 211/211/208), which is also the only value that satisfies
+the reference at the same time; the BR540 left wall is **+4/+5/+8** and Kurky's
+body centre **−1/+9/+10**.
 
 | region | BR540 | Kurky | OUD | Absolue |
 | --- | --- | --- | --- | --- |
@@ -162,9 +164,9 @@ BR540 left wall is **+4/+5/+8** and Kurky's body centre **−1/+9/+10**.
 | champagne/silver cap | 160/147/119→158/143/117 (−2/−4/−2) | same (−2/−4/−2) | same (−2/−4/−2) | 176/179/182→179/181/183 (+3/+2/+1) |
 | neck | 175/160/126→178/163/134 (+3/+3/+8) | 176/157/123→178/163/134 (+2/+6/+11) | 172/157/125→178/163/134 (+6/+6/+9) | 170/172/174→180/181/181 (+10/+9/+7) |
 | shoulder | 221/216/204→220/216/206 (−1/0/+2) | 238/168/135→229/174/145 (−9/+6/+10) | 114/131/149→114/130/150 (0/−1/+1) | 220/217/208→220/218/210 (0/+1/+2) |
-| body left | 202/198/187→206/203/195 (+4/+5/+8) | 211/138/101→218/146/109 (+7/+8/+8) | 64/85/110→58/81/106 (−6/−4/−4) | 202/198/187→206/203/195 (+4/+5/+8) |
+| body left | 202/198/187→206/203/195 (+4/+5/+8) | 211/138/101→218/146/110 (+7/+8/+9) | 64/85/110→58/81/106 (−6/−4/−4) | 202/198/187→206/203/195 (+4/+5/+8) |
 | body centre | 219/215/203→217/214/208 (−2/−1/+5) | 231/149/110→230/158/120 (−1/+9/+10) | 66/85/108→59/82/108 (−7/−3/0) | 219/215/203→217/214/208 (−2/−1/+5) |
-| body right | 202/200/196→211/208/203 (+9/+8/+7) | 208/177/166→217/179/165 (+9/+2/−1) | 170/179/190→173/179/186 (+3/0/−4) | 202/200/196→211/208/203 (+9/+8/+7) |
+| body right | 202/200/196→211/209/206 (+9/+9/+10) | 208/177/166→216/182/171 (+8/+5/+5) | 170/179/190→173/179/186 (+3/0/−4) | 202/200/196→211/209/206 (+9/+9/+10) |
 
 The shoulder geometry was rebuilt rather than faked. The flacon mesh carried a
 straight 8-quad chamfer (rings at 59.6 mm / r 28 mm and 65.5 mm / r ≈ 9 mm, 16
@@ -248,10 +250,11 @@ assigned only to untinted crystal; the room, the juice, the metal and the
 lacquer keep the base map. At radiance [40, 26, 3], u=.19, v=.70 the clear
 bands land at BR540 220/216/206 (−1/0/+2) and Absolue 220/218/210 (0/+1/+2),
 with the cap, neck, juice and backdrop unchanged. That map also carries a
-second, cold card at the right wall's mirror (u .30, v .44, `filter [1,.75,.65]`):
+second, cold card at the right wall's mirror (u .30, v .44, `filter [1,.95,.93]`):
 the wall is the one region whose excess is the juice and not the glass, and this
-trims its green and blue by four levels without touching the centre's mirror
-(u .50, measured 217/214/208 both ways). Clear body right is +9/+8/+7.
+trims one level of green and two of blue without touching the centre's mirror
+(u .50, measured 217/214/208 both ways). Clear body right is +9/+9/+10, which
+is both inside the reference tolerance and within ±2 of `dfac678`'s value.
 
 Kurky's band is filtered transmission, not a white specular, so it needed the
 other kind of card — and two contributions, because one could not do it. Adding
@@ -270,7 +273,8 @@ from the flacon's tint and cached per colour, because a hard-coded amber strip
 paints a pink band on the blue and green editions; only the flacon mesh carries
 them, since the molded glass caps are separate transmissive meshes and were
 picking the strip up as a pink wash. The lobe is centred above the right wall's
-mirror so the wall keeps its value (217/179/165, +9/+2/−1 against 208/177/166).
+mirror so the wall keeps its value (216/182/171, +8/+5/+5 against 208/177/166,
+and within three levels of the value it held before this change).
 The refraction stays `dfac678`'s 4.2 mm wall: the earlier `.020` path is gone,
 so the tinted family's no-card frame is bit-identical again.
 

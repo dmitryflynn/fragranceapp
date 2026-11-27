@@ -169,7 +169,7 @@ try{
  // The right wall mirrors u≈.30, v≈.44. A cool filter there trims the last two
  // levels of the wall's green and blue without touching the centre's mirror
  // (u≈.50, measured unchanged) or the shoulder's softbox.
- const crystalWall:StudioCard={u:.30,v:.44,rx:.10,ry:.10,filter:[1,.75,.65]};
+ const crystalWall:StudioCard={u:.30,v:.44,rx:.10,ry:.10,filter:[1,.95,.93]};
  const crystalTarget=environmentTexture([crystalCard,crystalWall]);
  // Tinted crystal: the reference band there is amber-filtered light. An
  // additive card can only whiten it (measured: +29 R bought +13 G and +17 B,
@@ -199,7 +199,7 @@ try{
   const filter=[0,0,0];filter[rank[0]]=2.4;filter[rank[1]]=.4;filter[rank[2]]=.1;
   const radiance=[0,0,0];radiance[rank[0]]=5;
   const texture=environmentTexture([
-   {u:.19,v:.70,rx:.45,ry:.32,filter:desaturate},
+   {u:.19,v:.72,rx:.45,ry:.30,filter:desaturate},
    {u:.19,v:.74,rx:.45,ry:.30,filter,radiance},
   ]);
   tintStudios.set(key,texture);
