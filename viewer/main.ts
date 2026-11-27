@@ -32,7 +32,15 @@ try{
  // below, one big softbox in front of the flacon and a dim card behind the
  // camera. The cap's top plate reflects the front softbox, its front face
  // reflects the dim card, and the glass chamfers catch the floor and the sides.
- const studioEnvironment=()=>{
+ //
+ // The studio is authored once on a canvas at the tones the rest of the rig was
+ // matched against, then uploaded as linear half-float radiance. Keeping that
+ // canvas as the source is what keeps the base frame identical to the sRGB
+ // upload it replaces: every texel is converted with the same sRGB transfer
+ // curve the hardware applies to an sRGB texture, so the map only gains
+ // headroom above 1.0 where an HDR card is added.
+ type StudioCard={u:number;v:number;rx:number;ry:number;radiance:number[]};
+ const studioCanvas=()=>{
   const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=512;
   const context=canvas.getContext('2d')!;
   const sweep=context.createLinearGradient(0,0,0,512);
@@ -83,11 +91,70 @@ try{
   // swallowing the bottle's own chamfers, which reflect the sides of the map.
   flag(.76,.53,.14,.13,.7);
   flag(.02,.53,.1,.13,.22);
-  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+  return context.getImageData(0,0,1024,512);
+ };
+ const studioBase=studioCanvas();
+ const srgbToLinear=(value:number)=>value<=.04045?value/12.92:Math.pow((value+.055)/1.055,2.4);
+ const studioEnvironment=(cards:StudioCard[])=>{
+  const {width,height,data}=studioBase;
+  // Data rows upload bottom-up (v=0 is the canvas' last row, the white floor).
+  const linear=new Float32Array(width*height*3);
+  for(let y=0;y<height;y++){
+   for(let x=0;x<width;x++){
+    const source=((height-1-y)*width+x)*4,target=(y*width+x)*3;
+    linear[target]=srgbToLinear(data[source]/255);
+    linear[target+1]=srgbToLinear(data[source+1]/255);
+    linear[target+2]=srgbToLinear(data[source+2]/255);
+   }
+  }
+  for(const card of cards){
+   // The same radial profile the canvas cards use: full at the centre, .72 at
+   // half radius, zero at the rim. Radiance is added in linear light, which is
+   // why it can exceed the canvas' clamped white.
+   const {u,v,rx,ry,radiance}=card;
+   const x0=Math.max(0,Math.floor((u-rx)*width)),x1=Math.min(width,Math.ceil((u+rx)*width));
+   const y0=Math.max(0,Math.floor((v-ry)*height)),y1=Math.min(height,Math.ceil((v+ry)*height));
+   for(let y=y0;y<y1;y++){
+    const dv=((y+.5)/height-v)/ry;
+    for(let x=x0;x<x1;x++){
+     const du=((x+.5)/width-u)/rx,radius=Math.hypot(du,dv);
+     if(radius>=1)continue;
+     const weight=radius<=.5?1-.56*radius:1.44*(1-radius);
+     const target=(y*width+x)*3;
+     linear[target]+=weight*radiance[0];
+     linear[target+1]+=weight*radiance[1];
+     linear[target+2]+=weight*radiance[2];
+    }
+   }
+  }
+  const pixels=new Uint16Array(width*height*4);
+  for(let i=0;i<width*height;i++){
+   pixels[i*4]=THREE.DataUtils.toHalfFloat(linear[i*3]);
+   pixels[i*4+1]=THREE.DataUtils.toHalfFloat(linear[i*3+1]);
+   pixels[i*4+2]=THREE.DataUtils.toHalfFloat(linear[i*3+2]);
+   pixels[i*4+3]=THREE.DataUtils.toHalfFloat(1);
+  }
+  const texture=new THREE.DataTexture(pixels,width,height,THREE.RGBAFormat,THREE.HalfFloatType);
+  texture.colorSpace=THREE.LinearSRGBColorSpace;
+  texture.magFilter=THREE.LinearFilter;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.generateMipmaps=true;
+  texture.needsUpdate=true;
   return texture;
  };
- const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromEquirectangular(studioEnvironment()).texture;
- scene.environmentIntensity=.9;pmrem.dispose();
+ const pmrem=new THREE.PMREMGenerator(renderer);
+ scene.environment=pmrem.fromEquirectangular(studioEnvironment([])).texture;
+ scene.environmentIntensity=.9;
+ // The crystal's shoulder band is brighter in the reference than a studio
+ // clamped at white can express. Probing the map shows the rounded fillet
+ // mirrors u≈.19, v≈.70 with a ~4% Fresnel weight, so the clear flacons need
+ // roughly 8× white there — which is exactly what an sRGB canvas cannot store.
+ // The same direction is mirrored by the opaque OUD chamfer, whose flat facet
+ // reflects the card at its full ~12% dielectric weight (measured +79 R), a
+ // band the reference does not have. So the room keeps the base map and the
+ // untinted crystal carries the same map plus one HDR softbox: a separate
+ // studio for the crystal, not a scene-wide lift.
+ const crystalCard:StudioCard={u:.19,v:.70,rx:.03,ry:.05,radiance:[40,26,3]};
+ const crystalTarget=pmrem.fromEquirectangular(studioEnvironment([crystalCard]));
+ pmrem.dispose();
  // The .blend lights the bottle with three DISK area lights at 3 W, 4 W and
  // 2 W. RectAreaLights recreate their soft, shaped highlights on metal and
  // glass edges; the scale below is tuned against the Cycles frame.
@@ -527,6 +594,13 @@ try{
      // (Kurky's amber, the studies) carry their own hue into the transmission.
      const glassTint=glass?.color??new THREE.Color(1,1,1);
      const clearGlass=glassTint.getHex()===0xffffff;
+     // The crystal's own studio copy carries the shoulder softbox; the room,
+     // the juice and the metal keep the base map (see crystalCard). Tinted
+     // crystal keeps the base map as well: its band is filtered transmission
+     // (whitening the glass and re-reading the band gives 201/197/192 against
+     // 204/174/151), so an additive white specular does not add the band's
+     // missing amber — it only whitens it (Kurky measured +38 G, +52 B).
+     if(clearGlass)material.envMap=crystalTarget.texture;
      material.attenuationColor=clearGlass?new THREE.Color(.82,.80,.70):glassTint.clone().lerp(new THREE.Color(.78,.82,.78),.5);
      material.ior=1.46;material.envMapIntensity=1.05;material.specularIntensity=1;
      material.roughness=0;material.dispersion=0;
