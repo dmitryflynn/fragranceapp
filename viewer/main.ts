@@ -166,7 +166,11 @@ try{
  // untinted crystal carries the same map plus one HDR softbox: a separate
  // studio for the crystal, not a scene-wide lift.
  const crystalCard:StudioCard={u:.19,v:.70,rx:.03,ry:.05,radiance:[40,26,3]};
- const crystalTarget=environmentTexture([crystalCard]);
+ // The right wall mirrors u≈.30, v≈.44. A cool filter there trims the last two
+ // levels of the wall's green and blue without touching the centre's mirror
+ // (u≈.50, measured unchanged) or the shoulder's softbox.
+ const crystalWall:StudioCard={u:.30,v:.44,rx:.10,ry:.10,filter:[1,.75,.65]};
+ const crystalTarget=environmentTexture([crystalCard,crystalWall]);
  // Tinted crystal: the reference band there is amber-filtered light. An
  // additive card can only whiten it (measured: +29 R bought +13 G and +17 B,
  // because AgX desaturates any bright red), so the card is spectral instead:
@@ -184,9 +188,20 @@ try{
   const cached=tintStudios.get(key);if(cached)return cached;
   const channels=[tint.r,tint.g,tint.b];
   const rank=[0,1,2].sort((a,b)=>channels[b]-channels[a]);
+  // Two contributions. The first is a wide, cool filter over the band's whole
+  // mirror sweep that removes the neutral studio light desaturating it (its
+  // dominant channel untouched). The second is the spectral lobe: a wide strip
+  // centred higher than the wall's mirror, amplifying the tint's own channel.
+  // Spreading the lobe over area instead of peak is what keeps AgX out of its
+  // desaturation knee — the same radiance stacked at one point bought +2 B per
+  // +1 R (measured), this shape buys about +0.4.
+  const desaturate=[0,0,0];desaturate[rank[0]]=1;desaturate[rank[1]]=.3;desaturate[rank[2]]=.15;
   const filter=[0,0,0];filter[rank[0]]=2.4;filter[rank[1]]=.4;filter[rank[2]]=.1;
-  const radiance=[0,0,0];radiance[rank[0]]=10;
-  const texture=environmentTexture([{u:.19,v:.68,rx:.3,ry:.25,filter,radiance}]);
+  const radiance=[0,0,0];radiance[rank[0]]=5;
+  const texture=environmentTexture([
+   {u:.19,v:.70,rx:.45,ry:.32,filter:desaturate},
+   {u:.19,v:.74,rx:.45,ry:.30,filter,radiance},
+  ]);
   tintStudios.set(key,texture);
   return texture;
  };
@@ -651,7 +666,7 @@ try{
       // shoulder's transmitted sample then lands in the juice instead of the
       // pale backdrop, which is where the reference's saturated band comes from
       // (measured: body centre G 158 → 144, shoulder B 151 → 164).
-      material.envMap=tintStudio(glassTint);material.envMapIntensity=.945;material.thickness=.020;
+      material.envMap=tintStudio(glassTint);material.envMapIntensity=.945;
      }
      material.attenuationColor=clearGlass?new THREE.Color(.82,.80,.70):glassTint.clone().lerp(new THREE.Color(.78,.82,.78),.5);
      material.ior=1.46;material.specularIntensity=1;
