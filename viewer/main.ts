@@ -443,7 +443,7 @@ try{
     // The .blend juice is a transmissive volume lit through the glass. An
     // opaque stand-in has to sit well below the white backdrop in value or AgX
     // turns it into a sheet of paper.
-    material.color.copy(tint).multiplyScalar(.76);
+    material.color.copy(tint).multiplyScalar(.70);
     material.roughness=.22;material.metalness=0;
     material.clearcoat=.5;material.clearcoatRoughness=.07;
     material.envMapIntensity=.5;material.specularIntensity=1;
@@ -530,6 +530,23 @@ try{
      material.attenuationColor=clearGlass?new THREE.Color(.82,.80,.70):glassTint.clone().lerp(new THREE.Color(.78,.82,.78),.5);
      material.ior=1.46;material.envMapIntensity=1.05;material.specularIntensity=1;
      material.roughness=0;material.dispersion=0;
+     // three's transmission chunk returns (1-F) * transmitted and then REPLACES
+     // the shading with it: at transmission 1 the surface's whole specular lobe
+     // — the environment reflection and the area lights' highlights — is
+     // discarded before it ever reaches the frame. That is why the shoulder
+     // ignored scene.environment (0 levels over a full rotation) while a
+     // clearcoat, which is added outside the mix, moved it. Restore the missing
+     // energy: the transmitted term keeps its (1-F) weight and the specular
+     // lobe is added back once, so a curved crystal reflects the studio at
+     // grazing angles instead of showing the backdrop through itself.
+     material.onBeforeCompile=(shader)=>{
+      const chunk=THREE.ShaderChunk.transmission_fragment.replace(
+       'totalDiffuse = mix( totalDiffuse, transmitted.rgb, material.transmission );',
+       'totalDiffuse = mix( totalDiffuse, transmitted.rgb, material.transmission ) + material.transmission * reflectedLight.indirectSpecular;',
+      );
+      shader.fragmentShader=shader.fragmentShader.replace('#include <transmission_fragment>',chunk);
+     };
+     material.customProgramCacheKey=()=>'glass-specular';
 
     }else{
      // The lacquered OUD body: the preview's environment is hotter than the
@@ -561,6 +578,17 @@ try{
     // roughness the studio map blurs into a flat beige face. Satin silver keeps
     // its authored roughness.
     if(/champagne_gold|polished_silver/.test(name))material.roughness=.055;
+    // The fixed collar is a separate mesh that shares the cap's material. The
+    // measured neck band is that metal (+10…13 B, and +11 across the board on
+    // the silver flacon): in the .blend the collar sits in the cap's shadow,
+    // while these area lights cast none. Give the collar its own slightly
+    // darker, warmer tint — a metal albedo choice — and leave the cap's
+    // matched highlight alone.
+    if(/collar/i.test(obj.name)){
+     const collar=material.clone();
+     collar.color.multiply(new THREE.Color(.96,.96,.93));
+     obj.material=collar;
+    }
     material.needsUpdate=true;
    }
   });

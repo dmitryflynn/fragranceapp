@@ -157,21 +157,11 @@ to **+6/+7/+10**, and Kurky's body centre from **+20 G/+14 B** to **+11/+10**.
 | backdrop top | 121→123 (+2) | 121→123 (+2) | 121→123 (+2) | 121→123 (+2) |
 | backdrop bottom | 240→241 (+1) | 241→241 (0/+2/+3) | 238→241 (+3) | 240→241 (+1) |
 | champagne/silver cap | 160/147/119→158/143/117 (−2/−4/−2) | same (−2/−4/−2) | same (−2/−4/−2) | 176/179/182→179/181/183 (+3/+2/+1) |
-| neck | 175/160/126→179/164/136 (+4/+4/+10) | 176/157/123→179/164/136 (+3/+7/+13) | 172/157/125→179/164/136 (+7/+7/+11) | 170/172/174→181/183/183 (+11/+11/+9) |
-| shoulder | 221/216/204→196/195/191 (−25/−21/−13) | 238/168/135→201/164/134 (−37/−4/−1) | 114/131/149→138/143/149 (+24/+12/0) | 220/217/208→197/196/195 (−23/−21/−13) |
-| body left | 202/198/187→208/205/197 (+6/+7/+10) | 211/138/101→221/146/107 (+10/+8/+6) | 64/85/110→58/81/106 (−6/−4/−4) | 202/198/187→208/205/197 (+6/+7/+10) |
-| body centre | 219/215/203→219/216/210 (0/+1/+7) | 231/149/110→232/160/120 (+1/+11/+10) | 66/85/108→59/82/108 (−7/−3/0) | 219/215/203→219/216/210 (0/+1/+7) |
-| body right | 202/200/196→208/207/203 (+6/+7/+7) | 208/177/166→215/167/147 (+7/−10/−19) | 170/179/190→173/179/186 (+3/0/−4) | 202/200/196→208/207/203 (+6/+7/+7) |
-
-Two mechanisms did most of the work. The studio sweep was three colours mixed
-in linear space, which flattened the frame's midtones by 20–30 levels; it is now
-a display-space ramp sampled at the reference's own levels (119 at the top,
-rising to 250 just below the flacon), and the backdrop matches within 3
-everywhere. The "left wall" turned out to be the liquid stand-in seen through
-the front glass, not the backdrop: painting the liquid material red proved it,
-and the fix is a shaded, warmer left side face above the label line plus a
-warmer clear-glass attenuation, which together also pulled the centre and right
-walls' blue excess down.
+| neck | 175/160/126→178/163/134 (+3/+3/+8) | 176/157/123→178/163/134 (+2/+6/+11) | 172/157/125→178/163/134 (+6/+6/+9) | 170/172/174→180/181/181 (+10/+9/+7) |
+| shoulder | 221/216/204→201/199/196 (−20/−17/−8) | 238/168/135→204/174/151 (−34/+6/+16) | 114/131/149→138/142/148 (+24/+11/−1) | 220/217/208→201/201/200 (−19/−16/−8) |
+| body left | 202/198/187→207/203/195 (+5/+5/+8) | 211/138/101→218/146/109 (+7/+8/+8) | 64/85/110→58/81/106 (−6/−4/−4) | 202/198/187→207/203/195 (+5/+5/+8) |
+| body centre | 219/215/203→217/214/208 (−2/−1/+5) | 231/149/110→230/158/120 (−1/+9/+10) | 66/85/108→59/82/108 (−7/−3/0) | 219/215/203→217/214/208 (−2/−1/+5) |
+| body right | 202/200/196→211/211/208 (+9/+11/+12) | 208/177/166→215/181/171 (+7/+4/+5) | 170/179/190→173/179/186 (+3/0/−4) | 202/200/196→211/211/208 (+9/+11/+12) |
 
 The shoulder geometry was rebuilt rather than faked. The flacon mesh carried a
 straight 8-quad chamfer (rings at 59.6 mm / r 28 mm and 65.5 mm / r ≈ 9 mm, 16
@@ -186,43 +176,57 @@ a per-edition geometry clone: the OUD's opaque lacquer keeps the authored
 chamfer, because rounding it caught a horizon highlight the reference does not
 have (+24 R before, +29 R after).
 
-That rebuild did not move the measured band, and the probes say why. The band's
-mean is the transmitted backdrop value: rotating `scene.environment` through
-four quadrants moves it 0 levels, roughness 0 → .25 moves it 1, clearcoat 0 → 1
-moves it 2–6, IOR 1.46 → 1.75 moves it 2, while thickness and geometry move it
-by tens. A screen-space transmission pass samples a flat background buffer; it
-has no second bounce inside the thick crystal and no local reflection, so a
-curved shoulder cannot collect the light Cycles gathers there. The gold collar
-does sit in the shoulder's mirror direction, but three's transmission cannot
-reflect local geometry — only a reflection probe can, which the allowed-residual
-list already names.
+The band was still flat after that, and the probes localised the cause in the
+material, not the mesh. Rotating `scene.environment` through four quadrants
+moved the shoulder by 0 levels, roughness 0 → .25 by 1, IOR 1.46 → 1.75 by 2,
+yet a clearcoat (a dielectric layer added outside the transmission mix) moved
+it 2–6. A control sphere built with the same glass material in the same scene
+showed the same thing: no grazing-angle highlight at all. The reason is in
+three's own `transmission_fragment`: `getIBLVolumeRefraction()` returns
+`(1−F) · transmitted` and then
 
-What remains, each with its physical reason:
+    totalDiffuse = mix( totalDiffuse, transmitted.rgb, material.transmission );
 
-- **Shoulder, clear bottles −25/−21/−13 and OUD +24 R.** Thick-edge total
-  internal reflection and the gold collar's local reflection: both need light
-  that a screen-space transmission buffer does not carry (no internal bounces,
-  no scene reflections). The curvature that was missing is now in the mesh; the
-  remaining 20–25 levels are path-tracer-only light gathering, not a normal or
-  geometry defect.
-- **Kurky right wall −19 B, necks +10…13 B.** Per-vertex glass path lengths
-  were computed from the real geometry (ray-cast exit distances, 2–20 mm) and
-  fed to a Beer–Lambert term. Two things stop it: the measured "neck" band is
-  the *metal collar* (painting the glass did not change those pixels), so
-  absorption through glass cannot move it; and the right wall's hue is the
-  opaque juice stand-in seen through the glass, whose B value is set by the
-  juice paint, not by the glass. Driving the refraction offset from the path
-  lengths also smeared the interior into frosted glass and an added absorption
-  layer double-counted three's own attenuation (bodyRight +17/+18/+19), so the
-  experiment was measured and reverted; the honest state is the constant
-  attenuation.
-- **Kurky centre +11 G.** The opaque juice stand-in cannot pass light through
-  the tinted liquid *and* back out through the glass; the hue ramp is pushed as
-  far as it can go before the heel loses its warmth.
+With `transmission = 1` that discards the surface's entire specular lobe — the
+environment reflection and the area lights' highlights — before it reaches the
+frame. The missing energy is restored in `onBeforeCompile` by adding
+`material.transmission * reflectedLight.indirectSpecular` back, so the
+transmitted term keeps its (1−F) weight and the environment reflects off the
+crystal through its own Fresnel. The control check after the fix: environment
+rotation now moves the shoulder 5–6 levels, and the same sphere shows a rim.
+The shoulder moved 196 → 201 and Kurky's right wall's blue excess collapsed
+from −19 to +5. OUD's opaque lacquer is untouched (the shoulder fillet is
+applied to transmissive glass only; rounding the lacquer measured +29 R).
 
-No caustics, TIR edge bands or back-wall parallax were chased; the headspace
-discard and the tinted attenuation are the two places where the opaque-juice
-approximation was corrected rather than accepted.
+Kurky's neck band was probed, not assumed: those pixels are the `Fixed_collar`
+mesh, a separate metal object that shares the cap's material, and painting the
+glass did not change them. The band is therefore metal, and it is moved by a
+metal albedo choice — the collar gets its own cloned material tinted
+(.96,.96,.93) because the .blend puts it in the cap's shadow while these area
+lights cast none. The cap keeps its matched highlight (−2/−4/−2).
+
+Per-vertex path lengths (ray-cast exit distances, 2–20 mm) were also measured
+and used to drive three's *single* attenuation term
+(`volumeAttenuation(length(transmissionRay), …)`), with the refraction offset
+left at the true 4.2 mm wall. That experiment was reverted: with the added
+specular in place it double-counted no longer, but it moved no region outside
+noise, and the earlier variant that also drove the offset smeared the interior
+into frosted glass. The juice stand-in's albedo was dropped from .76 to .70 to
+keep the body walls in band once the glass regained its specular.
+
+What remains cannot be reproduced in a screen-space renderer:
+
+- **Shoulder, clear bottles −20/−17 and OUD +24 R.** The band is a thick
+  crystal *volume*: Cycles gathers light that has crossed and scattered inside
+  the shoulder block. A screen-space transmission pass samples one flat
+  framebuffer per pixel and has no volume integrator or internal bounces, so
+  the 20 remaining levels are not available to a surface term.
+- **Kurky right-wall G/B +9/+10.** The juice stand-in is opaque paint; the
+  .blend's liquid passes light through the tinted body and back out, which a
+  single opaque slab cannot do.
+- **Kurky shoulder B +16.** The restored reflection lobe is white; the
+  transmitted side is amber. A single attenuation colour cannot tint the
+  reflected lobe without also tinting the transmitted one.
 
 ## Why generated 3D cannot meet this bar
 
