@@ -214,18 +214,57 @@ noise, and the earlier variant that also drove the offset smeared the interior
 into frosted glass. The juice stand-in's albedo was dropped from .76 to .70 to
 keep the body walls in band once the glass regained its specular.
 
+The shoulder was then swept rather than reasoned about. A probe hook rebuilt
+the studio equirect with one extra card and the shoulder region was read back
+for every position:
+
+| probe | shoulder (R/G/B) | body right | cap |
+| --- | --- | --- | --- |
+| base | 201/199/196 | 211/211/208 | 158/143/117 |
+| white card, 8 azimuths at v=.77 | 201…202 | unchanged | unchanged |
+| large white card at u=.25/.75, v=.3/.77/.9 | 201…202 | unchanged | unchanged |
+| `environmentIntensity` 2 | 210/209/206 | 227/227/225 | 191/177/152 |
+| `environmentIntensity` 4 | 220/219/217 | 239/239/238 | 214/202/181 |
+| `environmentIntensity` 8 | 230/229/227 | 247/247/247 | 232/223/205 |
+
+Two things follow. First, no card position moves the band, because the map is
+LDR: the canvas clamps at white, so a card in the shoulder's mirror direction
+is no brighter than the floor it replaces. Rebuilding the same map as linear
+float radiance so a card could exceed 1.0 was tried and reverted — it re-tones
+the matched base (cap −17 at the same intensity, because the matched frames
+were measured against the canvas encoding), and with the intensity raised to
+compensate the guards break first. Second, the shoulder does respond to
+radiance: 8× reaches 230, but that same scale puts the right wall at 247
+against a 202 target and the cap at 232 against 160. The shoulder needs
+roughly 8× white in its mirror direction, the map cannot express it, and the
+guarded walls and cap cannot pay for it globally. That is the measured ceiling,
+not an assumption: at the shoulder's near-face-on geometry the Fresnel weight
+is ~4%, so the 20 remaining levels are a directional HDR source the studio map
+does not contain.
+
+OUD was probed the same way. Painting the `Fixed_collar` red changed the neck
+(178/163/134 → 207/112/93) and left the shoulder at 138/142/148, so the
+lacquer's restored indirect specular does **not** see local geometry — only a
+reflection probe or SSR could put the collar there. Its shoulder is also
+over-lit rather than under-lit: `environmentIntensity` 6 lifts it from 138 to
+211 while Cycles is 114, so the +24 is our lacquer reflecting too much studio,
+not too little, and the correction would have to move the matched right facet.
+
 What remains cannot be reproduced in a screen-space renderer:
 
-- **Shoulder, clear bottles −20/−17 and OUD +24 R.** The band is a thick
-  crystal *volume*: Cycles gathers light that has crossed and scattered inside
+- **Shoulder, clear bottles −20/−17.** Needs ~8× white radiance in its mirror
+  direction; the studio map is LDR (clamped at 1.0) and the same global scale
+  breaks the matched right wall (+45) and cap (+72). A screen-space renderer
+  has no other directional HDR source to add without re-toning the rig.
   the shoulder block. A screen-space transmission pass samples one flat
   framebuffer per pixel and has no volume integrator or internal bounces, so
   the 20 remaining levels are not available to a surface term.
 - **Kurky right-wall G/B +9/+10.** The juice stand-in is opaque paint; the
   .blend's liquid passes light through the tinted body and back out, which a
   single opaque slab cannot do.
-- **Kurky shoulder B +16.** The restored reflection lobe is white; the
-  transmitted side is amber. A single attenuation colour cannot tint the
+- **OUD shoulder +24 R.** Our lacquer mirrors too much studio in that band
+  (envInt 6 lifts 138→211; Cycles 114) and the collar is invisible to IBL
+  reflections, so no local-geometry fix exists without a probe.
   reflected lobe without also tinting the transmitted one.
 
 ## Why generated 3D cannot meet this bar
