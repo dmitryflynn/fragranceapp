@@ -142,14 +142,16 @@ Cycles frames at that framing:
   to roughness 0.055 so the softbox and the dark card produce the reference's
   white top plate and graded front; satin silver keeps its authored roughness
   and the actuator stays at its baked 0.21. The champagne tint is warmed a few
-  percent so the cap and the collar behind it match the reference's hue.
+  percent so the cap and the collar behind it match the reference's hue. The
+  collar then carries its own copy of that studio with one warm filter over the
+  single band it mirrors; the cap plate keeps the unfiltered map.
 - **Shadow.** A tighter soft contact shadow under the base; no baked drop
   shadow.
 
 Measured on shared regions at 700×850 (Cycles mean → app mean, signed delta).
-Every region of every bottle is inside ±10 on every channel, except Kurky's
-`Fixed_collar` neck at +11 B — one level past the tilde, and the only residual
-left. The OUD's right-hand lacquer facet — a flat panel reflecting a single map
+Every region of every bottle is inside ±10 on every channel; the collar's
+filtered studio copy closed the last residual, Kurky's neck, from +11 B to +7.
+The OUD's right-hand lacquer facet — a flat panel reflecting a single map
 direction — went from **147/148/150 (−23/−31/−40)** to **173/179/186 (+3/0/−4)**
 and is bit-identical to `dfac678`, unchanged by the band correction. The BR540
 body centre is identical to `dfac678` and its right wall is exactly ±2 of it
@@ -162,7 +164,7 @@ body centre **−1/+9/+10**.
 | backdrop top | 121→123 (+2) | 121→123 (+2) | 121→123 (+2) | 121→123 (+2) |
 | backdrop bottom | 240→241 (+1) | 241→241 (0/+2/+3) | 238→241 (+3) | 240→241 (+1) |
 | champagne/silver cap | 160/147/119→158/143/117 (−2/−4/−2) | same (−2/−4/−2) | same (−2/−4/−2) | 176/179/182→179/181/183 (+3/+2/+1) |
-| neck | 175/160/126→178/163/134 (+3/+3/+8) | 176/157/123→178/163/134 (+2/+6/+11) | 172/157/125→178/163/134 (+6/+6/+9) | 170/172/174→180/181/181 (+10/+9/+7) |
+| neck | 175/160/126→178/162/130 (+3/+2/+4) | 176/157/123→178/162/130 (+2/+5/+7) | 172/157/125→178/162/130 (+6/+5/+5) | 170/172/174→180/180/176 (+10/+8/+2) |
 | shoulder | 221/216/204→220/216/206 (−1/0/+2) | 238/168/135→229/174/145 (−9/+6/+10) | 114/131/149→114/130/150 (0/−1/+1) | 220/217/208→220/218/210 (0/+1/+2) |
 | body left | 202/198/187→206/203/195 (+4/+5/+8) | 211/138/101→218/146/110 (+7/+8/+9) | 64/85/110→58/81/106 (−6/−4/−4) | 202/198/187→206/203/195 (+4/+5/+8) |
 | body centre | 219/215/203→217/214/208 (−2/−1/+5) | 231/149/110→230/158/120 (−1/+9/+10) | 66/85/108→59/82/108 (−7/−3/0) | 219/215/203→217/214/208 (−2/−1/+5) |
@@ -209,6 +211,16 @@ glass did not change them. The band is therefore metal, and it is moved by a
 metal albedo choice — the collar gets its own cloned material tinted
 (.96,.96,.93) because the .blend puts it in the cap's shadow while these area
 lights cast none. The cap keeps its matched highlight (−2/−4/−2).
+
+The collar's remaining blue excess is a studio reflection, not albedo: blanking
+a 7%×5% patch of the map at u .78, v .45 — the dim flag behind the camera —
+moves the neck 16 levels and the cap plate 36 while every other region holds,
+so both meshes mirror that one band and no albedo can separate them. The collar
+therefore carries its own copy of the cap-finish studio at `envMapIntensity .9`
+— identical to the base map in every other direction — with one warm filter over
+that band: `filter [1,.96,.74]`, u .78, v .45, rx .24, ry .15. The neck goes
+178/163/134 → 178/162/130 against 176/157/123 (+2/+5/+7), and the cap stays at
+158/143/117.
 
 Per-vertex path lengths (ray-cast exit distances, 2–20 mm) were also measured
 and used to drive three's *single* attenuation term
@@ -291,19 +303,20 @@ studio, not a mask: the band reads 114/130/150 against 114/131/149, and the
 guarded right facet — which mirrors u≈.30, v≈.44 — stays at 173/179/186, bit
 for bit the `dfac678` value. The neck, juice and backdrop are unchanged.
 
-What is still outside ±10, measured rather than argued:
-
-- **Kurky neck +11 B** (+2 R, +6 G). One level past the tilde, and the only
-  residual: those pixels are the `Fixed_collar` metal, not glass, so no card in
-  a glass environment reaches them; its tint is a material value that predates
-  this work and is part of `dfac678`.
+Nothing is outside ±10 on any channel. The last residual was the `Fixed_collar`
+neck (Kurky +11 B, +2 R, +6 G): those pixels are metal, so no card in a glass
+environment reached them. The collar's own studio copy now puts every family
+inside the tilde — Kurky +2/+5/+7, BR540 +3/+2/+4, OUD +6/+5/+5 — and the
+Absolue's neck red sits at exactly +10, unchanged by the filter.
 
 No-card parity was re-measured against `dfac678`'s own bundle, rendered at the
 same size: with every per-material studio map removed, all four families
 reproduce it exactly — BR540 201/199/196, 201/199/196, 138/142/148 with facet
 173/179/186, Absolue 201/201/200, and Kurky 204/174/151 with body
-218/146/109, 230/158/120, 215/181/171. The float-equirect normalisation and
-the shared studio are untouched; the `.020` refraction that broke the tinted
+218/146/109, 230/158/120, 215/181/171. The collar's copy is stripped with the
+others, so its neck returns to the shared studio's 178/163/134 — the `dfac678`
+value — which is why adding it cannot move the no-card frame. The float-equirect
+normalisation and the shared studio are untouched; the `.020` refraction that broke the tinted
 family's base frame is gone, and the band is supplied by cards alone.
 
 ## Why generated 3D cannot meet this bar

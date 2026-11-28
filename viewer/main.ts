@@ -211,6 +211,16 @@ try{
  // different part of the studio (u≈.30, v≈.44).
  const lacquerCard:StudioCard={u:.19,v:.70,rx:.04,ry:.07,filter:[.15,.4,1]};
  const lacquerTarget=environmentTexture([lacquerCard]);
+ // The collar is the same polished cap finish, but in the .blend it sits in the
+ // cap's shadow. Its front face mirrors one narrow band of the studio behind the
+ // camera: blanking u .78, v .45 moves the neck 16 levels and the cap plate 36,
+ // while every other region stays put — the two meshes share that reflection.
+ // A warm filter over the band in the collar's own copy of the studio closes the
+ // last blue excess (Kurky's neck +11 B → +7) without the cap losing its matched
+ // highlight; the copy is otherwise the base map, so no-card parity is scored on
+ // the shared studio exactly as before.
+ const collarCard:StudioCard={u:.78,v:.45,rx:.24,ry:.15,filter:[1,.96,.74]};
+ const collarTarget=environmentTexture([collarCard]);
  // The .blend lights the bottle with three DISK area lights at 3 W, 4 W and
  // 2 W. RectAreaLights recreate their soft, shaped highlights on metal and
  // glass edges; the scale below is tuned against the Cycles frame.
@@ -731,6 +741,9 @@ try{
     if(/collar/i.test(obj.name)){
      const collar=material.clone();
      collar.color.multiply(new THREE.Color(.96,.96,.93));
+     // Its copy of the cap-finish studio carries the warm filter where the
+     // collar mirrors the band behind the camera; the cap keeps the base map.
+     collar.envMap=collarTarget;collar.envMapIntensity=.9;
      obj.material=collar;
     }
     material.needsUpdate=true;
