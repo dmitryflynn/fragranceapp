@@ -153,8 +153,25 @@ Cycles frames at that framing:
   percent so the cap and the collar behind it match the reference's hue. The
   collar then carries its own copy of that studio with one warm filter over the
   single band it mirrors; the cap plate keeps the unfiltered map.
-- **Shadow.** A tighter soft contact shadow under the base; no baked drop
-  shadow.
+- **Shadow.** The floor shadow is the flacon's own footprint, not a baked drop
+  shadow and not the old uniform sweep. A 104 mm plane with a white-alpha
+  radial texture carries a flat-topped core over the base and a short penumbra;
+  `dressBottle()` sizes and tints it from the body the edition shows the camera
+  — neutral for clear crystal (scale .70), the glass colour pulled a third of
+  the way to white for the tinted family (.58), and near-black for the OUD
+  lacquer (.70), whose opaque body blocks the key rather than passing it. The
+  lacquer's plane also sits 6 mm to the right of the footprint centre: its
+  darker value belongs on the reference's under-base band, and a wider or
+  shifted plane reached the frame corner and moved the no-card backdrop. The
+  shadow is a real scene object, so it is the one added term that does reach
+  the no-card frame; it leaves every shared region mean unchanged and the
+  backdrop at 241. Measured on the bands Cycles grounds (left of base
+  260–340 px and under base 340–420 px, both 735–790 px): BR540/Absolue
+  180/179/177 and 178/178/176 → **183/183/182** and **181/181/181**; Kurky
+  190/159/136 and 192/161/139 → **186/158/138** and **184/154/132**; OUD
+  115/122/130 and 105/112/122 → **116/123/133** and **106/116/128**. All four
+  reference bottles are inside ±8 on both bands, and the far-side floor stays
+  within 8 on the clear flacons (197 → 205).
 
 Measured on shared regions at 700×850 (Cycles mean → app mean, signed delta).
 Every region of every bottle is inside ±10 on every channel; the collar's
@@ -165,7 +182,9 @@ and is bit-identical to `dfac678`, unchanged by the band correction. The BR540
 body centre is identical to `dfac678` and its right wall is exactly ±2 of it
 (211/209/206 against 211/211/208), which is also the only value that satisfies
 the reference at the same time; the BR540 left wall is **+4/+5/+8** and Kurky's
-body centre **−1/+9/+10**.
+body centre **−1/+9/+10**. The table is unchanged by the floor shadow: it is a
+scene object rather than a card, so it is present in the no-card frame too and
+moves the bands under and beside the base only, never these seven regions.
 
 | region | BR540 | Kurky | OUD | Absolue |
 | --- | --- | --- | --- | --- |
@@ -323,7 +342,10 @@ reproduce it exactly — BR540 201/199/196, 201/199/196, 138/142/148 with facet
 173/179/186, Absolue 201/201/200, and Kurky 204/174/151 with body
 218/146/109, 230/158/120, 215/181/171. The collar's copy is stripped with the
 others, so its neck returns to the shared studio's 178/163/134 — the `dfac678`
-value — which is why adding it cannot move the no-card frame. The heel band is
+value — which is why adding it cannot move the no-card frame. The floor shadow
+takes the bands under and beside the base from 200/192/202 to 183/181/190 on the
+clear flacons and from 169/152/185 to 116/106/134 on the OUD, and leaves every
+table region and the 241 backdrop exactly where they were. The heel band is
 not a card but a material term, so it does live in the no-card frame; it leaves
 every shared region mean unchanged except Kurky's right-wall blue, which reads
 170 against 171 — one level in one channel. The float-equirect normalisation and

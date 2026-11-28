@@ -265,15 +265,22 @@ try{
   fragmentShader:'varying vec2 vUv;float sweep(float t){float v=mix(244.,240.,smoothstep(0.,.08,t));v=mix(v,250.,smoothstep(.08,.27,t));v=mix(v,240.,smoothstep(.27,.38,t));v=mix(v,225.,smoothstep(.38,.46,t));v=mix(v,202.,smoothstep(.46,.55,t));v=mix(v,178.,smoothstep(.55,.65,t));v=mix(v,158.,smoothstep(.65,.74,t));v=mix(v,138.,smoothstep(.74,.84,t));v=mix(v,119.,smoothstep(.84,.93,t));v=mix(v,112.,smoothstep(.93,1.,t));return v/255.;}void main(){float t=clamp(vUv.y,0.,1.);vec3 c=vec3(sweep(t));c+=vec3(.045)*smoothstep(.32,0.,t)*smoothstep(.35,1.,vUv.x);gl_FragColor=vec4(c,1.);}'
  }));
  backdrop.frustumCulled=false;backdrop.renderOrder=-1;backdrop.visible=false;scene.add(backdrop);
+ // The flacon's contact shadow. Cycles grounds the base with a tight, dark
+ // patch that follows the footprint and a soft cast falling away from the key;
+ // a broad faint blob left the bottles floating on a bright sweep. The canvas
+ // is white with an alpha ramp so the edition can tint the floor with its own
+ // colour, and the plane is sized from the footprint (58 mm square) with the
+ // core covering it and ~20 mm of falloff.
  const softShadow=(()=>{
   const canvas=document.createElement('canvas');canvas.width=canvas.height=512;
   const context=canvas.getContext('2d')!;
-  const gradient=context.createRadialGradient(256,256,6,256,256,250);
-  gradient.addColorStop(0,'rgba(48,46,46,.62)');gradient.addColorStop(.3,'rgba(48,46,46,.4)');
-  gradient.addColorStop(.62,'rgba(48,46,46,.18)');gradient.addColorStop(1,'rgba(48,46,46,0)');
+  const gradient=context.createRadialGradient(256,256,150,256,256,254);
+  gradient.addColorStop(0,'rgba(255,255,255,1)');gradient.addColorStop(.64,'rgba(255,255,255,1)');
+  gradient.addColorStop(.85,'rgba(255,255,255,.9)');gradient.addColorStop(.94,'rgba(255,255,255,.45)');
+  gradient.addColorStop(1,'rgba(255,255,255,0)');
   context.fillStyle=gradient;context.fillRect(0,0,512,512);
   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
-  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(.088,.056),new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,toneMapped:false}));
+  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(.104,.104),new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,toneMapped:false,color:0x2f2d2b}));
   mesh.rotation.x=-Math.PI/2;mesh.position.y=.0002;mesh.visible=false;scene.add(mesh);return mesh;
  })();
 
@@ -759,6 +766,46 @@ try{
     material.needsUpdate=true;
    }
   });
+  // The floor shadow belongs to the body: the contact patch follows the widest
+  // `Bottle_` mesh (the shell that meets the floor), its opacity says how much
+  // floor light the body blocks — clear glass passes it, the lacquers do not —
+  // and its tint colours the cast the way the .blend's floor picks up the
+  // flacon. The OUD's blue and Kurky's amber are the same rule.
+  const bodyTint=new THREE.Color(1,1,1);const body:{mode:'clear'|'tinted'|'opaque'}={mode:'clear'};let bodyVolume=0;
+  root.traverse(obj=>{
+   if(!(obj instanceof THREE.Mesh)||!/^Bottle_/i.test(obj.name))return;
+   const material=obj.material as THREE.MeshPhysicalMaterial;
+   if(!material||!('isMeshStandardMaterial' in material))return;
+   if(/liquid/i.test(material.name||''))return;
+   const geometry=obj.geometry as THREE.BufferGeometry;geometry.computeBoundingBox();
+   const size=geometry.boundingBox!.getSize(new THREE.Vector3());
+   const volume=size.x*size.y*size.z;
+   if(volume<=bodyVolume)return;
+   bodyVolume=volume;
+   bodyTint.copy(material.color);
+   body.mode=material.transmission>.5?(bodyTint.getHex()===0xffffff?'clear':'tinted'):'opaque';
+  });
+  const bodyMode=body.mode;
+  // A tinted shadow over-saturates the floor if it uses the glass colour raw, so
+  // pull it a third of the way to white; the clear flacons keep it neutral.
+  // Clear glass is a lens over the floor: its contact patch is small and mild.
+  // The lacquers block the key outright, so theirs is the same footprint at a
+  // far darker value rather than a wider spread — a wide blob would reach the
+  // frame corner and break the no-card backdrop.
+  const peak=Math.max(bodyTint.r,bodyTint.g,bodyTint.b,.0001);
+  const shadowTint=bodyTint.clone().multiplyScalar(1/peak).lerp(new THREE.Color(1,1,1),bodyMode==='tinted'?.1:0);
+  // An amber shadow over a warm floor lifts red faster than the glass ratio
+  // does: the Cycles floor under Kurky is 190/159/136 against 202/184/171 of
+  // bare floor, a 6/25/35 drop, while the glass cell is 1/.53/.51.
+  if(bodyMode==='tinted')shadowTint.r*=1.25;
+  const shadowMaterial=softShadow.material as THREE.MeshBasicMaterial;
+  shadowMaterial.color.copy(shadowTint).multiplyScalar(bodyMode==='opaque'?.003:bodyMode==='tinted'?.172:.2);
+  shadowMaterial.opacity=bodyMode==='opaque'?.98:bodyMode==='tinted'?.72:.55;
+  shadowMaterial.needsUpdate=true;
+  softShadow.scale.setScalar(bodyMode==='opaque'?.7:bodyMode==='tinted'?.58:.7);
+  // The lacquer body blocks the key itself, so its cast sits slightly off the
+  // footprint's centre; the glass flacons keep theirs centred on the base.
+  softShadow.position.set(bodyMode==='opaque'?.006:0,.0002,0);
  }
 
  const loaded=(gltf:{scene:THREE.Group})=>{
