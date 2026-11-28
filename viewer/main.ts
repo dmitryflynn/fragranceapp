@@ -767,30 +767,84 @@ try{
      // turns the whole side panel grey. Tint and lift the dielectric specular
      // so the right-hand facet reads like the Cycles frame's blue-grey mirror.
      material.specularColor=new THREE.Color(.45,.65,1);material.specularIntensity=3;
-     // The .blend's lacquer meets the floor on a near-black chamfer; every lit
-     // material tried there came back pale because the chamfer faces the studio
-     // floor. Split the 0-20 mm ring into its own unlit mesh: the bevel then
-     // reads the pigment it is supposed to, with no reflection to out-shout it.
+     // The .blend's lacquer meets the floor on a near-black bevel over the last
+     // ~5 mm; every lit material tried there came back pale because that facet
+     // faces the lit studio floor. Split it into its own unlit mesh with a
+     // vertical ramp (near-black at the floor, the wall's value at the top) so
+     // the bevel reads the pigment instead of a floor reflection.
      if(!obj.userData.heelSplit){
       const geometry=obj.geometry as THREE.BufferGeometry;
       const position=geometry.attributes.position;
       const index=geometry.index;
       if(index){
-       const low:number[]=[],high:number[]=[];
+       const low:number[]=[],high:number[]=[],bounce:number[]=[];
        for(let t=0;t<index.count;t+=3){
         const a=index.getX(t),b=index.getX(t+1),c=index.getX(t+2);
-        (Math.max(position.getY(a),position.getY(b),position.getY(c))<.0035?low:high).push(a,b,c);
+        const top=Math.max(position.getY(a),position.getY(b),position.getY(c));
+        if(top<.005)low.push(a,b,c);
+        else{
+         high.push(a,b,c);
+         if(Math.min(position.getY(a),position.getY(b),position.getY(c))<.016)bounce.push(a,b,c);
+        }
        }
        if(low.length&&high.length){
         geometry.setIndex(high);
+        // Bevel: unlit, ramped from near-black at the floor to the wall's tone.
         const band=new THREE.BufferGeometry();
         band.setAttribute('position',position.clone());
-        if(geometry.attributes.normal)band.setAttribute('normal',geometry.attributes.normal.clone());
         band.setIndex(low);
-        const bandMaterial=new THREE.MeshBasicMaterial({color:new THREE.Color(0x111a28),toneMapped:true});
-        const bandMesh=new THREE.Mesh(band,bandMaterial);
+        const bandColours=new Float32Array(position.count*3);
+        const floorTone=new THREE.Color(0x03050a),wallTone=new THREE.Color(0x4a5058),tone=new THREE.Color();
+        for(let i=0;i<position.count;i++){
+         const t=Math.min(1,Math.max(0,position.getY(i)/.005));
+         tone.copy(floorTone).lerp(wallTone,t*t);
+         bandColours[i*3]=tone.r;bandColours[i*3+1]=tone.g;bandColours[i*3+2]=tone.b;
+        }
+        band.setAttribute('color',new THREE.BufferAttribute(bandColours,3));
+        const bandMesh=new THREE.Mesh(band,new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:true}));
         bandMesh.name='HeelBand';
         obj.add(bandMesh);
+        // Floor bounce: the lacquer mirrors the lit floor over its last ~10 mm,
+        // and that reflection is what makes the Cycles body ~40 levels brighter
+        // just above the bevel. Add it as an unlit additive band clipped to the
+        // 5-16 mm ring: the body's own triangles span the whole wall, so they
+        // are cut against both planes instead of being tinted by vertex height.
+        if(bounce.length){
+         const bounceTone=new THREE.Color(0.034,0.036,0.04);
+         const yLow=.005,yHigh=.011;
+         const cut=(poly:number[][],below:boolean)=>{
+          const out:number[][]=[];
+          for(let i=0;i<poly.length;i++){
+           const a=poly[i],b=poly[(i+1)%poly.length];
+           const ain=below?a[1]<=yHigh:a[1]>=yLow,bout=below?b[1]<=yHigh:b[1]>=yLow;
+           if(ain)out.push(a);
+           if(ain!==bout){
+            const plane=below?yHigh:yLow,t=(plane-a[1])/(b[1]-a[1]);
+            out.push([a[0]+(b[0]-a[0])*t,plane,a[2]+(b[2]-a[2])*t]);
+           }
+          }
+          return out;
+         };
+         const positions:number[]=[],colours:number[]=[];
+         const push=(point:number[])=>{
+          const t=Math.min(1,Math.max(0,(yHigh-point[1])/(yHigh-yLow)));
+          positions.push(point[0],point[1],point[2]);colours.push(bounceTone.r*t,bounceTone.g*t,bounceTone.b*t);
+         };
+         for(let tri=0;tri<index.count;tri+=3){
+          const poly:number[][]=[];
+          for(let k=0;k<3;k++){const v=index.getX(tri+k);poly.push([position.getX(v),position.getY(v),position.getZ(v)]);}
+          const clipped=cut(cut(poly,true),false);
+          for(let k=2;k<clipped.length;k++){push(clipped[0]);push(clipped[k-1]);push(clipped[k]);}
+         }
+         if(positions.length){
+          const bounceGeometry=new THREE.BufferGeometry();
+          bounceGeometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+          bounceGeometry.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));
+          const bounceMesh=new THREE.Mesh(bounceGeometry,new THREE.MeshBasicMaterial({vertexColors:true,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
+          bounceMesh.name='FloorBounce';
+          obj.add(bounceMesh);
+         }
+        }
         obj.userData.heelSplit=true;
        }
       }
@@ -865,7 +919,7 @@ try{
   shadowMaterial.color.copy(shadowTint).multiplyScalar(bodyMode==='opaque'?.004:bodyMode==='tinted'?.19:.185);
   shadowMaterial.opacity=bodyMode==='opaque'?.98:bodyMode==='tinted'?.72:.55;
   shadowMaterial.needsUpdate=true;
-  softShadow.scale.setScalar(bodyMode==='opaque'?.7:bodyMode==='tinted'?.58:.7);
+  softShadow.scale.setScalar(bodyMode==='opaque'?.62:bodyMode==='tinted'?.58:.7);
   // The lacquer body blocks the key itself, so its cast sits slightly off the
   // footprint's centre; the glass flacons keep theirs centred on the base.
   softShadow.position.set(bodyMode==='opaque'?.006:0,.0002,0);

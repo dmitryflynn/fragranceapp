@@ -160,27 +160,47 @@ Cycles frames at that framing:
     flat-topped core over the base and a short penumbra, tinted from the body
     the edition shows the camera — neutral for clear crystal (scale .70), the
     glass colour pulled a tenth of the way to white with a 1.25× red lift for
-    the tinted family (.58), and near-black for the OUD lacquer (.70, shifted
-    6 mm right of the footprint centre).
+    the tinted family (.58), and near-black for the OUD lacquer (.62, shifted
+    6 mm right of the footprint centre). The lacquer's cast was a scale too
+    wide: at .70 it reached ten rows further toward the camera than the Cycles
+    frame (row 773 read 27 against 51, 775 read 45 against 131), so the floor
+    under the bevel went black before the reference's gradient started.
   - *The line* is a 75 mm plane carrying a 58 mm rounded-square stroke 3 mm
     wide with a 1.5 mm penumbra, scaled .94 so it never reaches the frame
     corner. It is masked darker toward the left/front because Cycles' key comes
     from the right: BR540's left band is 180 against its right band's 197, so
     the line is near-black under the lit-left edge and only a soft grey on the
     lit side.
-  - *The lacquer's base ring* — the body's 0–3.5 mm triangles — is split into
-    its own unlit mesh at 23/36/55. Every lit material on that chamfer rendered
-    pale because the chamfer faces the studio floor; an unlit band is the one
-    way to read the pigment the `.blend` has there.
+  - *The lacquer's bevel* — the body's 0–5 mm triangles — is split into its own
+    unlit mesh carrying a vertical ramp, near-black at the floor and the wall's
+    tone at 5 mm. Every lit material on that facet rendered pale: the bevel
+    faces the lit studio floor, so it mirrors it at `environmentIntensity` 6,
+    which is why the band read 126–135 while Cycles ramps 98 → 6 over the same
+    24 px. The split was first drawn at 0–3.5 mm with a flat colour, which is
+    what kept the bevel pale; 5 mm is the height the Cycles frame's bevel
+    actually covers.
+  - *The floor bounce* — an unlit additive band clipped to the 5–11 mm ring —
+    puts back the lit floor the lacquer mirrors just above the bevel. The
+    Cycles body is 121 at rows 700–745 where ours was 81; without this the
+    bevel could only be darkened by breaking the under-base band, because the
+    fixed 340–420 × 735–790 box is dominated by the bevel in our framing. The
+    band is cut against both planes with a Sutherland–Hodgman pass rather than
+    tinted by vertex height: the body's own triangles span the whole wall, and
+    a height-keyed tint leaked 49 levels into the heel band.
   The shadow is a real scene object, so it is the one added term that does reach
   the no-card frame; it leaves every shared region mean unchanged and the
-  backdrop at 241. Measured on the bands Cycles grounds (left of base
+  backdrop at 241. The bevel is not a framing problem: measured on the frames
+  themselves, the cap top, base line and body width agree to 1–4 px between
+  Cycles and the app (OUD cap 110 vs 109, base 778 vs 782, width 475 vs 475),
+  so the earlier "15 px lower" reading was the pale bevel's own shape, not a
+  bottle or camera offset. Measured on the bands Cycles grounds (left of base
   260–340 px and under base 340–420 px, both 735–790 px): BR540/Absolue
   180/179/177 and 178/178/176 → **176/176/175** and **174/174/174**; Kurky
   190/159/136 and 192/161/139 → **187/158/138** and **185/153/131**; OUD
-  115/122/130 and 105/112/122 → **115/123/133** and **105/116/128**. Every
+  115/122/130 and 105/112/122 → **112/119/126** and **107/116/126**. Every
   channel of every band is inside ±8 of Cycles, the far-side floor is 191
-  against 197 on the clear flacons (was 205), and the heel band is untouched.
+  against 197 on the clear flacons (was 205), and the heel band is untouched
+  (clear 186/184/176, Kurky 208/151/111, OUD 73/95/119).
 
 Measured on shared regions at 700×850 (Cycles mean → app mean, signed delta).
 Every region of every bottle is inside ±10 on every channel; the collar's
@@ -353,7 +373,7 @@ reproduce it exactly — BR540 201/199/196, 201/199/196, 138/142/148 with facet
 others, so its neck returns to the shared studio's 178/163/134 — the `dfac678`
 value — which is why adding it cannot move the no-card frame. The floor shadow
 takes the bands under and beside the base from 200/192/202 to 176/174/180 on the
-clear flacons and from 169/152/185 to 115/105/132 on the OUD, and leaves every
+clear flacons and from 169/152/185 to 112/107/124 on the OUD, and leaves every
 table region and the 241 backdrop exactly where they were. The heel band is
 not a card but a material term, so it does live in the no-card frame; it leaves
 every shared region mean unchanged except Kurky's right-wall blue, which reads
