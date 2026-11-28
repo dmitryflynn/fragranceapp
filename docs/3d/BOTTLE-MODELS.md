@@ -131,6 +131,14 @@ Cycles frames at that framing:
   band below it. The exported liquid mesh also contains the headspace as solid
   geometry; above the 53.6 mm fill line those fragments are discarded, so the
   glass above the liquid is genuinely clear instead of an opaque white block.
+- **Glass heel.** The thick base cuts a flat, dark band from the base bevel to
+  ~20 mm with a crisp upper edge; without it the lower third read as flat cream
+  and the flacon lost the weight of its glass. The juice shader now darkens that
+  band — 17% on the clear flacons, 28% plus a fifth of the way to its own luma
+  on the tinted ones, so Kurky's heel greys instead of over-saturating. Measured
+  in the 200×60 px band just above the base: clear flacons 186/185/180 →
+  186/184/176 (0/−1/−4), Kurky 198/147/126 → 208/151/111 (+10/+4/−15). Every
+  shared region in the table below is unchanged.
 - **OUD lacquer.** The near-opaque body is a blue dielectric, not a matte
   plastic. With the orthographic catalogue camera every flat side panel mirrors
   exactly one direction of the studio map: the right-hand face samples
@@ -315,8 +323,11 @@ reproduce it exactly — BR540 201/199/196, 201/199/196, 138/142/148 with facet
 173/179/186, Absolue 201/201/200, and Kurky 204/174/151 with body
 218/146/109, 230/158/120, 215/181/171. The collar's copy is stripped with the
 others, so its neck returns to the shared studio's 178/163/134 — the `dfac678`
-value — which is why adding it cannot move the no-card frame. The float-equirect
-normalisation and the shared studio are untouched; the `.020` refraction that broke the tinted
+value — which is why adding it cannot move the no-card frame. The heel band is
+not a card but a material term, so it does live in the no-card frame; it leaves
+every shared region mean unchanged except Kurky's right-wall blue, which reads
+170 against 171 — one level in one channel. The float-equirect normalisation and
+the shared studio are untouched; the `.020` refraction that broke the tinted
 family's base frame is gone, and the band is supplied by cards alone.
 
 ## Why generated 3D cannot meet this bar

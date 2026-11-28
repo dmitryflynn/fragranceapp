@@ -609,6 +609,12 @@ try{
       'float juiceH=smoothstep(.0125,.0500,vJuiceY);\n'+
       'float juiceLight=mix(2.3,.8,juiceH);\n'+
       'juiceLight*=mix(.7,1.,smoothstep(.0085,.0125,vJuiceY));\n'+
+      // The thick heel is nearly opaque in the reference: a flat, dark band from
+      // the base bevel up to ~21 mm, with a crisp upper edge where the lit juice
+      // starts. Without it the lower third reads as flat cream and the flacon
+      // loses the base weight that makes the glass look thick.
+      'float heelBand=smoothstep(.0035,.0075,vJuiceY)*(1.-smoothstep(.0180,.0205,vJuiceY));\n'+
+      `juiceLight*=1.-${tinted ? '.72' : '.83'}*heelBand;\n`+
       'juiceLight=mix(juiceLight,1.95,juiceFill);\n'+
       // A crisp meniscus line is what makes the fill read as a liquid rather
       // than a painted block.
@@ -629,7 +635,11 @@ try{
       'diffuseColor.rgb*=juiceWarm;\n'+
       `vec3 juiceHue=mix(vec3(1.),vec3(${hue.join(',')}),smoothstep(.012,.050,vJuiceY));\n`+
       'diffuseColor.rgb*=juiceHue;'+
-      'diffuseColor.rgb*=juiceLight;',
+      'diffuseColor.rgb*=juiceLight;\n'+
+      // The tinted heel is greyed by the thick glass it sits behind, not just
+      // darkened: pull it a fifth of the way to its own luma or the amber slab
+      // reads more saturated than the reference's shadowed base.
+      `diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.299,.587,.114))),${tinted ? '.2' : '0.'}*heelBand);`,
      );
     };
     material.customProgramCacheKey=()=>'juice-height';
