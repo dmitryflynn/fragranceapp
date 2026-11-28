@@ -153,25 +153,34 @@ Cycles frames at that framing:
   percent so the cap and the collar behind it match the reference's hue. The
   collar then carries its own copy of that studio with one warm filter over the
   single band it mirrors; the cap plate keeps the unfiltered map.
-- **Shadow.** The floor shadow is the flacon's own footprint, not a baked drop
-  shadow and not the old uniform sweep. A 104 mm plane with a white-alpha
-  radial texture carries a flat-topped core over the base and a short penumbra;
-  `dressBottle()` sizes and tints it from the body the edition shows the camera
-  — neutral for clear crystal (scale .70), the glass colour pulled a third of
-  the way to white for the tinted family (.58), and near-black for the OUD
-  lacquer (.70), whose opaque body blocks the key rather than passing it. The
-  lacquer's plane also sits 6 mm to the right of the footprint centre: its
-  darker value belongs on the reference's under-base band, and a wider or
-  shifted plane reached the frame corner and moved the no-card backdrop. The
-  shadow is a real scene object, so it is the one added term that does reach
+- **Shadow.** Two stacked floor objects, both driven by the footprint
+  `dressBottle()` measures off the widest `Bottle_` mesh, plus a split chamfer
+  on the lacquer.
+  - *The pool* is a 104 mm plane with a white-alpha radial texture: a
+    flat-topped core over the base and a short penumbra, tinted from the body
+    the edition shows the camera — neutral for clear crystal (scale .70), the
+    glass colour pulled a tenth of the way to white with a 1.25× red lift for
+    the tinted family (.58), and near-black for the OUD lacquer (.70, shifted
+    6 mm right of the footprint centre).
+  - *The line* is a 75 mm plane carrying a 58 mm rounded-square stroke 3 mm
+    wide with a 1.5 mm penumbra, scaled .94 so it never reaches the frame
+    corner. It is masked darker toward the left/front because Cycles' key comes
+    from the right: BR540's left band is 180 against its right band's 197, so
+    the line is near-black under the lit-left edge and only a soft grey on the
+    lit side.
+  - *The lacquer's base ring* — the body's 0–3.5 mm triangles — is split into
+    its own unlit mesh at 23/36/55. Every lit material on that chamfer rendered
+    pale because the chamfer faces the studio floor; an unlit band is the one
+    way to read the pigment the `.blend` has there.
+  The shadow is a real scene object, so it is the one added term that does reach
   the no-card frame; it leaves every shared region mean unchanged and the
   backdrop at 241. Measured on the bands Cycles grounds (left of base
   260–340 px and under base 340–420 px, both 735–790 px): BR540/Absolue
-  180/179/177 and 178/178/176 → **183/183/182** and **181/181/181**; Kurky
-  190/159/136 and 192/161/139 → **186/158/138** and **184/154/132**; OUD
-  115/122/130 and 105/112/122 → **116/123/133** and **106/116/128**. All four
-  reference bottles are inside ±8 on both bands, and the far-side floor stays
-  within 8 on the clear flacons (197 → 205).
+  180/179/177 and 178/178/176 → **176/176/175** and **174/174/174**; Kurky
+  190/159/136 and 192/161/139 → **187/158/138** and **185/153/131**; OUD
+  115/122/130 and 105/112/122 → **115/123/133** and **105/116/128**. Every
+  channel of every band is inside ±8 of Cycles, the far-side floor is 191
+  against 197 on the clear flacons (was 205), and the heel band is untouched.
 
 Measured on shared regions at 700×850 (Cycles mean → app mean, signed delta).
 Every region of every bottle is inside ±10 on every channel; the collar's
@@ -343,8 +352,8 @@ reproduce it exactly — BR540 201/199/196, 201/199/196, 138/142/148 with facet
 218/146/109, 230/158/120, 215/181/171. The collar's copy is stripped with the
 others, so its neck returns to the shared studio's 178/163/134 — the `dfac678`
 value — which is why adding it cannot move the no-card frame. The floor shadow
-takes the bands under and beside the base from 200/192/202 to 183/181/190 on the
-clear flacons and from 169/152/185 to 116/106/134 on the OUD, and leaves every
+takes the bands under and beside the base from 200/192/202 to 176/174/180 on the
+clear flacons and from 169/152/185 to 115/105/132 on the OUD, and leaves every
 table region and the 241 backdrop exactly where they were. The heel band is
 not a card but a material term, so it does live in the no-card frame; it leaves
 every shared region mean unchanged except Kurky's right-wall blue, which reads

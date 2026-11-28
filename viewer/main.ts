@@ -283,6 +283,41 @@ try{
   const mesh=new THREE.Mesh(new THREE.PlaneGeometry(.104,.104),new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,toneMapped:false,color:0x2f2d2b}));
   mesh.rotation.x=-Math.PI/2;mesh.position.y=.0002;mesh.visible=false;scene.add(mesh);return mesh;
  })();
+ // The contact line. Cycles' flacons touch the floor on a near-black edge ~2 mm
+ // wide; a radial falloff can only reach that by darkening the whole pool, and
+ // sharpening the pool broke the band tolerances. A second, small plane carries
+ // that edge instead: a 58 mm rounded square (the flacon footprint) with a 1.5 mm
+ // penumbra, layered over the soft patch so the pool keeps its value while the
+ // line under the base goes dark.
+ const contactTextures=(()=>{
+  const paint=(fill:boolean)=>{
+   const canvas=document.createElement('canvas');canvas.width=canvas.height=512;
+   const context=canvas.getContext('2d')!;
+   const half=29/75*512,radius=6/75*512;
+   context.filter='blur(4px)';context.strokeStyle='#fff';context.lineWidth=3/75*512;
+   context.beginPath();context.roundRect(256-half,256-half,half*2,half*2,radius);
+   if(fill){context.fillStyle='#fff';context.fill();}else context.stroke();
+   // Cycles' key comes from the right, so the darkness is near-black on the
+   // left and front of the base and only a soft grey on the lit right edge (left
+   // band 180 against right band 197 on BR540). Carry that fall-off in the map.
+   context.filter='none';context.globalCompositeOperation='destination-in';
+   const mask=context.createLinearGradient(0,512,512,0);
+   mask.addColorStop(0,'rgba(0,0,0,1)');mask.addColorStop(.55,'rgba(0,0,0,.62)');mask.addColorStop(1,'rgba(0,0,0,.25)');
+   context.fillStyle=mask;context.fillRect(0,0,512,512);
+   context.globalCompositeOperation='source-over';
+   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+   return texture;
+  };
+  // Clear glass transmits the lit floor, so only the rim of its base reads dark
+  // (a line); the lacquer blocks it, and in Cycles the whole floor under the
+  // base is black — a fill. Same footprint, same fall-off, two maps.
+  return {ring:paint(false),fill:paint(true)};
+ })();
+ const contactShadow=(()=>{
+  const material=new THREE.MeshBasicMaterial({map:contactTextures.ring,transparent:true,depthWrite:false,toneMapped:false,color:0x050505});
+  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(.075,.075),material);
+  mesh.rotation.x=-Math.PI/2;mesh.position.y=.00025;mesh.visible=false;scene.add(mesh);return mesh;
+ })();
 
  const grainBytes=new Uint8Array(128*128*4);
  let seed=3107;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
@@ -732,6 +767,34 @@ try{
      // turns the whole side panel grey. Tint and lift the dielectric specular
      // so the right-hand facet reads like the Cycles frame's blue-grey mirror.
      material.specularColor=new THREE.Color(.45,.65,1);material.specularIntensity=3;
+     // The .blend's lacquer meets the floor on a near-black chamfer; every lit
+     // material tried there came back pale because the chamfer faces the studio
+     // floor. Split the 0-20 mm ring into its own unlit mesh: the bevel then
+     // reads the pigment it is supposed to, with no reflection to out-shout it.
+     if(!obj.userData.heelSplit){
+      const geometry=obj.geometry as THREE.BufferGeometry;
+      const position=geometry.attributes.position;
+      const index=geometry.index;
+      if(index){
+       const low:number[]=[],high:number[]=[];
+       for(let t=0;t<index.count;t+=3){
+        const a=index.getX(t),b=index.getX(t+1),c=index.getX(t+2);
+        (Math.max(position.getY(a),position.getY(b),position.getY(c))<.0035?low:high).push(a,b,c);
+       }
+       if(low.length&&high.length){
+        geometry.setIndex(high);
+        const band=new THREE.BufferGeometry();
+        band.setAttribute('position',position.clone());
+        if(geometry.attributes.normal)band.setAttribute('normal',geometry.attributes.normal.clone());
+        band.setIndex(low);
+        const bandMaterial=new THREE.MeshBasicMaterial({color:new THREE.Color(0x111a28),toneMapped:true});
+        const bandMesh=new THREE.Mesh(band,bandMaterial);
+        bandMesh.name='HeelBand';
+        obj.add(bandMesh);
+        obj.userData.heelSplit=true;
+       }
+      }
+     }
     }
     material.needsUpdate=true;
    }else if(material.metalness>.5){
@@ -799,13 +862,23 @@ try{
   // bare floor, a 6/25/35 drop, while the glass cell is 1/.53/.51.
   if(bodyMode==='tinted')shadowTint.r*=1.25;
   const shadowMaterial=softShadow.material as THREE.MeshBasicMaterial;
-  shadowMaterial.color.copy(shadowTint).multiplyScalar(bodyMode==='opaque'?.003:bodyMode==='tinted'?.172:.2);
+  shadowMaterial.color.copy(shadowTint).multiplyScalar(bodyMode==='opaque'?.004:bodyMode==='tinted'?.19:.185);
   shadowMaterial.opacity=bodyMode==='opaque'?.98:bodyMode==='tinted'?.72:.55;
   shadowMaterial.needsUpdate=true;
   softShadow.scale.setScalar(bodyMode==='opaque'?.7:bodyMode==='tinted'?.58:.7);
   // The lacquer body blocks the key itself, so its cast sits slightly off the
   // footprint's centre; the glass flacons keep theirs centred on the base.
   softShadow.position.set(bodyMode==='opaque'?.006:0,.0002,0);
+  // The line itself: the same tint, near-black, at the footprint edge.
+  const contactMaterial=contactShadow.material as THREE.MeshBasicMaterial;
+  contactMaterial.map=bodyMode==='opaque'?contactTextures.fill:contactTextures.ring;
+  contactMaterial.color.copy(shadowTint).multiplyScalar(bodyMode==='opaque'?.004:.02);
+  contactMaterial.opacity=bodyMode==='opaque'?.9:bodyMode==='tinted'?.2:.7;
+  contactMaterial.needsUpdate=true;
+  contactShadow.visible=true;
+  // Keep the ring just inside the frame corner so the no-card backdrop stays 241.
+  contactShadow.scale.setScalar(.94);
+  contactShadow.position.set(bodyMode==='opaque'?.006:0,.00025,0);
  }
 
  const loaded=(gltf:{scene:THREE.Group})=>{
