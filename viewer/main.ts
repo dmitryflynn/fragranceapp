@@ -781,7 +781,12 @@ try{
        for(let t=0;t<index.count;t+=3){
         const a=index.getX(t),b=index.getX(t+1),c=index.getX(t+2);
         const top=Math.max(position.getY(a),position.getY(b),position.getY(c));
-        if(top<.005)low.push(a,b,c);
+        // The body's rings sit at 0, 4.2 mm and 8.3 mm and then jump to the
+        // shoulder. Splitting at 5 mm left the 4.2–8.3 mm wall ring to the lit
+        // body, which renders 80: a dark seam between the unlit chamfer and the
+        // bounce (rows 742–745). Take the whole first ring so the two overlays
+        // meet without a gap.
+        if(top<.0085)low.push(a,b,c);
         else{
          high.push(a,b,c);
          if(Math.min(position.getY(a),position.getY(b),position.getY(c))<.016)bounce.push(a,b,c);
@@ -790,50 +795,83 @@ try{
        if(low.length&&high.length){
         geometry.setIndex(high);
         // Bevel: unlit, ramped from near-black at the floor to the wall's tone.
-        const band=new THREE.BufferGeometry();
-        band.setAttribute('position',position.clone());
-        band.setIndex(low);
-        const bandColours=new Float32Array(position.count*3);
-        const floorTone=new THREE.Color(0x03050a),wallTone=new THREE.Color(0x4a5058),tone=new THREE.Color();
-        for(let i=0;i<position.count;i++){
-         const t=Math.min(1,Math.max(0,position.getY(i)/.005));
-         tone.copy(floorTone).lerp(wallTone,t*t);
-         bandColours[i*3]=tone.r;bandColours[i*3+1]=tone.g;bandColours[i*3+2]=tone.b;
+        // The exported chamfer is one quad ring with no vertices between the
+        // floor and its 4.2 mm edge, so a curve written on those two rings is
+        // only ever interpolated in a straight line. Slice the ring into thin
+        // horizontal strips and give every cut its own tone, so the ramp keeps
+        // the shape Cycles' base has (rows 738–758).
+        const floorTone=new THREE.Color(0x03050a),wallTone=new THREE.Color(0x5a606a),tone=new THREE.Color();
+        // Cycles' base ramp is almost straight in the frame (118 at the chamfer's
+        // 4.2 mm edge to 6 at the floor). AgX compresses the top of the tone
+        // range, so a linear ramp reads flat there and then plunges at the floor;
+        // fitted to the measured rows, the tone needs t^2.9 to land within a few
+        // levels of the reference across the whole chamfer.
+        const toneAt=(y:number)=>{
+         const t=Math.min(1,Math.max(0,y/.0043));
+         return tone.copy(floorTone).lerp(wallTone,Math.pow(t,2.9));
+        };
+        const cut=(poly:number[][],yMin:number,yMax:number)=>{
+         const keep=(input:number[][],plane:number,above:boolean)=>{
+          const out:number[][]=[];
+          for(let i=0;i<input.length;i++){
+           const a=input[i],b=input[(i+1)%input.length];
+           const ain=above?a[1]>=plane:a[1]<=plane,bout=above?b[1]>=plane:b[1]<=plane;
+           if(ain)out.push(a);
+           if(ain!==bout){
+            const t=(plane-a[1])/(b[1]-a[1]);
+            out.push([a[0]+(b[0]-a[0])*t,plane,a[2]+(b[2]-a[2])*t]);
+           }
+          }
+          return out;
+         };
+         return keep(keep(poly,yMin,true),yMax,false);
+        };
+        const strips:number[]=[];
+        for(let y=0;y<.0043;y+=.00043)strips.push(y);
+        strips.push(.0043,.0085);
+        const bandPositions:number[]=[],bandColours:number[]=[];
+        const emit=(point:number[])=>{
+         toneAt(point[1]);
+         bandPositions.push(point[0],point[1],point[2]);
+         bandColours.push(tone.r,tone.g,tone.b);
+        };
+        for(let t=0;t<index.count;t+=3){
+         const poly:number[][]=[];
+         for(let k=0;k<3;k++){const v=index.getX(t+k);poly.push([position.getX(v),position.getY(v),position.getZ(v)]);}
+         for(let s=1;s<strips.length;s++){
+          const clipped=cut(poly,strips[s-1],strips[s]);
+          for(let k=2;k<clipped.length;k++){emit(clipped[0]);emit(clipped[k-1]);emit(clipped[k]);}
+         }
         }
-        band.setAttribute('color',new THREE.BufferAttribute(bandColours,3));
+        const band=new THREE.BufferGeometry();
+        band.setAttribute('position',new THREE.Float32BufferAttribute(bandPositions,3));
+        band.setAttribute('color',new THREE.Float32BufferAttribute(bandColours,3));
         const bandMesh=new THREE.Mesh(band,new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:true}));
         bandMesh.name='HeelBand';
         obj.add(bandMesh);
         // Floor bounce: the lacquer mirrors the lit floor over its last ~10 mm,
         // and that reflection is what makes the Cycles body ~40 levels brighter
         // just above the bevel. Add it as an unlit additive band clipped to the
-        // 5-16 mm ring: the body's own triangles span the whole wall, so they
+        // 8.5-12 mm ring: the body's own triangles span the whole wall, so they
         // are cut against both planes instead of being tinted by vertex height.
         if(bounce.length){
-         const bounceTone=new THREE.Color(0.034,0.036,0.04);
-         const yLow=.005,yHigh=.011;
-         const cut=(poly:number[][],below:boolean)=>{
-          const out:number[][]=[];
-          for(let i=0;i<poly.length;i++){
-           const a=poly[i],b=poly[(i+1)%poly.length];
-           const ain=below?a[1]<=yHigh:a[1]>=yLow,bout=below?b[1]<=yHigh:b[1]>=yLow;
-           if(ain)out.push(a);
-           if(ain!==bout){
-            const plane=below?yHigh:yLow,t=(plane-a[1])/(b[1]-a[1]);
-            out.push([a[0]+(b[0]-a[0])*t,plane,a[2]+(b[2]-a[2])*t]);
-           }
-          }
-          return out;
-         };
+         const bounceTone=new THREE.Color(0.020,0.021,0.024);
+         const yLow=.0085,yHigh=.0120;
          const positions:number[]=[],colours:number[]=[];
+         // Full strength at the 8.5 mm ring, fading out by 12 mm. The plume's
+         // only vertices are its clipped edges, so the fade is a straight
+         // interpolation whatever curve is written here — only its top decides
+         // where the glow stops. At 14.8 mm the tail reached rows 685–700 and
+         // lifted the heel band +4/+5/+6; 12 mm keeps that band bit-identical
+         // (73/95/119) and still ramps the wall between rows 700 and 730.
          const push=(point:number[])=>{
-          const t=Math.min(1,Math.max(0,(yHigh-point[1])/(yHigh-yLow)));
+          const t=Math.min(1,Math.max(0,(yHigh-point[1])/(yHigh-.0085)));
           positions.push(point[0],point[1],point[2]);colours.push(bounceTone.r*t,bounceTone.g*t,bounceTone.b*t);
          };
          for(let tri=0;tri<index.count;tri+=3){
           const poly:number[][]=[];
           for(let k=0;k<3;k++){const v=index.getX(tri+k);poly.push([position.getX(v),position.getY(v),position.getZ(v)]);}
-          const clipped=cut(cut(poly,true),false);
+          const clipped=cut(poly,yLow,yHigh);
           for(let k=2;k<clipped.length;k++){push(clipped[0]);push(clipped[k-1]);push(clipped[k]);}
          }
          if(positions.length){
@@ -927,7 +965,11 @@ try{
   const contactMaterial=contactShadow.material as THREE.MeshBasicMaterial;
   contactMaterial.map=bodyMode==='opaque'?contactTextures.fill:contactTextures.ring;
   contactMaterial.color.copy(shadowTint).multiplyScalar(bodyMode==='opaque'?.004:.02);
-  contactMaterial.opacity=bodyMode==='opaque'?.9:bodyMode==='tinted'?.2:.7;
+  // Clear crystal passes the key, so its own contact line is a bright edge, not
+  // a black one: Cycles reads 204–213 on rows 770–772 where the .7 stroke pulled
+  // ours to 137 and smeared the base into the floor. Keep the tint, thin the
+  // stroke out so the line sits on the floor instead of covering it.
+  contactMaterial.opacity=bodyMode==='opaque'?.9:bodyMode==='tinted'?.2:.34;
   contactMaterial.needsUpdate=true;
   contactShadow.visible=true;
   // Keep the ring just inside the frame corner so the no-card backdrop stays 241.

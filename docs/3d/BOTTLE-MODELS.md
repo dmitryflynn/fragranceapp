@@ -170,23 +170,43 @@ Cycles frames at that framing:
     corner. It is masked darker toward the left/front because Cycles' key comes
     from the right: BR540's left band is 180 against its right band's 197, so
     the line is near-black under the lit-left edge and only a soft grey on the
-    lit side.
-  - *The lacquer's bevel* — the body's 0–5 mm triangles — is split into its own
-    unlit mesh carrying a vertical ramp, near-black at the floor and the wall's
-    tone at 5 mm. Every lit material on that facet rendered pale: the bevel
-    faces the lit studio floor, so it mirrors it at `environmentIntensity` 6,
-    which is why the band read 126–135 while Cycles ramps 98 → 6 over the same
-    24 px. The split was first drawn at 0–3.5 mm with a flat colour, which is
-    what kept the bevel pale; 5 mm is the height the Cycles frame's bevel
-    actually covers.
-  - *The floor bounce* — an unlit additive band clipped to the 5–11 mm ring —
+    lit side. The clear family keeps the tint but drops to opacity .34: clear
+    crystal passes the key, so its own contact is a bright edge in Cycles
+    (204–213 on rows 770–772) and the full .7 stroke pulled ours to 137. That
+    single change moved both clear bands from −4/−4/−2 to −1/−1/+0 without
+    touching a region mean; an additive band over the glass base was tried for
+    the rows above it and reverted — at the strength the frame needs (0.34
+    linear) it saturated rows 759–767 and pushed both bands +15.
+  - *The lacquer's bevel* — the body's 0–8.5 mm triangles — is split into its
+    own unlit mesh carrying a vertical ramp, near-black at the floor and the
+    wall's tone at its 4.2 mm edge. Every lit material on that facet rendered
+    pale: the bevel faces the lit studio floor, so it mirrors it at
+    `environmentIntensity` 6, which is why the band read 126–135 while Cycles
+    ramps 118 → 6 over the same 21 px. Two details decide the result. First,
+    the body's rings sit at 0, 4.2 mm and 8.3 mm and then jump to the shoulder:
+    splitting at 5 mm left the 4.2–8.3 mm ring to the lit body, which renders
+    80 and cut a dark seam (rows 742–745) between the unlit face and the glare
+    above it, so the split takes the whole first ring and the two overlays meet
+    without a gap. Second, the exported chamfer is **one quad ring** with no
+    vertices between the floor and 4.2 mm, so a curve written on the two rings
+    is only ever interpolated in a straight line — the first attempts to shape
+    it changed nothing. The face is therefore sliced into eleven horizontal
+    strips, each cut getting its own tone, and the ramp is `t^2.9` from 0x03050a
+    to 0x5a606a: AgX compresses the top of that range, so a linear tone read
+    flat at the wall and then plunged at the floor.
+  - *The floor bounce* — an unlit additive band clipped to the 8.5–12 mm ring —
     puts back the lit floor the lacquer mirrors just above the bevel. The
     Cycles body is 121 at rows 700–745 where ours was 81; without this the
     bevel could only be darkened by breaking the under-base band, because the
     fixed 340–420 × 735–790 box is dominated by the bevel in our framing. The
     band is cut against both planes with a Sutherland–Hodgman pass rather than
     tinted by vertex height: the body's own triangles span the whole wall, and
-    a height-keyed tint leaked 49 levels into the heel band.
+    a height-keyed tint leaked 49 levels into the heel band. Its top edge is
+    what keeps the heel band intact: at 14.8 mm the plume's tail reached rows
+    685–700 and lifted that band +4/+5/+6, and because the mesh's only vertices
+    are its clipped edges the fade is a straight line whatever curve is written
+    — only a lower top helps. At 12 mm the heel band is bit-identical
+    (73/95/119) and the wall between rows 700 and 730 still ramps 80 → 118.
   The shadow is a real scene object, so it is the one added term that does reach
   the no-card frame; it leaves every shared region mean unchanged and the
   backdrop at 241. The bevel is not a framing problem: measured on the frames
@@ -195,12 +215,15 @@ Cycles frames at that framing:
   so the earlier "15 px lower" reading was the pale bevel's own shape, not a
   bottle or camera offset. Measured on the bands Cycles grounds (left of base
   260–340 px and under base 340–420 px, both 735–790 px): BR540/Absolue
-  180/179/177 and 178/178/176 → **176/176/175** and **174/174/174**; Kurky
+  180/179/177 and 178/178/176 → **178/178/178** and **177/177/176**; Kurky
   190/159/136 and 192/161/139 → **187/158/138** and **185/153/131**; OUD
-  115/122/130 and 105/112/122 → **112/119/126** and **107/116/126**. Every
+  115/122/130 and 105/112/122 → **115/119/124** and **109/113/119**. Every
   channel of every band is inside ±8 of Cycles, the far-side floor is 191
   against 197 on the clear flacons (was 205), and the heel band is untouched
-  (clear 186/184/176, Kurky 208/151/111, OUD 73/95/119).
+  (clear 186/184/176, Kurky 208/151/111, OUD 73/95/119). On the OUD the
+  under-base box is also tracked row by row, since an average can hide a wobble:
+  rows 735–753 now run 118 → 83 against Cycles' 120 → 82, every row within ±5,
+  where the previous build bulged +24 at row 740 and fell −33 at row 746.
 
 Measured on shared regions at 700×850 (Cycles mean → app mean, signed delta).
 Every region of every bottle is inside ±10 on every channel; the collar's
