@@ -177,23 +177,31 @@ Cycles frames at that framing:
     touching a region mean; an additive band over the glass base was tried for
     the rows above it and reverted — at the strength the frame needs (0.34
     linear) it saturated rows 759–767 and pushed both bands +15.
-  - *The lacquer's bevel* — the body's 0–8.5 mm triangles — is split into its
-    own unlit mesh carrying a vertical ramp, near-black at the floor and the
-    wall's tone at its 4.2 mm edge. Every lit material on that facet rendered
-    pale: the bevel faces the lit studio floor, so it mirrors it at
+  - *The lacquer's bevel* — the body's first 8.5 mm — is drawn as its own
+    unlit mesh carrying a vertical ramp, near-black at the floor and the wall's
+    tone at its 4.2 mm edge. Every lit material on that facet rendered pale:
+    the bevel faces the lit studio floor, so it mirrors it at
     `environmentIntensity` 6, which is why the band read 126–135 while Cycles
-    ramps 118 → 6 over the same 21 px. Two details decide the result. First,
-    the body's rings sit at 0, 4.2 mm and 8.3 mm and then jump to the shoulder:
-    splitting at 5 mm left the 4.2–8.3 mm ring to the lit body, which renders
-    80 and cut a dark seam (rows 742–745) between the unlit face and the glare
-    above it, so the split takes the whole first ring and the two overlays meet
-    without a gap. Second, the exported chamfer is **one quad ring** with no
-    vertices between the floor and 4.2 mm, so a curve written on the two rings
-    is only ever interpolated in a straight line — the first attempts to shape
-    it changed nothing. The face is therefore sliced into eleven horizontal
-    strips, each cut getting its own tone, and the ramp is `t^2.9` from 0x03050a
-    to 0x5a606a: AgX compresses the top of that range, so a linear tone read
-    flat at the wall and then plunged at the floor.
+    ramps 118 → 6 over the same 21 px. The ramp cannot live in vertex colours.
+    The wall's quads run from the chamfer's 4.2 mm ring straight up to the
+    shoulder, so the 4.2–8.5 mm part of the face has no vertices of its own and
+    an index split cannot separate it — those triangles continue up the wall
+    and stay in the lit body. The overlay is therefore the body's own triangles
+    **clipped** to 0–8.5 mm, the same Sutherland–Hodgman pass the bounce uses,
+    and the ramp is evaluated per pixel by a two-line shader injection:
+    `t^2.9` from 0x03050a to 0x5a606a, because AgX compresses the top of that
+    range, so a linear tone read flat at the wall and then plunged at the
+    floor. Slicing the face into eleven horizontal strips carried the curve at
+    first, but each strip is its own polygon and the hairline cracks between
+    them read as horizontal banding across the bevel at full size in the live
+    orbit viewer; the per-pixel ramp has no seams. Two details decide the
+    result. The authored shell is double-sided and its 4.2–8.3 mm ring is wound
+    inward, so every overlay triangle is re-wound against its own outward
+    radius — without that the ring is culled and only the chamfer draws. And
+    since the overlay is coincident with the body it carries
+    `polygonOffset -2` so it sits in front instead of z-fighting. A small
+    `bandFacing` term fades the band toward the sides (`z` from 0.84 to 1.0) so
+    an unlit face does not read as one flat ribbon of tape around the bottle.
   - *The floor bounce* — an unlit additive band clipped to the 8.5–12 mm ring —
     puts back the lit floor the lacquer mirrors just above the bevel. The
     Cycles body is 121 at rows 700–745 where ours was 81; without this the
@@ -207,6 +215,14 @@ Cycles frames at that framing:
     are its clipped edges the fade is a straight line whatever curve is written
     — only a lower top helps. At 12 mm the heel band is bit-identical
     (73/95/119) and the wall between rows 700 and 730 still ramps 80 → 118.
+  The pass that closed this was made in the live orbit viewer rather than the
+  catalogue frame — the same HTML without `#catalogue`, 900×1100 at the default
+  camera, plus a 3× crop of the base for the OUD and both clear flacons. That
+  is what exposed the strip cracks: the orthographic frame's 21 px bevel hides
+  them. At full size the OUD bevel is now one smooth band with a crisp top
+  edge, no stair-stepping where the bounce ramp runs and no wobble along the
+  contact line, and the clear flacons' contact edge is the same crisp line it
+  is against Cycles.
   The shadow is a real scene object, so it is the one added term that does reach
   the no-card frame; it leaves every shared region mean unchanged and the
   backdrop at 241. The bevel is not a framing problem: measured on the frames
@@ -217,12 +233,12 @@ Cycles frames at that framing:
   260–340 px and under base 340–420 px, both 735–790 px): BR540/Absolue
   180/179/177 and 178/178/176 → **178/178/178** and **177/177/176**; Kurky
   190/159/136 and 192/161/139 → **187/158/138** and **185/153/131**; OUD
-  115/122/130 and 105/112/122 → **115/119/124** and **109/113/119**. Every
+  115/122/130 and 105/112/122 → **115/119/123** and **109/113/119**. Every
   channel of every band is inside ±8 of Cycles, the far-side floor is 191
   against 197 on the clear flacons (was 205), and the heel band is untouched
   (clear 186/184/176, Kurky 208/151/111, OUD 73/95/119). On the OUD the
   under-base box is also tracked row by row, since an average can hide a wobble:
-  rows 735–753 now run 118 → 83 against Cycles' 120 → 82, every row within ±5,
+  rows 735–753 now run 118 → 82 against Cycles' 120 → 82, every row within ±5,
   where the previous build bulged +24 at row 740 and fell −33 at row 746.
 
 Measured on shared regions at 700×850 (Cycles mean → app mean, signed delta).

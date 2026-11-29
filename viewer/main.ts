@@ -778,6 +778,19 @@ try{
       const index=geometry.index;
       if(index){
        const low:number[]=[],high:number[]=[],bounce:number[]=[];
+       // The authored shell is double-sided, so its winding is not consistent:
+       // the 4.2–8.3 mm wall ring faces inward. An unlit FrontSide overlay drawn
+       // with those triangles is culled and leaves the ring lit, so every
+       // overlay triangle is re-wound against its own outward radius.
+       const pair=(a:number,b:number,c:number)=>{
+        const ax=position.getX(a),ay=position.getY(a),az=position.getZ(a);
+        const bx=position.getX(b),by=position.getY(b),bz=position.getZ(b);
+        const cx=position.getX(c),cy=position.getY(c),cz=position.getZ(c);
+        const ux=bx-ax,uy=by-ay,uz=bz-az,vx=cx-ax,vy=cy-ay,vz=cz-az;
+        const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+        const ox=(ax+bx+cx)/3,oz=(az+bz+cz)/3;
+        return nx*ox+nz*oz>=0?[a,b,c]:[a,c,b];
+       };
        for(let t=0;t<index.count;t+=3){
         const a=index.getX(t),b=index.getX(t+1),c=index.getX(t+2);
         const top=Math.max(position.getY(a),position.getY(b),position.getY(c));
@@ -786,30 +799,22 @@ try{
         // body, which renders 80: a dark seam between the unlit chamfer and the
         // bounce (rows 742–745). Take the whole first ring so the two overlays
         // meet without a gap.
-        if(top<.0085)low.push(a,b,c);
+        if(top<.0085)low.push(...pair(a,b,c));
         else{
          high.push(a,b,c);
          if(Math.min(position.getY(a),position.getY(b),position.getY(c))<.016)bounce.push(a,b,c);
         }
        }
        if(low.length&&high.length){
-        geometry.setIndex(high);
         // Bevel: unlit, ramped from near-black at the floor to the wall's tone.
-        // The exported chamfer is one quad ring with no vertices between the
-        // floor and its 4.2 mm edge, so a curve written on those two rings is
-        // only ever interpolated in a straight line. Slice the ring into thin
-        // horizontal strips and give every cut its own tone, so the ramp keeps
-        // the shape Cycles' base has (rows 738–758).
-        const floorTone=new THREE.Color(0x03050a),wallTone=new THREE.Color(0x5a606a),tone=new THREE.Color();
-        // Cycles' base ramp is almost straight in the frame (118 at the chamfer's
-        // 4.2 mm edge to 6 at the floor). AgX compresses the top of the tone
-        // range, so a linear ramp reads flat there and then plunges at the floor;
-        // fitted to the measured rows, the tone needs t^2.9 to land within a few
-        // levels of the reference across the whole chamfer.
-        const toneAt=(y:number)=>{
-         const t=Math.min(1,Math.max(0,y/.0043));
-         return tone.copy(floorTone).lerp(wallTone,Math.pow(t,2.9));
-        };
+        // The wall's quads run from the chamfer's 4.2 mm ring straight up to the
+        // shoulder, so the 4.2–8.5 mm part of it cannot be separated by an index
+        // split — it has to be clipped out of those long quads, exactly like the
+        // bounce above. One clipped mesh, ramp evaluated per pixel: a curve
+        // stored in vertex colours can only be a straight line across a ring,
+        // and slicing the ring into strips left hairline cracks that read as
+        // horizontal banding at full size.
+        const floorTone=new THREE.Color(0x03050a),wallTone=new THREE.Color(0x5a606a);
         const cut=(poly:number[][],yMin:number,yMax:number)=>{
          const keep=(input:number[][],plane:number,above:boolean)=>{
           const out:number[][]=[];
@@ -826,27 +831,48 @@ try{
          };
          return keep(keep(poly,yMin,true),yMax,false);
         };
-        const strips:number[]=[];
-        for(let y=0;y<.0043;y+=.00043)strips.push(y);
-        strips.push(.0043,.0085);
-        const bandPositions:number[]=[],bandColours:number[]=[];
-        const emit=(point:number[])=>{
-         toneAt(point[1]);
-         bandPositions.push(point[0],point[1],point[2]);
-         bandColours.push(tone.r,tone.g,tone.b);
-        };
+        const bandPositions:number[]=[];
+        const pushBand=(point:number[])=>{bandPositions.push(point[0],point[1],point[2]);};
         for(let t=0;t<index.count;t+=3){
+         const a=index.getX(t),b=index.getX(t+1),c=index.getX(t+2);
+         if(Math.min(position.getY(a),position.getY(b),position.getY(c))>=.0085)continue;
+         const wound=pair(a,b,c);
          const poly:number[][]=[];
-         for(let k=0;k<3;k++){const v=index.getX(t+k);poly.push([position.getX(v),position.getY(v),position.getZ(v)]);}
-         for(let s=1;s<strips.length;s++){
-          const clipped=cut(poly,strips[s-1],strips[s]);
-          for(let k=2;k<clipped.length;k++){emit(clipped[0]);emit(clipped[k-1]);emit(clipped[k]);}
-         }
+         for(let k=0;k<3;k++){const v=wound[k];poly.push([position.getX(v),position.getY(v),position.getZ(v)]);}
+         const clipped=cut(poly,0,.0085);
+         for(let k=2;k<clipped.length;k++){pushBand(clipped[0]);pushBand(clipped[k-1]);pushBand(clipped[k]);}
         }
         const band=new THREE.BufferGeometry();
         band.setAttribute('position',new THREE.Float32BufferAttribute(bandPositions,3));
-        band.setAttribute('color',new THREE.Float32BufferAttribute(bandColours,3));
-        const bandMesh=new THREE.Mesh(band,new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:true}));
+        // The overlay shares the body's geometry, and the authored shell keeps
+        // some triangles (the 4.2–8.3 mm wall ring) in the body's own index, so
+        // the two surfaces are coincident and z-fight: that is what showed as
+        // horizontal stripes at full size. Pull the overlay in front.
+        const bandMaterial=new THREE.MeshBasicMaterial({toneMapped:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+        bandMaterial.onBeforeCompile=(shader)=>{
+         shader.vertexShader='varying vec3 vBandPos;\n'+shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\nvBandPos=position;',
+         );
+         // Cycles' base ramp is almost straight in the frame (118 at the chamfer's
+         // 4.2 mm edge to 6 at the floor). AgX compresses the top of the tone
+         // range, so a linear ramp reads flat there and then plunges at the
+         // floor; fitted to the measured rows, the tone needs t^2.9.
+         shader.fragmentShader='varying vec3 vBandPos;\n'+shader.fragmentShader.replace(
+          '#include <color_fragment>',
+          '#include <color_fragment>\n'+
+          'float bandT=clamp(vBandPos.y/.0043,0.,1.);\n'+
+          `vec3 bandColour=mix(vec3(${floorTone.r},${floorTone.g},${floorTone.b}),vec3(${wallTone.r},${wallTone.g},${wallTone.b}),pow(bandT,2.9));\n`+
+          // An unlit face ignores the camera, which made the base read as one
+          // flat ribbon of tape around the bottle. Tilt it with the facet it
+          // belongs to: the front keeps the measured value, the sides fall away
+          // the way the lit lacquer above them does.
+          'float bandFacing=mix(.84,1.,clamp(vBandPos.z/.029,-1.,1.));\n'+
+          'diffuseColor.rgb=bandColour*bandFacing;',
+         );
+        };
+        bandMaterial.customProgramCacheKey=()=>'heel-band';
+        const bandMesh=new THREE.Mesh(band,bandMaterial);
         bandMesh.name='HeelBand';
         obj.add(bandMesh);
         // Floor bounce: the lacquer mirrors the lit floor over its last ~10 mm,
@@ -870,7 +896,8 @@ try{
          };
          for(let tri=0;tri<index.count;tri+=3){
           const poly:number[][]=[];
-          for(let k=0;k<3;k++){const v=index.getX(tri+k);poly.push([position.getX(v),position.getY(v),position.getZ(v)]);}
+          const wound=pair(index.getX(tri),index.getX(tri+1),index.getX(tri+2));
+          for(let k=0;k<3;k++){const v=wound[k];poly.push([position.getX(v),position.getY(v),position.getZ(v)]);}
           const clipped=cut(poly,yLow,yHigh);
           for(let k=2;k<clipped.length;k++){push(clipped[0]);push(clipped[k-1]);push(clipped[k]);}
          }
