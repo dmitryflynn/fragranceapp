@@ -170,13 +170,34 @@ Cycles frames at that framing:
     corner. It is masked darker toward the left/front because Cycles' key comes
     from the right: BR540's left band is 180 against its right band's 197, so
     the line is near-black under the lit-left edge and only a soft grey on the
-    lit side. The clear family keeps the tint but drops to opacity .34: clear
-    crystal passes the key, so its own contact is a bright edge in Cycles
-    (204–213 on rows 770–772) and the full .7 stroke pulled ours to 137. That
-    single change moved both clear bands from −4/−4/−2 to −1/−1/+0 without
-    touching a region mean; an additive band over the glass base was tried for
-    the rows above it and reverted — at the strength the frame needs (0.34
-    linear) it saturated rows 759–767 and pushed both bands +15.
+    lit side. The clear family's ring is now off entirely: clear crystal passes
+    the key, so its contact is a bright edge carried by the shell itself (the
+    next bullet), and a floor stroke outside that edge could only smear rows
+    768–776 back into shadow. The additive band tried over the glass base was
+    reverted — at the strength the frame needs (0.34 linear) it saturated rows
+    759–767 and pushed both bands +15; the clipped overlay below replaces it
+    without adding light.
+  - *The clear contact bevel* — the shell's bottom 6.5 mm — uses the same
+    clipped, unlit overlay as the lacquer bevel, with a per-pixel ramp fitted
+    to the clear reference. Transmission alone left the whole base one flat
+    grey slab: it samples the shadowed floor through the glass and cannot carry
+    the bright contact bevel Cycles has over the bottom millimetre, or the
+    near-black base volume above it. The shell's rings at 0/4/8 mm make the
+    bottom 6.5 mm a real facet, so the body's own quads are clipped to that
+    band and re-wound outward. The material is unlit and untone-mapped, the
+    ramp is stored in linear space, and its stops are the reference's sRGB
+    levels: 215 at the floor, a 240 peak at 0.45 mm, 157 by 2 mm, 98 over
+    4.4–5.5 mm, and 135 at the 6.5 mm cut. The dark upper stop is as much a
+    band constraint as a look: it is what keeps the under-base box inside ±8
+    while the contact rows gain their missing 50 levels. A `contactFacing` term
+    grades the band to .84 on the left because the reference's key comes from
+    the right, and `polygonOffset -2` keeps the coincident overlay in front of
+    the transmissive body. The clear pool's opacity also drops from .55 to .36:
+    with the line gone, the floor in front of the base was still 20–25 levels
+    under Cycles, and the pool was the remaining occluder. Measured on BR540,
+    rows 768–776 now read 225/218/210/203/199/199/200/203/207 against Cycles'
+    228/222/213/204/197/198/203/210/216 — a mean delta of −4 where the flat
+    base was −50.
   - *The lacquer's bevel* — the body's first 8.5 mm — is drawn as its own
     unlit mesh carrying a vertical ramp, near-black at the floor and the wall's
     tone at its 4.2 mm edge. Every lit material on that facet rendered pale:
@@ -221,8 +242,12 @@ Cycles frames at that framing:
   is what exposed the strip cracks: the orthographic frame's 21 px bevel hides
   them. At full size the OUD bevel is now one smooth band with a crisp top
   edge, no stair-stepping where the bounce ramp runs and no wobble along the
-  contact line, and the clear flacons' contact edge is the same crisp line it
-  is against Cycles.
+  contact line, and the clear flacons' contact edge is now a bright bevel over
+  a dark base volume instead of a grey smear. The captures behind these
+  measurements come from `artifacts/shoot-batch.mjs`: it waits on the viewer's
+  completed-frame counter (`__bottle.paint()` renders synchronously) and keeps
+  a frame only after two byte-identical screenshots, so the cold first frame
+  can no longer be caught mid-compile.
   The shadow is a real scene object, so it is the one added term that does reach
   the no-card frame; it leaves every shared region mean unchanged and the
   backdrop at 241. The bevel is not a framing problem: measured on the frames
@@ -231,7 +256,7 @@ Cycles frames at that framing:
   so the earlier "15 px lower" reading was the pale bevel's own shape, not a
   bottle or camera offset. Measured on the bands Cycles grounds (left of base
   260–340 px and under base 340–420 px, both 735–790 px): BR540/Absolue
-  180/179/177 and 178/178/176 → **178/178/178** and **177/177/176**; Kurky
+  180/179/177 and 178/178/176 → **183/183/183** and **176/176/176**; Kurky
   190/159/136 and 192/161/139 → **187/158/138** and **185/153/131**; OUD
   115/122/130 and 105/112/122 → **115/119/123** and **109/113/119**. Every
   channel of every band is inside ±8 of Cycles, the far-side floor is 191

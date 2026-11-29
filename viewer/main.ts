@@ -22,6 +22,11 @@ try{
  controls.minPolarAngle=.15;controls.maxPolarAngle=Math.PI-.15;controls.enableDamping=false;
  controls.update();controls.saveState();
  let view:THREE.Camera=camera;
+ // Completed draws. The catalogue capture waits on this instead of a wall-clock
+ // delay: the first frame of a cold browser compiles every shader and can take
+ // longer than any fixed timeout, which is how one batch run caught BR540
+ // mid-compile.
+ let frameCount=0;
 
  // Studio rig rebuilt from the .blend: three DISK area lights around the
  // flacon, a white studio floor and a dark room above it.
@@ -376,6 +381,7 @@ try{
    geometry.attributes.position.needsUpdate=true;geometry.attributes.packetSize.needsUpdate=true;geometry.attributes.packetAlpha.needsUpdate=true;
   }
   renderer.render(scene,view);
+  frameCount++;
   if(t<1||age<1.05)request();
  }
  function command(event:MessageEvent){
@@ -564,6 +570,39 @@ try{
   geometry.computeBoundingSphere();geometry.computeBoundingBox();
  }
 
+ // The authored shell is double-sided, so its winding is not consistent: the
+ // 4.2–8.3 mm wall ring faces inward. An unlit FrontSide overlay drawn with
+ // those triangles is culled and leaves the ring lit, so every overlay triangle
+ // is re-wound against its own outward radius.
+ const windOut=(position:THREE.BufferAttribute|THREE.InterleavedBufferAttribute,a:number,b:number,c:number)=>{
+  const ax=position.getX(a),ay=position.getY(a),az=position.getZ(a);
+  const bx=position.getX(b),by=position.getY(b),bz=position.getZ(b);
+  const cx=position.getX(c),cy=position.getY(c),cz=position.getZ(c);
+  const ux=bx-ax,uy=by-ay,uz=bz-az,vx=cx-ax,vy=cy-ay,vz=cz-az;
+  const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+  const ox=(ax+bx+cx)/3,oz=(az+bz+cz)/3;
+  return nx*ox+nz*oz>=0?[a,b,c]:[a,c,b];
+ };
+ // Clip a triangle polygon against two horizontal planes (Sutherland–Hodgman).
+ // A wall's quads run from one ring to the next, so a facet that ends between
+ // rings has to be cut out of them rather than selected by vertex height.
+ const cutBand=(poly:number[][],yMin:number,yMax:number)=>{
+  const keep=(input:number[][],plane:number,above:boolean)=>{
+   const out:number[][]=[];
+   for(let i=0;i<input.length;i++){
+    const a=input[i],b=input[(i+1)%input.length];
+    const ain=above?a[1]>=plane:a[1]<=plane,bout=above?b[1]>=plane:b[1]<=plane;
+    if(ain)out.push(a);
+    if(ain!==bout){
+     const t=(plane-a[1])/(b[1]-a[1]);
+     out.push([a[0]+(b[0]-a[0])*t,plane,a[2]+(b[2]-a[2])*t]);
+    }
+   }
+   return out;
+  };
+  return keep(keep(poly,yMin,true),yMax,false);
+ };
+
  function dressBottle(root:THREE.Object3D){
   // Only the transmissive crystal gets the rounded shoulder. The OUD family is
   // an opaque lacquer whose authored chamfer already matches the Cycles facet;
@@ -730,6 +769,81 @@ try{
       // (measured: body centre G 158 → 144, shoulder B 151 → 164).
       material.envMap=tintStudio(glassTint);material.envMapIntensity=.945;
      }
+     // The clear base meets the floor on a bright bevel. Cycles shows a crisp
+     // white rim over its bottom ~1.5 mm and a near-black glass volume above it,
+     // while transmission alone samples the shadowed floor and renders the whole
+     // base as one grey slab. Draw the shell's bottom 6.5 mm — the 0/4/8 mm
+     // rings — as an unlit overlay, the lacquer bevel's pass: a per-pixel ramp
+     // fitted to the reference's row profile, clipped out of the wall quads and
+     // laid over the transmissive body with polygonOffset.
+     if(clearGlass&&/^Bottle_/i.test(obj.name)&&!obj.userData.contactBand){
+      const geometry=obj.geometry as THREE.BufferGeometry;
+      geometry.computeBoundingBox();
+      const position=geometry.attributes.position;
+      const index=geometry.index;
+      if(index){
+       const positions:number[]=[];
+       for(let t=0;t<index.count;t+=3){
+        const a=index.getX(t),b=index.getX(t+1),c=index.getX(t+2);
+        if(Math.min(position.getY(a),position.getY(b),position.getY(c))>=.0065)continue;
+        const wound=windOut(position,a,b,c);
+        const poly:number[][]=[];
+        for(let k=0;k<3;k++){const v=wound[k];poly.push([position.getX(v),position.getY(v),position.getZ(v)]);}
+        const clipped=cutBand(poly,0,.0065);
+        for(let k=2;k<clipped.length;k++){
+         positions.push(clipped[0][0],clipped[0][1],clipped[0][2]);
+         positions.push(clipped[k-1][0],clipped[k-1][1],clipped[k-1][2]);
+         positions.push(clipped[k][0],clipped[k][1],clipped[k][2]);
+        }
+       }
+       if(positions.length){
+        const band=new THREE.BufferGeometry();
+        band.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+        const half=Math.max(Math.abs(geometry.boundingBox!.min.x),Math.abs(geometry.boundingBox!.max.x))||.029;
+        // The reference's under-base rows, read bottom-up as a fraction of the
+        // 6.5 mm band: the bright contact bevel over the bottom ~1 mm, the
+        // body's own grey through 3.8 mm, then the near-black glass volume at
+        // 4.4–5.5 mm. The 3 mm shoulder stays at the glass's own value: a lit
+        // stop there striped the base because our frame sits a few pixels
+        // higher than the reference's. Values are sRGB display levels, so the
+        // material is unlit and untone-mapped and the ramp is stored in linear
+        // space.
+        const tone=(v:number)=>new THREE.Color().setRGB(v/255,v/255,v/255,THREE.SRGBColorSpace);
+        const stops:[number,number][]=[[0,215],[.07,240],[.20,160],[.30,157],[.58,157],[.68,110],[.85,98],[1,135]];
+        const f=(v:number)=>v.toFixed(4);
+        let ramp='';
+        for(let i=1;i<stops.length;i++){
+         const [from]=stops[i-1],[at,value]=stops[i];
+         const color=tone(value);
+         ramp+=`contactColour=mix(contactColour,vec3(${color.r},${color.g},${color.b}),smoothstep(${f(Math.max(from,at-.08))},${f(at)},contactT));\n`;
+        }
+        const bandMaterial=new THREE.MeshBasicMaterial({toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+        bandMaterial.onBeforeCompile=(shader)=>{
+         shader.vertexShader='varying vec3 vContactPos;\n'+shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\nvContactPos=position;',
+         );
+         shader.fragmentShader='varying vec3 vContactPos;\n'+shader.fragmentShader.replace(
+          '#include <color_fragment>',
+          '#include <color_fragment>\n'+
+          'float contactT=clamp(vContactPos.y/.0065,0.,1.);\n'+
+          'vec3 contactColour=vec3('+tone(stops[0][1]).r+','+tone(stops[0][1]).g+','+tone(stops[0][1]).b+');\n'+
+          ramp+
+          // The key comes from the right: the reference's bright rim is ~.85
+          // as strong on the left band as on the right, so grade the unlit band
+          // across the base instead of drawing one flat ribbon.
+          `float contactFacing=mix(.84,1.,smoothstep(${(-half).toFixed(4)},${half.toFixed(4)},vContactPos.x));\n`+
+          'diffuseColor.rgb=contactColour*contactFacing;',
+         );
+        };
+        bandMaterial.customProgramCacheKey=()=>`clear-contact-${half}`;
+        const bandMesh=new THREE.Mesh(band,bandMaterial);
+        bandMesh.name='ContactBand';
+        obj.add(bandMesh);
+       }
+      }
+      obj.userData.contactBand=true;
+     }
      material.attenuationColor=clearGlass?new THREE.Color(.82,.80,.70):glassTint.clone().lerp(new THREE.Color(.78,.82,.78),.5);
      material.ior=1.46;material.specularIntensity=1;
      material.roughness=0;material.dispersion=0;
@@ -778,19 +892,6 @@ try{
       const index=geometry.index;
       if(index){
        const low:number[]=[],high:number[]=[],bounce:number[]=[];
-       // The authored shell is double-sided, so its winding is not consistent:
-       // the 4.2–8.3 mm wall ring faces inward. An unlit FrontSide overlay drawn
-       // with those triangles is culled and leaves the ring lit, so every
-       // overlay triangle is re-wound against its own outward radius.
-       const pair=(a:number,b:number,c:number)=>{
-        const ax=position.getX(a),ay=position.getY(a),az=position.getZ(a);
-        const bx=position.getX(b),by=position.getY(b),bz=position.getZ(b);
-        const cx=position.getX(c),cy=position.getY(c),cz=position.getZ(c);
-        const ux=bx-ax,uy=by-ay,uz=bz-az,vx=cx-ax,vy=cy-ay,vz=cz-az;
-        const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
-        const ox=(ax+bx+cx)/3,oz=(az+bz+cz)/3;
-        return nx*ox+nz*oz>=0?[a,b,c]:[a,c,b];
-       };
        for(let t=0;t<index.count;t+=3){
         const a=index.getX(t),b=index.getX(t+1),c=index.getX(t+2);
         const top=Math.max(position.getY(a),position.getY(b),position.getY(c));
@@ -799,7 +900,7 @@ try{
         // body, which renders 80: a dark seam between the unlit chamfer and the
         // bounce (rows 742–745). Take the whole first ring so the two overlays
         // meet without a gap.
-        if(top<.0085)low.push(...pair(a,b,c));
+        if(top<.0085)low.push(...windOut(position,a,b,c));
         else{
          high.push(a,b,c);
          if(Math.min(position.getY(a),position.getY(b),position.getY(c))<.016)bounce.push(a,b,c);
@@ -815,31 +916,15 @@ try{
         // and slicing the ring into strips left hairline cracks that read as
         // horizontal banding at full size.
         const floorTone=new THREE.Color(0x03050a),wallTone=new THREE.Color(0x5a606a);
-        const cut=(poly:number[][],yMin:number,yMax:number)=>{
-         const keep=(input:number[][],plane:number,above:boolean)=>{
-          const out:number[][]=[];
-          for(let i=0;i<input.length;i++){
-           const a=input[i],b=input[(i+1)%input.length];
-           const ain=above?a[1]>=plane:a[1]<=plane,bout=above?b[1]>=plane:b[1]<=plane;
-           if(ain)out.push(a);
-           if(ain!==bout){
-            const t=(plane-a[1])/(b[1]-a[1]);
-            out.push([a[0]+(b[0]-a[0])*t,plane,a[2]+(b[2]-a[2])*t]);
-           }
-          }
-          return out;
-         };
-         return keep(keep(poly,yMin,true),yMax,false);
-        };
         const bandPositions:number[]=[];
         const pushBand=(point:number[])=>{bandPositions.push(point[0],point[1],point[2]);};
         for(let t=0;t<index.count;t+=3){
          const a=index.getX(t),b=index.getX(t+1),c=index.getX(t+2);
          if(Math.min(position.getY(a),position.getY(b),position.getY(c))>=.0085)continue;
-         const wound=pair(a,b,c);
+         const wound=windOut(position,a,b,c);
          const poly:number[][]=[];
          for(let k=0;k<3;k++){const v=wound[k];poly.push([position.getX(v),position.getY(v),position.getZ(v)]);}
-         const clipped=cut(poly,0,.0085);
+         const clipped=cutBand(poly,0,.0085);
          for(let k=2;k<clipped.length;k++){pushBand(clipped[0]);pushBand(clipped[k-1]);pushBand(clipped[k]);}
         }
         const band=new THREE.BufferGeometry();
@@ -896,9 +981,9 @@ try{
          };
          for(let tri=0;tri<index.count;tri+=3){
           const poly:number[][]=[];
-          const wound=pair(index.getX(tri),index.getX(tri+1),index.getX(tri+2));
+          const wound=windOut(position,index.getX(tri),index.getX(tri+1),index.getX(tri+2));
           for(let k=0;k<3;k++){const v=wound[k];poly.push([position.getX(v),position.getY(v),position.getZ(v)]);}
-          const clipped=cut(poly,yLow,yHigh);
+          const clipped=cutBand(poly,yLow,yHigh);
           for(let k=2;k<clipped.length;k++){push(clipped[0]);push(clipped[k-1]);push(clipped[k]);}
          }
          if(positions.length){
@@ -982,7 +1067,7 @@ try{
   if(bodyMode==='tinted')shadowTint.r*=1.25;
   const shadowMaterial=softShadow.material as THREE.MeshBasicMaterial;
   shadowMaterial.color.copy(shadowTint).multiplyScalar(bodyMode==='opaque'?.004:bodyMode==='tinted'?.19:.185);
-  shadowMaterial.opacity=bodyMode==='opaque'?.98:bodyMode==='tinted'?.72:.55;
+  shadowMaterial.opacity=bodyMode==='opaque'?.98:bodyMode==='tinted'?.72:.36;
   shadowMaterial.needsUpdate=true;
   softShadow.scale.setScalar(bodyMode==='opaque'?.62:bodyMode==='tinted'?.58:.7);
   // The lacquer body blocks the key itself, so its cast sits slightly off the
@@ -996,9 +1081,12 @@ try{
   // a black one: Cycles reads 204–213 on rows 770–772 where the .7 stroke pulled
   // ours to 137 and smeared the base into the floor. Keep the tint, thin the
   // stroke out so the line sits on the floor instead of covering it.
-  contactMaterial.opacity=bodyMode==='opaque'?.9:bodyMode==='tinted'?.2:.34;
+  contactMaterial.opacity=bodyMode==='opaque'?.9:bodyMode==='tinted'?.2:0;
   contactMaterial.needsUpdate=true;
-  contactShadow.visible=true;
+  // The clear family's edge is now the clipped unlit rim on the shell itself.
+  // A floor ring outside that rim can only smear the contact across rows
+  // 768–776, where Cycles is already back to bright floor.
+  contactShadow.visible=bodyMode!=='clear';
   // Keep the ring just inside the frame corner so the no-card backdrop stays 241.
   contactShadow.scale.setScalar(.94);
   contactShadow.position.set(bodyMode==='opaque'?.006:0,.00025,0);
@@ -1030,7 +1118,7 @@ try{
   });
   if(!legacyLook)dressBottle(gltf.scene);
   if(!cap||!actuator||!nozzle){send('error');return;}
-  (window as unknown as {__bottle:unknown}).__bottle={renderer,scene,camera,model:gltf.scene};
+  (window as unknown as {__bottle:unknown}).__bottle={renderer,scene,camera,model:gltf.scene,get frames(){return frameCount;},get view(){return view;},paint(){renderer.render(scene,view);frameCount++;}};
   capRest=cap.position.clone();capRotation=cap.quaternion.clone();buttonRest=actuator.position.y;
   request();send('ready');
  };
