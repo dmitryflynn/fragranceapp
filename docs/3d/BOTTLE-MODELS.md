@@ -259,7 +259,7 @@ Cycles frames at that framing:
   180/179/177 and 178/178/176 → **183/183/183** and **176/176/176**; Kurky
   190/159/136 and 192/161/139 → **187/158/138** and **185/153/131**; OUD
   115/122/130 and 105/112/122 → **115/119/123** and **109/113/119**. Every
-  channel of every band is inside ±8 of Cycles, the far-side floor is 191
+  channel of every band is inside ±8 of Cycles, the far-side floor is 194
   against 197 on the clear flacons (was 205), and the heel band is untouched
   (clear 186/184/176, Kurky 208/151/111, OUD 73/95/119). On the OUD the
   under-base box is also tracked row by row, since an average can hide a wobble:
