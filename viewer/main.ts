@@ -262,7 +262,6 @@ try{
  // refracts a shadowed floor instead of a flat bright sweep. That is what the
  // base treatments were painting back, one bottle at a time.
  const floorUniforms={
-  uCamera:{value:new THREE.Vector3()},
   uInvViewProj:{value:new THREE.Matrix4()},
   uHalf:{value:new THREE.Vector2(.029,.029)},
   uBlock:{value:.32},
@@ -275,7 +274,11 @@ try{
   // Authored in display space: the backdrop is a photograph of a lit floor, not
   // a surface the renderer should re-light or tone-map.
   uniforms:floorUniforms,
-  vertexShader:'varying vec2 vUv;varying vec3 vRay;uniform vec3 uCamera;uniform mat4 uInvViewProj;void main(){vUv=uv;vec4 far=uInvViewProj*vec4(position.xy,1.,1.);vRay=far.xyz/max(far.w,.0001)-uCamera;gl_Position=vec4(position.xy,1.,1.);}',
+  // Unproject the near and far points of this pixel's ray. Starting at the
+  // camera origin only works for a perspective camera: an orthographic ray is
+  // offset per pixel and does not pass through that origin, which put the
+  // contact shadow off the floor in the catalogue frame.
+  vertexShader:'varying vec2 vUv;varying vec3 vStart;varying vec3 vRay;uniform mat4 uInvViewProj;void main(){vUv=uv;vec4 near=uInvViewProj*vec4(position.xy,-1.,1.);vec4 far=uInvViewProj*vec4(position.xy,1.,1.);vStart=near.xyz/near.w;vRay=far.xyz/far.w-vStart;gl_Position=vec4(position.xy,1.,1.);}',
   // The reference studio sweep is a photographic ramp: the frame reads ~119
   // at the top and climbs almost linearly to ~250 just below the flacon, then
   // sits at 240-250 across the foreground. A linear mix of three colours
@@ -284,8 +287,8 @@ try{
   // tone-mapped or colour-managed). The faint lift at the lower right is the
   // key spilling across the floor.
   fragmentShader:[
-   'varying vec2 vUv;varying vec3 vRay;',
-   'uniform vec3 uCamera;uniform vec2 uHalf;uniform float uBlock;uniform float uCast;uniform vec2 uCastOffset;uniform vec3 uTint;',
+   'varying vec2 vUv;varying vec3 vStart;varying vec3 vRay;',
+   'uniform vec2 uHalf;uniform float uBlock;uniform float uCast;uniform vec2 uCastOffset;uniform vec3 uTint;',
    'float sweep(float t){float v=mix(244.,240.,smoothstep(0.,.08,t));v=mix(v,250.,smoothstep(.08,.27,t));v=mix(v,240.,smoothstep(.27,.38,t));v=mix(v,225.,smoothstep(.38,.46,t));v=mix(v,202.,smoothstep(.46,.55,t));v=mix(v,178.,smoothstep(.55,.65,t));v=mix(v,158.,smoothstep(.65,.74,t));v=mix(v,138.,smoothstep(.74,.84,t));v=mix(v,119.,smoothstep(.84,.93,t));v=mix(v,112.,smoothstep(.93,1.,t));return v/255.;}',
    'float rounded(vec2 p,vec2 h,float r){vec2 q=abs(p)-h+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}',
    'void main(){',
@@ -294,9 +297,9 @@ try{
    // Where this pixel's ray meets the floor plane: the footprint blocks it. The
    // 1.5 mm penumbra keeps the contact as crisp as the flacon's own foot.
    ' if(vRay.y<-.0001){',
-   '  float hit=-uCamera.y/vRay.y;',
+   '  float hit=-vStart.y/vRay.y;',
    '  if(hit>0.){',
-   '   vec2 p=(uCamera+vRay*hit).xz;',
+   '   vec2 p=(vStart+vRay*hit).xz;',
    // The occlusion reaches past the footprint and fades over ~1 cm: a glass
    // foot refracts the floor just outside its own rim, and a hard core edge put
    // a bright ring there that read as a white outline around the base.
@@ -366,7 +369,6 @@ try{
    geometry.attributes.position.needsUpdate=true;geometry.attributes.packetSize.needsUpdate=true;geometry.attributes.packetAlpha.needsUpdate=true;
   }
   view.updateMatrixWorld();
-  view.getWorldPosition(floorUniforms.uCamera.value);
   floorUniforms.uInvViewProj.value.multiplyMatrices(view.projectionMatrix,view.matrixWorldInverse).invert();
   renderer.render(scene,view);
   frameCount++;

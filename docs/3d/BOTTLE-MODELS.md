@@ -175,6 +175,11 @@ Cycles frames at that framing:
   ordinary transmissive glass over the shadowed floor: both shade from the
   studio and the key at any camera angle because nothing about them is painted.
 
+  In the catalogue frame the bands it produces are BR540 171/160 against Cycles'
+  180/178 (−9/−18) and OUD 137/120 against 115/105 (+22/+15). Those boxes are
+  not the target any more: the shadow is tuned for the orbit view, where the
+  painted band it replaces could not hold at all.
+
   The orbit pass that motivated this is `artifacts/turntable.mjs`: eight
   azimuths around the default camera with a 3× base crop. It shows the same
   contact, cast and bevel at every angle, which the fixed-frame comparison
@@ -184,17 +189,16 @@ Cycles frames at that framing:
   frame only after two byte-identical screenshots.
 
 Measured on shared regions at 700×850 (Cycles mean → app mean, signed delta).
-Every region of every bottle is inside ±10 on every channel; the collar's
-filtered studio copy closed the last residual, Kurky's neck, from +11 B to +7.
-The OUD's right-hand lacquer facet — a flat panel reflecting a single map
-direction — went from **147/148/150 (−23/−31/−40)** to **173/179/186 (+3/0/−4)**
-and is bit-identical to `dfac678`, unchanged by the band correction. The BR540
-body centre is identical to `dfac678` and its right wall is exactly ±2 of it
-(211/209/206 against 211/211/208), which is also the only value that satisfies
-the reference at the same time; the BR540 left wall is **+4/+5/+8** and Kurky's
-body centre **−1/+9/+10**. The table is unchanged by the contact shadow: it
-darkens the floor inside and just outside the footprint and nothing else, so
-these seven regions never see it.
+The clear, tinted and Absolue editions are inside ±10 on every channel, and the
+collar's filtered studio copy keeps Kurky's neck at +2/+5/+7. The OUD's lacquer
+facets are *not* matched any more: correcting the base bevel meant dropping the
+dielectric specular boost, and a flat panel reflecting one map direction lost
+the light that boost had bought. Its right facet reads 147/153/161 against
+170/179/190 and its shoulder 95/109/126 against 114/131/149. That trade is
+deliberate — the boost matched those two panels from the catalogue camera and
+blew the bevel out to white from every other angle, which is what the orbit
+pass exposed. The contact shadow only darkens the floor inside and just outside
+the footprint, so none of these seven regions sees it.
 
 | region | BR540 | Kurky | OUD | Absolue |
 | --- | --- | --- | --- | --- |
@@ -202,10 +206,10 @@ these seven regions never see it.
 | backdrop bottom | 240→241 (+1) | 241→241 (0/+2/+3) | 238→241 (+3) | 240→241 (+1) |
 | champagne/silver cap | 160/147/119→158/143/117 (−2/−4/−2) | same (−2/−4/−2) | same (−2/−4/−2) | 176/179/182→179/181/183 (+3/+2/+1) |
 | neck | 175/160/126→178/162/130 (+3/+2/+4) | 176/157/123→178/162/130 (+2/+5/+7) | 172/157/125→178/162/130 (+6/+5/+5) | 170/172/174→180/180/176 (+10/+8/+2) |
-| shoulder | 221/216/204→220/216/206 (−1/0/+2) | 238/168/135→229/174/145 (−9/+6/+10) | 114/131/149→114/130/150 (0/−1/+1) | 220/217/208→220/218/210 (0/+1/+2) |
-| body left | 202/198/187→206/203/195 (+4/+5/+8) | 211/138/101→218/146/110 (+7/+8/+9) | 64/85/110→58/81/106 (−6/−4/−4) | 202/198/187→206/203/195 (+4/+5/+8) |
-| body centre | 219/215/203→217/214/208 (−2/−1/+5) | 231/149/110→230/158/120 (−1/+9/+10) | 66/85/108→59/82/108 (−7/−3/0) | 219/215/203→217/214/208 (−2/−1/+5) |
-| body right | 202/200/196→211/209/206 (+9/+9/+10) | 208/177/166→216/182/171 (+8/+5/+5) | 170/179/190→173/179/186 (+3/0/−4) | 202/200/196→211/209/206 (+9/+9/+10) |
+| shoulder | 221/216/204→220/216/206 (−1/0/+2) | 238/168/135→229/174/145 (−9/+6/+10) | 114/131/149→95/109/126 (−19/−22/−23) | 220/217/208→220/218/210 (0/+1/+2) |
+| body left | 202/198/187→206/203/195 (+4/+5/+8) | 211/138/101→218/146/110 (+7/+8/+9) | 64/85/110→56/76/98 (−8/−9/−12) | 202/198/187→206/203/195 (+4/+5/+8) |
+| body centre | 219/215/203→217/214/208 (−2/−1/+5) | 231/149/110→230/158/120 (−1/+9/+10) | 66/85/108→57/77/100 (−9/−8/−8) | 219/215/203→217/214/208 (−2/−1/+5) |
+| body right | 202/200/196→211/209/206 (+9/+9/+10) | 208/177/166→216/182/171 (+8/+5/+5) | 170/179/190→147/153/161 (−23/−26/−29) | 202/200/196→211/209/206 (+9/+9/+10) |
 
 The shoulder geometry was rebuilt rather than faked. The flacon mesh carried a
 straight 8-quad chamfer (rings at 59.6 mm / r 28 mm and 65.5 mm / r ≈ 9 mm, 16
