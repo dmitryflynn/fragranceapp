@@ -129,6 +129,25 @@ Cycles frames at that framing:
   there. An earlier patch added `reflectedLight.indirectSpecular` on top of the
   transmission; that double-counted the reflection and was what blew the rims
   white.
+- **Inner wall.** A flacon is hollow, and the far wall seen through the front
+  glass is a large part of what reads as crystal: the shoulder's internal
+  reflections, the wall's depth, the way the body darkens behind the neck. One
+  transmissive interface cannot produce it, so the shell is cloned as an opaque
+  back-face surface. Closed shells include the inside of the *front* wall as
+  well — 4 mm behind the outer surface, which turns the whole body opaque white
+  — so the clone discards every fragment nearer than the body's mid-depth and
+  fades the far wall out under 34 mm (dark toward the base bevel, gone below
+  4 mm), where the foot is solid glass and the contact shadow has to keep
+  reading through it. A hard cut there left a bright horizontal seam across the
+  foot at every angle. What is left is the far wall, sitting at the depth
+  it really occupies in the transmission buffer; the juice occludes it wherever
+  the liquid is in front, so it only shows in the headspace, the shoulder and
+  the clear band around the fill.
+- **No liquid sheen.** The juice stand-in is matte (roughness .62, no
+  clearcoat, `envMapIntensity` .15): a liquid has no surface highlight of its
+  own, and the glossy version painted a hard white stripe across the body that
+  read as polished cream instead of perfume. The sheen you see on a filled
+  bottle belongs to the glass in front of the juice.
 - **Juice.** three.js renders only opaque objects into the transmission buffer,
   so a transmissive liquid behind transmissive glass vanished and its own pass
   then painted a flat slab over the glass. The juice is now an opaque
@@ -196,11 +215,12 @@ Cycles frames at that framing:
   frame only after two byte-identical screenshots.
 
 Measured on shared regions at 700×850 (Cycles mean → app mean, signed delta).
-The clear flacons and Absolue are inside ±10 on every channel. Kurky's tinted
-walls moved when absorption became path-dependent: its right facet reads
-202/153/140 against 208/177/166 and its shoulder 217/153/121 against
-238/168/135, because a grazing path now carries more dye than the old fixed
-thickness did. The collar's filtered studio copy still keeps Kurky's neck at
+BR540 is inside ±10 on the body (right −3/−3/−4, centre −2/0/+6, left +4/+5/+9)
+and on the floor beside it, and 12 levels under on the band directly beneath
+the foot. Kurky's tinted walls moved when absorption became path-dependent: its
+right facet reads 201/149/140 against 208/177/166 and its shoulder 226/165/133
+against 238/168/135, because a grazing path now carries more dye than the old
+fixed thickness did. The collar's filtered studio copy still keeps Kurky's neck at
 +2/+5/+7. The OUD's lacquer facets are also *not* matched any more: correcting the base bevel meant dropping the
 dielectric specular boost, and a flat panel reflecting one map direction lost
 the light that boost had bought. Its right facet reads 147/153/161 against
@@ -216,10 +236,10 @@ the footprint, so none of these seven regions sees it.
 | backdrop bottom | 240→241 (+1) | 241→241 (0/+2/+3) | 238→241 (+3) | 240→241 (+1) |
 | champagne/silver cap | 160/147/119→158/143/117 (−2/−4/−2) | same (−2/−4/−2) | same (−2/−4/−2) | 176/179/182→179/181/183 (+3/+2/+1) |
 | neck | 175/160/126→178/162/130 (+3/+2/+4) | 176/157/123→178/162/130 (+2/+5/+7) | 172/157/125→178/162/130 (+6/+5/+5) | 170/172/174→180/180/176 (+10/+8/+2) |
-| shoulder | 221/216/204→211/206/195 (−10/−10/−9) | 238/168/135→217/153/121 (−21/−15/−14) | 114/131/149→95/109/126 (−19/−22/−23) | 220/217/208→220/218/210 (0/+1/+2) |
-| body left | 202/198/187→206/204/197 (+4/+6/+10) | 211/138/101→216/141/101 (+5/+3/0) | 64/85/110→56/76/98 (−8/−9/−12) | 202/198/187→206/203/195 (+4/+5/+8) |
-| body centre | 219/215/203→217/215/209 (−2/0/+6) | 231/149/110→228/154/114 (−3/+5/+4) | 66/85/108→57/77/100 (−9/−8/−8) | 219/215/203→217/214/208 (−2/−1/+5) |
-| body right | 202/200/196→200/199/196 (−2/−1/0) | 208/177/166→202/153/140 (−6/−24/−26) | 170/179/190→147/153/161 (−23/−26/−29) | 202/200/196→211/209/206 (+9/+9/+10) |
+| shoulder | 221/216/204→217/213/205 (−4/−3/+1) | 238/168/135→226/165/133 (−12/−3/−2) | 114/131/149→95/109/126 (−19/−22/−23) | 220/217/208→220/218/210 (0/+1/+2) |
+| body left | 202/198/187→206/203/196 (+4/+5/+9) | 211/138/101→217/139/100 (+6/+1/−1) | 64/85/110→56/76/98 (−8/−9/−12) | 202/198/187→206/203/195 (+4/+5/+8) |
+| body centre | 219/215/203→217/215/209 (−2/0/+6) | 231/149/110→229/153/113 (−2/+4/+3) | 66/85/108→57/77/100 (−9/−8/−8) | 219/215/203→217/214/208 (−2/−1/+5) |
+| body right | 202/200/196→199/197/192 (−3/−3/−4) | 208/177/166→201/149/140 (−7/−28/−26) | 170/179/190→147/153/161 (−23/−26/−29) | 202/200/196→211/209/206 (+9/+9/+10) |
 
 The shoulder geometry was rebuilt rather than faked. The flacon mesh carried a
 straight 8-quad chamfer (rings at 59.6 mm / r 28 mm and 65.5 mm / r ≈ 9 mm, 16

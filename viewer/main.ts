@@ -648,9 +648,12 @@ try{
     // opaque stand-in has to sit well below the white backdrop in value or AgX
     // turns it into a sheet of paper.
     material.color.copy(tint).multiplyScalar(.70);
-    material.roughness=.22;material.metalness=0;
-    material.clearcoat=.5;material.clearcoatRoughness=.07;
-    material.envMapIntensity=.5;material.specularIntensity=1;
+    // A liquid has no specular sheen of its own: the highlights you see on
+    // perfume belong to the glass in front of it. Leaving the stand-in glossy
+    // painted a hard white stripe across the juice and read as polished cream.
+    material.roughness=.62;material.metalness=0;
+    material.clearcoat=0;material.clearcoatRoughness=.07;
+    material.envMapIntensity=.15;material.specularIntensity=0;
     // The .blend juice is lit from below through the white floor: dark at the
     // fill line, almost white at the heel, with the glass base cutting a dark
     // band under it. A flat opaque stand-in loses all of that, so shade it by
@@ -872,6 +875,7 @@ try{
   // and its tint colours the cast the way the .blend's floor picks up the
   // flacon. The OUD's blue and Kurky's amber are the same rule.
   const bodyTint=new THREE.Color(1,1,1);const body:{mode:'clear'|'tinted'|'opaque'}={mode:'clear'};let bodyVolume=0;
+  let bodyShell:THREE.Mesh|undefined;
   const bodyHalf=new THREE.Vector2(.029,.029);
   root.traverse(obj=>{
    if(!(obj instanceof THREE.Mesh)||!/^Bottle_/i.test(obj.name))return;
@@ -883,6 +887,7 @@ try{
    const volume=size.x*size.y*size.z;
    if(volume<=bodyVolume)return;
    bodyVolume=volume;
+   bodyShell=obj;
    bodyHalf.set(size.x/2,size.z/2);
    bodyTint.copy(material.color);
    body.mode=material.transmission>.5?(bodyTint.getHex()===0xffffff?'clear':'tinted'):'opaque';
@@ -905,12 +910,55 @@ try{
   // body passes — clear glass is a lens, the lacquers block the key outright.
   // From here on no base is painted; the foot shades itself against this floor.
   floorUniforms.uHalf.value.copy(bodyHalf);
-  floorUniforms.uBlock.value=bodyMode==='opaque'?.08:bodyMode==='tinted'?.26:.14;
-  floorUniforms.uCast.value=bodyMode==='opaque'?.72:bodyMode==='tinted'?.80:.88;
+  floorUniforms.uBlock.value=bodyMode==='opaque'?.08:bodyMode==='tinted'?.26:.22;
+  floorUniforms.uCast.value=bodyMode==='opaque'?.72:bodyMode==='tinted'?.80:.95;
   // A real shadow is the floor's own light removed, not the glass colour
   // painted on it, so keep only a trace of the body's hue.
   floorUniforms.uCastOffset.value.set(-bodyHalf.x*.12,-bodyHalf.y*.07);
   floorUniforms.uTint.value.copy(shadowTint).lerp(new THREE.Color(1,1,1),.45);
+  // A flacon is hollow: looking through the front wall you also see the far
+  // wall, and those internal reflections are most of what makes crystal read as
+  // crystal. A single transmissive interface cannot produce them, so draw the
+  // inner surface as an opaque back-face shell — the glass then samples it from
+  // the transmission buffer at the depth it really sits at, and the juice
+  // occludes it wherever the liquid is in front.
+  if(bodyShell&&bodyMode!=='opaque'){
+   const inner=bodyShell.clone();
+   inner.name='InnerWall';
+   const innerMat=new THREE.MeshPhysicalMaterial({
+    color:bodyMode==='tinted'?bodyTint.clone().lerp(new THREE.Color(1,1,1),.55):new THREE.Color(.88,.90,.92),
+    roughness:.05,metalness:0,envMap:crystalTarget,envMapIntensity:1.15,
+    clearcoat:1,clearcoatRoughness:.04,side:THREE.BackSide,
+   });
+   // A closed shell's back faces include the inside of the *front* wall, which
+   // is 4 mm behind the outer surface: drawing that one turns the whole body
+   // opaque. Keep only the half beyond the body's mid-depth, so what survives is
+   // the far wall the camera actually looks through the glass at.
+   const geometry=bodyShell.geometry as THREE.BufferGeometry;
+   geometry.computeBoundingBox();
+   const center=geometry.boundingBox!.getCenter(new THREE.Vector3());
+   innerMat.onBeforeCompile=(shader)=>{
+    shader.uniforms.uInnerCenter={value:center};
+    shader.vertexShader='varying float vCutDepth;varying float vInnerY;\nuniform vec3 uInnerCenter;\n'+shader.vertexShader.replace(
+     '#include <begin_vertex>',
+     '#include <begin_vertex>\nvCutDepth=-(modelViewMatrix*vec4(uInnerCenter,1.0)).z;\nvInnerY=(modelMatrix*vec4(transformed,1.0)).y;',
+    );
+    shader.fragmentShader='varying float vCutDepth;varying float vInnerY;\n'+shader.fragmentShader.replace(
+     '#include <color_fragment>',
+     // The base is solid glass, not a cavity: the far wall has to give way to
+     // the floor there. A hard cut leaves a bright seam across the foot, so fade
+     // it instead — dark toward the base bevel, full strength by 34 mm — and
+     // discard only below 4 mm, where the thick foot hides it anyway.
+     '#include <color_fragment>\nif(vViewPosition.z<vCutDepth||vInnerY<0.004)discard;',
+    );
+    shader.fragmentShader=shader.fragmentShader.replace(
+     '#include <opaque_fragment>',
+     'outgoingLight*=mix(.30,1.,smoothstep(.004,.034,vInnerY));\n#include <opaque_fragment>',
+    );
+   };
+   inner.material=innerMat;
+   bodyShell.parent?.add(inner);
+  }
  }
 
  const loaded=(gltf:{scene:THREE.Group})=>{
