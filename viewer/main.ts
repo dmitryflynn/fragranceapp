@@ -766,7 +766,11 @@ try{
      // rings — as an unlit overlay, the lacquer bevel's pass: a per-pixel ramp
      // fitted to the reference's row profile, clipped out of the wall quads and
      // laid over the transmissive body with polygonOffset.
-     material.attenuationColor=clearGlass?new THREE.Color(.82,.80,.70):glassTint.clone().lerp(new THREE.Color(.78,.82,.78),.5);
+     // Clear crystal absorbs almost nothing over a wall's path; the darkness a
+     // real flacon has at its base comes from the shadowed floor behind it, not
+     // from a coloured attenuation. The tinted editions keep their own dye.
+     if(clearGlass)material.attenuationDistance=.05;
+     material.attenuationColor=clearGlass?new THREE.Color(.93,.93,.90):glassTint.clone().lerp(new THREE.Color(.78,.82,.78),.5);
      material.ior=1.46;material.specularIntensity=1;
      material.roughness=0;material.dispersion=0;
      // three's transmission chunk returns (1-F) * transmitted and then REPLACES
@@ -779,11 +783,33 @@ try{
      // lobe is added back once, so a curved crystal reflects the studio at
      // grazing angles instead of showing the backdrop through itself.
      material.onBeforeCompile=(shader)=>{
-      const chunk=THREE.ShaderChunk.transmission_fragment.replace(
-       'totalDiffuse = mix( totalDiffuse, transmitted.rgb, material.transmission );',
-       'totalDiffuse = mix( totalDiffuse, transmitted.rgb, material.transmission ) + material.transmission * reflectedLight.indirectSpecular;',
-      );
-      shader.fragmentShader=shader.fragmentShader.replace('#include <transmission_fragment>',chunk);
+      // three's transmission model offsets and absorbs by one fixed thickness at
+      // every angle. A real wall of thickness t presents an optical path
+      // t/cos(theta): thin and clear face-on, long and absorbing at grazing
+      // angles, which is what draws a glass rim. And a dielectric reflects at
+      // grazing incidence rather than transmitting, so the transmitted share is
+      // weighted by (1 - Fresnel) and the surface has no diffuse lobe at all.
+      shader.fragmentShader=shader.fragmentShader.replace('#include <transmission_fragment>',`
+#ifdef USE_TRANSMISSION
+ material.transmission = transmission;
+ material.transmissionAlpha = 1.0;
+ material.thickness = thickness;
+ material.attenuationDistance = attenuationDistance;
+ material.attenuationColor = attenuationColor;
+ vec3 pos = vWorldPosition;
+ vec3 v = normalize( cameraPosition - pos );
+ vec3 n = transformNormalByInverseViewMatrix( normal, viewMatrix );
+ float cosTheta = clamp( dot( n, v ), 0.0, 1.0 );
+ float opticalPath = material.thickness / max( cosTheta, 0.22 );
+ vec4 transmitted = getIBLVolumeRefraction(
+  n, v, material.roughness, material.diffuseContribution, material.specularColorBlended, material.specularF90,
+  pos, modelMatrix, viewMatrix, projectionMatrix, material.dispersion, material.ior, opticalPath,
+  material.attenuationColor, material.attenuationDistance );
+ material.transmissionAlpha = mix( material.transmissionAlpha, transmitted.a, material.transmission );
+ float fresnel = 0.04 + 0.96 * pow( 1.0 - cosTheta, 5.0 );
+ totalDiffuse = transmitted.rgb * material.transmission * ( 1.0 - fresnel );
+#endif
+`);
      };
      material.customProgramCacheKey=()=>'glass-specular';
 
