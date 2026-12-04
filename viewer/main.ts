@@ -254,12 +254,28 @@ try{
  // top of the frame, white where the flacon sits. A perspective sweep would
  // flatten under the .blend's orthographic camera, so draw the gradient in
  // screen space instead — behind the glass, so it still refracts.
+ // The backdrop already is the studio floor, photographically. Rather than put a
+ // second, differently shaded floor in front of it, each backdrop fragment
+ // reconstructs the floor point beneath it and evaluates the footprint's shadow
+ // there. Two things follow: the shadow has correct parallax as the viewer
+ // orbits, and it exists inside the transmission buffer, so a glass foot
+ // refracts a shadowed floor instead of a flat bright sweep. That is what the
+ // base treatments were painting back, one bottle at a time.
+ const floorUniforms={
+  uCamera:{value:new THREE.Vector3()},
+  uInvViewProj:{value:new THREE.Matrix4()},
+  uHalf:{value:new THREE.Vector2(.029,.029)},
+  uBlock:{value:.32},
+  uCast:{value:.7},
+  uCastOffset:{value:new THREE.Vector2(-.012,-.008)},
+  uTint:{value:new THREE.Color(1,1,1)},
+ };
  const backdrop=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({
   depthTest:false,depthWrite:false,toneMapped:false,
   // Authored in display space: the backdrop is a photograph of a lit floor, not
   // a surface the renderer should re-light or tone-map.
-  uniforms:{},
-  vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,1.,1.);}',
+  uniforms:floorUniforms,
+  vertexShader:'varying vec2 vUv;varying vec3 vRay;uniform vec3 uCamera;uniform mat4 uInvViewProj;void main(){vUv=uv;vec4 far=uInvViewProj*vec4(position.xy,1.,1.);vRay=far.xyz/max(far.w,.0001)-uCamera;gl_Position=vec4(position.xy,1.,1.);}',
   // The reference studio sweep is a photographic ramp: the frame reads ~119
   // at the top and climbs almost linearly to ~250 just below the flacon, then
   // sits at 240-250 across the foreground. A linear mix of three colours
@@ -267,62 +283,37 @@ try{
   // reference actually has and write them straight out (this material is not
   // tone-mapped or colour-managed). The faint lift at the lower right is the
   // key spilling across the floor.
-  fragmentShader:'varying vec2 vUv;float sweep(float t){float v=mix(244.,240.,smoothstep(0.,.08,t));v=mix(v,250.,smoothstep(.08,.27,t));v=mix(v,240.,smoothstep(.27,.38,t));v=mix(v,225.,smoothstep(.38,.46,t));v=mix(v,202.,smoothstep(.46,.55,t));v=mix(v,178.,smoothstep(.55,.65,t));v=mix(v,158.,smoothstep(.65,.74,t));v=mix(v,138.,smoothstep(.74,.84,t));v=mix(v,119.,smoothstep(.84,.93,t));v=mix(v,112.,smoothstep(.93,1.,t));return v/255.;}void main(){float t=clamp(vUv.y,0.,1.);vec3 c=vec3(sweep(t));c+=vec3(.045)*smoothstep(.32,0.,t)*smoothstep(.35,1.,vUv.x);gl_FragColor=vec4(c,1.);}'
+  fragmentShader:[
+   'varying vec2 vUv;varying vec3 vRay;',
+   'uniform vec3 uCamera;uniform vec2 uHalf;uniform float uBlock;uniform float uCast;uniform vec2 uCastOffset;uniform vec3 uTint;',
+   'float sweep(float t){float v=mix(244.,240.,smoothstep(0.,.08,t));v=mix(v,250.,smoothstep(.08,.27,t));v=mix(v,240.,smoothstep(.27,.38,t));v=mix(v,225.,smoothstep(.38,.46,t));v=mix(v,202.,smoothstep(.46,.55,t));v=mix(v,178.,smoothstep(.55,.65,t));v=mix(v,158.,smoothstep(.65,.74,t));v=mix(v,138.,smoothstep(.74,.84,t));v=mix(v,119.,smoothstep(.84,.93,t));v=mix(v,112.,smoothstep(.93,1.,t));return v/255.;}',
+   'float rounded(vec2 p,vec2 h,float r){vec2 q=abs(p)-h+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}',
+   'void main(){',
+   ' float t=clamp(vUv.y,0.,1.);',
+   ' vec3 c=vec3(sweep(t))+vec3(.045)*smoothstep(.32,0.,t)*smoothstep(.35,1.,vUv.x);',
+   // Where this pixel's ray meets the floor plane: the footprint blocks it. The
+   // 1.5 mm penumbra keeps the contact as crisp as the flacon's own foot.
+   ' if(vRay.y<-.0001){',
+   '  float hit=-uCamera.y/vRay.y;',
+   '  if(hit>0.){',
+   '   vec2 p=(uCamera+vRay*hit).xz;',
+   // The occlusion reaches past the footprint and fades over ~1 cm: a glass
+   // foot refracts the floor just outside its own rim, and a hard core edge put
+   // a bright ring there that read as a white outline around the base.
+   '   float core=1.-smoothstep(-.010,.002,rounded(p,uHalf+.002,.008));',
+   // The key that lights the facets throws the footprint's shadow to the left;
+   // it only applies outside the core, which is already occluded.
+   '   float spill=(1.-smoothstep(0.,.016,rounded(p-uCastOffset,uHalf*1.02,.008)))*(1.-core);',
+   '   float k=max(core*(1.-uBlock),spill*(1.-uCast));',
+   // The floor takes the body's colour only where the body darkens it.
+   '   c*=(1.-k)*mix(vec3(1.),uTint,.18*smoothstep(0.,.35,k));',
+   '  }',
+   ' }',
+   ' gl_FragColor=vec4(c,1.);',
+   '}',
+  ].join('\n'),
  }));
  backdrop.frustumCulled=false;backdrop.renderOrder=-1;backdrop.visible=false;scene.add(backdrop);
- // The flacon's contact shadow. Cycles grounds the base with a tight, dark
- // patch that follows the footprint and a soft cast falling away from the key;
- // a broad faint blob left the bottles floating on a bright sweep. The canvas
- // is white with an alpha ramp so the edition can tint the floor with its own
- // colour, and the plane is sized from the footprint (58 mm square) with the
- // core covering it and ~20 mm of falloff.
- const softShadow=(()=>{
-  const canvas=document.createElement('canvas');canvas.width=canvas.height=512;
-  const context=canvas.getContext('2d')!;
-  const gradient=context.createRadialGradient(256,256,150,256,256,254);
-  gradient.addColorStop(0,'rgba(255,255,255,1)');gradient.addColorStop(.64,'rgba(255,255,255,1)');
-  gradient.addColorStop(.85,'rgba(255,255,255,.9)');gradient.addColorStop(.94,'rgba(255,255,255,.45)');
-  gradient.addColorStop(1,'rgba(255,255,255,0)');
-  context.fillStyle=gradient;context.fillRect(0,0,512,512);
-  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
-  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(.104,.104),new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,toneMapped:false,color:0x2f2d2b}));
-  mesh.rotation.x=-Math.PI/2;mesh.position.y=.0002;mesh.visible=false;scene.add(mesh);return mesh;
- })();
- // The contact line. Cycles' flacons touch the floor on a near-black edge ~2 mm
- // wide; a radial falloff can only reach that by darkening the whole pool, and
- // sharpening the pool broke the band tolerances. A second, small plane carries
- // that edge instead: a 58 mm rounded square (the flacon footprint) with a 1.5 mm
- // penumbra, layered over the soft patch so the pool keeps its value while the
- // line under the base goes dark.
- const contactTextures=(()=>{
-  const paint=(fill:boolean)=>{
-   const canvas=document.createElement('canvas');canvas.width=canvas.height=512;
-   const context=canvas.getContext('2d')!;
-   const half=29/75*512,radius=6/75*512;
-   context.filter='blur(4px)';context.strokeStyle='#fff';context.lineWidth=3/75*512;
-   context.beginPath();context.roundRect(256-half,256-half,half*2,half*2,radius);
-   if(fill){context.fillStyle='#fff';context.fill();}else context.stroke();
-   // Cycles' key comes from the right, so the darkness is near-black on the
-   // left and front of the base and only a soft grey on the lit right edge (left
-   // band 180 against right band 197 on BR540). Carry that fall-off in the map.
-   context.filter='none';context.globalCompositeOperation='destination-in';
-   const mask=context.createLinearGradient(0,512,512,0);
-   mask.addColorStop(0,'rgba(0,0,0,1)');mask.addColorStop(.55,'rgba(0,0,0,.62)');mask.addColorStop(1,'rgba(0,0,0,.25)');
-   context.fillStyle=mask;context.fillRect(0,0,512,512);
-   context.globalCompositeOperation='source-over';
-   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
-   return texture;
-  };
-  // Clear glass transmits the lit floor, so only the rim of its base reads dark
-  // (a line); the lacquer blocks it, and in Cycles the whole floor under the
-  // base is black — a fill. Same footprint, same fall-off, two maps.
-  return {ring:paint(false),fill:paint(true)};
- })();
- const contactShadow=(()=>{
-  const material=new THREE.MeshBasicMaterial({map:contactTextures.ring,transparent:true,depthWrite:false,toneMapped:false,color:0x050505});
-  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(.075,.075),material);
-  mesh.rotation.x=-Math.PI/2;mesh.position.y=.00025;mesh.visible=false;scene.add(mesh);return mesh;
- })();
 
  const grainBytes=new Uint8Array(128*128*4);
  let seed=3107;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
@@ -332,12 +323,6 @@ try{
  const polymer=new THREE.MeshPhysicalMaterial({color:0x171719,roughness:.4,clearcoat:.08,clearcoatRoughness:.45});
  const paper=new THREE.MeshStandardMaterial({color:0xf4f3f0,roughness:.92});
 
- const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=256;
- const shadowContext=shadowCanvas.getContext('2d')!;const shadowGradient=shadowContext.createRadialGradient(128,128,0,128,128,125);
- shadowGradient.addColorStop(0,'rgba(42,39,49,.34)');shadowGradient.addColorStop(.3,'rgba(42,39,49,.18)');shadowGradient.addColorStop(.7,'rgba(42,39,49,.045)');shadowGradient.addColorStop(1,'rgba(42,39,49,0)');
- shadowContext.fillStyle=shadowGradient;shadowContext.fillRect(0,0,256,256);
- const shadow=new THREE.Mesh(new THREE.PlaneGeometry(.115,.065),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(shadowCanvas),transparent:true,depthWrite:false}));
- shadow.rotation.x=-Math.PI/2;shadow.position.y=.0001;scene.add(shadow);
 
  let cap:THREE.Object3D|undefined,actuator:THREE.Object3D|undefined,nozzle:THREE.Object3D|undefined;
  let capRest=new THREE.Vector3(),capRotation=new THREE.Quaternion(),buttonRest=0;
@@ -380,6 +365,9 @@ try{
    }
    geometry.attributes.position.needsUpdate=true;geometry.attributes.packetSize.needsUpdate=true;geometry.attributes.packetAlpha.needsUpdate=true;
   }
+  view.updateMatrixWorld();
+  view.getWorldPosition(floorUniforms.uCamera.value);
+  floorUniforms.uInvViewProj.value.multiplyMatrices(view.projectionMatrix,view.matrixWorldInverse).invert();
   renderer.render(scene,view);
   frameCount++;
   if(t<1||age<1.05)request();
@@ -409,7 +397,7 @@ try{
  // canvas would make the glass read as flat white.
  let framedHeight=0;
  function installStudio(model?:THREE.Object3D){
-   softShadow.visible=true;shadow.visible=false;backdrop.visible=true;
+   backdrop.visible=true;
   camera.fov=30;
   // Frame each edition from its own bounds: the library runs from the 95 mm
   // flacon to the 132 mm Cologne bottle, and one fixed camera crops the tall
@@ -776,74 +764,6 @@ try{
      // rings — as an unlit overlay, the lacquer bevel's pass: a per-pixel ramp
      // fitted to the reference's row profile, clipped out of the wall quads and
      // laid over the transmissive body with polygonOffset.
-     if(clearGlass&&/^Bottle_/i.test(obj.name)&&!obj.userData.contactBand){
-      const geometry=obj.geometry as THREE.BufferGeometry;
-      geometry.computeBoundingBox();
-      const position=geometry.attributes.position;
-      const index=geometry.index;
-      if(index){
-       const positions:number[]=[];
-       for(let t=0;t<index.count;t+=3){
-        const a=index.getX(t),b=index.getX(t+1),c=index.getX(t+2);
-        if(Math.min(position.getY(a),position.getY(b),position.getY(c))>=.0065)continue;
-        const wound=windOut(position,a,b,c);
-        const poly:number[][]=[];
-        for(let k=0;k<3;k++){const v=wound[k];poly.push([position.getX(v),position.getY(v),position.getZ(v)]);}
-        const clipped=cutBand(poly,0,.0065);
-        for(let k=2;k<clipped.length;k++){
-         positions.push(clipped[0][0],clipped[0][1],clipped[0][2]);
-         positions.push(clipped[k-1][0],clipped[k-1][1],clipped[k-1][2]);
-         positions.push(clipped[k][0],clipped[k][1],clipped[k][2]);
-        }
-       }
-       if(positions.length){
-        const band=new THREE.BufferGeometry();
-        band.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-        const half=Math.max(Math.abs(geometry.boundingBox!.min.x),Math.abs(geometry.boundingBox!.max.x))||.029;
-        // The reference's under-base rows, read bottom-up as a fraction of the
-        // 6.5 mm band: the bright contact bevel over the bottom ~1 mm, the
-        // body's own grey through 3.8 mm, then the near-black glass volume at
-        // 4.4–5.5 mm. The 3 mm shoulder stays at the glass's own value: a lit
-        // stop there striped the base because our frame sits a few pixels
-        // higher than the reference's. Values are sRGB display levels, so the
-        // material is unlit and untone-mapped and the ramp is stored in linear
-        // space.
-        const tone=(v:number)=>new THREE.Color().setRGB(v/255,v/255,v/255,THREE.SRGBColorSpace);
-        const stops:[number,number][]=[[0,215],[.07,240],[.20,160],[.30,157],[.58,157],[.68,110],[.85,98],[1,135]];
-        const f=(v:number)=>v.toFixed(4);
-        let ramp='';
-        for(let i=1;i<stops.length;i++){
-         const [from]=stops[i-1],[at,value]=stops[i];
-         const color=tone(value);
-         ramp+=`contactColour=mix(contactColour,vec3(${color.r},${color.g},${color.b}),smoothstep(${f(Math.max(from,at-.08))},${f(at)},contactT));\n`;
-        }
-        const bandMaterial=new THREE.MeshBasicMaterial({toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
-        bandMaterial.onBeforeCompile=(shader)=>{
-         shader.vertexShader='varying vec3 vContactPos;\n'+shader.vertexShader.replace(
-          '#include <begin_vertex>',
-          '#include <begin_vertex>\nvContactPos=position;',
-         );
-         shader.fragmentShader='varying vec3 vContactPos;\n'+shader.fragmentShader.replace(
-          '#include <color_fragment>',
-          '#include <color_fragment>\n'+
-          'float contactT=clamp(vContactPos.y/.0065,0.,1.);\n'+
-          'vec3 contactColour=vec3('+tone(stops[0][1]).r+','+tone(stops[0][1]).g+','+tone(stops[0][1]).b+');\n'+
-          ramp+
-          // The key comes from the right: the reference's bright rim is ~.85
-          // as strong on the left band as on the right, so grade the unlit band
-          // across the base instead of drawing one flat ribbon.
-          `float contactFacing=mix(.84,1.,smoothstep(${(-half).toFixed(4)},${half.toFixed(4)},vContactPos.x));\n`+
-          'diffuseColor.rgb=contactColour*contactFacing;',
-         );
-        };
-        bandMaterial.customProgramCacheKey=()=>`clear-contact-${half}`;
-        const bandMesh=new THREE.Mesh(band,bandMaterial);
-        bandMesh.name='ContactBand';
-        obj.add(bandMesh);
-       }
-      }
-      obj.userData.contactBand=true;
-     }
      material.attenuationColor=clearGlass?new THREE.Color(.82,.80,.70):glassTint.clone().lerp(new THREE.Color(.78,.82,.78),.5);
      material.ior=1.46;material.specularIntensity=1;
      material.roughness=0;material.dispersion=0;
@@ -875,130 +795,15 @@ try{
      // The lacquer's facets are mirrors in the Cycles frame: a sharp clearcoat
      // picks up the light floor at the right-hand facet instead of staying matte.
      material.color.multiplyScalar(.95);
-     material.clearcoat=0;material.clearcoatRoughness=.035;
      // The .blend lacquer is a blue pigment under a neutral coat: its facets
      // keep the pigment's hue in the highlight, while a pure white clearcoat
      // turns the whole side panel grey. Tint and lift the dielectric specular
      // so the right-hand facet reads like the Cycles frame's blue-grey mirror.
-     material.specularColor=new THREE.Color(.45,.65,1);material.specularIntensity=3;
-     // The .blend's lacquer meets the floor on a near-black bevel over the last
-     // ~5 mm; every lit material tried there came back pale because that facet
-     // faces the lit studio floor. Split it into its own unlit mesh with a
-     // vertical ramp (near-black at the floor, the wall's value at the top) so
-     // the bevel reads the pigment instead of a floor reflection.
-     if(!obj.userData.heelSplit){
-      const geometry=obj.geometry as THREE.BufferGeometry;
-      const position=geometry.attributes.position;
-      const index=geometry.index;
-      if(index){
-       const low:number[]=[],high:number[]=[],bounce:number[]=[];
-       for(let t=0;t<index.count;t+=3){
-        const a=index.getX(t),b=index.getX(t+1),c=index.getX(t+2);
-        const top=Math.max(position.getY(a),position.getY(b),position.getY(c));
-        // The body's rings sit at 0, 4.2 mm and 8.3 mm and then jump to the
-        // shoulder. Splitting at 5 mm left the 4.2–8.3 mm wall ring to the lit
-        // body, which renders 80: a dark seam between the unlit chamfer and the
-        // bounce (rows 742–745). Take the whole first ring so the two overlays
-        // meet without a gap.
-        if(top<.0085)low.push(...windOut(position,a,b,c));
-        else{
-         high.push(a,b,c);
-         if(Math.min(position.getY(a),position.getY(b),position.getY(c))<.016)bounce.push(a,b,c);
-        }
-       }
-       if(low.length&&high.length){
-        // Bevel: unlit, ramped from near-black at the floor to the wall's tone.
-        // The wall's quads run from the chamfer's 4.2 mm ring straight up to the
-        // shoulder, so the 4.2–8.5 mm part of it cannot be separated by an index
-        // split — it has to be clipped out of those long quads, exactly like the
-        // bounce above. One clipped mesh, ramp evaluated per pixel: a curve
-        // stored in vertex colours can only be a straight line across a ring,
-        // and slicing the ring into strips left hairline cracks that read as
-        // horizontal banding at full size.
-        const floorTone=new THREE.Color(0x03050a),wallTone=new THREE.Color(0x5a606a);
-        const bandPositions:number[]=[];
-        const pushBand=(point:number[])=>{bandPositions.push(point[0],point[1],point[2]);};
-        for(let t=0;t<index.count;t+=3){
-         const a=index.getX(t),b=index.getX(t+1),c=index.getX(t+2);
-         if(Math.min(position.getY(a),position.getY(b),position.getY(c))>=.0085)continue;
-         const wound=windOut(position,a,b,c);
-         const poly:number[][]=[];
-         for(let k=0;k<3;k++){const v=wound[k];poly.push([position.getX(v),position.getY(v),position.getZ(v)]);}
-         const clipped=cutBand(poly,0,.0085);
-         for(let k=2;k<clipped.length;k++){pushBand(clipped[0]);pushBand(clipped[k-1]);pushBand(clipped[k]);}
-        }
-        const band=new THREE.BufferGeometry();
-        band.setAttribute('position',new THREE.Float32BufferAttribute(bandPositions,3));
-        // The overlay shares the body's geometry, and the authored shell keeps
-        // some triangles (the 4.2–8.3 mm wall ring) in the body's own index, so
-        // the two surfaces are coincident and z-fight: that is what showed as
-        // horizontal stripes at full size. Pull the overlay in front.
-        const bandMaterial=new THREE.MeshBasicMaterial({toneMapped:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
-        bandMaterial.onBeforeCompile=(shader)=>{
-         shader.vertexShader='varying vec3 vBandPos;\n'+shader.vertexShader.replace(
-          '#include <begin_vertex>',
-          '#include <begin_vertex>\nvBandPos=position;',
-         );
-         // Cycles' base ramp is almost straight in the frame (118 at the chamfer's
-         // 4.2 mm edge to 6 at the floor). AgX compresses the top of the tone
-         // range, so a linear ramp reads flat there and then plunges at the
-         // floor; fitted to the measured rows, the tone needs t^2.9.
-         shader.fragmentShader='varying vec3 vBandPos;\n'+shader.fragmentShader.replace(
-          '#include <color_fragment>',
-          '#include <color_fragment>\n'+
-          'float bandT=clamp(vBandPos.y/.0043,0.,1.);\n'+
-          `vec3 bandColour=mix(vec3(${floorTone.r},${floorTone.g},${floorTone.b}),vec3(${wallTone.r},${wallTone.g},${wallTone.b}),pow(bandT,2.9));\n`+
-          // An unlit face ignores the camera, which made the base read as one
-          // flat ribbon of tape around the bottle. Tilt it with the facet it
-          // belongs to: the front keeps the measured value, the sides fall away
-          // the way the lit lacquer above them does.
-          'float bandFacing=mix(.84,1.,clamp(vBandPos.z/.029,-1.,1.));\n'+
-          'diffuseColor.rgb=bandColour*bandFacing;',
-         );
-        };
-        bandMaterial.customProgramCacheKey=()=>'heel-band';
-        const bandMesh=new THREE.Mesh(band,bandMaterial);
-        bandMesh.name='HeelBand';
-        obj.add(bandMesh);
-        // Floor bounce: the lacquer mirrors the lit floor over its last ~10 mm,
-        // and that reflection is what makes the Cycles body ~40 levels brighter
-        // just above the bevel. Add it as an unlit additive band clipped to the
-        // 8.5-12 mm ring: the body's own triangles span the whole wall, so they
-        // are cut against both planes instead of being tinted by vertex height.
-        if(bounce.length){
-         const bounceTone=new THREE.Color(0.020,0.021,0.024);
-         const yLow=.0085,yHigh=.0120;
-         const positions:number[]=[],colours:number[]=[];
-         // Full strength at the 8.5 mm ring, fading out by 12 mm. The plume's
-         // only vertices are its clipped edges, so the fade is a straight
-         // interpolation whatever curve is written here — only its top decides
-         // where the glow stops. At 14.8 mm the tail reached rows 685–700 and
-         // lifted the heel band +4/+5/+6; 12 mm keeps that band bit-identical
-         // (73/95/119) and still ramps the wall between rows 700 and 730.
-         const push=(point:number[])=>{
-          const t=Math.min(1,Math.max(0,(yHigh-point[1])/(yHigh-.0085)));
-          positions.push(point[0],point[1],point[2]);colours.push(bounceTone.r*t,bounceTone.g*t,bounceTone.b*t);
-         };
-         for(let tri=0;tri<index.count;tri+=3){
-          const poly:number[][]=[];
-          const wound=windOut(position,index.getX(tri),index.getX(tri+1),index.getX(tri+2));
-          for(let k=0;k<3;k++){const v=wound[k];poly.push([position.getX(v),position.getY(v),position.getZ(v)]);}
-          const clipped=cutBand(poly,yLow,yHigh);
-          for(let k=2;k<clipped.length;k++){push(clipped[0]);push(clipped[k-1]);push(clipped[k]);}
-         }
-         if(positions.length){
-          const bounceGeometry=new THREE.BufferGeometry();
-          bounceGeometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-          bounceGeometry.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));
-          const bounceMesh=new THREE.Mesh(bounceGeometry,new THREE.MeshBasicMaterial({vertexColors:true,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
-          bounceMesh.name='FloorBounce';
-          obj.add(bounceMesh);
-         }
-        }
-        obj.userData.heelSplit=true;
-       }
-      }
-     }
+     // A dielectric lacquer keeps its specular at unit strength; the facet
+     // mirrors Cycles shows come from the coat, not from a boosted dielectric
+     // lobe. The boost blew the base bevel out to white at any camera angle.
+     material.specularColor=new THREE.Color(.62,.76,1);material.specularIntensity=1.1;
+     material.clearcoat=.55;material.clearcoatRoughness=.08;
     }
     material.needsUpdate=true;
    }else if(material.metalness>.5){
@@ -1039,6 +844,7 @@ try{
   // and its tint colours the cast the way the .blend's floor picks up the
   // flacon. The OUD's blue and Kurky's amber are the same rule.
   const bodyTint=new THREE.Color(1,1,1);const body:{mode:'clear'|'tinted'|'opaque'}={mode:'clear'};let bodyVolume=0;
+  const bodyHalf=new THREE.Vector2(.029,.029);
   root.traverse(obj=>{
    if(!(obj instanceof THREE.Mesh)||!/^Bottle_/i.test(obj.name))return;
    const material=obj.material as THREE.MeshPhysicalMaterial;
@@ -1049,6 +855,7 @@ try{
    const volume=size.x*size.y*size.z;
    if(volume<=bodyVolume)return;
    bodyVolume=volume;
+   bodyHalf.set(size.x/2,size.z/2);
    bodyTint.copy(material.color);
    body.mode=material.transmission>.5?(bodyTint.getHex()===0xffffff?'clear':'tinted'):'opaque';
   });
@@ -1065,31 +872,17 @@ try{
   // does: the Cycles floor under Kurky is 190/159/136 against 202/184/171 of
   // bare floor, a 6/25/35 drop, while the glass cell is 1/.53/.51.
   if(bodyMode==='tinted')shadowTint.r*=1.25;
-  const shadowMaterial=softShadow.material as THREE.MeshBasicMaterial;
-  shadowMaterial.color.copy(shadowTint).multiplyScalar(bodyMode==='opaque'?.004:bodyMode==='tinted'?.19:.185);
-  shadowMaterial.opacity=bodyMode==='opaque'?.98:bodyMode==='tinted'?.72:.36;
-  shadowMaterial.needsUpdate=true;
-  softShadow.scale.setScalar(bodyMode==='opaque'?.62:bodyMode==='tinted'?.58:.7);
-  // The lacquer body blocks the key itself, so its cast sits slightly off the
-  // footprint's centre; the glass flacons keep theirs centred on the base.
-  softShadow.position.set(bodyMode==='opaque'?.006:0,.0002,0);
-  // The line itself: the same tint, near-black, at the footprint edge.
-  const contactMaterial=contactShadow.material as THREE.MeshBasicMaterial;
-  contactMaterial.map=bodyMode==='opaque'?contactTextures.fill:contactTextures.ring;
-  contactMaterial.color.copy(shadowTint).multiplyScalar(bodyMode==='opaque'?.004:.02);
-  // Clear crystal passes the key, so its own contact line is a bright edge, not
-  // a black one: Cycles reads 204–213 on rows 770–772 where the .7 stroke pulled
-  // ours to 137 and smeared the base into the floor. Keep the tint, thin the
-  // stroke out so the line sits on the floor instead of covering it.
-  contactMaterial.opacity=bodyMode==='opaque'?.9:bodyMode==='tinted'?.2:0;
-  contactMaterial.needsUpdate=true;
-  // The clear family's edge is now the clipped unlit rim on the shell itself.
-  // A floor ring outside that rim can only smear the contact across rows
-  // 768–776, where Cycles is already back to bright floor.
-  contactShadow.visible=bodyMode!=='clear';
-  // Keep the ring just inside the frame corner so the no-card backdrop stays 241.
-  contactShadow.scale.setScalar(.94);
-  contactShadow.position.set(bodyMode==='opaque'?.006:0,.00025,0);
+  // One floor for every edition: the footprint comes from the body's own
+  // bounds, and the three families differ only in how much floor light the
+  // body passes — clear glass is a lens, the lacquers block the key outright.
+  // From here on no base is painted; the foot shades itself against this floor.
+  floorUniforms.uHalf.value.copy(bodyHalf);
+  floorUniforms.uBlock.value=bodyMode==='opaque'?.08:bodyMode==='tinted'?.26:.14;
+  floorUniforms.uCast.value=bodyMode==='opaque'?.72:bodyMode==='tinted'?.80:.88;
+  // A real shadow is the floor's own light removed, not the glass colour
+  // painted on it, so keep only a trace of the body's hue.
+  floorUniforms.uCastOffset.value.set(-bodyHalf.x*.12,-bodyHalf.y*.07);
+  floorUniforms.uTint.value.copy(shadowTint).lerp(new THREE.Color(1,1,1),.45);
  }
 
  const loaded=(gltf:{scene:THREE.Group})=>{

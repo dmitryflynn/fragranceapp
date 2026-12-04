@@ -143,9 +143,10 @@ Cycles frames at that framing:
   plastic. With the orthographic catalogue camera every flat side panel mirrors
   exactly one direction of the studio map: the right-hand face samples
   `u≈.30, v≈.44`, the floor just under the horizon. The map carries a cool
-  bounce there, and the material's dielectric specular is tinted and lifted
-  (`specularColor` .45/.65/1, intensity 3) with no white clearcoat, so the facet
-  reads blue-grey instead of a neutral grey wall.
+  bounce there, and the facet mirror is carried by a .55 clearcoat over a
+  dielectric specular at unit strength (`specularColor` .62/.76/1, intensity
+  1.1). Lifting that lobe to 3 made the base bevel mirror the bright floor and
+  blow out to white as soon as the orbit camera left the catalogue angle.
 - **Cap and collar.** Polished champagne-gold and polished-silver finishes drop
   to roughness 0.055 so the softbox and the dark card produce the reference's
   white top plate and graded front; satin silver keeps its authored roughness
@@ -153,118 +154,34 @@ Cycles frames at that framing:
   percent so the cap and the collar behind it match the reference's hue. The
   collar then carries its own copy of that studio with one warm filter over the
   single band it mirrors; the cap plate keeps the unfiltered map.
-- **Shadow.** Two stacked floor objects, both driven by the footprint
-  `dressBottle()` measures off the widest `Bottle_` mesh, plus a split chamfer
-  on the lacquer.
-  - *The pool* is a 104 mm plane with a white-alpha radial texture: a
-    flat-topped core over the base and a short penumbra, tinted from the body
-    the edition shows the camera — neutral for clear crystal (scale .70), the
-    glass colour pulled a tenth of the way to white with a 1.25× red lift for
-    the tinted family (.58), and near-black for the OUD lacquer (.62, shifted
-    6 mm right of the footprint centre). The lacquer's cast was a scale too
-    wide: at .70 it reached ten rows further toward the camera than the Cycles
-    frame (row 773 read 27 against 51, 775 read 45 against 131), so the floor
-    under the bevel went black before the reference's gradient started.
-  - *The line* is a 75 mm plane carrying a 58 mm rounded-square stroke 3 mm
-    wide with a 1.5 mm penumbra, scaled .94 so it never reaches the frame
-    corner. It is masked darker toward the left/front because Cycles' key comes
-    from the right: BR540's left band is 180 against its right band's 197, so
-    the line is near-black under the lit-left edge and only a soft grey on the
-    lit side. The clear family's ring is now off entirely: clear crystal passes
-    the key, so its contact is a bright edge carried by the shell itself (the
-    next bullet), and a floor stroke outside that edge could only smear rows
-    768–776 back into shadow. The additive band tried over the glass base was
-    reverted — at the strength the frame needs (0.34 linear) it saturated rows
-    759–767 and pushed both bands +15; the clipped overlay below replaces it
-    without adding light.
-  - *The clear contact bevel* — the shell's bottom 6.5 mm — uses the same
-    clipped, unlit overlay as the lacquer bevel, with a per-pixel ramp fitted
-    to the clear reference. Transmission alone left the whole base one flat
-    grey slab: it samples the shadowed floor through the glass and cannot carry
-    the bright contact bevel Cycles has over the bottom millimetre, or the
-    near-black base volume above it. The shell's rings at 0/4/8 mm make the
-    bottom 6.5 mm a real facet, so the body's own quads are clipped to that
-    band and re-wound outward. The material is unlit and untone-mapped, the
-    ramp is stored in linear space, and its stops are the reference's sRGB
-    levels: 215 at the floor, a 240 peak at 0.45 mm, 157 by 2 mm, 98 over
-    4.4–5.5 mm, and 135 at the 6.5 mm cut. The dark upper stop is as much a
-    band constraint as a look: it is what keeps the under-base box inside ±8
-    while the contact rows gain their missing 50 levels. A `contactFacing` term
-    grades the band to .84 on the left because the reference's key comes from
-    the right, and `polygonOffset -2` keeps the coincident overlay in front of
-    the transmissive body. The clear pool's opacity also drops from .55 to .36:
-    with the line gone, the floor in front of the base was still 20–25 levels
-    under Cycles, and the pool was the remaining occluder. Measured on BR540,
-    rows 768–776 now read 225/218/210/203/199/199/200/203/207 against Cycles'
-    228/222/213/204/197/198/203/210/216 — a mean delta of −4 where the flat
-    base was −50.
-  - *The lacquer's bevel* — the body's first 8.5 mm — is drawn as its own
-    unlit mesh carrying a vertical ramp, near-black at the floor and the wall's
-    tone at its 4.2 mm edge. Every lit material on that facet rendered pale:
-    the bevel faces the lit studio floor, so it mirrors it at
-    `environmentIntensity` 6, which is why the band read 126–135 while Cycles
-    ramps 118 → 6 over the same 21 px. The ramp cannot live in vertex colours.
-    The wall's quads run from the chamfer's 4.2 mm ring straight up to the
-    shoulder, so the 4.2–8.5 mm part of the face has no vertices of its own and
-    an index split cannot separate it — those triangles continue up the wall
-    and stay in the lit body. The overlay is therefore the body's own triangles
-    **clipped** to 0–8.5 mm, the same Sutherland–Hodgman pass the bounce uses,
-    and the ramp is evaluated per pixel by a two-line shader injection:
-    `t^2.9` from 0x03050a to 0x5a606a, because AgX compresses the top of that
-    range, so a linear tone read flat at the wall and then plunged at the
-    floor. Slicing the face into eleven horizontal strips carried the curve at
-    first, but each strip is its own polygon and the hairline cracks between
-    them read as horizontal banding across the bevel at full size in the live
-    orbit viewer; the per-pixel ramp has no seams. Two details decide the
-    result. The authored shell is double-sided and its 4.2–8.3 mm ring is wound
-    inward, so every overlay triangle is re-wound against its own outward
-    radius — without that the ring is culled and only the chamfer draws. And
-    since the overlay is coincident with the body it carries
-    `polygonOffset -2` so it sits in front instead of z-fighting. A small
-    `bandFacing` term fades the band toward the sides (`z` from 0.84 to 1.0) so
-    an unlit face does not read as one flat ribbon of tape around the bottle.
-  - *The floor bounce* — an unlit additive band clipped to the 8.5–12 mm ring —
-    puts back the lit floor the lacquer mirrors just above the bevel. The
-    Cycles body is 121 at rows 700–745 where ours was 81; without this the
-    bevel could only be darkened by breaking the under-base band, because the
-    fixed 340–420 × 735–790 box is dominated by the bevel in our framing. The
-    band is cut against both planes with a Sutherland–Hodgman pass rather than
-    tinted by vertex height: the body's own triangles span the whole wall, and
-    a height-keyed tint leaked 49 levels into the heel band. Its top edge is
-    what keeps the heel band intact: at 14.8 mm the plume's tail reached rows
-    685–700 and lifted that band +4/+5/+6, and because the mesh's only vertices
-    are its clipped edges the fade is a straight line whatever curve is written
-    — only a lower top helps. At 12 mm the heel band is bit-identical
-    (73/95/119) and the wall between rows 700 and 730 still ramps 80 → 118.
-  The pass that closed this was made in the live orbit viewer rather than the
-  catalogue frame — the same HTML without `#catalogue`, 900×1100 at the default
-  camera, plus a 3× crop of the base for the OUD and both clear flacons. That
-  is what exposed the strip cracks: the orthographic frame's 21 px bevel hides
-  them. At full size the OUD bevel is now one smooth band with a crisp top
-  edge, no stair-stepping where the bounce ramp runs and no wobble along the
-  contact line, and the clear flacons' contact edge is now a bright bevel over
-  a dark base volume instead of a grey smear. The captures behind these
-  measurements come from `artifacts/shoot-batch.mjs`: it waits on the viewer's
-  completed-frame counter (`__bottle.paint()` renders synchronously) and keeps
-  a frame only after two byte-identical screenshots, so the cold first frame
-  can no longer be caught mid-compile.
-  The shadow is a real scene object, so it is the one added term that does reach
-  the no-card frame; it leaves every shared region mean unchanged and the
-  backdrop at 241. The bevel is not a framing problem: measured on the frames
-  themselves, the cap top, base line and body width agree to 1–4 px between
-  Cycles and the app (OUD cap 110 vs 109, base 778 vs 782, width 475 vs 475),
-  so the earlier "15 px lower" reading was the pale bevel's own shape, not a
-  bottle or camera offset. Measured on the bands Cycles grounds (left of base
-  260–340 px and under base 340–420 px, both 735–790 px): BR540/Absolue
-  180/179/177 and 178/178/176 → **183/183/183** and **176/176/176**; Kurky
-  190/159/136 and 192/161/139 → **187/158/138** and **185/153/131**; OUD
-  115/122/130 and 105/112/122 → **115/119/123** and **109/113/119**. Every
-  channel of every band is inside ±8 of Cycles, the far-side floor is 194
-  against 197 on the clear flacons (was 205), and the heel band is untouched
-  (clear 186/184/176, Kurky 208/151/111, OUD 73/95/119). On the OUD the
-  under-base box is also tracked row by row, since an average can hide a wobble:
-  rows 735–753 now run 118 → 82 against Cycles' 120 → 82, every row within ±5,
-  where the previous build bulged +24 at row 740 and fell −33 at row 746.
+- **Shadow.** Every edition is grounded by one term, not by per-bottle overlays.
+  The `backdrop` already *is* the studio floor photographically, so each of its
+  fragments intersects its own view ray with the y=0 plane and evaluates the
+  footprint's shadow there: a rounded rectangle taken from the body's own
+  bounds, a 1.5 mm contact penumbra and a short soft cast leaning away from the
+  key. Two things follow. The shadow is inside the transmission buffer (the
+  backdrop is opaque), so a glass foot refracts a shadowed floor instead of the
+  flat bright sweep that used to make the base a grey slab — the root cause of
+  every earlier base treatment. And it lives in world space, so it has correct
+  parallax and does not change when the viewer orbits.
+  The footprint and three strengths are the only per-family numbers, and they
+  come from the body the edition shows: clear crystal passes the key (.14),
+  tinted glass dims it (.26), lacquer blocks it (.08), with casts of .88/.80/.72
+  and only a trace (18%) of the body's hue in the shadow. The decals this
+  replaces — the radial pool, the stroked contact ring, the clear 6.5 mm unlit
+  contact band, the lacquer's `t^2.9` bevel ramp and the additive floor bounce —
+  are all gone, together with their canvas textures and per-edition tuning.
+  The lacquer's bevel is now the body material itself, and the clear foot is
+  ordinary transmissive glass over the shadowed floor: both shade from the
+  studio and the key at any camera angle because nothing about them is painted.
+
+  The orbit pass that motivated this is `artifacts/turntable.mjs`: eight
+  azimuths around the default camera with a 3× base crop. It shows the same
+  contact, cast and bevel at every angle, which the fixed-frame comparison
+  could not: an unlit ramp matched one camera and stayed put while the bottle
+  turned. The captures for the catalogue comparison still come from
+  `artifacts/shoot-batch.mjs`, which waits on `__bottle.paint()` and keeps a
+  frame only after two byte-identical screenshots.
 
 Measured on shared regions at 700×850 (Cycles mean → app mean, signed delta).
 Every region of every bottle is inside ±10 on every channel; the collar's
@@ -275,9 +192,9 @@ and is bit-identical to `dfac678`, unchanged by the band correction. The BR540
 body centre is identical to `dfac678` and its right wall is exactly ±2 of it
 (211/209/206 against 211/211/208), which is also the only value that satisfies
 the reference at the same time; the BR540 left wall is **+4/+5/+8** and Kurky's
-body centre **−1/+9/+10**. The table is unchanged by the floor shadow: it is a
-scene object rather than a card, so it is present in the no-card frame too and
-moves the bands under and beside the base only, never these seven regions.
+body centre **−1/+9/+10**. The table is unchanged by the contact shadow: it
+darkens the floor inside and just outside the footprint and nothing else, so
+these seven regions never see it.
 
 | region | BR540 | Kurky | OUD | Absolue |
 | --- | --- | --- | --- | --- |
@@ -579,8 +496,9 @@ the floor, and the glass does not split colour.
   internal-reflection edge bands and the back-wall parallax a path tracer
   produces. The walls, edge strips and fill line are real geometry and shading,
   not baked highlights.
-- **Area-light shadows are faked.** A soft radial contact shadow stands in for a
-  ray-traced penumbra.
+- **Area-light shadows are faked.** The contact shadow is analytic: the backdrop
+  intersects each view ray with the floor plane and shades the footprint there,
+  instead of tracing the three area lights.
 - **No label.** The plaque crop is official packaging artwork with uncleared
   rights, so both the GLB and the in-app render show bare glass where it sits.
 
