@@ -33,7 +33,7 @@ function saveCollector(e){
  state.name=e.target.elements.display.value.trim()
  state.prefs=[...e.target.querySelectorAll('.chip.active')].map(b=>b.textContent)
  state.avoid=e.target.elements.avoid.value.toLowerCase().split(',').map(x=>x.trim()).filter(x=>x&&!state.prefs.includes(x))
- local.put('welcomed','yes');dailySet=[];deck=null
+ local.put('welcomed','yes');local.put('daily','null');dailySet=[];dailyKey='';dailyPending='';deck=null
  save('Profile saved');$('#settings').close();render()
 }
 function showRatings(){$('#rated').scrollIntoView({block:'start'})}

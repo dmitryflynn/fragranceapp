@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s),main=$('main'),icons={
  Discover:'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M16 8L13 13L8 16L11 11Z',
  Add:'M4 12H20M12 4V20',Shelf:'M3 20H21M4 17V7H10V17ZM6 4H8M14 17V10H20V17ZM16 7H18',
  Profile:'M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7M4 21A8 7 0 0 1 20 21',
- heart:'M12 21L4 13C-3 5 7 0 12 7C17 0 27 5 20 13Z',search:'M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10M15 15L21 21',right:'M4 12H20M14 6L20 12L14 18',back:'M20 12H4M10 6L4 12L10 18',star:'M10 4Q10 13 2 13Q10 13 10 22Q10 13 18 13Q10 13 10 4M19 2V8M16 5H22'}
+ heart:'M12 20.6C10.2 19.1 3 14.2 3 8.9A4.95 4.95 0 0 1 12 6.1A4.95 4.95 0 0 1 21 8.9C21 14.2 13.8 19.1 12 20.6Z',search:'M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10M15 15L21 21',right:'M4 12H20M14 6L20 12L14 18',back:'M20 12H4M10 6L4 12L10 18',star:'M10 4Q10 13 2 13Q10 13 10 22Q10 13 18 13Q10 13 10 4M19 2V8M16 5H22'}
 const icon=(k,w=23,f=false)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="${f?'currentColor':'none'}"><path d="${icons[k]}"/></svg>`
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const norm=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')
@@ -12,12 +12,12 @@ state.Samples??=[];state.inventory??={};state.wears??=[]
 const beforeCleanup=[state.Shelf.length,state.Samples.length,state.Wishlist.length].join()
 normalizeCollection(state)
 if(beforeCleanup!==[state.Shelf.length,state.Samples.length,state.Wishlist.length].join()){
- try{local.put('accord1',JSON.stringify(state))}catch{message('Storage full. Cleanup is temporary.')}
+ if(!checkpoint())message('Storage full. Cleanup is temporary.')
 }
 const featured=['472','6458','3865','33519'],families=['woody','citrus','floral','sweet','fresh','amber','aromatic','green','vanilla','leather','musky','fruity','powdery','aquatic','oud']
-function save(msg){dailySet=dailySet.filter(id=>!state.Shelf.includes(id)&&!state.Samples.includes(id)&&state.trials?.[id]?.stage!=='Passed'&&(!state['rating'+id]||state['rating'+id]>=3));state.saved=Object.fromEntries([...state.Shelf,...state.Wishlist,...state.Samples,...ratedIds(),...state.wears.map(w=>w.id),...Object.keys(state.trials||{})].filter(id=>map[id]).map(id=>[id,map[id]]));if(!checkpoint())return message("Storage full. Export before closing.");message(msg)}
+function save(msg){dailySet=availablePicks(dailySet);state.saved=Object.fromEntries([...state.Shelf,...state.Wishlist,...state.Samples,...ratedIds(),...state.wears.map(w=>w.id),...Object.keys(state.trials||{})].filter(id=>map[id]).map(id=>[id,map[id]]));if(!checkpoint())return staleTab()?staleWarning():message("Storage full. Export before closing.");message(msg)}
 function register(r){map[r[8]]=r}
-let worker,serial=0,pending=0,gender='',season='',trail=[],searchTimer
+let serial=0,pending=0,gender='',season='',trail=[],searchTimer
 const shards=new Map()
 async function loadRow(id){
  if(map[id])return map[id]
@@ -60,12 +60,12 @@ function preview(r,why=''){
 function related(){
  let host=$('#matches');if(!host)return
  let mode=detail?'similar':'taste',ids=[...new Set([...state.Shelf,...state.Wishlist,...state.Samples])]
- let seed=detail?[map[detail]]:ids.filter(i=>!state['rating'+i]||state['rating'+i]>=3).flatMap(i=>state['rating'+i]>=4?[map[i],map[i]]:[map[i]]).filter(Boolean)
- if(!detail&&!seed.length&&!state.prefs.length){host.innerHTML='<button class="chip wide" onclick="go(\'Profile\')">Choose your scent preferences</button>';return}
+ const seed=detail?[map[detail]]:[],taste=detail?null:tasteProfile()
+ if(!detail&&!taste.weights.length&&!taste.loves.length){host.innerHTML='<button class="chip wide" onclick="go(\'Profile\')">Choose your scent preferences</button>';return}
  host.innerHTML='<div class=skeleton aria-label="Finding matches" role=status></div>'
- ask({mode,seed,prefs:detail?[]:state.prefs,exclude:detail?[detail]:[...ids,...featured,...dailySet,...ratedIds().filter(i=>state['rating'+i]<3),...Object.keys(state.trials||{}).filter(i=>state.trials[i].stage==='Passed')]},d=>{
+ ask({mode,seed,taste,exclude:detail?[detail]:[...ids,...(deck||[]),...dailySet,...excludedPicks()]},d=>{
  if(d.error){host.innerHTML='<button class=chip onclick="related()">Retry matches</button>';return}
- host.innerHTML=d.out.length?d.out.map(x=>preview(x.r,(detail?'Shared · ':'')+[...new Set(x.shared)].slice(0,3).join(' · '))).join(''):'<p>No close matches yet.</p>'
+ host.innerHTML=d.out.length?d.out.map(x=>preview(x.r,(detail?'Shared · ':x.score+'/100 · ')+[...new Set(x.shared)].slice(0,3).join(' · '))).join(''):'<p>No close matches yet.</p>'
  })
 }
 function results(){
@@ -88,6 +88,7 @@ function followNote(v,accord=false,exact=""){pending++;offset=0;compareId="";exa
 function rate(n){
  const key='rating'+detail;state[key]=state[key]===n?0:n
  save(state[key]?'Rating saved':'Rating cleared')
+ deck=null
  const buttons=document.querySelectorAll('.personal button')
  buttons.forEach((b,i)=>{b.classList.toggle('lit',i<state[key]);b.setAttribute('aria-pressed',i+1===state[key])})
  $('.personal span').textContent=state[key]?state[key]+' / 5':'Rate this scent'
@@ -110,7 +111,9 @@ function toggle(k,id){
  const has=state[k].includes(id)
  if(has&&k==='Shelf'&&!confirm('Remove '+map[id][0]+' from your shelf? Your wear history, bottle details and notes will stay.'))return
  if(!setCollection(state,k,id))return
- if(k==='Shelf'&&state.trials?.[id])state.trials[id].stage=has?'Testing':'Purchased'
+ if(k==='Shelf'&&state.trials?.[id])state.trials[id].stage=has?'Archived':'Purchased'
+ if(k==='Samples'&&has&&state.trials?.[id])state.trials[id].stage='Archived'
+ if(k==='Wishlist'&&!has&&state.trials?.[id]?.stage==='Passed')state.trials[id].stage='Archived'
  if(k==='Samples'&&!has){
  state.Wishlist=state.Wishlist.filter(x=>x!==id)
  if(state.trials?.[id])state.trials[id].stage='Sampled'
@@ -142,14 +145,15 @@ function card(id,list=false){
  ${page==='Shelf'?'':state.Shelf.includes(id)?onShelf():heart(id)}</div>`
 }
 function home(){
-let weights=Object.create(null);for(let f of state.prefs)weights[f]=5
-for(let id of new Set([...state.Shelf,...state.Wishlist,...state.Samples])){let rating=state['rating'+id]||3;if(rating>=3)for(let f of map[id]?.[7]||[])weights[f]=(weights[f]||0)+(rating>3?2:1)}
-let score=r=>r[7].reduce((s,f,i)=>s+(weights[f]||0)/(i+1),0)
-if(dailySet.length)return cover(deck??=dailySet);const turn=Math.floor(Date.parse(localDay())/86400000)%4;let order=deck??=featured.slice(turn).concat(featured.slice(0,turn)).sort((a,b)=>editorialPenalty(a)-editorialPenalty(b)||score(map[b])-score(map[a]))
-return cover(order)}
+const score=r=>fit(r)?.score??50
+const turn=Math.floor(Date.parse(localDay())/86400000)%4
+ const fallback=featured.slice(turn).concat(featured.slice(0,turn)).sort((a,b)=>score(map[b])-score(map[a]))
+ const order=availablePicks(deck||dailySet)
+ deck=order.length?order:availablePicks(fallback)
+ return cover(deck)}
 const manual=()=>`<button class="chip wide" onclick="go('Custom')">+ Add a custom fragrance</button>`
 function browse(){return `<div class=panel><div class=discoverTitle><h1>${compareId?'Choose a scent':page==='Add'?'Add to shelf':'Discover'}</h1>${page==='Discover'&&!compareId?'<button class=chip onclick="brandDirectory()">Brands →</button>':''}</div>${compareBanner()}<div class=finder>${icon("search",20)}<input type=search placeholder="Fragrance, brand or note" aria-label="Search" value="${esc(q)}" oninput="exactNote='';q=this.value;limit=30;results()"></div>${page==='Add'?manual():''}${filters()}<div class=chips>${['',...(family&&!families.includes(family)?[family]:[]),...families].map(f=>`<button class="chip ${family===f?'active':''}" data-family="${esc(f)}" onclick="family=this.dataset.family;limit=30;this.parentNode.querySelector('.active').classList.remove('active');this.classList.add('active');results()">${esc(f||'All')}</button>`).join('')}</div><div id=presets></div><div id=results></div></div>`}
-function profile(){return `<div class="panel personalpage">${personalPage()}${vaultPanel()}${settingsPanel()}<details class=edit><summary>Recommendations &amp; data</summary><p class=muted>Your shelf, wishlist and preferences shape recommendations. Ratings of 4 or 5 give saved fragrances more weight. Ratings below 3 exclude them as inspiration. Stored locally with optional private sync. Catalog based on the <a href="https://github.com/MartinCarossino/analisis-perfumes-fragrantica">Fragrantica dataset</a>. Catalog photos via Fragrantica. Botanical photographs from Wikimedia Commons under CC0. Line icons represent note families. Uploaded photos are stored in this private app.</p></details></div>`}
+function profile(){return `<div class="panel personalpage">${personalPage()}${vaultPanel()}${settingsPanel()}<details class=edit><summary>Recommendations &amp; data</summary><p class=muted>Your shelf, wishlist and preferences shape recommendations. Higher ratings and recent wears strengthen a match. Low ratings and passed samples lower it. Tap a note to love or avoid it. Stored locally with optional private sync. Catalog based on the <a href="https://github.com/MartinCarossino/analisis-perfumes-fragrantica">Fragrantica dataset</a>. Catalog photos via Fragrantica. Botanical photographs from Wikimedia Commons under CC0. Line icons represent note families. Uploaded photos are stored in this private app.</p></details></div>`}
 function custom(){return `<form class=panel onsubmit="create(event)"><h2>Custom fragrance</h2>${['Fragrance name','Brand','Year','Top notes','Heart notes','Base notes','Perfumer','Accords, separated by commas'].map((v,i)=>`<input aria-label="${v}" placeholder="${v}" maxlength=140 ${i<2?'required pattern=".*\\S.*"':''}>`).join('')}<select name=audience aria-label=Gender><option value="">Gender unspecified</option><option>unisex</option><option>men</option><option>women</option></select><button class="pill wide">Add to shelf</button></form>`}
 function create(e){e.preventDefault();let r=Array.from(e.target.querySelectorAll('input'),x=>x.value.trim());r[7]=r[7].toLowerCase().split(',').map(x=>x.trim()).filter(Boolean);r.push(String(Date.now()),e.target.audience.value);register(r);state.custom.unshift(r);state.Shelf.unshift(r[8]);save('Added to Shelf');go('Shelf')}
 function render(){serial++;clearTimeout(searchTimer);
@@ -159,7 +163,7 @@ document.body.dataset.page=detail?'detail':page;let shelf=page==='Shelf'
 if(detail.startsWith('house:')){showHouse(detail.slice(6));return}
 main.innerHTML=detail?details():page==='Home'?home():page==='Profile'?profile():page==='Custom'?custom():shelf||page==='Wishlist'||page==='Samples'?collection():browse()
 if($("#results"))results();related()
-decorateAccords();ratingRows()
+decorateAccords();ratingRows();if(!detail&&page==='Profile')checkOffline()
  if(!detail&&page==='Home')planDaily().catch(()=>issue('Daily picks'))
 }
 async function start(){
@@ -167,7 +171,7 @@ async function start(){
  const rows=[["Silver Mountain Water","Creed","1995","bergamot, mandarin orange","green tea, black currant","musk, sandalwood, petitgrain, galbanum","Olivier Creed, Pierre Bourdon",["citrus","green","fruity","musky","woody"],"472","unisex","4.18","7538"],["Bal d’Afrique","Byredo","2009","amalfi lemon, tagetes, black currant, bergamot, african orange flower","violet, cyclamen, jasmine","vetiver, musk, amber, virginia cedar","Jérôme Epinette",["aromatic","citrus","woody","floral","fresh spicy"],"6458","unisex","4.14","11988"],["Philosykos","Diptyque","1996","fig leaf, fig","green notes, coconut","fig tree, woody notes, cedar","Olivia Giacobetti",["green","woody","sweet","fresh","fruity"],"3865","unisex","4.17","8334"],["Baccarat Rouge 540","Maison Francis Kurkdjian","2015","saffron, jasmine","amberwood, ambergris","fir resin, cedar","Francis Kurkdjian",["woody","amber","warm spicy","fresh spicy","aromatic"],"33519","unisex","3.86","20435"]]
  ;[...rows,...state.custom,...Object.values(state.saved||{}).filter(Boolean)].forEach(register)
  let missing=[...new Set([...state.Shelf,...state.Wishlist,...state.Samples])].filter(i=>!map[i])
- try{const cached=JSON.parse(local.get('daily'));if(cached?.day===Date.parse(localDay())/86400000&&cached.selected?.length){cached.selected.forEach(register);dailySet=cached.selected.map(r=>r[8]).filter(id=>!state.Shelf.includes(id)&&!state.Samples.includes(id)&&state.trials?.[id]?.stage!=='Passed')}}catch{}
+ try{const cached=JSON.parse(local.get('daily'));if(cached?.day===Date.parse(localDay())/86400000&&cached.selected?.length){cached.selected.forEach(register);dailySet=availablePicks(cached.selected.map(r=>r[8]))}}catch{}
  render();main.removeAttribute('aria-busy')
  local.put('launchMs',String(Math.round(performance.now())))
  syncVault()

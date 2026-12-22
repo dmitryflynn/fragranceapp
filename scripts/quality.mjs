@@ -66,8 +66,12 @@ ctx.location={reload:()=>{}}
 run("checkpoint();state.name='Test';checkpoint()")
 assert.equal(JSON.parse(memory.get('previous')).name,'')
 assert.equal(run('initialCollection().name'),'Test')
+const prior=memory.get('accord1')
 memory.set('accord1','{bad')
 assert.equal(run('initialCollection().name'),'')
+assert.equal(run('checkpoint()'),false)
+assert.equal(memory.get('accord1'),'{bad')
+memory.set('accord1',prior)
 run("applyRecord(state,'newer')")
 assert.equal(memory.get('revision'),'newer')
 assert.equal(memory.get('dirty'),'0')
@@ -75,3 +79,77 @@ run("state.Shelf.push('98765432')")
 assert.match(run('home()'),/What to wear/)
 assert.match(run('profile()'),/Scent DNA/)
 console.log('Previous-save fallback, restore and incomplete shelves passed')
+
+const other=JSON.stringify({...run('state'),name:'More recent edits'})
+memory.set('accord1',other)
+assert(!run("checkpoint()"))
+assert.equal(memory.get('accord1'),other)
+memory.set('accord1',run('lastLocal'))
+ctx.setTimeout=()=>{}
+run("render=()=>{};message=()=>{};state.Samples=['6458'];state.trials={'6458':{stage:'Testing',opening:'Bright',dry:'Soft',projection:'Strong',hours:4}};toggle('Samples','6458')")
+assert.equal(run("state.trials['6458'].stage"),'Archived')
+assert.equal(run("state.trials['6458'].hours"),4)
+assert(!run("state.Samples.includes('6458')"))
+run("toggle('Samples','6458')")
+assert.equal(run("state.trials['6458'].stage"),'Sampled')
+run("commitTrial('6458',{...state.trials['6458'],stage:'Passed'});state.rating3865=1;state.Samples=['33519'];deck=featured.slice()")
+assert.equal(run("availablePicks(featured).length"),0)
+assert(!run("home().includes('Featured fragrances')"))
+assert.match(run("home()"),/What to wear/)
+run("state.Wishlist=['6458'];commitTrial('6458',{...state.trials['6458'],stage:'Testing'})")
+assert(!run("state.Wishlist.includes('6458')"))
+run("commitTrial('6458',{...state.trials['6458'],stage:'Purchased'})")
+assert(run("state.Shelf.includes('6458')&&!state.Samples.includes('6458')"))
+assert(run("validState(state)"))
+console.log('Stale tab, sample lifecycle, exclusions and empty discovery passed')
+const recordFor=id=>JSON.parse(src('data/'+Number(id)%128+'.json'))[id]
+for(const id of ['9828','27352','34696','1825','1018'])ctx.register(recordFor(id))
+run("state={Shelf:[],Wishlist:[],Samples:[],custom:[],prefs:[],inventory:{},wears:[],rating9828:5,name:''}")
+assert.equal(run("fit(map[9828])"),null)
+const favorite=run("fit(map[27352]).score")
+assert(favorite>run("fit(map[1825]).score"))
+assert(favorite>run("fit(map[1018]).score"))
+const payload=run("tasteProfile()")
+const result=await query({mode:'taste',taste:payload,exclude:['9828']})
+assert(result.out.length===6)
+for(const {r,score} of result.out){
+ ctx.register(recordFor(r[8]))
+ assert.equal(run("fit(map["+r[8]+"]).score"),score)
+}
+run('state.rating9828=1')
+assert(run("fit(map[27352]).score")<50)
+run("state.rating9828=5;state.avoidedNotes=['pineapple']")
+assert(run("fit(map[27352]).blocked"))
+const filtered=await query({mode:'daily',taste:run('tasteProfile()'),exclude:['9828'],day:123})
+assert.equal(filtered.out.length,4)
+for(const id of filtered.out)assert(!ctx.notesOf(recordFor(id)).includes('pineapple'))
+assert(new Set(filtered.out.map(id=>recordFor(id)[1])).size>=3)
+console.log('Self-exclusion, fit parity, contrasting ratings, avoided notes and discovery diversity passed')
+
+{
+ const buckets=new Map()
+ const caches={
+  keys:async()=>[...buckets.keys()],
+  delete:async key=>buckets.delete(key),
+  async open(key){
+   if(!buckets.has(key))buckets.set(key,new Map())
+   const rows=buckets.get(key)
+   return {match:async p=>rows.get(p),put:async(p,v)=>rows.set(p,v)}
+  }
+ }
+ const path='/data/index.json'
+ const activate=async release=>{
+  const self={addEventListener(){},clients:{claim(){}}}
+  vm.runInNewContext(src('sw.js').replace('__BUILD__',release),{self,caches})
+  await self.onactivate({waitUntil:promise=>promise})
+ }
+ await (await caches.open('kolone-old')).put(path,'saved')
+ await activate('next')
+ const offline=await caches.open('kolone.catalog.v1')
+ assert.equal(await offline.match(path),'saved')
+ assert(!buckets.has('kolone-old'))
+ await (await caches.open('kolone-next')).put(path,'stale')
+ await activate('later')
+ assert.equal(await offline.match(path),'saved')
+ console.log('Offline catalog survives successive releases')
+}

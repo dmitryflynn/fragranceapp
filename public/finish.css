@@ -59,3 +59,72 @@ html[data-theme=Dark]{color-scheme:dark;background:#0e141a;--text:#f3f7fa;--quie
 [data-theme=Dark] :is(.list,.wear,.pair,.analysis){border-color:var(--rule)}
 [data-theme=Dark] input::placeholder,[data-theme=Dark] textarea::placeholder{color:#b5c7d7}
 @media(max-width:360px){.signal{padding:13px}.conditions select{font-size:14px}.caption h1{font-size:27px}}
+
+#saveConflict{position:fixed;inset:auto 12px calc(92px + var(--safe));z-index:100;max-width:440px;margin:auto;padding:18px;background:var(--surface);color:var(--text);border-radius:20px;box-shadow:0 6px 35px #13273635;border:1px solid var(--rule)}
+#saveConflict p{margin:6px 0 14px;font-size:14px}
+#saveConflict button{display:grid;place-items:center;min-height:44px}
+.signal.noPick h2{margin:0}
+.vault #chooseVersion:not([hidden]){display:grid;gap:9px;padding:15px;border:1px solid var(--rule);background:var(--tint);border-radius:16px;margin:12px 0}
+.vault #chooseVersion .wide{margin:0}
+
+/* The visible control and the system picker share a single select element. */
+:root{
+ --chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 8 5 5 5-5' stroke='%23395466' stroke-width='1.7' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+ --control:#f3f8fc;--control-line:#233c5117;--selected:#152d3e;--selected-ink:#eff9ff
+}
+:root[data-theme=Dark]{
+ --chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 8 5 5 5-5' stroke='%23c4deed' stroke-width='1.7' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+ --control:#22323f;--control-line:#deefff21;--selected:#c8eaff;--selected-ink:#12283b
+}
+html body main select,html body main :is(.filters,.sortbar,.conditions,.signal,.analysis,.house) select{
+ -webkit-appearance:none;appearance:none;cursor:pointer;
+ color:var(--text)!important;font:540 15px/1.3 DM,system-ui,sans-serif;letter-spacing:-.018em;
+ background:var(--control) var(--chevron) no-repeat right 12px center/18px 18px!important;
+ border:1px solid var(--control-line)!important;border-radius:17px;
+ box-shadow:inset 0 1px 0 #ffffff14;min-height:48px;padding:12px 35px 12px 15px;min-width:0;
+ text-align:left;text-overflow:ellipsis;white-space:nowrap
+}
+html body main .sortbar select{font-size:14px;margin:0;padding-left:12px}
+html body main .sortbar{grid-template-columns:minmax(0,1fr) minmax(122px,39%);align-items:center}
+html body main .sortbar input{margin:0;height:48px;border-radius:17px}
+html body main .conditions select{margin:0;background-color:var(--surface)!important}
+@supports (appearance:base-select){
+ html body main select,html body main :is(.filters,.sortbar,.conditions,.signal,.analysis,.house) select,select::picker(select){appearance:base-select}
+ select::picker-icon{display:none}
+ select::picker(select){background:var(--surface);color:var(--text);border-radius:19px;border:1px solid var(--control-line);padding:5px;margin-block:6px;box-shadow:0 10px 38px #12283b24;min-width:150px;max-height:48dvh}
+ select option{display:flex;align-items:center;gap:6px;padding:12px;font:520 15px DM,system-ui,sans-serif;border-radius:14px;min-height:44px}
+ select option:checked{background:var(--tint);font-weight:650}
+ select option:hover,select option:focus-visible{background:var(--control)}
+ select option::checkmark{order:2;margin-left:auto}
+}
+body main details>summary{list-style:none;display:flex;align-items:center;gap:7px;line-height:1.35;min-height:44px;cursor:pointer}
+body main details>summary::-webkit-details-marker{display:none}
+body main details>summary:after{content:'';flex:0 0 19px;height:19px;margin-left:auto;background:var(--chevron) no-repeat center/contain;transition:transform .2s}
+body main details[open]>summary:after{transform:rotate(180deg)}
+body main details.signal{padding:8px 16px}
+body main .signal[open]{padding-bottom:17px}
+body main .fitExplain small{letter-spacing:0;text-transform:none;font-size:12px;color:var(--quiet);font-weight:450;max-width:35%}
+body main .fitExplain strong{margin:0;font-variant-numeric:tabular-nums}
+body main .fitExplain b{display:block;font-weight:610;margin-bottom:4px;color:var(--text)}
+html body main button.wishAction{
+ color:var(--text)!important;background:var(--surface)!important;
+ width:48px;height:48px;flex-basis:48px;border:1px solid var(--control-line)!important;
+ box-shadow:0 2px 9px #14293509;display:grid;place-items:center;
+ transition:transform .18s ease,background .2s,color .2s
+}
+html body main button.wishAction[aria-pressed=true],html body .noteChoice button[aria-pressed=true]{
+ background:var(--selected)!important;color:var(--selected-ink)!important;border-color:transparent!important
+}
+html body main button.wishAction:active{transform:scale(.92)}
+html body main .card>.wishAction{position:absolute;top:0;right:0;bottom:auto;width:44px;height:44px;margin:0;border:0!important;box-shadow:none;background:transparent!important;color:#1c3549!important;justify-content:center;z-index:2}
+html body main .card>.wishAction svg{width:20px;height:20px;margin:0}
+html body main .card>.wishAction[aria-pressed=true]{color:#102d42!important;background:transparent!important}
+html body main .card:has(>.wishAction)>button:first-child>.tileCopy{padding-right:0}
+body main .wishAction svg{stroke-width:1.75}
+body main .wishAction[aria-pressed=true] svg{fill:currentColor}
+html body main :is(select,summary,button):focus-visible{outline:2px solid #4a94c3;outline-offset:3px}
+@media(prefers-reduced-motion:no-preference){
+ .wishAction[aria-pressed=true]:focus svg{animation:heartSet .25s ease-out}
+ @keyframes heartSet{0%{transform:scale(.86)}55%{transform:scale(1.14)}100%{transform:scale(1)}}
+}
+@media(max-width:360px){html body main :is(.filters,.conditions,.signal) select{font-size:14px;padding-left:11px}}

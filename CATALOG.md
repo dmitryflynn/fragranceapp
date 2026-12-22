@@ -22,7 +22,7 @@ Owner images use a per-fragrance pointer under refs/ and immutable content-addre
 
 Pass a JSON object with source, rightsReference and records to `node scripts/catalog-update.mjs patch.json`. Each record uses the twelve detail fields described above, with string IDs, string ratings and an array of accord names. Review the dry run, then add `--apply` on a clean branch. Only affected shards, the shared dictionary index and applicable featured rows change. Verify the source agreement independently. Metadata alone cannot grant rights. Run npm test before deploying the version together. Never put contracts or credentials in the public repository.
 
-The server now answers paginated queries and uses an in-memory index per warm worker. The browser worker is the fallback for offline or failed requests. Profile can save the index for offline search. Locally saved shelf rows remain available even if a detail shard cannot load. The offline cache does not contain cloud records or private uploads. New releases invalidate the app cache. Re-save the offline catalog after a release.
+The server now answers paginated queries and uses an in-memory index per warm worker. The browser worker is the fallback for offline or failed requests. Profile can save the index for offline search. Locally saved shelf rows remain available even if a detail shard cannot load. The offline cache does not contain cloud records or private uploads. New releases replace the app cache and preserve the downloaded index separately. Refresh the offline catalog in Profile to update it.
 
 The signed-in user ID supplied by the private hosting gateway scopes online snapshots and new photo references. Mount this worker only behind a gateway that strips visitor-supplied identity headers. The original unscoped photo references are retained separately. Only migrate those after verifying account ownership. Browser state is local to the browser profile and is intended for a single collector. Sync is opt-in. Changing an existing online revision requires an exact match. A conflict requires selecting the local or remote copy, with export available before selection.
 
@@ -35,3 +35,7 @@ These Wikimedia Commons files carried CC0 declarations on the source pages. They
 - [jasmine.webp](https://commons.wikimedia.org/wiki/File:Common_jasmine.jpg)
 - [lavender.webp](https://commons.wikimedia.org/wiki/File:Lavender_Flower_Closeup.jpg)
 - [lemon.webp](https://commons.wikimedia.org/wiki/File:Lemon_with_white_background.jpg)
+
+## Scent fit and discovery
+
+The build computes catalog frequencies with scripts/frequency.mjs. The client and catalog worker share the model in public/model.js. The score is an affinity index from 0 to 100. Its weights are heuristics and have not been calibrated against held-out user ratings. Keep the score separate from the daily ordering, which also promotes variety across brands and scent profiles. Run npm test to check contrasting feedback, exclusion, and ranking behavior.
