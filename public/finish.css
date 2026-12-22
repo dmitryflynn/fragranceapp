@@ -4,7 +4,7 @@ body{--tint:#edf6fd;--surface:#fff;--rule:#15304817}
 .signal p,.analysis p{line-height:1.48}
 .signal label,.analysis label{display:block;font-size:14px;margin:12px 0 4px}
 .signal summary,.analysis summary{font-weight:570;cursor:pointer;min-height:32px;line-height:1.6}
-.signal:not([open]) summary{min-height:0}
+.signal:not([open]) summary{min-height:44px}
 .analysis input[type=checkbox]{width:19px;height:19px;vertical-align:middle;accent-color:#254863}
 .analysis input[hidden]{display:none}
 .analysis details,.vault .duo,.vault .link,.analysis .wide{margin-top:14px}
@@ -36,26 +36,21 @@ body .analysis details .list{width:100%}
 main,button,input,select,textarea{touch-action:manipulation}
 .skeleton{height:86px;border-radius:18px;margin:10px 0;background:var(--tint)}
 @media(prefers-reduced-motion:no-preference){.skeleton{animation:breathe 1s ease-in-out infinite alternate}@keyframes breathe{to{opacity:.38}}dialog[open]:not(.addMenu){animation:showAdd .2s ease-out}}
-html[data-theme=Dark]{color-scheme:dark;background:#0e141a;--text:#f3f7fa;--quiet:#b7c7d6;--paper:#151e26;--sky:#293e50;--line:#ffffff1f}
-[data-theme=Dark] body{--tint:#1d2b37;--surface:#151e26;--rule:#ffffff20;background:#0e141a;color:var(--text)}
-[data-theme=Dark] :is(.analysis,.signal,.collector,.panel,.insight,.segment,#rotation,.shelfSpotlight,dialog,.personal,.sortbar,.finder,.firstPaint>div,.firstPaint b,.firstPaint i,.househead,.coverphoto,.compare,.facts,.bar,.pair){background:var(--surface)!important;color:var(--text)!important;border-color:var(--rule)}
+html[data-theme=Dark]{--icon:#a7bdce;color-scheme:dark;background:#0c1014;--text:#f3f7fa;--quiet:#b3c2cf;--paper:#151b22;--sky:#293e50;--line:#ffffff1f}
+[data-theme=Dark] body{--tint:#1d2b37;--surface:#151b22;--rule:#ffffff20;background:#0c1014;color:var(--text)}
+[data-theme=Dark] :is(.analysis,.signal,.collector,.insight,.segment,:where(#rotation),.shelfSpotlight,dialog,.personal,.sortbar,.firstPaint>div,.firstPaint b,.firstPaint i,.househead,.coverphoto,.compare,.facts,.bar,.pair){background:var(--surface)!important;color:var(--text)!important;border-color:var(--rule)}
 [data-theme=Dark] :is(h1,h2,h3,button,summary,.brandRef,.refText,.fragrance-name,.ledger,.houseLink,.ingredient,.link,.accordLine,.seasonGrid .ideal,.detailHeading small,.seasonGrid>div,.tier small,.eyebrow,label,.facts strong,.fact){color:var(--text)!important}
 [data-theme=Dark] :is(p,small,.muted,.rowMeta,.personal span,.accordLine svg,.analysis p,.wear,.bar strong){color:var(--quiet)!important}
-[data-theme=Dark] :is(.chip,.circle,.wishAction,.heart,.segment button,select,input,textarea,.addMenu,.monogram){background:#263440!important;color:var(--text)!important;border-color:#ffffff17!important;box-shadow:none}
-[data-theme=Dark] :is(.pill,.chip.active,.segment button[aria-pressed=true],.segment button.active,.onShelf){background:#cceaff!important;color:#102438!important}
+[data-theme=Dark] :is(.chip,.circle,.wishAction,.heart,.segment button,input,textarea,.addMenu,.monogram){background:var(--control)!important;color:var(--text)!important;border-color:#ffffff17!important;box-shadow:none}
+[data-theme=Dark] :is(.pill,.chip.active,.segment button[aria-pressed=true],.segment button.active,.onShelf){background:#b9e2ff!important;color:#102438!important}
 [data-theme=Dark] nav>div{background:#15212bf2;box-shadow:0 4px 28px #0006;border:1px solid #ffffff20}
 [data-theme=Dark] nav button.on,[data-theme=Dark] nav button.on span{color:#0f2438!important}
 [data-theme=Dark] nav button[aria-label=Add] span:first-of-type{background:#eff7fd;color:#132536}
-[data-theme=Dark] .campaign :is(.caption,.pick,.heroBrand,.caption h1,.caption p,.brandRef,.refText){color:#152433!important}
-[data-theme=Dark] .campaign .pick{background:#fff9}
-[data-theme=Dark] .campaign .pill{background:#12191e!important;color:#fff!important}
-[data-theme=Dark] .refLogo,[data-theme=Dark] .houseMark,[data-theme=Dark] .rowMeta .cardMark img{filter:url(#clearPaper) invert(1);mix-blend-mode:normal}
-[data-theme=Dark] .campaign .refLogo{filter:url(#clearPaper)}
 [data-theme=Dark] .tileImage .cardMark{color:#142736}
 [data-theme=Dark] :is(.accordLine .track,.bar i){background:#344959}
 [data-theme=Dark] :is(.accordLine .track i,.bar i b){background:#b6d6f0}
 [data-theme=Dark] .personal button.lit{color:#efca7a!important}
-[data-theme=Dark] .seasonGrid>div:not(.ideal){opacity:.55}
+[data-theme=Dark] .seasonGrid>div:not(.ideal){opacity:.75}
 [data-theme=Dark] :is(.list,.wear,.pair,.analysis){border-color:var(--rule)}
 [data-theme=Dark] input::placeholder,[data-theme=Dark] textarea::placeholder{color:#b5c7d7}
 @media(max-width:360px){.signal{padding:13px}.conditions select{font-size:14px}.caption h1{font-size:27px}}
@@ -74,7 +69,7 @@ html[data-theme=Dark]{color-scheme:dark;background:#0e141a;--text:#f3f7fa;--quie
 }
 :root[data-theme=Dark]{
  --chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 8 5 5 5-5' stroke='%23c4deed' stroke-width='1.7' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
- --control:#22323f;--control-line:#deefff21;--selected:#c8eaff;--selected-ink:#12283b
+ --control:#202a34;--control-line:#deefff21;--selected:#b9e2ff;--selected-ink:#12283b
 }
 html body main select,html body main :is(.filters,.sortbar,.conditions,.signal,.analysis,.house) select{
  -webkit-appearance:none;appearance:none;cursor:pointer;
@@ -137,3 +132,62 @@ main .seasonVotes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap
 main .seasonVotes label,main .seasonPref{display:block;font:560 14px DM,system-ui,sans-serif;min-width:0}
 html body main .seasonVotes select,html body main .seasonPref select{width:100%;margin:6px 0 0;font-size:14px;padding-left:10px}
 main .impressions .link{min-height:44px;font-size:14px}
+
+/* Keep light bottle photography separate from the surrounding dark UI. */
+html[data-theme=Dark] body :is(.panel,.personalpage){background:transparent!important}
+html[data-theme=Dark] .campaign{background:var(--surface);border:1px solid var(--rule)}
+html[data-theme=Dark] .campaign .poster .art.bottle{
+ background:radial-gradient(ellipse 76% 87% at 50% 45%,#f2f6fa 0%,#b5c7d7 38%,#4b6074 74%,var(--surface) 100%);
+ border-radius:0
+}
+html[data-theme=Dark] .campaign .pick{background:#101a25ed;color:var(--text)!important;border:1px solid var(--rule);font-size:.72rem}
+html[data-theme=Dark] .campaign .caption{padding-top:16px}
+html[data-theme=Dark] .campaign .heroActions .wishAction{background:var(--control)!important}
+html[data-theme=Dark] .campaign .heroActions .wishAction[aria-pressed=true]{background:var(--selected)!important}
+html[data-theme=Dark] :is(.tileImage,.portrait,.scentRow,.rotpick,.shelfSpotlight,.houseBottles,.compare) .art.bottle{
+ background:radial-gradient(ellipse at 50% 45%,#edf3f8,#b6c6d4 88%);border-color:#8196a8;box-shadow:none
+}
+html[data-theme=Dark] :is(.refLogo,.houseMark,.rowMeta .cardMark img,.editorialTile .cardMark img){
+ filter:url(#clearPaper) brightness(0) invert(1);mix-blend-mode:normal
+}
+html[data-theme=Dark] .editorialTile .cardMark{mix-blend-mode:normal}
+html[data-theme=Dark] :is(.rowMeta,.editorialTile) .markFallback{color:var(--text)}
+html[data-theme=Dark] .coverphoto h1{text-shadow:none}
+html[data-theme=Dark] .collector .pencil{background:var(--selected);color:var(--selected-ink)!important;box-shadow:none}
+html[data-theme=Dark] .segment button b{color:inherit}
+html[data-theme=Dark] :is(.ingredient svg,.addMenu>button svg:last-child,.shelfSpotlight svg,.lens>svg,.scentRow>svg){color:var(--icon);opacity:1}
+html[data-theme=Dark] .steps i{background:#8095a7}
+html[data-theme=Dark] .steps [aria-pressed=true] i{background:var(--selected)}
+html[data-theme=Dark] .personal button:not(.lit){color:var(--icon)!important}
+html[data-theme=Dark] .personal button.lit{color:#ffdd87!important}
+html[data-theme=Dark] :is(.finder,.conditions,.sortbar,.signal,.analysis) :is(select,input,textarea){border-color:#839bb0!important}
+html[data-theme=Dark] .finder{background:#0c1014}
+html[data-theme=Dark] :is(.finder,dialog) :is(input,textarea){border:1px solid #839bb0!important}
+html[data-theme=Dark] .chip[aria-pressed=true]{background:var(--selected)!important;color:var(--selected-ink)!important}
+html[data-theme=Dark] :focus-visible{outline:2px solid #a9dbff;outline-offset:2px}
+html body :is(.circle,.link,.personal button,.phototools button,.close,.steps button,.segment button){min-height:44px;min-width:44px}
+html body .analysis input[type=checkbox]{min-height:0;width:24px;height:24px;accent-color:#5586ab}
+html body .analysis label:has(input[type=checkbox]){display:flex;align-items:center;gap:10px;min-height:44px}
+html body .steps{height:44px}
+html body .steps button{padding:0}
+html body :is(button,input,select,summary,textarea){scroll-margin-block:80px calc(110px + var(--safe,0px))}
+body[data-page=detail] main :is(button,input,select,summary,textarea){scroll-margin-bottom:calc(175px + var(--safe,0px))}
+main:focus{outline:none}
+html body .signal summary{flex-wrap:wrap}
+html body main :is(.analysis,.signal) summary,html body main .analysis .link,header button[aria-label="KOLONE home"]{min-height:44px}
+html[data-theme=Dark] .campaign .poster .art.bottle:after{content:"";position:absolute;inset:auto 0 0;width:100%;height:11%;background:linear-gradient(transparent,var(--surface));pointer-events:none}
+html[data-theme=Dark] .steps button:focus-visible{outline-offset:-3px}
+html body main .analysis :is(.duo,.row){min-width:0}
+html body main .analysis .row{flex-wrap:wrap}
+html body main .analysis .row>button{min-width:44px}
+html body main .fitExplain small{max-width:100%}
+html body main .ingredient span{overflow-wrap:anywhere}
+html body .segment button{overflow-wrap:anywhere}
+@media(max-width:360px){
+ html body main .filters,html body main .conditions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ html body main .filters select{width:100%}
+ html body .segment button{font-size:13px}
+}
+html body main button.bar,html body main .signal:not([open]) summary{min-height:44px}
+html body main :is(.heroBrand,.houseLink,.brandRef.display){min-width:44px}
+html[data-theme=Dark] .personalpage section.analysis{background:transparent!important}

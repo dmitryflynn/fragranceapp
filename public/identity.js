@@ -41,10 +41,12 @@ function cover(order){
  <h2 class=section>${state.Shelf.length||state.prefs.length||state.Wishlist.length||state.Samples.length?'Based on your taste':'Your scent profile'}</h2><div id=matches></div>`
 }
 function advance(i){
+ const restoreStep=document.activeElement?.closest?.('.steps')
  const count=deck?.length||dailySet.length||4;slide=(i+count)%count
  const old=$('#matches')
  main.innerHTML=home()
  if(old)$('#matches').replaceWith(old)
+ if(restoreStep)document.querySelector('.steps [aria-pressed=true]')?.focus({preventScroll:true})
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)gsap.from('.campaign .caption',{opacity:0,y:7,duration:.28})
 }
 document.addEventListener('touchstart',e=>{

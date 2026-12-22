@@ -113,7 +113,7 @@ async function compareTo(id){
  const pair=(label,fn)=>`<div class=pair><small>${label}</small><div class=duo>${rows.map((r,i)=>`<div>${esc(fn(r,i)||'—')}</div>`).join('')}</div></div>`
  const d=document.createElement('dialog')
  d.className='compare';d.setAttribute('aria-label','Compare fragrances')
- d.innerHTML=`<div class=row><h2>Compare</h2><button class=circle aria-label="Close comparison" onclick="this.closest('dialog').close()">×</button></div>
+ d.innerHTML=`<div class=row><h2 id=compareTitle>Compare</h2><button class=circle aria-label="Close comparison" onclick="this.closest('dialog').close()">×</button></div>
  <div class="duo bottles">${rows.map(r=>`<button onclick="this.closest('dialog').close();if(detail!=='${r[8]}')endCompare('${r[8]}')">${bottleImage(r[8],r)}${scentRef(r)}</button>`).join('')}</div>
  <section class=insight><small>Shared notes</small>${known&&shared.length?`<div class=ingredients>${shared.map(noteTile).join('').replaceAll('browseIngredient','this.closest("dialog").close();browseIngredient'.replaceAll('"',"'"))}</div>`:`<p>${known?'No listed notes in common.':'Missing note data.'}</p>`}</section>
  ${compareInsights(rows,pair)}
@@ -124,7 +124,7 @@ async function compareTo(id){
  ${pair('Audience & release',r=>[r[9],r[2]].filter(Boolean).join(' · '))}
  ${pair('Your wears',r=>String((state.wears||[]).filter(x=>x.id===r[8]).length))}
  <button class="pill wide" onclick="this.closest('dialog').close()">Done</button>`
- document.body.append(d);d.onclose=()=>d.remove();d.showModal()
+ d.setAttribute('aria-labelledby','compareTitle');document.body.append(d);d.onclose=()=>d.remove();d.showModal()
 }
 function currentFilter(){return {q:q.trim(),gender,season,family,exactNote}}
 function refreshPresets(){
@@ -150,8 +150,8 @@ function brandDirectory(){
  const d=document.createElement('dialog')
  d.className='compare directory'
  d.setAttribute('aria-label','Brands')
- d.innerHTML=`<div class=row><h2>Brands</h2><button class=circle aria-label="Close brands" onclick="this.closest('dialog').close()">×</button></div><input type=search placeholder="Search brands" aria-label="Search brands"><div id=directoryList>Loading brands…</div>`
- document.body.append(d);d.showModal()
+ d.innerHTML=`<div class=row><h2 id=brandsTitle>Brands</h2><button class=circle aria-label="Close brands" onclick="this.closest('dialog').close()">×</button></div><input type=search placeholder="Search brands" aria-label="Search brands"><div id=directoryList>Loading brands…</div>`
+ d.setAttribute('aria-labelledby','brandsTitle');document.body.append(d);d.showModal()
  const search=d.querySelector('input'),list=d.querySelector('#directoryList')
  d.onclose=()=>{d.remove();if(!detail&&page==='Discover'&&$('#results')?.querySelector('.skeleton'))results()}
  ask({mode:'brands'},data=>{

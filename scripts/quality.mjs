@@ -215,3 +215,25 @@ assert(run("!validState({...state,feedback:{9828:{projection:'bad'}}})"))
 run("state.feedback={9828:{reasons:['Blend'],loud:['pineapple','bergamot']}};delete state.rating27352")
 assert.equal(run('tasteProfile().pairs.length'),1)
 console.log('Direct projection, self-exclusion and targeted blend checks passed')
+
+// Check startup before deferred scripts run, including restricted local storage.
+const startup=src('index.html').match(/<script>([\s\S]*?)<\/script>/)[1]
+for(const [saved,system,expected] of [['Dark',false,'Dark'],['Light',true,'Light'],['System',true,'Dark'],[null,false,'Light'],['denied',true,'Dark']]){
+ const root={dataset:{}},meta={}
+ vm.runInNewContext(startup,{document:{documentElement:root,querySelector:()=>meta},
+  localStorage:{getItem(){if(saved==='denied')throw Error();return saved}},matchMedia:()=>({matches:system})})
+ assert.equal(root.dataset.theme,expected)
+ assert.equal(meta.content,expected==='Dark'?'#0c1014':'#f6fbff')
+}
+assert.match(run("family='woody';browse()"),/aria-pressed="true" data-family="woody"/)
+assert.match(run("profile()"),/dialog id=settings aria-labelledby=profileTitle/)
+const chips=[{},{}]
+for(const chip of chips)Object.assign(chip,{parentNode:{querySelectorAll:()=>chips},classList:{toggle:(k,v)=>chip.active=v},setAttribute:(k,v)=>chip[k]=v})
+for(const active of chips){
+ ctx.selectFamily(active)
+ for(const chip of chips){
+  assert.equal(chip.active,chip===active)
+  assert.equal(chip['aria-pressed'],String(chip===active))
+ }
+}
+console.log('Theme startup, unavailable storage, dialog naming and filter states passed')

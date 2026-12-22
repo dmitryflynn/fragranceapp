@@ -17,8 +17,8 @@ function retryPhoto(img){
 function photoControls(){
  return `<div class=phototools><button onclick="document.querySelector('#viewer').showModal()">View photo</button><button onclick="document.querySelector('#photoFile').click()">Add my photo</button></div>
  <input hidden id=photoFile type=file accept="image/jpeg,image/png,image/webp,image/heic,image/heif" onchange="preparePhoto(this.files[0])">
- <dialog id=viewer><button class=close onclick="this.parentElement.close()">Close</button>${bottleImage(detail,map[detail]).replace('/768?','/1536?')}<div class=dialogScent>${scentRef(map[detail])}</div></dialog>
- <dialog id=review><h2>Use this photo?</h2><img id=preview alt="Bottle preview"><p>Replaces the photo for ${inlineScent(map[detail])} in this private app. Use a photo you own or have permission to use.</p><button class="pill wide" id=upload>Save photo</button><button class=wide onclick="this.parentElement.close()">Cancel</button></dialog>`
+ <dialog id=viewer aria-label="Fragrance photo"><button class=close onclick="this.parentElement.close()">Close</button>${bottleImage(detail,map[detail]).replace('/768?','/1536?')}<div class=dialogScent>${scentRef(map[detail])}</div></dialog>
+ <dialog id=review aria-labelledby=reviewTitle><h2 id=reviewTitle>Use this photo?</h2><img id=preview alt="Bottle preview"><p>Replaces the photo for ${inlineScent(map[detail])} in this private app. Use a photo you own or have permission to use.</p><button class="pill wide" id=upload>Save photo</button><button class=wide onclick="this.parentElement.close()">Cancel</button></dialog>`
 }
 async function preparePhoto(file){
  if(!file)return

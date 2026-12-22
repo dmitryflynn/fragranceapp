@@ -15,7 +15,9 @@ function settingsPanel(){
 }
 function setAppearance(theme){
  local.put('appearance',theme)
- document.documentElement.dataset.theme=theme==='System'?(matchMedia('(prefers-color-scheme: dark)').matches?'Dark':'Light'):theme
+ document.documentElement.dataset.theme=theme==='System'?(matchMedia('(prefers-color-scheme: dark)').matches?'Dark' :'Light'):theme
+ const chrome=document.querySelector('meta[name=theme-color]')
+ if(chrome)chrome.content=document.documentElement.dataset.theme==='Dark'?'#0c1014':'#f6fbff'
 }
 setAppearance(local.get('appearance')||'System')
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setAppearance(local.get('appearance')||'System'))
