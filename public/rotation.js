@@ -8,8 +8,9 @@ function rotationOptions(today=localDay()){
  .map(id=>{
  const date=last.get(id),days=date?Math.round((Date.parse(today)-Date.parse(date))/86400000):null
  const match=map[id][7].filter(v=>state.prefs.includes(v))
+ const ctx=typeof contextBonus==="function"?contextBonus(map[id]):{boost:0,explanation:""}
  const reason=days===0?'Worn today':days===null?'No wears logged':days===1?'Worn yesterday':`Last worn ${days} days ago`
- return {id,reason:reason+(match.length?' · '+match.slice(0,2).join(' + '):''),days,points:(days===null?32:Math.min(days,30))+Math.min(2,match.length)*2+((state['rating'+id]||3)-3)}
+ return {id,reason:reason+(ctx.explanation?" · "+ctx.explanation:"")+(match.length?' · '+match.slice(0,2).join(' + '):''),days,points:ctx.boost+(days===null?32:Math.min(days,30))+Math.min(2,match.length)*2+((state['rating'+id]||3)-3)}
  }).sort((a,b)=>Number(a.days===0)-Number(b.days===0)||b.points-a.points)
 }
 function rotationCard(){
@@ -18,7 +19,7 @@ function rotationCard(){
  const done=items.filter(x=>x.days===0)
  const {id,days,reason}=items[rotationIndex%items.length],r=map[id]
  return `<section id=rotation><div class=row><small>From your shelf</small>${items.length>1?'<button class=link onclick="rotationIndex++;updateRotation()">Another pick ↻</button>':''}</div>
- <button class=rotpick onclick="openItem('${id}')">${bottleImage(id,r)}<span>${scentRef(r)}<p>${esc(reason)}</p></span></button>
+ <h2>What to wear</h2>${contextPicker()}<button class=rotpick onclick="openItem('${id}')">${bottleImage(id,r)}<span>${scentRef(r)}<p>${esc(reason)}</p></span></button>
  <button class="pill wide" onclick="logWear('${id}')">${days===0?'Worn today · Undo':'Wear today'}</button>
  ${done.length&&days!==0?`<button class=logged onclick="go('Profile')">Worn today · ${done.map(x=>inlineScent(map[x.id])).join(', ')} →</button>`:''}</section>`
 }
@@ -28,7 +29,7 @@ function inventoryControls(){
  const count=state.wears.filter(x=>x.id===detail).length
  if(!owned)return `<div id=inventory><button class=houseLink onclick="toggle('Samples',detail)">${sample?'Tracking sample ✓ · Remove':'+ Track sample'}</button>${sample?`<p class=muted>${count} ${count===1?'wear':'wears'} logged · ${count?'How did it wear? Add your impressions below.':'Try a wear before adding a bottle.'}</p>`:''}</div>`
  const summary=[b.size?b.size+' ml':'',b.left!=null?b.left+'% left':'',b.cost!=null?dollars(b.cost):'',count?count+(count===1?' wear':' wears'):''].filter(Boolean)
- return `<section id=inventory><button class=houseLink onclick="$('#bottleForm').showModal()">My bottle · ${summary.length?'Edit':'Add details'} ${icon('right',16)}</button><p class=muted>${esc(summary.join(' · '))}</p>
+ return `<section id=inventory><button class=houseLink onclick="$('#bottleForm').showModal()">My bottle · ${summary.length?'Edit':'Add details'} ${icon('right',16)}</button><p class=muted>${esc([...summary,bottleSummary(detail)].filter(Boolean).join(' · '))}</p>
  <dialog id=bottleForm><form onsubmit="saveBottle(event)"><div class=row><h2>My bottle</h2><button type=button class=circle aria-label="Cancel" onclick="$('#bottleForm').close()">×</button></div>
  <div class=dialogScent>${scentRef(map[detail])}</div>
  <label>Size (ml)<input name=sizeMl type=number min=.01 max=100000 step=.01 inputmode=decimal placeholder="100" value="${b.size??''}"></label>
@@ -58,7 +59,7 @@ function storeItems(){
  if(storeSort==='A–Z')ids.sort((a,b)=>map[a][0].localeCompare(map[b][0]))
  return ids.map(id=>{
  const b=state.inventory[id]||{}
- const meta=[page==='Shelf'&&b.left!=null?b.left+'% left':'',wears(id)+' wear'+(wears(id)===1?'':'s'),state['rating'+id]?'★ '+state['rating'+id]:''].filter(Boolean)
+ const meta=[page==='Samples'?(state.trials?.[id]?.stage||"Sampled"):"",page==='Shelf'&&b.left!=null?b.left+'% left':'',wears(id)+' wear'+(wears(id)===1?'':'s'),state['rating'+id]?'★ '+state['rating'+id]:''].filter(Boolean)
  return `<div class=ownedItem>${card(id)}<p>${esc(meta.join(' · '))}</p></div>`
  }).join('')||'<p class=muted>No matching fragrances.</p>'
 }

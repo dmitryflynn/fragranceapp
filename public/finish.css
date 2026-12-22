@@ -1,0 +1,61 @@
+body{--tint:#edf6fd;--surface:#fff;--rule:#15304817}
+.signal{display:block;margin:16px 0;padding:17px 18px;background:var(--tint);border-radius:21px;font-size:15px}
+.signal strong{font-size:19px;font-weight:600;letter-spacing:-.04em;margin-right:6px}
+.signal p,.analysis p{line-height:1.48}
+.signal label,.analysis label{display:block;font-size:14px;margin:12px 0 4px}
+.signal summary,.analysis summary{font-weight:570;cursor:pointer;min-height:32px;line-height:1.6}
+.signal:not([open]) summary{min-height:0}
+.analysis input[type=checkbox]{width:19px;height:19px;vertical-align:middle;accent-color:#254863}
+.analysis input[hidden]{display:none}
+.analysis details,.vault .duo,.vault .link,.analysis .wide{margin-top:14px}
+.invitation{display:flex;align-items:center;justify-content:space-between;color:var(--quiet);line-height:1.55}
+.invitation strong{color:var(--text)}
+.conditions{margin:10px 0 16px}
+.conditions select,.signal select,.analysis select{width:100%;font-size:15px;padding:11px 9px;min-height:44px}
+.signal input,.signal textarea,.analysis input{font-size:16px}
+#rotation h2{margin:8px 0 0}
+#rotation .rotpick p{line-height:1.4}
+.notePhoto{width:53px;height:53px;object-fit:cover;border-radius:50%;max-width:100%}
+.ingredient{align-self:start}
+.ingredient svg{height:53px;margin:0 auto}
+.lens h2,.lens .noteLink{text-transform:capitalize}
+.lens>img{width:100%;max-height:33dvh;object-fit:cover;border-radius:18px}
+.noteLink{display:block;width:100%;padding:14px 0;border-top:1px solid var(--rule)}
+.househead{position:relative;isolation:isolate;overflow:hidden}
+.houseBackdrop{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.16;z-index:-1}
+.househead h1{overflow-wrap:anywhere}
+.caption p{text-transform:capitalize}
+body .campaign .caption h1{overflow-wrap:anywhere;text-wrap:balance}
+body .campaign .pick{text-transform:none}.vault button.chip,.analysis button.wide{text-transform:none}
+.campaign .poster .art.bottle{background:radial-gradient(ellipse at center,#ffffffb8,transparent 70%)}
+
+body .heroActions .pill,body .pill{background-image:none}
+body .signal .pill{margin-top:14px}
+body dialog{max-height:88dvh;overscroll-behavior:contain}
+body .analysis details .list{width:100%}
+main,button,input,select,textarea{touch-action:manipulation}
+.skeleton{height:86px;border-radius:18px;margin:10px 0;background:var(--tint)}
+@media(prefers-reduced-motion:no-preference){.skeleton{animation:breathe 1s ease-in-out infinite alternate}@keyframes breathe{to{opacity:.38}}dialog[open]:not(.addMenu){animation:showAdd .2s ease-out}}
+html[data-theme=Dark]{color-scheme:dark;background:#0e141a;--text:#f3f7fa;--quiet:#b7c7d6;--paper:#151e26;--sky:#293e50;--line:#ffffff1f}
+[data-theme=Dark] body{--tint:#1d2b37;--surface:#151e26;--rule:#ffffff20;background:#0e141a;color:var(--text)}
+[data-theme=Dark] :is(.analysis,.signal,.collector,.panel,.insight,.segment,#rotation,.shelfSpotlight,dialog,.personal,.sortbar,.finder,.firstPaint>div,.firstPaint b,.firstPaint i,.househead,.coverphoto,.compare,.facts,.bar,.pair){background:var(--surface)!important;color:var(--text)!important;border-color:var(--rule)}
+[data-theme=Dark] :is(h1,h2,h3,button,summary,.brandRef,.refText,.fragrance-name,.ledger,.houseLink,.ingredient,.link,.accordLine,.seasonGrid .ideal,.detailHeading small,.seasonGrid>div,.tier small,.eyebrow,label,.facts strong,.fact){color:var(--text)!important}
+[data-theme=Dark] :is(p,small,.muted,.rowMeta,.personal span,.accordLine svg,.analysis p,.wear,.bar strong){color:var(--quiet)!important}
+[data-theme=Dark] :is(.chip,.circle,.wishAction,.heart,.segment button,select,input,textarea,.addMenu,.monogram){background:#263440!important;color:var(--text)!important;border-color:#ffffff17!important;box-shadow:none}
+[data-theme=Dark] :is(.pill,.chip.active,.segment button[aria-pressed=true],.segment button.active,.onShelf){background:#cceaff!important;color:#102438!important}
+[data-theme=Dark] nav>div{background:#15212bf2;box-shadow:0 4px 28px #0006;border:1px solid #ffffff20}
+[data-theme=Dark] nav button.on,[data-theme=Dark] nav button.on span{color:#0f2438!important}
+[data-theme=Dark] nav button[aria-label=Add] span:first-of-type{background:#eff7fd;color:#132536}
+[data-theme=Dark] .campaign :is(.caption,.pick,.heroBrand,.caption h1,.caption p,.brandRef,.refText){color:#152433!important}
+[data-theme=Dark] .campaign .pick{background:#fff9}
+[data-theme=Dark] .campaign .pill{background:#12191e!important;color:#fff!important}
+[data-theme=Dark] .refLogo,[data-theme=Dark] .houseMark,[data-theme=Dark] .rowMeta .cardMark img{filter:url(#clearPaper) invert(1);mix-blend-mode:normal}
+[data-theme=Dark] .campaign .refLogo{filter:url(#clearPaper)}
+[data-theme=Dark] .tileImage .cardMark{color:#142736}
+[data-theme=Dark] :is(.accordLine .track,.bar i){background:#344959}
+[data-theme=Dark] :is(.accordLine .track i,.bar i b){background:#b6d6f0}
+[data-theme=Dark] .personal button.lit{color:#efca7a!important}
+[data-theme=Dark] .seasonGrid>div:not(.ideal){opacity:.55}
+[data-theme=Dark] :is(.list,.wear,.pair,.analysis){border-color:var(--rule)}
+[data-theme=Dark] input::placeholder,[data-theme=Dark] textarea::placeholder{color:#b5c7d7}
+@media(max-width:360px){.signal{padding:13px}.conditions select{font-size:14px}.caption h1{font-size:27px}}

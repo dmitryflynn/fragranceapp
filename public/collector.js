@@ -15,7 +15,7 @@ function personalPage(){
  <small>Collector profile</small><h1>${esc(state.name||'My profile')}</h1></div>
  <div class=metrics>${[['Shelf',bottles.length],['Wishlist',state.Wishlist.length],['Rated',rated.length]].map(([k,n])=>`<button onclick="${k==='Rated'?'showRatings()':"go('"+k+"')"}"><strong>${n}</strong>${k}</button>`).join('')}</div>
  </section>
- ${journal()}
+ ${dna()}${monthlyReport()}${journal()}
  ${bottles.length===1?`<section class=analysis><h2>Scent signature</h2><p>Accords in ${inlineScent(bottles[0])}</p><div class="chips wrap">${top.map(([a])=>`<button class=chip onclick="followNote(this.textContent,true)">${esc(a)}</button>`).join('')}</div></section>`:top.length?`<section class=analysis><h2>Scent signature</h2><p>Share of your ${bottles.length} bottles with each accord.</p>
  ${top.map(([a,n])=>`<button class=bar onclick="followNote(this.firstElementChild.textContent,true)"><span>${esc(a)}</span><i><b style="width:${100*n/bottles.length}%"></b></i><strong>${Math.round(n/bottles.length*100)}%</strong></button>`).join('')}</section>`:''}
  <section class=analysis><div class=row><h2>${favorites.length?(bottles.length===1?'On your shelf':'Most collected notes'):'Explore notes'}</h2></div><p>${favorites.length?'Tap a note to explore more fragrances with it.':'Tap an ingredient to find fragrances that use it.'}</p>
@@ -25,13 +25,15 @@ function personalPage(){
  <section class=analysis id=rated><h2>My ratings</h2><div id=ratingRows>${rated.length?'Loading…':'<p>Rate a fragrance to see it here.</p><button class=link onclick="go(\'Discover\')">Explore fragrances →</button>'}</div></section>
  <dialog id=settings><form onsubmit="saveCollector(event)"><div class=row><h2>Edit profile</h2><button type=button class=close onclick="this.closest('dialog').close()">Cancel</button></div><label>Display name<input name=display maxlength=40 placeholder="Your name" value="${esc(state.name)}"></label>
  <h3>Favorite accords</h3><p>Choose the scents you want to see on Home.</p><div class="chips wrap">${families.map(f=>`<button type=button class="chip ${prefs.includes(f)?'active':''}" aria-pressed="${prefs.includes(f)}" onclick="this.setAttribute('aria-pressed',this.classList.toggle('active'))">${f}</button>`).join('')}</div>
- <button class="pill wide">Save changes</button></form></dialog>`
+ <label>Accords to avoid, separated by commas<input name=avoid maxlength=250 value="${esc((state.avoid||[]).join(', '))}"></label><button class="pill wide">Save changes</button></form></dialog>`
 }
 function editCollector(){$('#settings').showModal()}
 function saveCollector(e){
  e.preventDefault()
  state.name=e.target.elements.display.value.trim()
  state.prefs=[...e.target.querySelectorAll('.chip.active')].map(b=>b.textContent)
+ state.avoid=e.target.elements.avoid.value.toLowerCase().split(',').map(x=>x.trim()).filter(x=>x&&!state.prefs.includes(x))
+ local.put('welcomed','yes');dailySet=[];deck=null
  save('Profile saved');$('#settings').close();render()
 }
 function showRatings(){$('#rated').scrollIntoView({block:'start'})}

@@ -10,12 +10,12 @@ for(let path of ['/','/data/index.json','/icon.svg','/photos.js','/dock.js']){
 const jpg=Buffer.concat([Buffer.from([255,216,255]),Buffer.alloc(48)])
 const len=Buffer.alloc(4);len.writeUInt32BE(jpg.length)
 const body=Buffer.concat(Array(4).fill([len,jpg]).flat())
-const route='/bottle/9828/1536',headers={origin:url,'x-accord':'photo'},opts={method:'POST',headers,body}
+const route='/bottle/9828/1536',headers={'oai-authenticated-user-id':'collector',origin:url,'x-accord':'photo'},opts={method:'POST',headers,body}
 assert.equal((await call(route,{...opts,headers:{}})).status,403)
 assert.equal((await call(route,{...opts,body:body.slice(3)})).status,415)
 assert.equal((await call(route,opts)).status,200)
 assert.equal(db.size,2)
-for(let size of [128,384,768,1536])assert.deepEqual(Buffer.from(await (await call('/bottle/9828/'+size)).arrayBuffer()),jpg)
+for(let size of [128,384,768,1536])assert.deepEqual(Buffer.from(await (await call('/bottle/9828/'+size,{headers})).arrayBuffer()),jpg)
 console.log('Asset integrity, upload, read, deduplication and validation passed with test storage')
 
 const vm=await import('node:vm')

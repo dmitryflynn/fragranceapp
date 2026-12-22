@@ -15,9 +15,10 @@ async function bounded(body,max){
  return new Uint8Array(await new Blob(parts).arrayBuffer())
 }
 async function bottle(req,env,ctx,id,size){
- const bucket=env.BUCKET,ref='refs/'+id+'.json'
+ const bucket=env.BUCKET,ref=account(req)?'accounts/'+encodeURIComponent(account(req))+'/refs/'+id+'.json':null
  if(req.method==='POST'){
  if(req.headers.get('origin')!==new URL(req.url).origin||req.headers.get('x-accord')!=='photo')return fail(403)
+ if(!ref)return fail(401)
  if(!bucket)return fail(503)
  const data=await bounded(req.body,4200000)
  if(!data)return fail(413)
@@ -43,7 +44,7 @@ async function bottle(req,env,ctx,id,size){
  }
  if(req.method!=='GET')return fail(405)
  try{
- const pointer=await bucket?.get(ref)
+ const pointer=ref&&await bucket?.get(ref)
  if(pointer){
  const meta=await pointer.json(),obj=await bucket.get(meta.variants[size])
  if(obj)return photo(obj.body,obj.httpMetadata.contentType,'owner',0)
@@ -66,12 +67,17 @@ async function bottle(req,env,ctx,id,size){
 }
 export default {async fetch(req,env,ctx){
  let path=new URL(req.url).pathname
+ if(path==='/api/vault')return vault(req,env)
+ if(path==='/api/catalog')return lookup(req)
  let m=path.match(/^\/bottle\/(\d{1,14})\/(128|384|768|1536)$/)
  if(m&&(valid.has(m[1])||m[1].length===13))return bottle(req,env,ctx,m[1],m[2])
  if(path==='/')path='/index.html'
  if(!Object.hasOwn(files,path))return fail()
+ return asset(path)
+}}
+function asset(path){
  const [type,encoded]=files[path]
  const compressed=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))
  const body=new Response(compressed).body.pipeThrough(new DecompressionStream('gzip'))
  return new Response(body,{headers:{'Content-Type':type,'Cache-Control':path.startsWith('/data/')?'private,max-age=3600':'no-cache'}})
-}}
+}

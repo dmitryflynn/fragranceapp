@@ -27,19 +27,20 @@ function decorateAccords(){
 }
 let deck=null,slide=0,touchX,touchY
 function cover(order){
- const id=order[slide%4],r=map[id],n=featured.indexOf(id)
+ slide%=order.length
+ const id=order[slide],r=map[id],n=featured.includes(id)?featured.indexOf(id):Number(id)%moods.length,match=fit(r)
  return `<section class="campaign c${n}" aria-label="Featured fragrances" style="--wash:${moods[n]}">
  <button class=poster aria-label="Open ${esc(r[0])}" onclick="openItem('${id}')">${bottleImage(id,r,true)}</button>
- <small class=pick>${icon('star',16)} ${slide===0?'Today’s pick':'The edit'}</small>${state.Shelf.includes(id)?onShelf():''}
- <div class=caption><button class=heroBrand aria-label="Visit ${esc(r[1])}" onclick="visitHouse(map['${id}'][1])">${brandRef(r[1],'display')}</button>${scentTitle(r[0],r[1],'h1')}<p>${notes[n]}</p>
+ <small class=pick>${icon('star',16)} ${match?match.score+'/100 scent fit':'Discover today'}</small>${state.Shelf.includes(id)?onShelf():''}
+ <div class=caption><button class=heroBrand aria-label="Visit ${esc(r[1])}" onclick="visitHouse(map['${id}'][1])">${brandRef(r[1],'display')}</button>${scentTitle(r[0],r[1],'h1')}<p>${esc(notesOf(r).slice(0,3).join(' · ')||r[7].join(' · '))}</p>
  <div class=heroActions><button class=pill onclick="openItem('${id}')">View fragrance ${icon('right',18)}</button>${heart(id)}</div></div>
  </section><div class=steps>${order.map((i,j)=>`<button aria-label="Show ${esc(map[i][0])}" aria-pressed="${j===slide}" onclick="advance(${j})"><i></i></button>`).join('')}</div>
- ${rotationCard()}<div class="row section recommendations"><h2>More for you</h2><button class=link onclick="go('Discover')">Explore all ${icon('right',16)}</button></div>
+ ${welcome()}${rotationCard()}<div class="row section recommendations"><h2>More for you</h2><button class=link onclick="go('Discover')">Explore all ${icon('right',16)}</button></div>
  <div class="grid rail">${order.filter(i=>i!==id).map(i=>card(i)).join('')}</div>
  <h2 class=section>${state.Shelf.length||state.prefs.length||state.Wishlist.length||state.Samples.length?'Based on your taste':'Your scent profile'}</h2><div id=matches></div>`
 }
 function advance(i){
- slide=(i+4)%4
+ const count=deck?.length||4;slide=(i+count)%count
  const old=$('#matches')
  main.innerHTML=home()
  if(old)$('#matches').replaceWith(old)

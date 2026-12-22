@@ -16,7 +16,7 @@ function noteSymbol(label,size=30){
  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`
 }
 function noteTile(label){
- return `<button class=ingredient onclick="browseIngredient(this.lastElementChild.textContent)">${noteSymbol(label)}<span>${esc(label)}</span></button>`
+ return `<button class=ingredient onclick="browseIngredient(this.lastElementChild.textContent)">${typeof photoNames!=='undefined'&&photoNames.has(label)?'<img loading=lazy class=notePhoto src="botanicals/'+label+'.webp" alt="">':noteSymbol(label)}<span>${esc(label)}</span></button>`
 }
 function pyramid(r){
  return ['Top','Heart','Base'].map((name,i)=>{
@@ -26,5 +26,5 @@ function pyramid(r){
 }
 let exactNote=''
 function browseIngredient(v){
- followNote(v,false,v.toLowerCase())
+ noteLens(v.toLowerCase())
 }

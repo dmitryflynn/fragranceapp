@@ -25,6 +25,6 @@ function shelfSpotlight(r){
  const line=newNotes.length?`${newNotes.length} of ${valid} listed notes ${newNotes.length===1?'is':'are'} unique to this scent on your shelf.`:'All listed notes appear in your other bottles.'
  return `<section class=shelfSpotlight><small>${state.Shelf.includes(detail)?'Among your bottles':'Compared with your shelf'}</small>
  <p>${state.Shelf.includes(detail)?line:newNotes.length?`${newNotes.length} of ${valid} listed notes would be new to your shelf.`:'You already own scents with all of these notes.'}</p>
- ${other?`<button onclick="compareTo('${closest}')">${bottleImage(closest,other)}<span><small>Closest match · ${overlap.length} shared ${overlap.length===1?'note':'notes'}</small>${scentTitle(other[0],other[1])}${brandRef(other[1])}</span>${icon('right',18)}</button>`:''}</section>`
+ ${other?`<button onclick="compareTo('${closest}')">${bottleImage(closest,other)}<span><small>${overlapPercent(r)}% note overlap · ${overlap.length} shared</small>${scentTitle(other[0],other[1])}${brandRef(other[1])}</span>${icon('right',18)}</button>`:''}</section>`
 }
 

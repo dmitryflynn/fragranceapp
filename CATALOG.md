@@ -17,3 +17,21 @@ Run node scripts/build.mjs after source changes. Run node scripts/test.mjs and n
 The private catalog resolves Fragrantica thumbnail URLs on demand using numeric source IDs. External images are best effort. R2 preview entries are reused within upstream cache limits, capped at one day. Expired entries are overwritten on next successful fill. The browser may retry the source directly if the Worker cannot serve an image. Before commercial distribution, replace these external lookups with a licensed feed and clear temporary cache entries.
 
 Owner images use a per-fragrance pointer under refs/ and immutable content-addressed objects. The phone resizes and re-encodes images before sending, with no original retained. Changing a pointer does not delete past objects. Do not open uploads to other users without individual access control, server-side decoding and moderation. Set retention rules for unused objects before scaling.
+
+## Incremental releases
+
+Pass a JSON object with source, rightsReference and records to `node scripts/catalog-update.mjs patch.json`. Each record uses the twelve detail fields described above, with string IDs, string ratings and an array of accord names. Review the dry run, then add `--apply` on a clean branch. Only affected shards, the shared dictionary index and applicable featured rows change. Verify the source agreement independently. Metadata alone cannot grant rights. Run npm test before deploying the version together. Never put contracts or credentials in the public repository.
+
+The server now answers paginated queries and uses an in-memory index per warm worker. The browser worker is the fallback for offline or failed requests. Profile can save the index for offline search. Locally saved shelf rows remain available even if a detail shard cannot load. The offline cache does not contain cloud records or private uploads. New releases invalidate the app cache. Re-save the offline catalog after a release.
+
+The signed-in user ID supplied by the private hosting gateway scopes online snapshots and new photo references. Mount this worker only behind a gateway that strips visitor-supplied identity headers. The original unscoped photo references are retained separately. Only migrate those after verifying account ownership. Browser state is local to the browser profile and is intended for a single collector. Sync is opt-in. Changing an existing online revision requires an exact match. A conflict requires selecting the local or remote copy, with export available before selection.
+
+## Ingredient photography
+
+These Wikimedia Commons files carried CC0 declarations on the source pages. They were resized and encoded as WebP. Other ingredients retain line symbols. The original display names and source links follow.
+
+- [coffee.webp](https://commons.wikimedia.org/wiki/File:Coffee_-_Massachusetts.jpg)
+- [grapefruit.webp](https://commons.wikimedia.org/wiki/File:Grapefruit_free.jpg)
+- [jasmine.webp](https://commons.wikimedia.org/wiki/File:Common_jasmine.jpg)
+- [lavender.webp](https://commons.wikimedia.org/wiki/File:Lavender_Flower_Closeup.jpg)
+- [lemon.webp](https://commons.wikimedia.org/wiki/File:Lemon_with_white_background.jpg)

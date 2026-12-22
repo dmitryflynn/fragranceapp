@@ -19,6 +19,7 @@ function showHouse(name){
  houseView=d.out
  const highlights=houseView.slice(0,3)
  $('.househead h1').insertAdjacentHTML('afterend','<div class=houseBottles>'+highlights.map(r=>`<button aria-label="${esc(r[0])}" onclick="rememberHouse();openItem('${r[8]}')">${bottleImage(r[8],r)}</button>`).join('')+'</div>')
+ const botanical=d.notes.find(n=>photoNames.has(n));if(botanical)document.querySelector('.househead').insertAdjacentHTML('afterbegin','<img class=houseBackdrop alt="" src="botanicals/'+botanical+'.webp">')
  const years=houseView.map(r=>+r[2]).filter(y=>y>0)
  const dates=[...new Set(years)].sort((a,b)=>a-b)
  const counts=['Shelf','Wishlist'].map(k=>houseView.filter(r=>state[k].includes(r[8])).length)
@@ -115,6 +116,7 @@ async function compareTo(id){
  d.innerHTML=`<div class=row><h2>Compare</h2><button class=circle aria-label="Close comparison" onclick="this.closest('dialog').close()">×</button></div>
  <div class="duo bottles">${rows.map(r=>`<button onclick="this.closest('dialog').close();if(detail!=='${r[8]}')endCompare('${r[8]}')">${bottleImage(r[8],r)}${scentRef(r)}</button>`).join('')}</div>
  <section class=insight><small>Shared notes</small>${known&&shared.length?`<div class=ingredients>${shared.map(noteTile).join('').replaceAll('browseIngredient','this.closest("dialog").close();browseIngredient'.replaceAll('"',"'"))}</div>`:`<p>${known?'No listed notes in common.':'Missing note data.'}</p>`}</section>
+ ${compareInsights(rows,pair)}
  ${pair('Only in each scent',(r,i)=>known?notes[i].filter(v=>!shared.includes(v)).join(', ')||'None':'Unknown')}
  ${pair('Main accords',r=>r[7].join(', '))}
  ${state.prefs.length?pair('Your preferred accords',r=>r[7].filter(f=>state.prefs.includes(f)).join(', ')||'No overlap'):''}
@@ -151,7 +153,7 @@ function brandDirectory(){
  d.innerHTML=`<div class=row><h2>Brands</h2><button class=circle aria-label="Close brands" onclick="this.closest('dialog').close()">×</button></div><input type=search placeholder="Search brands" aria-label="Search brands"><div id=directoryList>Loading brands…</div>`
  document.body.append(d);d.showModal()
  const search=d.querySelector('input'),list=d.querySelector('#directoryList')
- d.onclose=()=>{d.remove();if(!detail&&page==='Discover'&&$('#results')?.textContent.includes('Searching…'))results()}
+ d.onclose=()=>{d.remove();if(!detail&&page==='Discover'&&$('#results')?.querySelector('.skeleton'))results()}
  ask({mode:'brands'},data=>{
  if(!d.open)return
  if(data.error){list.textContent='Could not load brands. Close and try again.';return}
