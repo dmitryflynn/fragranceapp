@@ -1,0 +1,40 @@
+.detail .save.saveBar{display:flex;align-items:center;gap:9px;margin:17px 0 10px;background:none;position:static}
+.detail .saveBar .wishAction{flex-basis:50px;width:50px;height:50px;border-color:#21374922}
+.detail .saveBar .pill{box-shadow:none}
+.detail .detailHeading{display:flex;align-items:center;justify-content:space-between;margin:26px 0 13px;gap:10px}
+.detail .detailHeading h2{margin:0;font-size:23px}
+.detailHeading small,.shelfSpotlight small{font:650 10px/1.3 DM,system-ui,sans-serif;letter-spacing:.1em;color:#526e81}
+.accordChart{margin-top:6px}
+.accordLine{display:grid;grid-template-columns:36px minmax(78px,29%) minmax(0,1fr) 15px;align-items:center;gap:11px;min-height:48px;width:100%;text-transform:capitalize;font-size:14px;font-weight:520;letter-spacing:-.018em}
+.accordLine .gem,.accordDot{width:35px;height:35px;box-shadow:0 2px 12px #18263c0b,inset 0 0 0 1px #23344e0a}
+.accordDot{display:grid;place-items:center;border-radius:50%;background:none;box-shadow:none;color:var(--quiet)}
+.accordLine .track,.accordLine .track i{height:9px;background:#eef2f5;display:block;border-radius:99px}
+.accordLine .track i{background:#4d6478;width:var(--length)}
+.accordLine>svg{color:#8193a1}
+.seasonGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.seasonGrid>div{font-size:13px;text-align:center;color:#62717f;font-weight:450}
+.seasonGrid .ideal{color:#132536;font-weight:680}
+.detail .seasonGallery p{font-size:12px;margin:9px 0;color:#617380}
+.detail .shelfSpotlight{margin:18px 0 5px;border:1px solid #dae6ee;padding:15px 16px;background:#f5faff;border-radius:22px}
+.detail .shelfSpotlight>p{margin:4px 0 0;font-size:14px;line-height:1.45;color:#2f475c}
+.shelfSpotlight button{display:grid;grid-template-columns:62px minmax(0,1fr) 18px;align-items:center;gap:12px;width:100%;border-top:1px solid #203d5414;padding-top:12px;margin-top:12px}
+.panel.detail .shelfSpotlight .art.bottle{background:white;aspect-ratio:auto;width:62px;height:76px;border-radius:14px;margin:0}
+.shelfSpotlight button>span{min-width:0;overflow-wrap:anywhere}
+.shelfSpotlight button small{font-size:9px;letter-spacing:.07em}
+.shelfSpotlight h3.fragrance-name{font-size:18px;margin:5px 0}
+.shelfSpotlight button>svg{color:#395b75}
+.shelfSpotlight .brandRef{min-height:18px}
+.shelfSpotlight .brandRef .refLogo{max-height:18px;max-width:82px}
+@media(max-width:355px){.accordLine{gap:7px;font-size:13px}.seasonGrid{gap:6px}.seasonGrid i{border-radius:12px}.seasonGrid>div{font-size:12px}}
+@media(prefers-reduced-motion:no-preference){.accordLine .track i{transform-origin:left;animation:expandAccord .45s ease-out both}@keyframes expandAccord{from{transform:scaleX(.08)}}}
+
+.bar i b{background:#4d6478}
+.accordLine .gem,.ingredient .gem{background-color:transparent;box-shadow:none;mix-blend-mode:multiply}
+.addMenu>div button svg{transform:rotate(45deg)}
+.seasonGrid>div{display:grid;justify-items:center;gap:8px;padding:10px 0;border-bottom:2px solid #e6ebef}
+.seasonGrid .ideal{border-color:currentColor}
+.ingredient svg{margin:8px auto;color:#344b5b}
+.campaign .poster .art.bottle{height:100%;width:100%;margin:0;aspect-ratio:auto;background:none;isolation:auto}
+.campaign .poster .art.bottle img{inset:17% 10% 2%;height:81%;width:80%;object-position:center;object-fit:contain;mask-image:none}
+.campaign .poster .bottle:not(.ready):not(.missing)::before{content:'';position:absolute;top:34%;width:74px;height:74px;border:12px solid #172f4515;border-radius:31px;box-sizing:border-box}
+.campaign .poster .bottle:not(.ready):not(.missing)::after{content:'';position:absolute;top:calc(34% - 16px);width:38px;height:12px;background:#172f4515;clip-path:polygon(0 0,100% 0,83% 100%,17% 100%)}

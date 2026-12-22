@@ -1,0 +1,69 @@
+
+let storeSort='Recent',storeQuery='',rotationIndex=0
+const dollars=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n)
+function rotationOptions(today=localDay()){
+ const last=new Map()
+ for(const x of state.wears)if(!last.has(x.id)||last.get(x.id)<x.day)last.set(x.id,x.day)
+ return state.Shelf.filter(id=>map[id]&&state.inventory[id]?.left!==0&&(state['rating'+id]||3)>=3)
+ .map(id=>{
+ const date=last.get(id),days=date?Math.round((Date.parse(today)-Date.parse(date))/86400000):null
+ const match=map[id][7].filter(v=>state.prefs.includes(v))
+ const reason=days===0?'Worn today':days===null?'No wears logged':days===1?'Worn yesterday':`Last worn ${days} days ago`
+ return {id,reason:reason+(match.length?' · '+match.slice(0,2).join(' + '):''),days,points:(days===null?32:Math.min(days,30))+Math.min(2,match.length)*2+((state['rating'+id]||3)-3)}
+ }).sort((a,b)=>Number(a.days===0)-Number(b.days===0)||b.points-a.points)
+}
+function rotationCard(){
+ const items=rotationOptions()
+ if(!items.length)return ''
+ const done=items.filter(x=>x.days===0)
+ const {id,days,reason}=items[rotationIndex%items.length],r=map[id]
+ return `<section id=rotation><div class=row><small>From your shelf</small>${items.length>1?'<button class=link onclick="rotationIndex++;updateRotation()">Another pick ↻</button>':''}</div>
+ <button class=rotpick onclick="openItem('${id}')">${bottleImage(id,r)}<span>${scentRef(r)}<p>${esc(reason)}</p></span></button>
+ <button class="pill wide" onclick="logWear('${id}')">${days===0?'Worn today · Undo':'Wear today'}</button>
+ ${done.length&&days!==0?`<button class=logged onclick="go('Profile')">Worn today · ${done.map(x=>inlineScent(map[x.id])).join(', ')} →</button>`:''}</section>`
+}
+function updateRotation(){ $('#rotation').outerHTML=rotationCard() }
+function inventoryControls(){
+ const owned=state.Shelf.includes(detail),sample=state.Samples.includes(detail),b=state.inventory[detail]||{}
+ const count=state.wears.filter(x=>x.id===detail).length
+ if(!owned)return `<div id=inventory><button class=houseLink onclick="toggle('Samples',detail)">${sample?'Tracking sample ✓ · Remove':'+ Track sample'}</button>${sample?`<p class=muted>${count} ${count===1?'wear':'wears'} logged · ${count?'How did it wear? Add your impressions below.':'Try a wear before adding a bottle.'}</p>`:''}</div>`
+ const summary=[b.size?b.size+' ml':'',b.left!=null?b.left+'% left':'',b.cost!=null?dollars(b.cost):'',count?count+(count===1?' wear':' wears'):''].filter(Boolean)
+ return `<section id=inventory><button class=houseLink onclick="$('#bottleForm').showModal()">My bottle · ${summary.length?'Edit':'Add details'} ${icon('right',16)}</button><p class=muted>${esc(summary.join(' · '))}</p>
+ <dialog id=bottleForm><form onsubmit="saveBottle(event)"><div class=row><h2>My bottle</h2><button type=button class=circle aria-label="Cancel" onclick="$('#bottleForm').close()">×</button></div>
+ <div class=dialogScent>${scentRef(map[detail])}</div>
+ <label>Size (ml)<input name=sizeMl type=number min=.01 max=100000 step=.01 inputmode=decimal placeholder="100" value="${b.size??''}"></label>
+ <label>Remaining (%)<input name=left type=number min=0 max=100 step=1 inputmode=numeric placeholder="100" value="${b.left??''}"></label>
+ <label>Amount paid (USD)<input name=cost type=number min=0 max=10000000 step=.01 inputmode=decimal placeholder="Optional" value="${b.cost??''}"></label>
+ <button class="pill wide">Save bottle</button><button class=removeBottle type=button onclick="toggle('Shelf',detail)">Remove from shelf</button></form></dialog></section>`
+}
+function saveBottle(e){
+ e.preventDefault()
+ const data=new FormData(e.target)
+ const value=k=>data.get(k)===''?null:Number(data.get(k))
+ state.inventory[detail]={size:value('sizeMl'),left:value('left'),cost:value('cost')}
+ save('Bottle saved');$('#bottleForm').close();$('#inventory').outerHTML=inventoryControls()
+}
+function storeGrid(){
+ const ids=state[page],priced=ids.map(i=>state.inventory[i]?.cost).filter(n=>n!=null)
+ const summary=page==='Shelf'&&priced.length?`<p class=ledger>${dollars(priced.reduce((a,b)=>a+b,0))} paid · ${priced.length} of ${ids.length} priced</p>`:''
+ return `${summary}<div class=sortbar><input type=search aria-label="Search collection" placeholder="Search ${page.toLowerCase()}" value="${esc(storeQuery)}" oninput="storeQuery=this.value;refreshGrid()"><select aria-label="Sort collection" onchange="storeSort=this.value;refreshGrid()">${['Recent','Most worn','Least worn','Top rated','A–Z'].map(v=>`<option ${storeSort===v?'selected':''}>${v}</option>`).join('')}</select></div><div class="grid bottles" id=storeItems>${storeItems()}</div>`
+}
+function refreshGrid(){$('#storeItems').innerHTML=storeItems()}
+function storeItems(){
+ const counts=new Map(ranking(state.wears.map(x=>x.id)))
+ const ids=state[page].filter(id=>map[id]&&storeQuery.trim().split(/\s+/).every(key=>norm([...map[id].slice(0,6),...map[id][7]].join(' ')).includes(norm(key))))
+ const wears=id=>counts.get(id)||0
+ if(storeSort==='Most worn'||storeSort==='Least worn')ids.sort((a,b)=>(wears(a)-wears(b))*(storeSort==='Most worn'?-1:1))
+ if(storeSort==='Top rated')ids.sort((a,b)=>(state['rating'+b]||0)-(state['rating'+a]||0))
+ if(storeSort==='A–Z')ids.sort((a,b)=>map[a][0].localeCompare(map[b][0]))
+ return ids.map(id=>{
+ const b=state.inventory[id]||{}
+ const meta=[page==='Shelf'&&b.left!=null?b.left+'% left':'',wears(id)+' wear'+(wears(id)===1?'':'s'),state['rating'+id]?'★ '+state['rating'+id]:''].filter(Boolean)
+ return `<div class=ownedItem>${card(id)}<p>${esc(meta.join(' · '))}</p></div>`
+ }).join('')||'<p class=muted>No matching fragrances.</p>'
+}
+
+function editorialPenalty(id){
+ const stars=state['rating'+id]
+ return (stars&&stars<3?8:0)+(state.wears.some(x=>x.id===id&&x.day===localDay())?4:0)+(state.Shelf.includes(id)?2:state.Samples.includes(id)?1:0)
+}

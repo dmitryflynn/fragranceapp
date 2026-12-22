@@ -1,0 +1,195 @@
+const $=s=>document.querySelector(s),main=$('main'),icons={
+ Home:'M3 10L12 3L21 10V21H15V14H9V21H3Z',
+ Discover:'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M16 8L13 13L8 16L11 11Z',
+ Add:'M4 12H20M12 4V20',Shelf:'M3 20H21M4 17V7H10V17ZM6 4H8M14 17V10H20V17ZM16 7H18',
+ Profile:'M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7M4 21A8 7 0 0 1 20 21',
+ heart:'M12 21L4 13C-3 5 7 0 12 7C17 0 27 5 20 13Z',search:'M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10M15 15L21 21',right:'M4 12H20M14 6L20 12L14 18',back:'M20 12H4M10 6L4 12L10 18',star:'M10 4Q10 13 2 13Q10 13 10 22Q10 13 18 13Q10 13 10 4M19 2V8M16 5H22'}
+const icon=(k,w=23,f=false)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="${f?'currentColor':'none'}"><path d="${icons[k]}"/></svg>`
+const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const norm=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')
+let state=JSON.parse(localStorage.getItem('accord1')||'{"Shelf":[],"Wishlist":[],"custom":[],"prefs":[],"name":""}'),db=[],map={},page='Home',detail='',q='',family='',limit=30,timer,offset=0
+state.Samples??=[];state.inventory??={};state.wears??=[]
+const beforeCleanup=[state.Shelf.length,state.Samples.length,state.Wishlist.length].join()
+normalizeCollection(state)
+if(beforeCleanup!==[state.Shelf.length,state.Samples.length,state.Wishlist.length].join()){
+ try{localStorage.setItem('accord1',JSON.stringify(state))}catch{message('Storage full. Cleanup is temporary.')}
+}
+const featured=['472','6458','3865','33519'],families=['woody','citrus','floral','sweet','fresh','amber','aromatic','green','vanilla','leather','musky','fruity','powdery','aquatic','oud']
+function save(msg){try{state.saved=Object.fromEntries([...state.Shelf,...state.Wishlist,...state.Samples].map(i=>[i,map[i]]));localStorage.setItem('accord1',JSON.stringify(state))}catch{message('Storage full. Changes are temporary.');return}$('#toast').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('#toast').textContent='',1900)}
+function register(r){map[r[8]]=r}
+let worker,serial=0,pending=0,gender='',season='',trail=[],searchTimer
+const shards=new Map()
+async function loadRow(id){
+ if(map[id])return map[id]
+ const key=Number(id)%128
+ if(!shards.has(key)){
+ if(shards.size>=12)shards.delete(shards.keys().next().value)
+ shards.set(key,fetch('data/'+key+'.json').then(r=>r.json()).catch(e=>{shards.delete(key);throw e}))
+ }
+ const row=(await shards.get(key))[id]
+ if(!row)throw Error('Missing fragrance')
+ register(row);return row
+}
+function ask(args,done){
+ if(!worker)worker=new Worker('search.js')
+ let seq=++serial
+ worker.onmessage=({data:d})=>{if(seq===serial&&seq===d.seq)done(d)}
+ worker.onerror=()=>{worker.terminate();worker=null;if(seq===serial)done({error:true})}
+ worker.postMessage({...args,seq,custom:['search','house'].includes(args.mode)?state.custom:[]})
+}
+function message(s){$('#toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('#toast').textContent='',2300)}
+function go(p){rotationIndex=0;offset=0;storeQuery='';storeSort='Recent';compareId="";deck=null;slide=0;exactNote="";pending++;trail=[];page=p;detail=q=family=gender=season='';limit=30;render();scrollTo(0,0);enter()}
+async function openItem(id){
+ if(compareId&&!detail)return compareTo(id)
+ let ticket=++pending
+ try{await loadRow(id)}catch{message('Could not load fragrance. Tap to retry.');return}
+ if(ticket!==pending)return
+ trail.push([detail,scrollY]);detail=id;render();scrollTo(0,0);enter()
+}
+function back(){pending++;let [id,y]=trail.pop()||['',0];detail=id;if(!id&&['Discover','Add'].includes(page))offset=y;render();scrollTo(0,y);enter()}
+function preview(r,why=''){
+ const id=r[8],owned=state.Shelf.includes(id)
+ const meta=[r[9],r[2]].filter(Boolean).join(' · ')
+ const descriptor=why||r[7].slice(0,2).join(' · ')
+ return `<button class="list scentRow" onclick="openItem('${id}')">
+ ${art(id,r)}
+ <span class=rowCopy><span class=rowMeta><small>${esc(meta)}</small>${cardMark(r[1])}</span>
+ ${scentTitle(r[0],r[1])}
+ ${descriptor?'<p>'+esc(descriptor)+'</p>':''}</span>
+ ${owned?'<em class=ownedTick aria-label="On shelf" title="On shelf">✓</em>':''}</button>`
+}
+function related(){
+ let host=$('#matches');if(!host)return
+ let mode=detail?'similar':'taste',ids=[...new Set([...state.Shelf,...state.Wishlist,...state.Samples])]
+ let seed=detail?[map[detail]]:ids.filter(i=>!state['rating'+i]||state['rating'+i]>=3).flatMap(i=>state['rating'+i]>=4?[map[i],map[i]]:[map[i]]).filter(Boolean)
+ if(!detail&&!seed.length&&!state.prefs.length){host.innerHTML='<button class="chip wide" onclick="go(\'Profile\')">Choose your scent preferences</button>';return}
+ host.innerHTML='<p class=muted>Finding matches…</p>'
+ ask({mode,seed,prefs:detail?[]:state.prefs,exclude:detail?[detail]:[...ids,...featured]},d=>{
+ if(d.error){host.innerHTML='<button class=chip onclick="related()">Retry matches</button>';return}
+ host.innerHTML=d.out.length?d.out.map(x=>preview(x.r,(detail?'Shared · ':'')+[...new Set(x.shared)].slice(0,3).join(' · '))).join(''):'<p>No close matches yet.</p>'
+ })
+}
+function results(){
+ refreshPresets()
+ let host=$('#results')
+ if(!host)return
+ clearTimeout(searchTimer);serial++
+ host.innerHTML='<p class=muted>Searching…</p>'
+ searchTimer=setTimeout(()=>{if(!host.isConnected||$('.directory[open]'))return
+ ask({mode:'search',skip:compareId,exactNote,q,family,gender,season,start:limit-30},d=>{
+ if(d.error){host.innerHTML='<button class=chip onclick="results()">Retry search</button>';return}
+ host.innerHTML=`<p class=muted>${d.count.toLocaleString()} fragrances${d.count?' · '+(limit-29)+'–'+Math.min(limit,d.count):''}</p>${d.out.map(r=>preview(r)).join('')}<div class="row section">${limit>30?'<button class=chip onclick="paginate(-30)">Previous</button>':''}${limit<d.count?'<button class=pill onclick="paginate(30)">Next 30</button>':''}</div>${!d.count?manual():''}`
+ if(offset){scrollTo(0,offset);offset=0}
+ })
+ },q?130:0)
+}
+function paginate(n){limit+=n;scrollTo(0,0);results()}
+function filters(){return '<div class="row filters">'+[['gender','All genders',gender,['women','men','unisex']],['season','All seasons',season,seasons]].map(([key,label,current,values])=>`<select aria-label="${key}" onchange="${key}=this.value;limit=30;results()"><option value="">${label}</option>${values.map(v=>`<option value="${v}" ${v===current?'selected':''}>${v[0].toUpperCase()+v.slice(1)}</option>`).join('')}</select>`).join('')+'</div>'}
+function followNote(v,accord=false,exact=""){pending++;offset=0;compareId="";exactNote=exact;page='Discover';trail=[];detail=gender=season='';limit=30;family=accord?v:'';q=family?'':v;render();scrollTo(0,0)}
+function rate(n){
+ const key='rating'+detail;state[key]=state[key]===n?0:n
+ save(state[key]?'Rating saved':'Rating cleared')
+ const buttons=document.querySelectorAll('.personal button')
+ buttons.forEach((b,i)=>{b.classList.toggle('lit',i<state[key]);b.setAttribute('aria-pressed',i+1===state[key])})
+ $('.personal span').textContent=state[key]?state[key]+' / 5':'Rate this scent'
+}
+function details(){
+ let r=map[detail],owned=state.Shelf.includes(detail),when=seasonOf(r)
+ let facts=[['Gender',r[9]||'Unlisted'],['Released',r[2]||'Unlisted'],['Rating',Number(r[10])?Number(r[10]).toFixed(2)+' / 5':'Unrated']]
+ return `<div class="panel detail">
+ <div class="portrait" style="position:relative">${art(detail)}${owned?onShelf():''}</div>${photoControls()}
+ <button class=houseLink onclick="visitHouse(map[detail][1])">${brandRef(r[1],'display')}${icon("right",15)}</button>${scentTitle(r[0],r[1],'h1')}${r[6]?'<p>By '+esc(r[6])+'</p>':''}
+ <div class=facts>${facts.map(([a,b])=>'<div><small>'+a+'</small>'+esc(b)+'</div>').join('')}</div>
+ ${r[11]?'<p class=muted>Based on '+Number(r[11]).toLocaleString()+' Fragrantica ratings · Snapshot</p>':''}
+ ${owned?'':`<div class="save saveBar"><button class=pill onclick="toggle('Shelf','${detail}')">+ Add to shelf</button>${heart(detail)}</div>`}
+ ${studio(r)}${inventoryControls()}${accordChart(r)}${seasonGallery(when)}
+  <h2>Fragrance notes</h2>${pyramid(r)}
+ <h2>My impressions</h2><div class="personal" role=group aria-label="My rating">${[1,2,3,4,5].map(v=>`<button aria-label="${v} stars" aria-pressed="${(state['rating'+detail]||0)===v}" class="${state['rating'+detail]>=v?'lit':''}" onclick="rate(${v})">★</button>`).join('')}<span class=muted>${state['rating'+detail]?state['rating'+detail]+' / 5':'Rate this scent'}</span></div><textarea aria-label="My impressions" placeholder="How did it wear on your skin?" rows=3 onchange="state['note'+detail]=this.value;save('Notes saved')">${esc(state['note'+detail]||'')}</textarea>
+ <h2>Similar fragrances</h2><p class=muted>Matched by shared notes and accords. Unusual matches carry more weight.</p><div id=matches></div></div>`
+}
+function toggle(k,id){
+ const has=state[k].includes(id)
+ if(has&&k==='Shelf'&&!confirm('Remove '+map[id][0]+' from your shelf? Your wear history, bottle details and notes will stay.'))return
+ if(!setCollection(state,k,id))return
+ const label={Shelf:'shelf',Wishlist:'wishlist',Samples:'samples'}[k]
+ save((has?'Removed from ':'Added to ')+label)
+ if(k==='Wishlist'&&page!=='Wishlist'){
+  document.querySelectorAll('[data-wish="'+id+'"]').forEach(el=>{
+   el.setAttribute('aria-pressed',String(!has))
+   el.setAttribute('aria-label',wishLabel(id))
+   el.innerHTML=icon('heart',21,!has)
+  })
+  return
+ }
+ deck=null;render()
+}
+const wishLabel=id=>(state.Wishlist.includes(id)?'Remove ':'Add ')+map[id][0]+(state.Wishlist.includes(id)?' from wishlist':' to wishlist')
+const onShelf=()=>`<span class=onShelf><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l4 4 8-8"/></svg>On shelf</span>`
+const heart=id=>state.Shelf.includes(id)?'':`<button class=wishAction data-wish="${id}" aria-label="${esc(wishLabel(id))}" aria-pressed="${state.Wishlist.includes(id)}" onclick="toggle('Wishlist','${id}')">${icon('heart',21,state.Wishlist.includes(id))}</button>`
+function art(id,row=map[id]){
+ return bottleImage(id,row)
+}
+function card(id,list=false){
+ const r=map[id]
+ if(list)return preview(r)
+ return `<div class=card><button class="tile bottleTile" onclick="openItem('${id}')">
+ <span class=tileImage>${art(id)}${cardMark(r[1])}</span>
+ <span class=tileCopy>${scentTitle(r[0],r[1])}<p>${esc(r[7].slice(0,2).join(' · '))}</p></span></button>
+ ${page==='Shelf'?'':state.Shelf.includes(id)?onShelf():heart(id)}</div>`
+}
+function home(){
+let weights=Object.create(null);for(let f of state.prefs)weights[f]=5
+for(let id of new Set([...state.Shelf,...state.Wishlist,...state.Samples])){let rating=state['rating'+id]||3;if(rating>=3)for(let f of map[id]?.[7]||[])weights[f]=(weights[f]||0)+(rating>3?2:1)}
+let score=r=>r[7].reduce((s,f,i)=>s+(weights[f]||0)/(i+1),0)
+const day=Math.floor((Date.now()-new Date().getTimezoneOffset()*60000)/86400000);const origin=Number(localStorage.getItem("accordDay")||day);if(!localStorage.getItem("accordDay"))localStorage.setItem("accordDay",String(day));const turn=Math.abs(day-origin)%4;let order=deck??=featured.slice(turn).concat(featured.slice(0,turn)).sort((a,b)=>editorialPenalty(a)-editorialPenalty(b)||score(map[b])-score(map[a]))
+return cover(order)}
+const manual=()=>`<button class="chip wide" onclick="go('Custom')">+ Add a custom fragrance</button>`
+function browse(){return `<div class=panel><div class=discoverTitle><h1>${compareId?'Choose a scent':page==='Add'?'Add to shelf':'Discover'}</h1>${page==='Discover'&&!compareId?'<button class=chip onclick="brandDirectory()">Brands →</button>':''}</div>${compareBanner()}<div class=finder>${icon("search",20)}<input type=search placeholder="Fragrance, brand or note" aria-label="Search" value="${esc(q)}" oninput="exactNote='';q=this.value;limit=30;results()"></div>${page==='Add'?manual():''}${filters()}<div class=chips>${['',...(family&&!families.includes(family)?[family]:[]),...families].map(f=>`<button class="chip ${family===f?'active':''}" data-family="${esc(f)}" onclick="family=this.dataset.family;limit=30;this.parentNode.querySelector('.active').classList.remove('active');this.classList.add('active');results()">${esc(f||'All')}</button>`).join('')}</div><div id=presets></div><div id=results></div></div>`}
+function profile(){return `<div class="panel personalpage">${personalPage()}<details class=edit><summary>Recommendations &amp; data</summary><p class=muted>Your shelf, wishlist and preferences shape recommendations. Ratings of 4 or 5 give saved fragrances more weight. Ratings below 3 exclude them as inspiration. Saved in this browser on this device. Catalog based on the <a href="https://github.com/MartinCarossino/analisis-perfumes-fragrantica">Fragrantica dataset</a>. Catalog photos via Fragrantica. Featured artwork and ingredient images are illustrative. Related notes can share an image. Uploaded photos are stored in this private app.</p></details></div>`}
+function custom(){return `<form class=panel onsubmit="create(event)"><h2>Custom fragrance</h2>${['Fragrance name','Brand','Year','Top notes','Heart notes','Base notes','Perfumer','Accords, separated by commas'].map((v,i)=>`<input aria-label="${v}" placeholder="${v}" maxlength=140 ${i<2?'required pattern=".*\\S.*"':''}>`).join('')}<select name=audience aria-label=Gender><option value="">Gender unspecified</option><option>unisex</option><option>men</option><option>women</option></select><button class="pill wide">Add to shelf</button></form>`}
+function create(e){e.preventDefault();let r=Array.from(e.target.querySelectorAll('input'),x=>x.value.trim());r[7]=r[7].toLowerCase().split(',').map(x=>x.trim()).filter(Boolean);r.push(String(Date.now()),e.target.audience.value);register(r);state.custom.unshift(r);state.Shelf.unshift(r[8]);save('Added to Shelf');go('Shelf')}
+function render(){serial++;clearTimeout(searchTimer);
+$('#tools').innerHTML=(detail?`<button class="circle return" aria-label="Back" onclick="back()">${icon('back')}</button>`:'')+(detail||!['Discover','Add'].includes(page)?`<button class="circle find" aria-label="Search fragrances" onclick="go('Discover');document.querySelector('.finder input').focus()">${icon('search')}</button>`:'')
+window.dock(page==="Samples"?"Shelf":page,icon,go,openAddMenu);document.querySelector("body > .save")?.remove()
+document.body.dataset.page=detail?'detail':page;let shelf=page==='Shelf'
+if(detail.startsWith('house:')){showHouse(detail.slice(6));return}
+main.innerHTML=detail?details():page==='Home'?home():page==='Profile'?profile():page==='Custom'?custom():shelf||page==='Wishlist'||page==='Samples'?collection():browse()
+if($("#results"))results();related()
+decorateAccords();ratingRows()
+}
+async function start(){
+ try{
+ const rows=[["Silver Mountain Water","Creed","1995","bergamot, mandarin orange","green tea, black currant","musk, sandalwood, petitgrain, galbanum","Olivier Creed, Pierre Bourdon",["citrus","green","fruity","musky","woody"],"472","unisex","4.18","7538"],["Bal d’Afrique","Byredo","2009","amalfi lemon, tagetes, black currant, bergamot, african orange flower","violet, cyclamen, jasmine","vetiver, musk, amber, virginia cedar","Jérôme Epinette",["aromatic","citrus","woody","floral","fresh spicy"],"6458","unisex","4.14","11988"],["Philosykos","Diptyque","1996","fig leaf, fig","green notes, coconut","fig tree, woody notes, cedar","Olivia Giacobetti",["green","woody","sweet","fresh","fruity"],"3865","unisex","4.17","8334"],["Baccarat Rouge 540","Maison Francis Kurkdjian","2015","saffron, jasmine","amberwood, ambergris","fir resin, cedar","Francis Kurkdjian",["woody","amber","warm spicy","fresh spicy","aromatic"],"33519","unisex","3.86","20435"]]
+ ;[...rows,...state.custom,...Object.values(state.saved||{}).filter(Boolean)].forEach(register)
+ let missing=[...new Set([...state.Shelf,...state.Wishlist,...state.Samples])].filter(i=>!map[i])
+ for(let n=0;n<missing.length;n+=6)await Promise.all(missing.slice(n,n+6).map(loadRow))
+ render();main.removeAttribute('aria-busy')
+ }catch(e){main.removeAttribute('aria-busy');console.error(e);main.innerHTML='<button onclick="location.reload()">Retry loading KOLONE</button>'}
+}
+start()
+function enter(){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ gsap.fromTo(main,{opacity:.5,y:detail?18:9},{opacity:1,y:0,duration:.32,ease:'power3.out',overwrite:true,clearProps:'transform,opacity'})
+ const items=main.querySelectorAll('.rail .card,.grid:not(.rail) .card:nth-child(-n+4),.panel>h1,.copy h1,.copy p')
+ if(items.length)gsap.from(items,{opacity:0,y:10,duration:.42,stagger:.045,ease:'power2.out',clearProps:'transform,opacity'})
+}
+
+function openAddMenu(){
+ if(document.querySelector('.addMenu[open]'))return
+ const menu=document.createElement('dialog')
+ menu.className='addMenu'
+ menu.setAttribute('aria-labelledby','addTitle')
+ menu.innerHTML=`<div><h2 id="addTitle">Add to shelf</h2><button aria-label="Close menu" autofocus>${icon('Add',21)}</button></div>
+ <button data-page="Add">${icon('search')}Search the catalog${icon('right',18)}</button>
+ <button data-page="Custom">${icon('Add')}Add a custom fragrance${icon('right',18)}</button>`
+ menu.onclick=e=>{
+  const action=e.target.closest('button')
+  if(!action && e.target!==menu)return
+  if(!action){const b=menu.getBoundingClientRect();if(e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top&&e.clientY<=b.bottom)return}
+  menu.close()
+  if(action?.dataset.page)go(action.dataset.page)
+ }
+ menu.onclose=()=>menu.remove()
+ document.body.append(menu)
+ menu.showModal()
+}
