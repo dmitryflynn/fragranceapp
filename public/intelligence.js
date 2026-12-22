@@ -6,8 +6,12 @@ function availablePicks(ids){
  const blocked=excludedPicks()
  return ids.filter(id=>map[id]&&!blocked.has(id)&&!map[id][7].some(a=>state.avoid?.includes(a))&&!notesOf(map[id]).some(n=>state.avoidedNotes?.includes(n)))
 }
-function tasteProfile(except=''){
- const plus=new Map(),minus=new Map(),examples=[]
+function calendarSeason(){return seasons[Math.floor(((new Date().getMonth()+10)%12)/3)]}
+function currentSeason(){
+ return state.fitSeason||calendarSeason()
+}
+function tasteProfile(except='',seasonName=currentSeason()){
+ const plus=new Map(),minus=new Map(),examples=[],comparisons=[],pairs=new Map(),counts=new Map()
  const wears=new Map(),today=Date.parse(localDay())
  for(const w of state.wears){
   const age=Math.max(0,(today-Date.parse(w.day))/86400000)
@@ -15,32 +19,80 @@ function tasteProfile(except=''){
  }
  const loves=[...state.prefs.map(a=>'a'+a),...(state.lovedNotes||[]).map(n=>'n'+n)]
  const avoids=[...(state.avoid||[]).map(a=>'a'+a),...(state.avoidedNotes||[]).map(n=>'n'+n)]
- let support=loves.length+avoids.length
- const ids=new Set([...state.Shelf,...state.Samples,...state.Wishlist,...ratedIds(),...wears.keys(),...Object.keys(state.trials||{})])
+ let support=loves.length+avoids.length,seasonal=false
+ const ids=new Set([...state.Shelf,...state.Samples,...state.Wishlist,...ratedIds(),...wears.keys(),...Object.keys(state.trials||{}),...Object.keys(state.feedback||{})])
  for(const id of ids){
   const r=map[id];if(!r||id===except)continue
   const stars=state['rating'+id],stage=state.trials?.[id]?.stage
+  const f=state.feedback?.[id]||{},vote=f.seasons?.[seasonName]
   const recent=Math.min(.42,Math.log1p(wears.get(id)||0)*.18)
   let weight=stars?[0,-1,-.62,0,.68,1][stars]:state.Shelf.includes(id)?.27:state.Wishlist.includes(id)?.13:state.Samples.includes(id)?.07:0
-  if(stage==='Passed')weight=-.90
+  if(stage==='Passed'&&!stars)weight=-.90
   else if(weight>=0)weight=Math.min(1,weight+recent)
+  if(vote){weight=vote;seasonal=true}
   if(!weight)continue
-  const notes=notesOf(r)
+  const notes=notesOf(r),loud=f.loud||[],selected=vote?[]:f.notes||[],reasons=vote?[]:f.reasons||[]
+  const targeted=selected.length||reasons.length
+  const vector=scentVector(r[7],notes,loud)
+  const direct=vote||stars&&stars!==3||stage==='Passed'
   support+=Math.abs(weight)
   const target=weight>0?plus:minus
-  for(const [key,v] of scentVector(r[7],notes)){
-   target.set(key,(target.get(key)||0)+v*Math.abs(weight))
+  // Specific explanations replace broad inference. Intensity alone says
+  // nothing about the notes of an unseen perfume.
+  for(const [key,v] of vector){
+   const pointed=key[0]==='n'&&selected.includes(key.slice(1))||key==='asweet'&&reasons.includes('Sweetness')
+   if(targeted&&!pointed)continue
+   const amount=pointed?1.65:v*Math.abs(weight)
+   target.set(key,(target.get(key)||0)+amount)
+   if(direct)counts.set(key,(counts.get(key)||0)+1)
   }
-  if(Math.abs(weight)>=.25)examples.push([weight,r[7],notes])
+  if(reasons.includes('Sweetness')&&!vector.has('asweet'))target.set('asweet',(target.get('asweet')||0)+1.65)
+  if(targeted&&!reasons.includes('Blend'))continue
+  if(Math.abs(weight)>=.25)examples.push([weight,r[7],notes,loud])
+  if(!direct)continue
+  if(!targeted)comparisons.push({vector,weight})
+  const keys=[...vector].filter(([k])=>k[0]==='n'&&(!reasons.includes('Blend')||loud.length<2||loud.includes(k.slice(1)))).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k])=>k).sort()
+  for(let i=0;i<keys.length;i++)for(let j=i+1;j<keys.length;j++){
+   const a=keys[i],b=keys[j],key=JSON.stringify([a,b])
+   const p=pairs.get(key)||{a,b,sum:0,total:0,count:0,explicit:false}
+   p.sum+=weight;p.total+=Math.abs(weight);p.count++;p.explicit||=reasons.includes('Blend')
+   pairs.set(key,p)
+  }
  }
- const weights=[]
+ // Find one close opposite for each rating. Cap comparisons on large shelves.
+ const contrast=new Map()
+ const pool=comparisons.sort((a,b)=>Math.abs(b.weight)-Math.abs(a.weight))
+ const anchors=[...pool.filter(x=>x.weight>0).slice(0,32),...pool.filter(x=>x.weight<0).slice(0,32)]
+ for(const item of pool){
+  let near=null,similarity=.32
+  for(const other of anchors){
+   if(item.weight*other.weight>=0)continue
+   const sim=scentSimilarity(item.vector,other.vector)
+   if(sim>similarity){near=other;similarity=sim}
+  }
+  if(!near)continue
+  for(const [key,v] of item.vector){
+   if(!near.vector.has(key))contrast.set(key,(contrast.get(key)||0)+item.weight*similarity*v)
+  }
+ }
+ const weights=[],opinions=new Map()
  for(const key of new Set([...plus.keys(),...minus.keys()])){
   const p=plus.get(key)||0,n=minus.get(key)||0
-  const value=(p-n)/(p+n+.52)
-  if(Math.abs(value)>.01)weights.push([key,value])
+  const value=Math.tanh((p-n+.85*(contrast.get(key)||0))/(p+n+1.35))
+  if(Math.abs(value)>.04){weights.push([key,value]);opinions.set(key,value)}
+ }
+ // A repeated pair should add information beyond its two ingredients.
+ const learned=[]
+ for(const {a,b,sum,total,count,explicit} of pairs.values()){
+  if(count<2&&!explicit)continue
+  const baseline=((opinions.get(a)||0)+(opinions.get(b)||0))/2
+  const residual=(sum/total-.65*baseline)*total/(total+(explicit ? .65 : 2))
+  if(Math.abs(residual)>.07)learned.push([a,b,Math.max(-1,Math.min(1,residual))])
  }
  examples.sort((a,b)=>Math.abs(b[0])-Math.abs(a[0]))
- return {weights,loves,avoids,support,examples:[...examples.filter(x=>x[0]>0).slice(0,8),...examples.filter(x=>x[0]<0).slice(0,5)]}
+ return {weights,loves,avoids,support,season:seasonal?seasonName:'',counts:[...counts].filter(x=>x[1]>=2),
+  pairs:learned.sort((a,b)=>Math.abs(b[2])-Math.abs(a[2])).slice(0,180),
+  examples:[...examples.filter(x=>x[0]>0).slice(0,8),...examples.filter(x=>x[0]<0).slice(0,8)]}
 }
 function tasteWeights(except=''){
  const data=tasteProfile(except),values=new Map(data.weights)
@@ -49,7 +101,18 @@ function tasteWeights(except=''){
  return values
 }
 function fit(r){
- return evaluateFit(scentVector(r[7],notesOf(r)),makeProfile(tasteProfile(r[8])),true)
+ const data=tasteProfile(r[8])
+ const result=evaluateFit(scentVector(r[7],notesOf(r),state.feedback?.[r[8]]?.loud),makeProfile(data),true)
+ if(result){
+  result.season=data.season
+  const projection=knownProjection(r[8])
+  const signal=projection&&projectionTaste(r[8]).get(projection)
+  if(signal){
+   result.score=Math.round(result.value=Math.max(2,Math.min(result.blocked?39:98,result.value+8*Math.tanh(signal))))
+   result[signal>0?'positive':'negative'].push(projection+' projection')
+  }
+ }
+ return result
 }
 function fitCard(r){
  const match=fit(r)
@@ -57,7 +120,8 @@ function fitCard(r){
  return `<details class="signal fitExplain"><summary><strong>${match.score}/100</strong> Scent fit <small>${match.confidence}</small></summary>
  ${match.positive.length?`<p><b>In your favor</b> ${esc(match.positive.join(' · '))}</p>`:''}
  ${match.negative.length?`<p><b>${match.blocked?'On your avoid list':'Less your style'}</b> ${esc(match.negative.join(' · '))}</p>`:''}
- <p>Based on your other scents, preferences and recent wears. Dominant accords and distinctive notes count more. This is a taste estimate, not a probability.</p></details>`
+ ${match.season?'<p>Includes your '+esc(match.season)+' feedback.</p>':''}
+ <p>Ratings of similar scents, recurring blends and notes you singled out shape this estimate. A single rating gives only a weak clue about each ingredient.</p></details>`
 }
 
 function contextKeys(){
@@ -130,10 +194,28 @@ async function planDaily(){
  }
  }finally{if(dailyPending===key)dailyPending=''}
 }
-function contextBonus(r){
+function knownProjection(id){return state.feedback?.[id]?.projection||state.trials?.[id]?.projection}
+function projectionTaste(except=''){
+ const result=new Map()
+ for(const [id,f] of Object.entries(state.feedback||{})){
+  if(id===except||!f.reasons?.includes('Intensity'))continue
+  const projection=knownProjection(id)
+  if(!projection)continue
+  const stars=state['rating'+id]
+  const vote=stars?Math.sign(stars-3):state.trials[id].stage==='Passed'?-1:0
+  result.set(projection,(result.get(projection)||0)+vote)
+ }
+ return result
+}
+function contextBonus(r,intensity=projectionTaste()){
  const matches=contextKeys().filter(v=>r[7].some(a=>a.includes(v)))
  const conflict=r[7].some(a=>state.avoid?.includes(a))||notesOf(r).some(n=>state.avoidedNotes?.includes(n))
- const boost=matches.length*5+(state.prefs.some(a=>r[7].includes(a))?4:0)+(notesOf(r).some(n=>state.lovedNotes?.includes(n))?5:0)
+ const projection=knownProjection(r[8])
+ const strength=intensity.get(projection)||0
+ const preferred=state.feedback?.[r[8]]?.seasons?.[currentSeason()]
+ if(preferred===1)matches.push(currentSeason()+' favorite')
+ if(strength)matches.push(projection+' projection'+(strength<0?' · less preferred':''))
+ const boost=10*Math.tanh(strength)+(preferred===1?12:0)+matches.filter(m=>!m.includes(' ')).length*5+(state.prefs.some(a=>r[7].includes(a))?4:0)+(notesOf(r).some(n=>state.lovedNotes?.includes(n))?5:0)
  return {boost:conflict?-100:boost,explanation:conflict?'Contains an avoided note or accord':[...new Set(matches)].slice(0,2).join(' · ')}
 }
 function bottleStats(id){
@@ -179,7 +261,9 @@ function recordTrial(e){
  save('Wear test saved');render()
 }
 function commitTrial(detail,d){
+ if(state.trials?.[detail]?.stage==='Passed'&&d.stage!=='Passed'&&!state['rating'+detail])delete state.feedback?.[detail]
  ;(state.trials??={})[detail]=d
+ if(state.feedback?.[detail]&&d.projection)delete state.feedback[detail].projection
  if(d.stage==='Purchased'&&!state.Shelf.includes(detail))setCollection(state,'Shelf',detail)
  if(d.stage==='Passed'){state.Samples=state.Samples.filter(x=>x!==detail);state.Wishlist=state.Wishlist.filter(x=>x!==detail)}
  if(['Sampled','Testing'].includes(d.stage)){
@@ -210,9 +294,72 @@ function dna(){
  const picks=weights.filter(x=>x[1]>0).slice(0,Math.max(4,state.lovedNotes?.length||0))
  const avoid=weights.filter(x=>x[1]<0&&!state.avoidedNotes?.includes(x[0].slice(1))).reverse().slice(0,3)
  return `<section class=analysis><div class=row><h2>Scent DNA</h2><button class=link onclick="editCollector()">Tune</button></div>
+ <label class=seasonPref>Season for recommendations<select onchange="useSeason(this.value)"><option value="">Automatic · ${calendarSeason()}</option>${seasons.map(n=>`<option ${state.fitSeason===n?'selected':''}>${n}</option>`).join('')}</select></label>
  <p>${picks.length?'Notes your ratings, shelf and wear history favor':'Choose favorite accords or rate a few scents to build your profile.'}</p>
  <div class=ingredients>${picks.map(([k])=>noteTile(k.slice(1))).join('')}</div>
  ${avoid.length?'<p>Lower rated · '+esc(avoid.map(([k])=>k.slice(1)).join(', '))+'</p>':''}
  ${state.avoidedNotes?.length?`<p>Excluded from picks · tap to change</p><div class=ingredients>${state.avoidedNotes.map(noteTile).join('')}</div>`:''}
  ${state.avoid?.length?'<p>Show less · '+esc(state.avoid.join(', '))+'</p>':''}</section>`
+}
+
+// These observations describe one bottle. They never change global exclusions.
+function feedbackPanel(id,expand=false){
+ const stars=state['rating'+id],passed=state.trials?.[id]?.stage==='Passed'
+ if(!stars&&!passed)return ''
+ const f=state.feedback?.[id]||{},notes=notesOf(map[id])
+ const disliked=stars?stars<3:passed
+ const chips=(key,items)=>items.map((n,i)=>`<button type=button aria-pressed="${!!f[key]?.includes(n)}" onclick="toggleSignal(this,'${key}',${i})">${key==='reasons'?'':noteSymbol(n,17)}${esc(n)}</button>`).join('')
+ return `<details class="signal impressions" ${expand?'open':''}><summary>Refine my recommendations</summary>
+ ${stars===3?'':`<h3>${disliked?'What didn’t work?':'What did you like?'}</h3>
+ <p>Optional · only for this scent. Choose any that apply.</p>
+ <div class=responses role=group aria-label="Reasons for rating">${chips('reasons',['Blend','Sweetness','Intensity'])}${chips('notes',notes)}</div>
+ <div id=projectionFeedback ${f.reasons?.includes('Intensity')?'':'hidden'}>
+ <label class=seasonPref>How far did it project?<select onchange="state.feedback[detail].projection=this.value;saveSignal()"><option value="">Unsure</option>${['Intimate','Moderate','Strong'].map(p=>`<option ${knownProjection(id)===p?'selected':''}>${p}</option>`).join('')}</select></label>
+ <p>Intensity affects scents with known projection. It won’t count against individual notes.</p></div>`}
+ ${notes.length?`<h3>Which notes stood out?</h3><p>Choose the strongest notes. With Blend selected, pick two or more to identify the combination.</p><div class=responses role=group aria-label="Prominent notes">${chips('loud',notes)}</div>`:''}
+ <h3>How does it wear by season?</h3>
+ <p>Season choices override your overall rating for similar picks during that season.</p>
+ <div class=seasonVotes>${seasons.map((name,i)=>`<label>${name}<select onchange="seasonSignal(${i},Number(this.value))">${[[0,'No opinion'],[1,'Love it'],[-1,'Skip it']].map(([v,label])=>`<option value="${v}" ${(f.seasons?.[name]||0)===v?'selected':''}>${label}</option>`).join('')}</select></label>`).join('')}</div>
+ <button class=link onclick="clearSignals()">Clear feedback for this scent</button></details>`
+}
+function saveSignal(){
+ dailyPending='';dailyKey='';deck=null
+ save('Feedback saved')
+ const card=$('.fitExplain')
+ if(card)card.outerHTML=fitCard(map[detail])
+}
+function toggleSignal(button,key,i){
+ const f=((state.feedback??={})[detail]??={})
+ const value=key==='reasons'?['Blend','Sweetness','Intensity'][i]:notesOf(map[detail])[i]
+ const values=new Set(f[key]||[])
+ if(values.has(value))values.delete(value);else values.add(value)
+ f[key]=[...values]
+ if(value==='Intensity')$('#projectionFeedback').hidden=!values.has(value)
+ button.setAttribute('aria-pressed',String(values.has(value)))
+ saveSignal()
+}
+function seasonSignal(i,v){
+ const f=((state.feedback??={})[detail]??={})
+ ;(f.seasons??={})[seasons[i]]=v
+ saveSignal()
+}
+function clearSignals(){
+ delete state.feedback?.[detail]
+ $('#tuneRating').innerHTML=feedbackPanel(detail,true)
+ saveSignal()
+}
+function changeRating(id,n){
+ const key='rating'+id,prev=state[key]
+ state[key]=prev===n?0:n
+ if(!state[key])delete state.feedback?.[id]
+ else if(state.feedback?.[id]&&Math.sign((prev||1)-3)!==Math.sign(state[key]-3)){
+  delete state.feedback[id].notes
+  delete state.feedback[id].reasons
+ }
+ dailyPending='';dailyKey=''
+}
+function useSeason(value){
+ state.fitSeason=value;dailyPending='';dailyKey='';deck=null
+ save('Using '+currentSeason()+' preferences')
+ render()
 }

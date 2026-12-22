@@ -2,13 +2,15 @@
 let storeSort='Recent',storeQuery='',rotationIndex=0
 const dollars=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n)
 function rotationOptions(today=localDay()){
+ const intensity=typeof projectionTaste==='function'?projectionTaste():new Map()
+ const vote=id=>state.feedback?.[id]?.seasons?.[currentSeason()]
  const last=new Map()
  for(const x of state.wears)if(!last.has(x.id)||last.get(x.id)<x.day)last.set(x.id,x.day)
- return state.Shelf.filter(id=>map[id]&&state.inventory[id]?.left!==0&&(state['rating'+id]||3)>=3)
+ return state.Shelf.filter(id=>map[id]&&state.inventory[id]?.left!==0&&vote(id)!==-1&&(vote(id)===1||(state['rating'+id]||3)>=3))
  .map(id=>{
  const date=last.get(id),days=date?Math.round((Date.parse(today)-Date.parse(date))/86400000):null
  const match=map[id][7].filter(v=>state.prefs.includes(v))
- const ctx=typeof contextBonus==="function"?contextBonus(map[id]):{boost:0,explanation:""}
+ const ctx=typeof contextBonus==="function"?contextBonus(map[id],intensity):{boost:0,explanation:""}
  const reason=days===0?'Worn today':days===null?'No wears logged':days===1?'Worn yesterday':`Last worn ${days} days ago`
  return {id,reason:reason+(ctx.explanation?" · "+ctx.explanation:"")+(match.length?' · '+match.slice(0,2).join(' + '):''),days,points:ctx.boost+(days===null?32:Math.min(days,30))+Math.min(2,match.length)*2+((state['rating'+id]||3)-3)}
  }).sort((a,b)=>Number(a.days===0)-Number(b.days===0)||b.points-a.points)

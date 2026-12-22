@@ -15,7 +15,7 @@ if(beforeCleanup!==[state.Shelf.length,state.Samples.length,state.Wishlist.lengt
  if(!checkpoint())message('Storage full. Cleanup is temporary.')
 }
 const featured=['472','6458','3865','33519'],families=['woody','citrus','floral','sweet','fresh','amber','aromatic','green','vanilla','leather','musky','fruity','powdery','aquatic','oud']
-function save(msg){dailySet=availablePicks(dailySet);state.saved=Object.fromEntries([...state.Shelf,...state.Wishlist,...state.Samples,...ratedIds(),...state.wears.map(w=>w.id),...Object.keys(state.trials||{})].filter(id=>map[id]).map(id=>[id,map[id]]));if(!checkpoint())return staleTab()?staleWarning():message("Storage full. Export before closing.");message(msg)}
+function save(msg){dailySet=availablePicks(dailySet);state.saved=Object.fromEntries([...state.Shelf,...state.Wishlist,...state.Samples,...ratedIds(),...state.wears.map(w=>w.id),...Object.keys(state.trials||{}),...Object.keys(state.feedback||{})].filter(id=>map[id]).map(id=>[id,map[id]]));if(!checkpoint())return staleTab()?staleWarning():message("Storage full. Export before closing.");message(msg)}
 function register(r){map[r[8]]=r}
 let serial=0,pending=0,gender='',season='',trail=[],searchTimer
 const shards=new Map()
@@ -61,7 +61,7 @@ function related(){
  let host=$('#matches');if(!host)return
  let mode=detail?'similar':'taste',ids=[...new Set([...state.Shelf,...state.Wishlist,...state.Samples])]
  const seed=detail?[map[detail]]:[],taste=detail?null:tasteProfile()
- if(!detail&&!taste.weights.length&&!taste.loves.length){host.innerHTML='<button class="chip wide" onclick="go(\'Profile\')">Choose your scent preferences</button>';return}
+ if(!detail&&!taste.weights.length&&!taste.loves.length&&!taste.examples.length){host.innerHTML='<button class="chip wide" onclick="go(\'Profile\')">Choose your scent preferences</button>';return}
  host.innerHTML='<div class=skeleton aria-label="Finding matches" role=status></div>'
  ask({mode,seed,taste,exclude:detail?[detail]:[...ids,...(deck||[]),...dailySet,...excludedPicks()]},d=>{
  if(d.error){host.innerHTML='<button class=chip onclick="related()">Retry matches</button>';return}
@@ -86,7 +86,8 @@ function paginate(n){limit+=n;scrollTo(0,0);results()}
 function filters(){return '<div class="row filters">'+[['gender','All genders',gender,['women','men','unisex']],['season','All seasons',season,seasons]].map(([key,label,current,values])=>`<select aria-label="${key}" onchange="${key}=this.value;limit=30;results()"><option value="">${label}</option>${values.map(v=>`<option value="${v}" ${v===current?'selected':''}>${v[0].toUpperCase()+v.slice(1)}</option>`).join('')}</select>`).join('')+'</div>'}
 function followNote(v,accord=false,exact=""){pending++;offset=0;compareId="";exactNote=exact;page='Discover';trail=[];detail=gender=season='';limit=30;family=accord?v:'';q=family?'':v;render();scrollTo(0,0)}
 function rate(n){
- const key='rating'+detail;state[key]=state[key]===n?0:n
+ const key='rating'+detail;changeRating(detail,n)
+ $('#tuneRating').innerHTML=feedbackPanel(detail,state[key]<=2)
  save(state[key]?'Rating saved':'Rating cleared')
  deck=null
  const buttons=document.querySelectorAll('.personal button')
@@ -104,7 +105,7 @@ function details(){
  ${owned?'':`<div class="save saveBar"><button class=pill onclick="toggle('Shelf','${detail}')">+ Add to shelf</button>${heart(detail)}</div>`}
  ${fitCard(r)}${studio(r)}${inventoryControls()}${testPanel(detail)}${accordChart(r)}${seasonGallery(when)}
   <h2>Fragrance notes</h2>${pyramid(r)}
- <h2>My impressions</h2><div class="personal" role=group aria-label="My rating">${[1,2,3,4,5].map(v=>`<button aria-label="${v} stars" aria-pressed="${(state['rating'+detail]||0)===v}" class="${state['rating'+detail]>=v?'lit':''}" onclick="rate(${v})">★</button>`).join('')}<span class=muted>${state['rating'+detail]?state['rating'+detail]+' / 5':'Rate this scent'}</span></div><textarea aria-label="My impressions" placeholder="How did it wear on your skin?" rows=3 onchange="state['note'+detail]=this.value;save('Notes saved')">${esc(state['note'+detail]||'')}</textarea>
+ <h2>My impressions</h2><div class="personal" role=group aria-label="My rating">${[1,2,3,4,5].map(v=>`<button aria-label="${v} ${v===1?'star':'stars'}" aria-pressed="${(state['rating'+detail]||0)===v}" class="${state['rating'+detail]>=v?'lit':''}" onclick="rate(${v})">★</button>`).join('')}<span class=muted>${state['rating'+detail]?state['rating'+detail]+' / 5':'Rate this scent'}</span></div><div id=tuneRating>${feedbackPanel(detail)}</div><textarea aria-label="My impressions" placeholder="How did it wear on your skin?" rows=3 onchange="state['note'+detail]=this.value;save('Notes saved')">${esc(state['note'+detail]||'')}</textarea>
  <h2>Similar fragrances</h2><p class=muted>Matched by shared notes and accords. Unusual matches carry more weight.</p><div id=matches></div></div>`
 }
 function toggle(k,id){
@@ -145,7 +146,8 @@ function card(id,list=false){
  ${page==='Shelf'?'':state.Shelf.includes(id)?onShelf():heart(id)}</div>`
 }
 function home(){
-const score=r=>fit(r)?.score??50
+const profile=makeProfile(tasteProfile())
+const score=r=>evaluateFit(scentVector(r[7],notesOf(r)),profile)?.score??50
 const turn=Math.floor(Date.parse(localDay())/86400000)%4
  const fallback=featured.slice(turn).concat(featured.slice(0,turn)).sort((a,b)=>score(map[b])-score(map[a]))
  const order=availablePicks(deck||dailySet)

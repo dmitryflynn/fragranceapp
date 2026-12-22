@@ -39,3 +39,9 @@ These Wikimedia Commons files carried CC0 declarations on the source pages. They
 ## Scent fit and discovery
 
 The build computes catalog frequencies with scripts/frequency.mjs. The client and catalog worker share the model in public/model.js. The score is an affinity index from 0 to 100. Its weights are heuristics and have not been calibrated against held-out user ratings. Keep the score separate from the daily ordering, which also promotes variety across brands and scent profiles. Run npm test to check contrasting feedback, exclusion, and ranking behavior.
+
+### Learning from impressions
+
+A low rating opens optional feedback. Other ratings expose the same panel under My impressions. Specific feedback limits what transfers to other scents. Intensity needs observed projection. For a blend, two or more prominent notes narrow the combination. Seasons default to Northern Hemisphere meteorological seasons and can be set manually in Profile. A seasonal vote replaces the general rating for that season. The bottle’s own rating is excluded from its fit.
+
+The profile compares opposite ratings against up to 32 examples per side and reduces conflicting evidence. Pair effects use up to ten notes per example and require repeat evidence or a blend selection. The catalog receives up to 180 pair terms and 16 reference vectors. Only the strongest pair in each direction contributes. A matching ranked accord and user observations can increase a note’s weight. These are proxies for perception, not measured concentrations.

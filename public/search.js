@@ -20,7 +20,7 @@ function recommendations(m){
  const target=source?scentVector(source[7],notesOf(source)):null
  const profile=makeProfile(m.taste||m)
  const skip=new Set(m.exclude),leaders=[]
- const enough=profile.loves.size||profile.evidence.size||profile.avoids.size
+ const enough=profile.pairs.size||profile.neighbors.length||profile.loves.size||profile.evidence.size||profile.avoids.size
  for(let i=0;i<rows.length;i++){
   const x=rows[i],id=x.r[8]
   if(skip.has(id)||!x.r[7].length||!x.notes.length)continue

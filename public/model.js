@@ -9,7 +9,7 @@ function seasonOf(r){
 
 // Shared by details, the hosted catalog and the offline worker.
 // Give each channel its own length budget so long pyramids cannot win by size.
-function scentVector(accords,notes){
+function scentVector(accords,notes,prominent=[]){
  const vector=new Map()
  const mix=accords.length&&notes.length
  for(const [prefix,items,budget] of [['a',accords,mix?.46:1],['n',notes,mix?.54:1]]){
@@ -19,7 +19,10 @@ function scentVector(accords,notes){
    const key=prefix+label
    const common=scentCounts.common[key]||0
    const rarity=Math.min(1.65,.68+.175*Math.log((scentCounts.size+1)/(common+1)))
-   const value=rarity*(prefix==='a'?1/Math.sqrt(1+.48*i):1)
+   // A matching ranked accord is a clue, not a measured concentration.
+   const rank=prefix==='n'?accords.indexOf(label):-1
+   const emphasis=prominent.includes(label)?1.9:rank<0?1:1+.36/(1+rank)
+   const value=rarity*(prefix==='a'?1/Math.sqrt(1+.48*i):emphasis)
    norm+=value*value
    parts.push([key,value])
   }
@@ -35,25 +38,43 @@ function scentSimilarity(a,b){
 function makeProfile(data){
  const evidence=new Map(data.weights||[])
  const loves=new Set(data.loves||[]),avoids=new Set(data.avoids||[])
- const neighbors=(data.examples||[]).map(([weight,accords,notes])=>[weight,scentVector(accords,notes)])
- return {evidence,loves,avoids,neighbors,support:data.support||0}
+ const neighbors=(data.examples||[]).slice(0,16).map(([weight,accords,notes,loud])=>[weight,scentVector(accords,notes,loud)])
+ const pairs=new Map()
+ for(const [a,b,w] of (data.pairs||[]).slice(0,180)){
+  if(!pairs.has(a))pairs.set(a,[])
+  pairs.get(a).push([b,w])
+ }
+ return {evidence,loves,avoids,neighbors,pairs,counts:new Map(data.counts||[]),support:data.support||0,season:data.season}
 }
 function evaluateFit(vector,profile,explain=false){
  let mass=0,positive=0,negative=0,best=0,worst=0,hitCount=0,liked=0,blocked=0
  const why=explain?[]:null
+ let high=0,low=0,up='',down='',reliable=0
+ // Use the strongest pair in each direction, not every possible pair in a long pyramid.
+ for(const [a,v] of vector){
+  const links=profile.pairs.get(a)
+  if(!links)continue
+  for(const [b,w] of links){
+   if(!vector.has(b))continue
+   const signal=w*Math.min(1,2.8*Math.sqrt(v*vector.get(b)))
+   if(signal>high){high=signal;if(explain)up=a.slice(1)+' + '+b.slice(1)}
+   if(signal<low){low=signal;if(explain)down=a.slice(1)+' + '+b.slice(1)}
+  }
+ }
  for(const [key,importance] of vector){
   mass+=importance
   const avoid=profile.avoids.has(key),love=profile.loves.has(key)
   const opinion=avoid?-1:love?1:profile.evidence.get(key)||0
   if(!opinion)continue
   hitCount++
+  if(love||avoid||(profile.counts.get(key)||0)>=2)reliable++
   if(opinion>0)positive+=importance*opinion
   else negative-=importance*opinion
   if(love)liked+=importance
   if(avoid)blocked+=importance
-  if(explain)why.push([key,opinion*importance,avoid||love])
+  if(explain&&(Math.abs(opinion)>=.1||love||avoid))why.push([key,opinion*importance,avoid||love])
  }
- if(!mass||!hitCount)return null
+ if(!mass||(!hitCount&&!high&&!low&&!profile.neighbors.length))return null
  for(const [weight,reference] of profile.neighbors){
   const proximity=scentSimilarity(reference,vector)*Math.min(1,Math.abs(weight))
   if(weight>0)best=Math.max(best,proximity)
@@ -61,16 +82,19 @@ function evaluateFit(vector,profile,explain=false){
  }
  // Blend overlap with favorite examples and collective evidence. Do not let
  // repeated wears or a long list of weak signals swamp explicit dislikes.
- const gain=32*positive/mass+24*best+21*Math.min(1,liked)
- const loss=38*negative/mass+30*worst+(blocked?20+24*Math.min(1,blocked):0)
- const support=Math.min(1,.50+.19*Math.log1p(profile.support)+.06*Math.min(hitCount,4))
+ if(!hitCount&&!high&&!low&&!best&&!worst)return null
+ const gain=32*positive/mass+24*Math.max(0,best-worst)+18*high+21*Math.min(1,liked)
+ const loss=38*negative/mass+27*Math.max(0,worst-best)-18*low+(blocked?20+24*Math.min(1,blocked):0)
+ const support=Math.min(1,.42+.14*Math.log1p(Math.min(profile.support,hitCount+1))+.07*Math.min(reliable,4)+((liked||blocked) ? .22 : 0))
  const raw=50+(gain-loss)*support
  const value=Math.max(2,Math.min(blocked?39:98,raw))
  const result={value,score:Math.round(value),blocked:blocked>0}
  if(explain){
   const names=sign=>[...new Set(why.filter(x=>x[1]*sign>0).sort((a,b)=>Number(b[2])-Number(a[2])||Math.abs(b[1])-Math.abs(a[1])).map(x=>x[0].slice(1)))].slice(0,3)
   result.positive=names(1);result.negative=names(-1)
-  result.confidence=profile.support<2||hitCount<2?'Early estimate':profile.support>=6&&hitCount>=4?'Strong evidence':'Some evidence'
+  if(up&&high>.08)result.positive.unshift(up)
+  if(down&&low<-.08)result.negative.unshift(down)
+  result.confidence=profile.support<2||!reliable?'Early estimate':profile.support>=6&&reliable>=4?'Strong evidence':'Some evidence'
  }
  return result
 }

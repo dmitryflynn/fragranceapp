@@ -128,3 +128,12 @@ html body main :is(select,summary,button):focus-visible{outline:2px solid #4a94c
  @keyframes heartSet{0%{transform:scale(.86)}55%{transform:scale(1.14)}100%{transform:scale(1)}}
 }
 @media(max-width:360px){html body main :is(.filters,.conditions,.signal) select{font-size:14px;padding-left:11px}}
+main .impressions h3{font:620 16px/1.35 DM,system-ui,sans-serif;margin:22px 0 5px;letter-spacing:-.02em}
+main .impressions p{font-size:14px;line-height:1.45;margin:6px 0 12px}
+.responses{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px}
+html body main .impressions .responses button{background:var(--surface)!important;color:var(--text)!important;display:flex;align-items:center;gap:6px;border:1px solid var(--control-line);border-radius:22px;min-height:44px;padding:8px 13px;font:520 14px DM,system-ui,sans-serif;max-width:100%;overflow-wrap:anywhere;text-transform:capitalize}
+html body main .impressions .responses button[aria-pressed=true]{background:var(--selected)!important;color:var(--selected-ink)!important}
+main .seasonVotes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}
+main .seasonVotes label,main .seasonPref{display:block;font:560 14px DM,system-ui,sans-serif;min-width:0}
+html body main .seasonVotes select,html body main .seasonPref select{width:100%;margin:6px 0 0;font-size:14px;padding-left:10px}
+main .impressions .link{min-height:44px;font-size:14px}
