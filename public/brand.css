@@ -38,7 +38,6 @@ p{color:var(--quiet)}
 nav>div{width:min(93%,468px);background:#f8fcffdf;box-shadow:inset 0 1px 2px white,0 7px 26px #142f4925,0 1px 3px #142f4912}
 nav button[aria-label=Add] span:first-of-type{height:46px;width:46px}
 nav button.on{color:#132c41}
-[data-glass-highlight]{background:#d8edff;box-shadow:inset 0 1px 2px #a6d1f17a}
 .finder input,.filters select,.panel input{box-shadow:none;border:1px solid #284e6a13;background:#ffffffee}
 .finder input{margin:4px 0 10px;border-radius:18px}
 .filters select{background:#edf5fb;min-width:0;border-radius:14px;font-size:14px;font-weight:550}
