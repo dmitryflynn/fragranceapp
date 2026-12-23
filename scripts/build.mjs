@@ -34,7 +34,13 @@ const vaultSource=fs.readFileSync('public/vault.js','utf8')
 if(vaultSource.indexOf('function validState(')<0||vaultSource.indexOf('let lastLocal')<0)throw Error('Collection validation not found')
 const validation=vaultSource.slice(vaultSource.indexOf('function validState('),vaultSource.indexOf('let lastLocal'))
 const ingredientIds=Object.values(JSON.parse(fs.readFileSync('public/note-images.js','utf8').split('noteImages=')[1]))
-const backend=['const ingredients=new Set('+JSON.stringify([...new Set(ingredientIds)])+')',search,validation,read('worker/sync.js'),read('worker/account.js'),read('worker/index.js')].join('\n')
+const brandIds=Object.values(JSON.parse(read('public/brand-marks.js').split('const catalogMarks=')[1])).map(([id])=>id)
+const storeMarks=JSON.parse(read('public/marks.js').split('const externalMarks=')[1].split('\n')[0])
+const storePaths=Object.entries(storeMarks).map(([name,url])=>{
+ if(!url.startsWith('https://www.perfumenz.co.nz/cdn/shop/'))throw Error('Unexpected artwork host')
+ return ['/brand-art/store/'+encodeURIComponent(name),url]
+})
+const backend=['const storeArt=new Map('+JSON.stringify(storePaths)+')','const brandArt=new Set('+JSON.stringify([...new Set(brandIds)])+')','const ingredients=new Set('+JSON.stringify([...new Set(ingredientIds)])+')',search,validation,read('worker/sync.js'),read('worker/account.js'),read('worker/index.js')].join('\n')
 const bundle=gateway=>'const trustGateway='+gateway+',files='+JSON.stringify(files)+';const valid=new Set('+JSON.stringify(ids)+');\n'+backend
 // Only the Sites build runs behind a gateway that sets the identity header.
 fs.writeFileSync('dist/server/index.js',bundle(true))

@@ -81,12 +81,12 @@ assert(example.rating1===4&&example.note1==='Keep'&&example.wears.length===1)
 console.log('Verified mark assets and ownership changes:',Object.keys(brandFiles).length)
 const remoteMarks=vm.runInContext('externalMarks',brandCtx)
 for(const [name,url] of Object.entries(remoteMarks)){
- assert(brandNames.has(name)&&url.startsWith('https://')&&brandCtx.wordmark(name).includes(url))
+ assert(brandNames.has(name)&&url.startsWith('https://')&&brandCtx.markSource(name)==='/brand-art/store/'+encodeURIComponent(name))
 }
 const catalogMarks=vm.runInContext('catalogMarks',brandCtx)
 for(const [name,[id,shape,x=50,y=50]] of Object.entries(catalogMarks)){
  assert(Number.isInteger(id)&&id>0&&shape>.1&&shape<40&&x>=0&&x<=100&&y>=0&&y<=100,name)
- assert(!Object.hasOwn(brandFiles,name)&&brandCtx.markSource(name)==='https://fimgs.net/mdimg/dizajneri/m.'+id+'.jpg',name)
+ assert(!Object.hasOwn(brandFiles,name)&&brandCtx.markSource(name)==='/brand-art/'+id,name)
 }
 assert(brandCtx.wordmark('Fragonard',true).includes('data-trim')&&brandCtx.brandRef('Fragonard').includes('data-trim'))
 assert(brandCtx.wordmark('My Custom House',true).includes('>MC<'))

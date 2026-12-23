@@ -55,7 +55,7 @@ function tasteProfile(except='',seasonName=currentSeason()){
   }
   if(reasons.includes('Sweetness')&&!vector.has('asweet'))target.set('asweet',(target.get('asweet')||0)+1.65)
   if(targeted&&!reasons.includes('Blend'))continue
-  if(Math.abs(weight)>=.25)examples.push([weight,r[7],notes,loud])
+  if(Math.abs(weight)>=.25)examples.push([weight,r[7],notes,loud,id])
   if(!direct)continue
   if(!targeted)comparisons.push({vector,weight})
   const keys=[...vector].filter(([k])=>k[0]==='n'&&(!reasons.includes('Blend')||loud.length<2||loud.includes(k.slice(1)))).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k])=>k).sort()
@@ -116,6 +116,9 @@ function fit(r){
   const projection=knownProjection(r[8])
   const signal=projection&&projectionTaste(r[8]).get(projection)
   if(signal){
+   // Keep the existing order of operations visible when projection follows a limit.
+   const adjustment=result.value-result.raw
+   if(adjustment)result.parts.limit={points:adjustment}
    result.projectionPoints=8*Math.tanh(signal);result.raw=result.value+result.projectionPoints
    result.score=Math.round(result.value=Math.max(2,Math.min(result.blocked?39:98,result.raw)))
    result[signal>0?'positive':'negative'].push(projection+' projection')
@@ -123,26 +126,16 @@ function fit(r){
  }
  return result
 }
-// The rated scents that pull this estimate up or down the most.
-function closestRated(r){
- const vector=scentVector(r[7],notesOf(r),state.feedback?.[r[8]]?.loud)
- const found={liked:null,disliked:null}
- for(const id of ratedIds()){
-  const stars=state['rating'+id],other=map[id]
-  if(!other||id===r[8]||!stars||stars===3)continue
-  const key=stars>3?'liked':'disliked',match=scentSimilarity(vector,scentVector(other[7],notesOf(other),state.feedback?.[id]?.loud))
-  if(match>=.2&&match>(found[key]?.match||0))found[key]={r:other,stars,match}
- }
- return found
-}
 function fitRows(r,match){
  const {parts}=match,rows=[],list=a=>esc(a.join(', '))
  const add=(title,points,text)=>{if(Math.abs(points)>=.5)rows.push({title,points,text})}
- add('Your chosen notes',parts.chosen.points,[parts.chosen.plus.length&&'You love '+list(parts.chosen.plus),parts.chosen.minus.length&&'You avoid '+list(parts.chosen.minus)].filter(Boolean).join('. '))
+ add('Your notes and accords',parts.chosen.points,[parts.chosen.plus.length&&'You love '+list(parts.chosen.plus),parts.chosen.minus.length&&'You avoid '+list(parts.chosen.minus)].filter(Boolean).join('. '))
  add('What you usually rate well or poorly',parts.learned.points,[parts.learned.plus.length&&'Tends to suit you: '+list(parts.learned.plus),parts.learned.minus.length&&'Tends not to: '+list(parts.learned.minus)].filter(Boolean).join('. '))
- const near=closestRated(r),name=x=>esc(x.r[0])+' ('+x.stars+(x.stars===1?' star':' stars')+')'
- add('Scents like it',parts.similar.points,[near.liked&&'Shares a profile with '+name(near.liked),near.disliked&&'Also close to '+name(near.disliked)].filter(Boolean).join('. ')||'Compared with scents you own, wish for or have worn')
+ const {bestId,worstId}=parts.similar
+ const reference=(id,label)=>id&&map[id]?label+esc(map[id][0])+' by '+esc(map[id][1]):''
+ add('Scents like it',parts.similar.points,[reference(bestId,'Positive match with '),reference(worstId,'Negative match with ')].filter(Boolean).join('. '))
  add('Notes together',parts.blends.points,[parts.blends.plus.length&&list(parts.blends.plus)+' works for you',parts.blends.minus.length&&list(parts.blends.minus)+' usually does not'].filter(Boolean).join('. '))
+ if(parts.limit)add('Score limit',parts.limit.points,'Applied before adjusting for strength')
  if(match.projectionPoints)add('Strength',match.projectionPoints,'Based on how far you like a scent to project')
  return rows
 }
@@ -153,7 +146,7 @@ function fitCard(r){
  const verdict=match.blocked?'Contains something you avoid':score>=75?'A strong match for you':score>=60?'A good match for you':score>=45?'Could go either way':'Probably not your style'
  const rows=fitRows(r,match)
  // Whole points should add up to the score people see.
- const shown=rows.map(x=>Math.round(x.points)),limited=match.raw<(match.blocked?-Infinity:2)||match.raw>(match.blocked?39:98)
+ const shown=rows.map(x=>Math.round(x.points)),limited=match.raw<2||match.raw>(match.blocked?39:98)
  const gap=score-50-shown.reduce((a,b)=>a+b,0)
  if(rows.length&&!limited&&gap){
   const largest=rows.reduce((best,x,i)=>Math.abs(x.points)>Math.abs(rows[best].points)?i:best,0)
@@ -165,7 +158,7 @@ function fitCard(r){
  <div class=fitEnds aria-hidden=true><span>Not for you</span><span>Neutral</span><span>Love it</span></div>
  <p class=fitLead>Every scent starts at 50</p>
  <ul class=fitRows>${rows.map((x,i)=>`<li><div><strong>${x.title}</strong>${x.text?`<p>${x.text}.</p>`:''}</div><span class="${shown[i]<0?'down':''}">${signed(shown[i])}</span></li>`).join('')||'<li><div><p>Nothing here strongly matches or clashes with your taste yet.</p></div></li>'}</ul>
- ${match.blocked?'<p>Capped at 39 because it has something you avoid.</p>':limited?'<p>Capped at '+score+'.</p>':''}
+ ${limited?'<p>Capped at '+score+(match.blocked&&score===39?' because it has something you avoid':'')+'.</p>':''}
  ${rated<6&&match.confidence!=='Strong evidence'?'<p class=fitHint>Rate about six scents for a steadier score</p>':''}</details>`
 }
 

@@ -78,7 +78,7 @@ function scentSimilarity(a,b){
 function makeProfile(data){
  const evidence=new Map((data.weights||[]).map(([k,v])=>[featureKey(k),v]))
  const loves=new Set((data.loves||[]).map(featureKey)),avoids=new Set((data.avoids||[]).map(featureKey))
- const neighbors=(data.examples||[]).slice(0,16).map(([weight,accords,notes,loud])=>[weight,scentVector(accords,notes,loud)])
+ const neighbors=(data.examples||[]).slice(0,16).map(([weight,accords,notes,loud,id])=>[weight,scentVector(accords,notes,loud),id])
  const pairs=new Map()
  for(const [left,right,w] of (data.pairs||[]).slice(0,180)){
   const a=featureKey(left),b=featureKey(right)
@@ -90,6 +90,7 @@ function makeProfile(data){
 }
 function evaluateFit(vector,profile,explain=false){
  let mass=0,positive=0,negative=0,best=0,worst=0,hitCount=0,liked=0,blocked=0,less=0,rank=0
+ let explicit=0,bestId,worstId
  const why=explain?[]:null
  let high=0,low=0,up='',down='',reliable=0
  // Use the strongest pair in each direction, not every possible pair in a long pyramid.
@@ -113,15 +114,16 @@ function evaluateFit(vector,profile,explain=false){
   if(love||avoid||(profile.counts.get(key)||0)>=2)reliable++
   if(opinion>0)positive+=importance*opinion
   else negative-=importance*opinion
+  if(explain&&(love||avoid))explicit+=(avoid?-38:32)*importance
   if(love)liked+=importance
   if(avoid)accord&&place>=LEADING?less+=importance:blocked+=importance
   if(explain&&(Math.abs(opinion)>=.1||love||avoid))why.push([key,opinion*importance,avoid||love])
  }
  if(!mass||(!hitCount&&!high&&!low&&!profile.neighbors.length))return null
- for(const [weight,reference] of profile.neighbors){
+ for(const [weight,reference,id] of profile.neighbors){
   const proximity=scentSimilarity(reference,vector)*Math.min(1,Math.abs(weight))
-  if(weight>0)best=Math.max(best,proximity)
-  else worst=Math.max(worst,proximity)
+  if(weight>0&&proximity>best){best=proximity;bestId=id}
+  if(weight<0&&proximity>worst){worst=proximity;worstId=id}
  }
  // Blend overlap with favorite examples and collective evidence. Do not let
  // repeated wears or a long list of weak signals swamp explicit dislikes.
@@ -142,10 +144,10 @@ function evaluateFit(vector,profile,explain=false){
   const learned=sign=>[...new Set(why.filter(x=>!x[2]&&x[1]*sign>0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).map(x=>x[0].slice(1)))].filter((n,i,all)=>!all.some(o=>noteKin(o)===n)).slice(0,4)
   result.raw=raw
   result.parts={
-   learned:{points:support*(32*positive-38*negative)/mass,plus:learned(1),minus:learned(-1)},
-   similar:{points:support*(24*Math.max(0,best-worst)-27*Math.max(0,worst-best))},
+   learned:{points:support*(32*positive-38*negative-explicit)/mass,plus:learned(1),minus:learned(-1)},
+   similar:{bestId,worstId,points:support*(24*Math.max(0,best-worst)-27*Math.max(0,worst-best))},
    blends:{points:support*18*(high+low),plus:high>.08?[up]:[],minus:low<-.08?[down]:[]},
-   chosen:{points:support*(21*Math.min(1,liked)-(blocked?20+24*Math.min(1,blocked):0)-60*less),plus:chosen(1),minus:chosen(-1)}
+   chosen:{points:support*(explicit/mass+21*Math.min(1,liked)-(blocked?20+24*Math.min(1,blocked):0)-60*less),plus:chosen(1),minus:chosen(-1)}
   }
   result.confidence=profile.support<2||!reliable?'Early estimate':profile.support>=6&&reliable>=4?'Strong evidence':'Some evidence'
  }

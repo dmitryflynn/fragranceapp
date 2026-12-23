@@ -198,7 +198,6 @@ html[data-theme=Dark] .personalpage section.analysis{background:transparent!impo
 html .bottleTile .tileImage .cardMark .markFallback{color:#102131!important}
 html[data-theme=Dark] .branditem :is(i,em),html[data-theme=Dark] .brandRef small{color:var(--quiet)}
 html[data-theme=Dark] .branditem{border-color:var(--rule)}
-.branditem i .initial{font:600 18px DM,system-ui,sans-serif}
 .branditem i .initial[hidden]{display:none}
 html .brandRef .refLogo[hidden],html .cardMark img[hidden]{display:none}
 html .brandRef .refLogo,.houseMark,.cardMark img{mix-blend-mode:normal}
@@ -447,7 +446,7 @@ html[data-theme=Dark] .compare .row{background:#151b22}
 .directory>.row{top:0;padding:14px 0 10px;flex:none}
 .branditem i{width:76px;height:48px;flex:none}
 .branditem i .houseMark{width:72px;height:38px}
-.branditem i .initial{display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--rule);border-radius:50%;font:560 16px News,Georgia,serif;letter-spacing:.02em;color:var(--text,#24384a)}
+.branditem i .initial{display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--rule);border-radius:50%;font:600 16px DM,system-ui,sans-serif;letter-spacing:.02em;color:var(--text,#24384a)}
 .branditem i .initial[hidden]{display:none}
 /* Trimmed catalog marks size themselves inside each slot. */
 img[data-trim]{object-fit:cover!important}

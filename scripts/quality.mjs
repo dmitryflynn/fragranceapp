@@ -349,7 +349,18 @@ assert.equal(ctx.bottleTone([255,0,0,0],1),null)
  const w=60,h=80,px=new Uint8ClampedArray(w*h*4).fill(255)
  const paint=(x0,x1,y0,y1,v)=>{for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)px.fill(v,(y*w+x)*4,(y*w+x)*4+3)}
  paint(15,45,10,70,40);paint(22,38,30,50,255);paint(3,5,3,5,90)
+ // Run the worker entry point with a canvas stand-in and verify bitmap ownership.
+ let closed=false,reply
+ const pixels=px.slice()
+ const surface={drawImage(){},getImageData(){return {data:pixels}},putImageData(){}}
+ const sandbox=vm.createContext({self:{},importScripts:file=>vm.runInContext(src(file),sandbox),
+  OffscreenCanvas:class{getContext(){return surface}transferToImageBitmap(){return pixels}},
+  postMessage:output=>{reply=output}})
+ vm.runInContext(src('cutout.js'),sandbox)
+ sandbox.self.onmessage({data:{width:w,height:h,close(){closed=true}}})
+ assert(closed&&reply===pixels)
  assert.equal(ctx.clearBackdrop(px,w,h),true)
+ assert.deepEqual(pixels,px)
  const alpha=(x,y)=>px[(y*w+x)*4+3]
  assert.deepEqual([alpha(0,0),alpha(10,40),alpha(30,40),alpha(20,20),alpha(15,40),alpha(3,3)],[0,0,255,255,255,0])
  const room=new Uint8ClampedArray(w*h*4).fill(120),before=room.slice()
@@ -362,3 +373,17 @@ for(const section of ['Shelf','Wishlist','Samples']){
  assert(!html.includes('190 106'))
 }
 console.log('Photo-driven color, neutral fallback and empty collection views passed')
+
+{
+ const vector=ctx.scentVector(['sweet'],['vanilla'])
+ for(const key of ['loves','avoids']){
+  const explicit=ctx.evaluateFit(vector,ctx.makeProfile({[key]:['asweet','nvanilla'],support:2}),true)
+  assert.equal(explicit.parts.learned.points,0)
+  assert(Math.abs(explicit.parts.chosen.points+50-explicit.raw)<1e-8)
+ }
+ const examples=[[.25,['sweet'],['vanilla'],[],'weak'],[1,['sweet'],['vanilla'],[],'strong'],[-.6,['sweet'],['vanilla'],[],'negative']]
+ const match=ctx.evaluateFit(vector,ctx.makeProfile({examples,support:3}),true)
+ assert.equal(match.parts.similar.bestId,'strong')
+ assert.equal(match.parts.similar.worstId,'negative')
+ console.log('Explicit preferences and weighted comparison attribution passed')
+}
