@@ -283,10 +283,26 @@ function monthlyReport(){
  const idle=state.Shelf.filter(id=>map[id]&&(!lastWear.has(id)||Date.parse(lastWear.get(id))<=cutoff)).map(id=>({id,reason:lastWear.has(id)?'Last worn '+lastWear.get(id):'No wears logged'}))
  const gap=seasons.filter(s=>!state.Shelf.some(id=>map[id]&&seasonOf(map[id]).includes(s)))
  const tests=Object.keys(state.trials||{}).filter(id=>map[id])
- return `<section class=analysis><h2>${new Date().toLocaleString('en',{month:'long'})} report</h2>
- <p>${recent.length} wears · ${new Set(recent.map(x=>x.id)).size} fragrances · ${prev.length} wears last month</p>
- <p>Most worn accord · ${esc(favorite(recent))} <br>Last month · ${esc(favorite(prev))}</p>
- ${state.Shelf.length&&gap.length?`<p>No suggested picks for ${gap.join(', ')}</p><button class=link onclick="go('Discover');season='${gap[0]}';render()">Explore ${gap[0]} →</button>`:''}
+ const today=new Date(),days=new Date(today.getFullYear(),today.getMonth()+1,0).getDate()
+ const active=new Set(recent.map(w=>Number(w.day.slice(-2))))
+ const ring=Array.from({length:days},(_,i)=>`<path d="M55 5v9" transform="rotate(${i*360/days} 55 55)" class="${active.has(i+1)?'worn':i+1===today.getDate()?'today':''}"/>`).join('')
+ const unique=new Set(recent.map(w=>w.id)).size
+ const options=state.Shelf.filter(id=>map[id]&&!recent.some(w=>w.day===localDay()&&w.id===id))
+ const previous=favorite(prev),current=favorite(recent)
+ const start=options.length?`<details class=logPicker><summary>Log today’s scent</summary><div>${options.map(id=>`<button onclick="logWear('${id}')"><span>${esc(map[id][0])}<small>${esc(map[id][1])}</small></span>${icon('Add',19)}</button>`).join('')}</div></details>`:
+ !state.Shelf.length?`<button class=reportAction onclick="go('Discover')">Find a fragrance ${icon('right',17)}</button>`:''
+ return `<section class="analysis monthly" aria-labelledby=reportTitle>
+ <div class=monthCard tabindex="-1">
+ <div class=monthTitle><h2 id=reportTitle>${today.toLocaleString('en',{month:'long'})} report</h2><span>${today.getFullYear()}</span></div>
+ <div class=monthStats>
+ <div><strong>${recent.length}</strong><span>${recent.length===1?'Wear':'Wears'}</span></div>
+ <div><strong>${unique}</strong><span>${unique===1?'Scent':'Scents'}</span></div>
+ <div class=monthRing><svg aria-hidden=true viewBox="0 0 110 110">${ring}</svg><strong>${active.size}</strong><span>${active.size===1?'Day':'Days'}</span></div>
+ </div>
+ ${current!=='—'?`<div class=monthLead>${noteSymbol(current,24)}<div>Most worn accord<strong>${esc(current)}</strong></div></div>`:!recent.length?`<p>${state.Shelf.length?'Log a wear to see which accords you reach for most.':'Your first wear starts your monthly scent diary.'}</p>`:''}
+ ${prev.length?`<p>Last month · ${prev.length} ${prev.length===1?'wear':'wears'}${previous!=='—'?' · '+esc(previous):''}</p>`:''}
+ ${start}</div>
+ ${state.Shelf.length&&gap.length?`<button class=gapLink onclick="go('Discover');season='${gap[0]}';render()"><span>Explore ${gap[0]} scents<small>Fill a seasonal gap on your shelf</small></span>${icon('right',18)}</button>`:''}
  ${idle.length?`<details><summary>Unworn in 30 days · ${idle.length}</summary>${idle.map(x=>preview(map[x.id],x.reason)).join('')}</details>`:''}
  ${tests.length?`<details><summary>Wear tests · ${tests.length}</summary>${tests.map(id=>preview(map[id],state.trials[id].stage)).join('')}</details>`:''}</section>`
 }
@@ -295,7 +311,7 @@ function dna(){
  const picks=weights.filter(x=>x[1]>0).slice(0,Math.max(4,state.lovedNotes?.length||0))
  const avoid=weights.filter(x=>x[1]<0&&!state.avoidedNotes?.includes(x[0].slice(1))).reverse().slice(0,3)
  return `<section class=analysis><div class=row><h2>Scent DNA</h2><button class=link onclick="editCollector()">Tune</button></div>
- <label class=seasonPref>Season for recommendations<select onchange="useSeason(this.value)"><option value="">Automatic · ${calendarSeason()}</option>${seasons.map(n=>`<option ${state.fitSeason===n?'selected':''}>${n}</option>`).join('')}</select></label>
+
  <p>${picks.length?'Notes your ratings, shelf and wear history favor':'Choose favorite accords or rate a few scents to build your profile.'}</p>
  <div class=ingredients>${picks.map(([k])=>noteTile(k.slice(1))).join('')}</div>
  ${avoid.length?'<p>Lower rated · '+esc(avoid.map(([k])=>k.slice(1)).join(', '))+'</p>':''}

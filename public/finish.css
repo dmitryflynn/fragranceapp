@@ -220,3 +220,73 @@ html[data-theme=Dark] .sourcing{--divider:#3c4d59;--hint:var(--quiet)}
 .sourcing :is(a,summary,input):focus-visible{outline:2px solid currentColor;outline-offset:2px}
 html[data-theme=Dark] .panel .costGrid input{border-color:#8296a2!important}
 .sourcing :is(a,button) small{letter-spacing:normal}
+
+/* Note detail and monthly wear diary */
+body dialog.lens[open]{display:grid;gap:20px;padding:22px;border-radius:26px;overflow:auto}
+.lensHead{display:grid;grid-template-columns:60px minmax(0,1fr) 44px;align-items:center;gap:13px}
+.lensHead h2{font-size:1.4rem;line-height:1.12;overflow-wrap:anywhere;margin:0}
+.lensHead p{margin:6px 0 0;font-size:.875rem;line-height:1.35;color:#486074}
+.lensHead .circle{width:44px;height:44px;display:grid;place-items:center;background:var(--tint);border:none}
+.lensArt{width:60px;height:60px;display:grid;place-items:center;color:var(--icon,#284c64)}
+.lensArt .notePhoto{width:60px;height:60px;margin:0}
+.lens .chip,.lens .pill.wide{display:flex;justify-content:center;align-items:center;margin:0;gap:9px;min-height:48px;font-size:1rem}
+.lens .noteChoice .chip[aria-pressed=true]:first-child svg{fill:currentColor}
+.lens .noteChoice .chip[aria-pressed=true]{font-weight:750;box-shadow:inset 0 0 0 2px currentColor}
+.lens .noteLink{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;overflow-wrap:anywhere}
+.lens .noteLink svg{flex:none}
+.lens :focus-visible{outline-offset:2px}
+.analysis .ingredients{margin-top:10px;row-gap:14px}
+.analysis .ingredient{gap:6px}
+.analysis .ingredient svg,.analysis .ingredient .notePhoto{height:44px}
+.analysis .ingredient .notePhoto{width:44px}
+.analysis .ingredient svg{display:block}
+.monthly{--ink:#112838;--hint:#405d70;--tick:#aec7d9;--accent:#17628e}
+.monthCard{padding:19px;border-radius:25px;background:linear-gradient(135deg,#f1f9ff,#d8edfc);color:var(--ink);border:1px solid var(--rule);margin-bottom:10px}
+html[data-theme=Dark] .monthly{--ink:#f3f7fa;--hint:#b7ccda;--tick:#466071;--accent:#a8dfff}
+html[data-theme=Dark] .monthCard{background:linear-gradient(135deg,#1c3244,#15212d)}
+.monthTitle,.monthly .gapLink,.logPicker button,.monthLead,.monthly .reportAction{display:flex;align-items:center;gap:10px;text-align:left;width:100%;justify-content:space-between}
+.monthTitle h2{font-size:clamp(1.2rem,5.6vw,1.5rem);line-height:1.2}
+.monthTitle>span{font-size:.875rem;font-variant-numeric:tabular-nums;color:var(--hint)}
+.monthStats{display:grid;grid-template-columns:1fr 1fr min(37%,108px);align-items:center;margin:16px 0;gap:4px}
+.monthStats strong{display:block;letter-spacing:-.055em;font-weight:550;font-size:clamp(1.8rem,9.6vw,2.7rem);line-height:1.15}
+.monthStats span,.monthLead,.monthly .gapLink small,.logPicker small{display:block;font-size:.875rem;color:var(--hint);font-weight:500}
+.monthRing{position:relative;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.monthRing svg{position:absolute;inset:0;width:100%;stroke:var(--tick);stroke-width:4;stroke-linecap:round}
+.monthRing .worn{stroke:var(--accent);stroke-width:6}
+.monthRing .today{stroke:var(--ink)}
+.monthRing strong{font-size:1.35rem}
+.monthRing span{font-size:.78rem}
+.monthly .monthCard p{color:var(--hint);margin:8px 0 0}
+.monthLead{display:flex;justify-content:flex-start;border-top:1px solid var(--rule);padding-top:14px}
+.monthLead strong{font-size:1.1rem;text-transform:capitalize;display:block;color:var(--ink)}
+.monthly .reportAction,.monthly .logPicker summary{margin-top:16px;background:var(--ink);color:var(--surface)!important;border-radius:24px;padding:12px 17px;min-height:46px;font-size:.95rem}
+.monthly .logPicker>div{max-height:225px;overflow:auto}
+.monthly .gapLink,.logPicker button{padding:13px 2px;font-weight:600;overflow-wrap:anywhere}
+.monthly .gapLink small,.logPicker small{margin-top:3px}
+.monthly>details,.logPicker button{border-top:1px solid var(--rule)}
+.monthly>details{margin:0}
+.monthly>details summary{padding:13px 0}
+@media(max-width:355px){body dialog.lens[open]{padding:17px}.lensHead{gap:9px;grid-template-columns:48px minmax(0,1fr) 44px}.lensArt,.lensArt .notePhoto{width:48px;height:48px}.monthCard{padding:15px}}
+html[data-theme=Dark] body .monthly :is(.logPicker summary,.reportAction){color:#112838!important;background:#bfE4ff}
+body main .monthly .logPicker summary:after{background:currentColor;mask:var(--chevron) no-repeat center/contain;-webkit-mask:var(--chevron) no-repeat center/contain}
+.monthly :is(.gapLink,.logPicker) small{text-transform:none;letter-spacing:normal}
+
+/* Collector navigation and device preferences */
+body[data-page=Settings] header .circle.return{left:0;right:auto}
+.profileTabs{display:flex;gap:4px;padding:4px;background:var(--tint);border-radius:25px;margin:20px 0}
+.profileTabs button{text-align:center;flex:1;min-height:44px;border-radius:22px;font-size:.94rem;font-weight:550}
+.profileTabs button[aria-pressed=true]{background:var(--surface);font-weight:700;box-shadow:0 2px 7px #07182614}
+.personalpage [data-section]>.analysis:first-child{margin-top:18px}
+.personalpage [data-section][hidden]{display:none}
+.settingsPage .analysis,.settingsPage .edit{padding:18px;border:1px solid var(--rule);background:var(--surface);border-radius:22px;margin:16px 0}
+.settingsPage .analysis h2{font-size:1.18rem;margin-bottom:12px}
+.settingsPage select{margin-top:7px}
+.settingsPage .analysis .hapticRow{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;text-align:left;border:0;box-shadow:none;background:none;min-height:56px;margin-top:14px;font-weight:550}
+.hapticRow small{display:block;margin-top:4px;color:#425a6a;font:400 .86rem/1.35 DM,system-ui,sans-serif;text-transform:none;letter-spacing:normal}
+.hapticRow i{display:block;flex:none;width:48px;height:28px;border-radius:16px;background:#728392;padding:3px;box-sizing:border-box}
+.hapticRow i:after{content:'';display:block;width:22px;height:22px;background:white;box-shadow:0 1px 3px #0002;border-radius:50%}
+.hapticRow[aria-checked=true] i{background:#106d99}
+.hapticRow[aria-checked=true] i:after{transform:translateX(20px)}
+html[data-theme=Dark] .hapticRow[aria-checked=true] i{background:#a4dcff}
+html[data-theme=Dark] .hapticRow[aria-checked=true] i:after{background:#112838}
+@media(prefers-reduced-motion:no-preference){.hapticRow i:after{transition:transform .16s ease}}

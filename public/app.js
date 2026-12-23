@@ -37,7 +37,18 @@ async function ask(args,done){
  if(seq===serial)done(response)
 }
 function message(s){$('#toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('#toast').textContent='',2300)}
-function go(p){rotationIndex=0;offset=0;storeQuery='';storeSort='Recent';compareId="";deck=null;slide=0;exactNote="";pending++;trail=[];page=p;detail=q=family=gender=season='';limit=30;render();scrollTo(0,0);enter()}
+let returnPosition=0
+function openSettings(){
+ returnPosition=scrollY
+ go('Settings')
+ main.querySelector('h1').focus({preventScroll:true})
+}
+function returnProfile(){
+ page='Profile';render();scrollTo(0,returnPosition)
+ $('#profileSettings').focus({preventScroll:true})
+}
+function go(p){if(p==='Profile'&&page!=='Settings')profileSection='Overview'
+ rotationIndex=0;offset=0;storeQuery='';storeSort='Recent';compareId="";deck=null;slide=0;exactNote="";pending++;trail=[];page=p;detail=q=family=gender=season='';limit=30;render();scrollTo(0,0);enter()}
 async function openItem(id){
  if(compareId&&!detail)return compareTo(id)
  let ticket=++pending
@@ -45,7 +56,7 @@ async function openItem(id){
  if(ticket!==pending)return
  trail.push([detail,scrollY]);detail=id;render();main.focus({preventScroll:true});scrollTo(0,0);enter()
 }
-function back(){pending++;let [id,y]=trail.pop()||['',0];detail=id;if(!id&&['Discover','Add'].includes(page))offset=y;render();scrollTo(0,y);enter()}
+function back(){if(page==='Settings'&&!detail)return returnProfile();pending++;let [id,y]=trail.pop()||['',0];detail=id;if(!id&&['Discover','Add'].includes(page))offset=y;render();scrollTo(0,y);enter()}
 function preview(r,why=''){
  const id=r[8],owned=state.Shelf.includes(id)
  const meta=[r[9],r[2]].filter(Boolean).join(' · ')
@@ -61,7 +72,7 @@ function related(){
  let host=$('#matches');if(!host)return
  let mode=detail?'similar':'taste',ids=[...new Set([...state.Shelf,...state.Wishlist,...state.Samples])]
  const seed=detail?[map[detail]]:[],taste=detail?null:tasteProfile()
- if(!detail&&!taste.weights.length&&!taste.loves.length&&!taste.examples.length){host.innerHTML='<button class="chip wide" onclick="go(\'Profile\')">Choose your scent preferences</button>';return}
+ if(!detail&&!taste.weights.length&&!taste.loves.length&&!taste.examples.length){host.innerHTML='<button class="chip wide" onclick="go(\'Profile\');editCollector()">Choose your scent preferences</button>';return}
  host.innerHTML='<div class=skeleton aria-label="Finding matches" role=status></div>'
  ask({mode,seed,taste,exclude:detail?[detail]:[...ids,...(deck||[]),...dailySet,...excludedPicks()]},d=>{
  if(d.error){host.innerHTML='<button class=chip onclick="related()">Retry matches</button>';return}
@@ -161,18 +172,19 @@ function selectFamily(button){
  }
 }
 function browse(){return `<div class=panel><div class=discoverTitle><h1>${compareId?'Choose a scent':page==='Add'?'Add to shelf':'Discover'}</h1>${page==='Discover'&&!compareId?'<button class=chip onclick="brandDirectory()">Brands →</button>':''}</div>${compareBanner()}<div class=finder>${icon("search",20)}<input type=search placeholder="Fragrance, brand or note" aria-label="Search" value="${esc(q)}" oninput="exactNote='';q=this.value;limit=30;results()"></div>${page==='Add'?manual():''}${filters()}<div class=chips>${['',...(family&&!families.includes(family)?[family]:[]),...families].map(f=>`<button class="chip ${family===f?'active':''}" aria-pressed="${family===f}" data-family="${esc(f)}" onclick="family=this.dataset.family;limit=30;selectFamily(this);results()">${esc(f||'All')}</button>`).join('')}</div><div id=presets></div><div id=results></div></div>`}
-function profile(){return `<div class="panel personalpage">${personalPage()}${vaultPanel()}${settingsPanel()}<details class=edit><summary>Recommendations &amp; data</summary><p class=muted>Your shelf, wishlist and preferences shape recommendations. Higher ratings and recent wears strengthen a match. Low ratings and passed samples lower it. Tap a note to love or avoid it. Stored locally with optional private sync. Catalog based on the <a href="https://github.com/MartinCarossino/analisis-perfumes-fragrantica">Fragrantica dataset</a>. Catalog photos via Fragrantica. Botanical photographs from Wikimedia Commons under CC0. Line icons represent note families. Uploaded photos are stored in this private app.</p></details></div>`}
+function profile(){return `<div class="panel personalpage">${personalPage()}</div>`}
+function settingsPage(){return `<div class="panel settingsPage"><h1 tabindex=-1>Settings</h1>${settingsPanel()}${vaultPanel()}<details class=edit><summary>Recommendations &amp; data</summary><p class=muted>Your shelf, wishlist and preferences shape recommendations. Higher ratings and recent wears strengthen a match. Low ratings and passed samples lower it. Tap a note to love or avoid it. Stored locally with optional private sync. Catalog based on the <a href="https://github.com/MartinCarossino/analisis-perfumes-fragrantica">Fragrantica dataset</a>. Catalog photos via Fragrantica. Botanical photographs from Wikimedia Commons under CC0. Line icons represent note families. Uploaded photos are stored in this private app.</p></details></div>`}
 function custom(){return `<form class=panel onsubmit="create(event)"><h2>Custom fragrance</h2>${['Fragrance name','Brand','Year','Top notes','Heart notes','Base notes','Perfumer','Accords, separated by commas'].map((v,i)=>`<input aria-label="${v}" placeholder="${v}" maxlength=140 ${i<2?'required pattern=".*\\S.*"':''}>`).join('')}<select name=audience aria-label=Gender><option value="">Gender unspecified</option><option>unisex</option><option>men</option><option>women</option></select><button class="pill wide">Add to shelf</button></form>`}
 function create(e){e.preventDefault();let r=Array.from(e.target.querySelectorAll('input'),x=>x.value.trim());r[7]=r[7].toLowerCase().split(',').map(x=>x.trim()).filter(Boolean);r.push(String(Date.now()),e.target.audience.value);register(r);state.custom.unshift(r);state.Shelf.unshift(r[8]);save('Added to Shelf');go('Shelf')}
 function render(){serial++;clearTimeout(searchTimer);
-$('#tools').innerHTML=(detail?`<button class="circle return" aria-label="Back" onclick="back()">${icon('back')}</button>`:'')+(detail||!['Discover','Add'].includes(page)?`<button class="circle find" aria-label="Search fragrances" onclick="go('Discover');document.querySelector('.finder input').focus()">${icon('search')}</button>`:'')
-window.dock(page==="Samples"?"Shelf":page,icon,go,openAddMenu);document.querySelector("body > .save")?.remove()
+$('#tools').innerHTML=!detail&&page==='Profile'?`<button class="circle find" id=profileSettings aria-label="Settings" onclick="openSettings()"><svg width=23 height=23 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden=true><path d="M10 2h4l.6 2.5 2 .9L19 4l2.5 3.8-1.9 1.9.3 2.4 2.1 1.5-1.6 4.1-2.7-.3-1.7 1.5-.2 2.6h-7.6L8 19l-1.7-1.6-2.7.3L2 13.6l2.1-1.5.3-2.4-1.9-1.9L5 4l2.4 1.4 2-.9Z"/><circle cx=12 cy=12 r=3.6 /></svg></button>`:!detail&&page==='Settings'?`<button class="circle return" aria-label="Back to profile" onclick="back()">${icon('back')}</button>`:(detail?`<button class="circle return" aria-label="Back" onclick="back()">${icon('back')}</button>`:'')+(detail||!['Discover','Add'].includes(page)?`<button class="circle find" aria-label="Search fragrances" onclick="go('Discover');document.querySelector('.finder input').focus()">${icon('search')}</button>`:'')
+window.dock(page==="Settings"?"Profile":page==="Samples"?"Shelf":page,icon,go,openAddMenu);document.querySelector("body > .save")?.remove()
 document.body.dataset.page=detail?'detail':page;let shelf=page==='Shelf'
 if(detail.startsWith('house:')){showHouse(detail.slice(6));return}
-main.innerHTML=detail?details():page==='Home'?home():page==='Profile'?profile():page==='Custom'?custom():shelf||page==='Wishlist'||page==='Samples'?collection():browse()
+main.innerHTML=detail?details():page==='Home'?home():page==='Profile'?profile():page==='Settings'?settingsPage():page==='Custom'?custom():shelf||page==='Wishlist'||page==='Samples'?collection():browse()
 if($("#results"))results()
  if(detail||page!=='Home')related()
-decorateAccords();ratingRows();if(!detail&&page==='Profile')checkOffline()
+decorateAccords();ratingRows();if(!detail&&page==='Settings')checkOffline()
  if(!detail&&page==='Home')planDaily().catch(()=>issue('Daily picks')).finally(()=>{
   if(!detail&&page==='Home'&&!dailyPending)related()
  })

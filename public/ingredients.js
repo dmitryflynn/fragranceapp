@@ -1,5 +1,5 @@
 const noteFamilies=[
- [/wood|cedar|oak|fir\b|pine\b|birch|cypress|vetiver|patchouli|sandal|bamboo/,'woody'],
+ [/wood|cedar|oak|fir\b|pine\b|birch|cypress|vet[iy]ver|patchouli|sandal|bamboo/,'woody'],
  [/bergamot|citr|grapefruit|lemon|orange$|lime\b|mandarin|yuzu|pomelo|tangerine/,'citrus'],
  [/flower|rose|jasmine|floral|lily|iris|violet|lavender|tuberose|ylang|geranium|blossom|peony|gardenia|neroli|orchid|magnolia|freesia|heliotrope|lilac/,'floral'],
  [/vanil|tonka/,'vanilla'],[/musk|ambrette|cashmer/,'musky'],
