@@ -503,3 +503,5 @@ html body .knownScent strong{font-size:.95rem;text-transform:none;display:-webki
 .knownScent .bottle{position:relative}
 html body .knownScent .bottle img{position:absolute;inset:7px;width:calc(100% - 14px);height:calc(100% - 14px);max-height:none;margin:0;padding:0;transform:none;object-fit:contain}
 html body .signal .chip{text-transform:none}
+/* Give the brand row room under the photo, a little more than it has below. */
+html body .detail .portrait+.houseLink{margin-top:20px}
