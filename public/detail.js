@@ -2,7 +2,7 @@ function accordChart(r){
  const rows=r[7]
  if(!rows.length)return ''
  const bars=rows.map((name,i)=>{
- const art=noteSymbol(name,23)
+ const art=familyArt(name)
  return `<button class=accordLine style="--length:${100-62*i/Math.max(1,rows.length-1)}%" onclick="followNote(map[detail][7][${i}],true)">${art}<span>${esc(name)}</span><i class=track><i></i></i>${icon('right',15)}</button>`
  }).join('')
  return `<section class=accordChart><div class=detailHeading><h2>Main accords</h2><small>Ranked</small></div>${bars}</section>`

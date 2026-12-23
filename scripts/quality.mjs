@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import vm from 'node:vm'
 const src=p=>fs.readFileSync((p.startsWith('data/')?'.compiled/':'public/')+p,'utf8')
-const ctx=vm.createContext({console,addEventListener(){},setInterval(){},matchMedia:()=>({addEventListener(){}}),navigator:{},document:{querySelector(){},documentElement:{dataset:{}},addEventListener(){}}})
+const ctx=vm.createContext({koloneSession:{id:'test'},console,addEventListener(){},setInterval(){},matchMedia:()=>({addEventListener(){}}),navigator:{},document:{querySelector(){},documentElement:{dataset:{}},addEventListener(){}}})
 for(const m of src('index.html').matchAll(/<script[^>]* src=([^ >]+)/g)){
- if(['dock.js','gsap.min.js'].includes(m[1]))continue
+ if(['client-session.js','dock.js','gsap.min.js'].includes(m[1]))continue
  vm.runInContext(src(m[1]).replace('\nstart()',''),ctx,{filename:m[1]})
 }
 const run=code=>vm.runInContext(code,ctx)
@@ -64,32 +64,34 @@ try{
  assert.throws(()=>update(dir,{...patch,records:[extra,extra]},true))
 }finally{fs.rmSync(dir,{recursive:true})}
 console.log('Incremental catalog update, duplicate rejection and stable IDs passed')
-const memory=new Map()
+const memory=new Map([['accord1',JSON.stringify({...run('state'),name:'Previous device owner'})],['kolone.other.accord1',JSON.stringify({...run('state'),name:'Another collector'})]])
 ctx.localStorage={getItem:k=>memory.get(k)||null,setItem:(k,v)=>memory.set(k,v)}
+assert.equal(run('initialCollection().name'),'')
+assert.equal(run("local.get('cloud')"),null)
 ctx.clearTimeout=()=>{}
 ctx.location={reload:()=>{}}
 run("checkpoint();state.name='Test';checkpoint()")
-assert.equal(JSON.parse(memory.get('previous')).name,'')
+assert.equal(JSON.parse(memory.get('kolone.test.previous')).name,'')
 assert.equal(run('initialCollection().name'),'Test')
-const prior=memory.get('accord1')
-memory.set('accord1','{bad')
+const prior=memory.get('kolone.test.accord1')
+memory.set('kolone.test.accord1','{bad')
 assert.equal(run('initialCollection().name'),'')
 assert.equal(run('checkpoint()'),false)
-assert.equal(memory.get('accord1'),'{bad')
-memory.set('accord1',prior)
+assert.equal(memory.get('kolone.test.accord1'),'{bad')
+memory.set('kolone.test.accord1',prior)
 run("applyRecord(state,'newer')")
-assert.equal(memory.get('revision'),'newer')
-assert.equal(memory.get('dirty'),'0')
+assert.equal(memory.get('kolone.test.revision'),'newer')
+assert.equal(memory.get('kolone.test.dirty'),'0')
 run("state.Shelf.push('98765432')")
 assert.match(run('home()'),/What to wear/)
 assert.match(run('profile()'),/Scent DNA/)
 console.log('Previous-save fallback, restore and incomplete shelves passed')
 
 const other=JSON.stringify({...run('state'),name:'More recent edits'})
-memory.set('accord1',other)
+memory.set('kolone.test.accord1',other)
 assert(!run("checkpoint()"))
-assert.equal(memory.get('accord1'),other)
-memory.set('accord1',run('lastLocal'))
+assert.equal(memory.get('kolone.test.accord1'),other)
+memory.set('kolone.test.accord1',run('lastLocal'))
 ctx.setTimeout=()=>{}
 run("render=()=>{};message=()=>{};state.Samples=['6458'];state.trials={'6458':{stage:'Testing',opening:'Bright',dry:'Soft',projection:'Strong',hours:4}};toggle('Samples','6458')")
 assert.equal(run("state.trials['6458'].stage"),'Archived')
@@ -278,3 +280,11 @@ assert.match(run('settingsPage()'),/role=switch aria-label="Haptics"/)
 assert.match(run('settingsPage()'),/Collection backup/)
 assert.match(run('settingsPage()'),/seasonPref/)
 console.log('Profile sections and settings separation passed')
+assert(run("families.every(f=>familyTile(f,false).includes('<img'))"))
+assert(run("starterNotes.every(n=>noteCard(n,{lovedNotes:new Set(),avoidedNotes:new Set()}).includes('<img'))"))
+assert(run("hasNote(['vetyver'],['vetiver'])&&hasNote(['vetiver'],['vetyver'])"))
+assert(run("hasNote(['bulgarian rose'],['rose'])&&!hasNote(['rose'],['bulgarian rose'])"))
+assert(run("!hasNote(['rock rose','baie rose','rose geranium','rose hip'],['rose'])"))
+assert(run("!sameLine(lineOf(['Euphoria','H'],['rose','mint']),lineOf(['Euphoria EDT','H'],['coffee','iris']))"))
+assert(run("sameLine(lineOf(['Euphoria','H'],['rose','vetyver']),lineOf(['Euphoria EDT','H'],['vetiver','iris']))"))
+console.log('First-run photography, aliases, false families and distinct reformulations passed')

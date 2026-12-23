@@ -1,6 +1,9 @@
+const sessionId=globalThis.koloneSession?.id
+const scoped=k=>'kolone.'+sessionId+'.'+k
+const scopeHeaders={'X-Kolone-Account':sessionId}
 const local={
- get(k){try{return localStorage.getItem(k)}catch{return null}},
- put(k,v){try{localStorage.setItem(k,v);return true}catch{return false}}
+ get(k){try{return sessionId?localStorage.getItem(scoped(k)):null}catch{return null}},
+ put(k,v){try{if(!sessionId)return false;localStorage.setItem(scoped(k),v);return true}catch{return false}}
 }
 function validState(s){try{
  const list=x=>Array.isArray(x)&&x.every(v=>typeof v==='string')
@@ -31,14 +34,14 @@ function initialCollection(){
  }
  return empty
 }
-const apiHeaders={'Content-Type':'application/json','X-Kolone':'1'}
+const apiHeaders={...scopeHeaders,'Content-Type':'application/json','X-Kolone':'1'}
 let syncEpoch=0,syncBusy=false,cloudCopy,cloudStatus=local.get('cloud')==='on'?'Checking backup':'Off',syncDelay
 function checkpoint(){
  if(staleTab()){unsaved=true;return false}
  const raw=JSON.stringify(state),old=lastLocal
  if(old&&raw!==old){try{if(validState(JSON.parse(old)))local.put('previous',old)}catch{}}
  if(!local.put('accord1',raw)){
-   try{localStorage.removeItem('previous')}catch{}
+   try{localStorage.removeItem(scoped('previous'))}catch{}
    if(!local.put('accord1',raw)){unsaved=true;return false}
  }
  lastLocal=raw;unsaved=false
@@ -64,7 +67,9 @@ async function syncVault(){
  syncBusy=true
  try{
  const endpoint='/api/vault'
- const read=await fetch(endpoint,{cache:'no-store',signal:AbortSignal.timeout(12000)})
+ const read=await fetch(endpoint,{headers:scopeHeaders,cache:'no-store',signal:AbortSignal.timeout(12000)})
+ if(read.status===410){local.put('cloud','off');return statusLabel('Online data deleted · sync off')}
+ if([401,403].includes(read.status))return location.reload()
  if(!read.ok)throw Error()
  const remote=await read.json()
  if(local.get('cloud')!=='on'||epoch!==syncEpoch||staleTab()||unsaved)return
@@ -77,6 +82,7 @@ async function syncVault(){
   applyRecord(remote.record,remote.revision)
   return
  }
+ if(!remote.record&&rev){return statusLabel('Online copy missing · sync paused')}
  if(!remote.record||local.get('dirty')==='1'){
   if(!validState(state))throw Error()
   let snapshot=JSON.stringify(state)
@@ -127,7 +133,7 @@ function toggleCloud(){
 }
 async function downloadPrior(){
  try{
-  const res=await fetch('/api/vault?version=previous',{cache:'no-store',signal:AbortSignal.timeout(12000)})
+  const res=await fetch('/api/vault?version=previous',{headers:scopeHeaders,cache:'no-store',signal:AbortSignal.timeout(12000)})
   if(!res.ok)throw Error()
   const {record}=await res.json()
   if(!record)return message('No previous online save yet')
@@ -174,9 +180,56 @@ function staleWarning(){
  warning.innerHTML='<strong>Newer save in another tab</strong><p>Saving here is paused. Export any edits you want to keep before refreshing.</p><div class=duo><button class=chip onclick="exportCollection()">Export edits</button><button class=pill onclick="location.reload()">Refresh</button></div>'
  document.body.append(warning)
 }
-addEventListener('storage',e=>{if((!e.key||e.key==='accord1')&&staleTab())staleWarning()})
+addEventListener('storage',e=>{if((!e.key||e.key===scoped('accord1'))&&staleTab())staleWarning()})
 document.addEventListener('input',e=>{const form=e.target.closest('form');if(form)form.dataset.edited='true'})
 setInterval(()=>{if(!document.hidden)syncVault()},120000)
 function issue(kind){local.put('health',JSON.stringify({kind,time:Date.now()}))}
 addEventListener('error',()=>issue('Script error'))
 addEventListener('unhandledrejection',()=>issue('Request failure'))
+
+// Older releases used one unassigned local save. Never attach it automatically.
+function legacyRecord(){
+ try{
+  if(!globalThis.koloneSession?.gateway||localStorage.getItem('kolone.claimed'))return
+  const record=JSON.parse(localStorage.getItem('accord1'))
+  if(validState(record))return record
+ }catch{}
+}
+function claimDevice(confirmed=false){
+ const record=legacyRecord()
+ if(!record||!confirmed&&!confirm('Is the older KOLONE collection on this device yours? Replace your current device copy with it?'))return
+ if(staleTab())return staleWarning()
+ if(!local.put('cloud','off'))return message('Device storage unavailable')
+ syncEpoch++
+ applyRecord(record,'')
+ if(lastLocal===JSON.stringify(record))localStorage.setItem('kolone.claimed',sessionId)
+}
+async function firstVisit(){
+ if(lastLocal||local.get('offered')||local.get('welcomed'))return
+ if(legacyRecord()){
+  if(confirm('Recover your earlier KOLONE shelf? Only continue if this device collection is yours. You can also recover it later in Settings.'))return claimDevice(true)
+ }
+ try{
+  const r=await fetch('/api/vault',{cache:'no-store',headers:scopeHeaders,signal:AbortSignal.timeout(4500)})
+  if(r.ok){
+   const {record,revision}=await r.json()
+   if(validState(record)&&!lastLocal&&!staleTab()&&page==='Home'&&!detail){
+    if(confirm('An online collection exists for this account. Restore it to this device and enable sync?')){
+     local.put('cloud','on');return applyRecord(record,revision)
+    }
+    local.put('offered','yes')
+    return
+   }
+  }
+ }catch{}
+ if(!lastLocal&&!staleTab()&&page==='Home'&&!detail&&!local.get('welcomed'))buildProfile()
+}
+async function verifyCurrentAccount(){
+ if(!sessionId||document.hidden)return
+ try{
+  const r=await fetch('/client-session.js',{cache:'no-store'})
+  if(r.status===401||r.ok&&!(await r.text()).includes(sessionId))location.reload()
+ }catch{}
+}
+document.addEventListener('visibilitychange',verifyCurrentAccount)
+addEventListener('pageshow',e=>{if(e.persisted)verifyCurrentAccount()})

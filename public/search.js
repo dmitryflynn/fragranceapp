@@ -92,21 +92,13 @@ function fastFit(profile){
   return Math.max(2,Math.min(98,50+(gain-loss)*support))
  }
 }
-// Reissues and collector editions of one scent share a line.
-const special=/\b(collectors?|limited|edition|anniversary)\b/
-function lineOf(r){
- const name=r[0].normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()
- const stem=name.replace(/\b(eau de (parfum|toilette)|ed[pt]|collectors?|limited|edition|anniversary|vintage|refillable)\b/g,' ').replace(/ (19|20)\d\d\b/g,' ').replace(/\s+/g,' ').trim()||name
- return {house:r[1],stem,special:special.test(name)}
-}
-const sameLine=(a,b)=>a.house===b.house&&(a.stem===b.stem||a.special&&a.stem.startsWith(b.stem+' ')||b.special&&b.stem.startsWith(a.stem+' '))
 function recommendations(m){
  const daily=m.mode==='daily',similar=m.mode==='similar'
  const source=similar?m.seed[0]:null
  const profile=makeProfile(m.taste||m)
  const skip=new Set(m.exclude),leaders=[],owned=new Map()
- const own=r=>{const line=lineOf(r);owned.has(line.house)?owned.get(line.house).push(line):owned.set(line.house,[line])}
- for(const x of rows)if(skip.has(x.r[8]))own(x.r)
+ const own=(r,notes)=>{const line=lineOf(r,notes);owned.has(line.house)?owned.get(line.house).push(line):owned.set(line.house,[line])}
+ for(const x of rows)if(skip.has(x.r[8]))own(x.r,x.notes)
  if(source)own(source)
  const enough=profile.pairs.size||profile.neighbors.length||profile.loves.size||profile.evidence.size||profile.avoids.size
  const {starts,ids,values,keys}=vectors(),fit=!similar&&enough?fastFit(profile):null
@@ -132,16 +124,16 @@ function recommendations(m){
    let noise=(Number(id)^m.day)>>>0
    noise=Math.imul(noise^(noise>>>16),0x45d9f3b)
    noise=Math.imul(noise^(noise>>>16),0x45d9f3b)>>>0
-   quality=(value||50)+(daily?noise/4294967296*(value?16:5):0)
+   quality=(value||50)+(daily?noise/4294967296*(value?Math.max(4,8-profile.support):5):0)
    if(!value)quality+=2/(1+i/1200)
   }
   if(leaders.length===100&&quality<=leaders[99].quality)continue
-  const line=lineOf(x.r)
+  const line=lineOf(x.r,x.notes)
   if(owned.get(line.house)?.some(o=>sameLine(o,line)))continue
   let shared
   if(similar){
    const v=scentVector(x.r[7],x.notes)
-   shared=[...new Set([...x.r[7].map(a=>'a'+a),...x.notes.map(n=>'n'+n)].filter(k=>target.has(k)).sort((a,b)=>target.get(b)*v.get(b)-target.get(a)*v.get(a)).map(k=>k.slice(1)))]
+   shared=[...new Set([...x.r[7].map(a=>'a'+a),...x.notes.map(n=>'n'+canonicalNote(n))].filter(k=>target.has(k)).sort((a,b)=>target.get(b)*v.get(b)-target.get(a)*v.get(a)).map(k=>k.slice(1)))]
    if(shared.length<2)continue
   }
   leaders.push({x,quality,shared,line,penalty:0})
@@ -153,6 +145,13 @@ function recommendations(m){
  while(leaders.length&&out.length<(daily?4:6)){
   let best=0
   for(let i=1;i<leaders.length;i++)if(leaders[i].quality-leaders[i].penalty>leaders[best].quality-leaders[best].penalty)best=i
+  // Reserve one discovery slot. Rotate among strong, diverse alternatives,
+  // leaving the hero and next two picks tightly ranked.
+  if(daily&&out.length===3){
+   const rank=c=>c.quality-c.penalty
+   const pool=leaders.filter(c=>rank(c)>=rank(leaders[best])-10).sort((a,b)=>rank(b)-rank(a)).slice(0,32)
+   best=leaders.indexOf(pool[Math.abs(m.day||0)%pool.length])
+  }
   const chosen=leaders.splice(best,1)[0],r=chosen.x.r
   if(daily)out.push(r[8])
   else{
@@ -200,8 +199,8 @@ async function queryCatalog(m){
  for(let x of (extra.length?[...extra,...rows]:rows)){
  let r=x.r
  if(m.skip===r[8])continue
- if(m.exactNote&&!x.notes.includes(m.exactNote))continue
- if(m.gender&&r[9]!==m.gender||m.family&&!r[7].includes(m.family)||!terms.every(t=>x.key.includes(t)))continue
+ if(m.exactNote&&!x.notes.some(n=>canonicalNote(n)===canonicalNote(m.exactNote)))continue
+ if(m.gender&&r[9]!==m.gender||m.family&&!r[7].includes(m.family)||!m.exactNote&&!terms.every(t=>x.key.includes(t)))continue
  if(m.season&&!(x.seasons??=seasonOf([...r.slice(0,3),x.notes.join(', '),...r.slice(4)])).includes(m.season))continue
  let k=!key||x.name===key?0:x.name.startsWith(key)?1:terms.every(t=>x.title.includes(t))?2:3
  count++;if(buckets[k].length<m.start+30)buckets[k].push(r)

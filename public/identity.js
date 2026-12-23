@@ -21,8 +21,7 @@ function decorateAccords(){
  document.querySelectorAll('.chips button.chip').forEach(b=>{
   const name=b.textContent.trim().toLowerCase()
   if(!name||name==='all'||b.querySelector('svg'))return
-  const path=Object.hasOwn(accordPaths,name)?accordPaths[name]:/floral|rose|lavender|iris|violet/.test(name)?accordPaths.floral:/spic|herbal/.test(name)?accordPaths.aromatic:'M12 2q0 10-10 10 10 0 10 10 0-10 10-10Q12 12 12 2Z'
-  b.insertAdjacentHTML('afterbegin',`<svg class=noteIcon width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`)
+  if(!b.querySelector('img'))b.insertAdjacentHTML('afterbegin',familyArt(name))
  })
 }
 let deck=null,slide=0,touchX,touchY

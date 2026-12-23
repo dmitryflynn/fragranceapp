@@ -4,7 +4,14 @@ function excludedPicks(){
 }
 function availablePicks(ids){
  const blocked=excludedPicks()
- return ids.filter(id=>map[id]&&!blocked.has(id)&&!leadsWith(map[id][7],state.avoid)&&!hasNote(notesOf(map[id]),state.avoidedNotes))
+ const lines=[...blocked].filter(id=>map[id]).map(id=>lineOf(map[id]))
+ return ids.filter(id=>{
+  if(!map[id]||blocked.has(id))return false
+  const line=lineOf(map[id])
+  if(lines.some(other=>sameLine(other,line)))return false
+  lines.push(line)
+  return !leadsWith(map[id][7],state.avoid)&&!hasNote(notesOf(map[id]),state.avoidedNotes)
+ })
 }
 function calendarSeason(){return seasons[Math.floor(((new Date().getMonth()+10)%12)/3)]}
 function currentSeason(){
@@ -17,8 +24,8 @@ function tasteProfile(except='',seasonName=currentSeason()){
   const age=Math.max(0,(today-Date.parse(w.day))/86400000)
   if(Number.isFinite(age))wears.set(w.id,(wears.get(w.id)||0)+Math.pow(.5,age/90))
  }
- const loves=[...state.prefs.map(a=>'a'+a),...(state.lovedNotes||[]).map(n=>'n'+n)]
- const avoids=[...(state.avoid||[]).map(a=>'a'+a),...(state.avoidedNotes||[]).map(n=>'n'+n)]
+ const loves=[...state.prefs.map(a=>'a'+a),...(state.lovedNotes||[]).map(n=>'n'+canonicalNote(n))]
+ const avoids=[...(state.avoid||[]).map(a=>'a'+a),...(state.avoidedNotes||[]).map(n=>'n'+canonicalNote(n))]
  let support=loves.length+avoids.length,seasonal=false
  const ids=new Set([...state.Shelf,...state.Samples,...state.Wishlist,...ratedIds(),...wears.keys(),...Object.keys(state.trials||{}),...Object.keys(state.feedback||{})])
  for(const id of ids){
@@ -31,7 +38,7 @@ function tasteProfile(except='',seasonName=currentSeason()){
   else if(weight>=0)weight=Math.min(1,weight+recent)
   if(vote){weight=vote;seasonal=true}
   if(!weight)continue
-  const notes=notesOf(r),loud=f.loud||[],selected=vote?[]:f.notes||[],reasons=vote?[]:f.reasons||[]
+  const notes=notesOf(r),loud=f.loud||[],selected=vote?[]:(f.notes||[]).map(canonicalNote),reasons=vote?[]:f.reasons||[]
   const targeted=selected.length||reasons.length
   const vector=scentVector(r[7],notes,loud)
   const direct=vote||stars&&stars!==3||stage==='Passed'
@@ -122,7 +129,6 @@ function fitCard(r){
  ${match.positive.length?`<p><b>In your favor</b> ${esc(match.positive.join(' · '))}</p>`:''}
  ${match.negative.length?`<p><b>${match.blocked?'On your avoid list':'Less your style'}</b> ${esc(match.negative.join(' · '))}</p>`:''}
  ${match.season?'<p>Includes your '+esc(match.season)+' feedback.</p>':''}
- ${r[12]?.length&&!state.feedback?.[r[8]]?.loud?.length?'<p>Community standouts · '+esc(r[12].join(' · '))+'</p>':''}
  <p>Ratings of similar scents, recurring blends and notes you singled out shape this estimate. A single rating gives only a weak clue about each ingredient.</p></details>`
 }
 
@@ -300,7 +306,7 @@ function monthlyReport(){
  <div><strong>${unique}</strong><span>${unique===1?'Scent':'Scents'}</span></div>
  <div class=monthRing><svg aria-hidden=true viewBox="0 0 110 110">${ring}</svg><strong>${active.size}</strong><span>${active.size===1?'Day':'Days'}</span></div>
  </div>
- ${current!=='—'?`<div class=monthLead>${noteSymbol(current,24)}<div>Most worn accord<strong>${esc(current)}</strong></div></div>`:!recent.length?`<p>${state.Shelf.length?'Log a wear to see which accords you reach for most.':'Your first wear starts your monthly scent diary.'}</p>`:''}
+ ${current!=='—'?`<div class=monthLead>${familyArt(current)}<div>Most worn accord<strong>${esc(current)}</strong></div></div>`:!recent.length?`<p>${state.Shelf.length?'Log a wear to see which accords you reach for most.':'Your first wear starts your monthly scent diary.'}</p>`:''}
  ${prev.length?`<p>Last month · ${prev.length} ${prev.length===1?'wear':'wears'}${previous!=='—'?' · '+esc(previous):''}</p>`:''}
  ${start}</div>
  ${state.Shelf.length&&gap.length?`<button class=gapLink onclick="go('Discover');season='${gap[0]}';render()"><span>Explore ${gap[0]} scents<small>Fill a seasonal gap on your shelf</small></span>${icon('right',18)}</button>`:''}
@@ -327,7 +333,7 @@ function feedbackPanel(id,expand=false){
  if(!stars&&!passed)return ''
  const f=state.feedback?.[id]||{},notes=notesOf(map[id])
  const disliked=stars?stars<3:passed
- const chips=(key,items)=>items.map((n,i)=>`<button type=button aria-pressed="${!!f[key]?.includes(n)}" onclick="toggleSignal(this,'${key}',${i})">${key==='reasons'?'':noteSymbol(n,17)}${esc(n)}</button>`).join('')
+ const chips=(key,items)=>items.map((n,i)=>`<button type=button aria-pressed="${!!f[key]?.includes(n)}" onclick="toggleSignal(this,'${key}',${i})">${key==='reasons'?'':noteArt(n,17)}${esc(n)}</button>`).join('')
  return `<details class="signal impressions" ${expand?'open':''}><summary>Refine my recommendations</summary>
  ${stars===3?'':`<h3>${disliked?'What didn’t work?':'What did you like?'}</h3>
  <p>Optional · only for this scent. Choose any that apply.</p>

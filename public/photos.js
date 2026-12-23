@@ -16,7 +16,7 @@ function retryPhoto(img){
  img.remove()
 }
 function photoControls(){
- return `<div class=phototools><button onclick="document.querySelector('#viewer').showModal()">View photo</button><button onclick="document.querySelector('#photoFile').click()">Add my photo</button></div>
+ return `<div class=phototools><button aria-label="View photo" onclick="document.querySelector('#viewer').showModal()"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><button aria-label="Add my photo" onclick="document.querySelector('#photoFile').click()"><svg viewBox="0 0 24 24"><path d="M3 7h5l2-3h4l2 3h5v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></button></div>
  <input hidden id=photoFile type=file accept="image/jpeg,image/png,image/webp,image/heic,image/heif" onchange="preparePhoto(this.files[0])">
  <dialog id=viewer aria-label="Fragrance photo"><button class=close onclick="this.parentElement.close()">Close</button>${bottleImage(detail,map[detail]).replace('/768?','/1536?')}<div class=dialogScent>${scentRef(map[detail])}</div></dialog>
  <dialog id=review aria-labelledby=reviewTitle><h2 id=reviewTitle>Use this photo?</h2><img id=preview alt="Bottle preview"><p>Replaces the photo for ${inlineScent(map[detail])} in this private app. Use a photo you own or have permission to use.</p><button class="pill wide" id=upload>Save photo</button><button class=wide onclick="this.parentElement.close()">Cancel</button></dialog>`
@@ -49,7 +49,7 @@ async function preparePhoto(file){
  const header=new DataView(new ArrayBuffer(4));header.setUint32(0,blob.size)
  chunks.push(header.buffer,blob);canvas.width=1
  }
- const r=await fetch('/bottle/'+id+'/1536',{method:'POST',headers:{'X-Accord':'photo'},body:new Blob(chunks)})
+ const r=await fetch('/bottle/'+id+'/1536',{method:'POST',headers:{...scopeHeaders,'X-Accord':'photo'},body:new Blob(chunks)})
  if(!r.ok||!(await r.json()).saved)throw Error()
  revisions[id]=Date.now();dialog.close()
  if(detail===id)render()

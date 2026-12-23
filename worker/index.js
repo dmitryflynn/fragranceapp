@@ -69,6 +69,7 @@ async function savePhoto(req,env,id){
  if(!sameOrigin(req)||req.headers.get('x-accord')!=='photo')return fail(403)
  if(!who)return fail(401)
  if(!bucket)return fail(503)
+ if((await parsed(await bucket.get(vaultKeys(who).current)))?.schema==='kolone-deleted')return fail(410)
  if(limited('photo:'+who,20))return slowDown()
  if(req.method==='DELETE'){await removePhoto(env,who,id);return reply({removed:true})}
  const data=await bounded(req.body,4200000)
@@ -176,8 +177,23 @@ async function bottle(req,env,ctx,id,size){
  if(!valid.has(id))return fail()
  return supplier(req,env,ctx,'preview/'+id+'.jpg','https://fimgs.net/mdimg/perfume-thumbs/375x500.'+id+'.jpg',600000,'catalog')
 }
+async function scopeFor(req,env){
+ const who=account(req,env)
+ if(!who)return ''
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode((trustGateway?'sites:':'web:')+who))
+ return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')
+}
 async function route(req,env,ctx){
  let path=new URL(req.url).pathname
+ if(path==='/client-session.js'){
+  const id=await scopeFor(req,env)
+  if(!id)return fail(401)
+  return new Response('globalThis.koloneSession='+JSON.stringify({id,gateway:trustGateway}),{headers:{'Content-Type':'application/javascript','Cache-Control':'private, no-store','Cross-Origin-Resource-Policy':'same-origin'}})
+ }
+ if(path==='/api/vault'||path.startsWith('/bottle/')){
+  const tag=req.headers.get('X-Kolone-Account')
+  if((tag||env.REQUIRE_SCOPE&&req.method!=='GET')&&(!tag||tag!==await scopeFor(req,env)))return fail(403)
+ }
  const ingredient=path.match(/^\/ingredient\/([1-9]\d{0,7})$/)
  if(ingredient&&req.method==='GET'&&ingredients.has(Number(ingredient[1])))return supplier(req,env,ctx,'ingredient/'+ingredient[1]+'.jpg','https://fimgs.net/mdimg/sastojci/t.'+ingredient[1]+'.jpg',350000,'ingredient')
  if(path==='/api/vault')return vault(req,env)

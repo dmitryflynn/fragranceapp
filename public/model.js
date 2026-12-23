@@ -10,17 +10,20 @@ function seasonOf(r){
 // Bulgarian rose is still rose. Each variant also counts toward its plain note.
 const kinFamilies=['rose','vetiver','patchouli','musk','jasmine','lavender','cedar','sandalwood','vanilla','amber','oud','bergamot','iris','leather','violet','tobacco','cardamom','lemon','grapefruit','coffee','incense'].map(n=>[n,new RegExp('\\b'+n+'\\b')])
 const noteSpellings={vetyver:'vetiver',agarwood:'oud',tonka:'tonka bean','lily of the valley':'lily-of-the-valley',orris:'iris','orris root':'iris'}
+const canonicalNote=n=>Object.hasOwn(noteSpellings,n)?noteSpellings[n]:n
+const featureKey=k=>k.startsWith('n')?'n'+canonicalNote(k.slice(1)):k
+const unrelatedRose=/^(baie rose|rock rose|rose geranium|rose hip|rose hips|rose pepper|rose wood|rose leaf)$/
 const kinCache=new Map()
 function noteKin(label){
  let kin=kinCache.get(label)
  if(kin===undefined){
-  kin=Object.hasOwn(noteSpellings,label)?noteSpellings[label]:kinFamilies.find(([n,rx])=>n!==label&&rx.test(label))?.[0]||null
+  kin=unrelatedRose.test(label)?null:kinFamilies.find(([n,rx])=>n!==label&&rx.test(label))?.[0]||null
   if(kinCache.size>20000)kinCache.clear()
   kinCache.set(label,kin)
  }
  return kin
 }
-const hasNote=(notes,list)=>!!list?.length&&notes.some(n=>list.includes(n)||list.includes(noteKin(n)))
+const hasNote=(notes,list)=>!!list?.length&&notes.some(n=>list.some(v=>canonicalNote(v)===canonicalNote(n)||canonicalNote(v)===noteKin(n)))
 // An avoided accord rules a scent out only when it leads the blend.
 const LEADING=2
 const leadsWith=(accords,list)=>!!list?.length&&accords.slice(0,LEADING).some(a=>list.includes(a))
@@ -30,6 +33,8 @@ const leadsWith=(accords,list)=>!!list?.length&&accords.slice(0,LEADING).some(a=
 // votes and ratings stay out, so any catalog can replace this one.
 // Give each channel its own length budget so long pyramids cannot win by size.
 function scentVector(accords,notes,prominent=[]){
+ notes=notes.map(canonicalNote)
+ prominent=prominent.map(canonicalNote)
  const vector=new Map()
  const mix=accords.length&&notes.length
  for(const [prefix,items,budget] of [['a',accords,mix?.46:1],['n',notes,mix?.54:1]]){
@@ -57,15 +62,17 @@ function scentSimilarity(a,b){
  return Math.min(1,dot)
 }
 function makeProfile(data){
- const evidence=new Map(data.weights||[])
- const loves=new Set(data.loves||[]),avoids=new Set(data.avoids||[])
+ const evidence=new Map((data.weights||[]).map(([k,v])=>[featureKey(k),v]))
+ const loves=new Set((data.loves||[]).map(featureKey)),avoids=new Set((data.avoids||[]).map(featureKey))
  const neighbors=(data.examples||[]).slice(0,16).map(([weight,accords,notes,loud])=>[weight,scentVector(accords,notes,loud)])
  const pairs=new Map()
- for(const [a,b,w] of (data.pairs||[]).slice(0,180)){
+ for(const [left,right,w] of (data.pairs||[]).slice(0,180)){
+  const a=featureKey(left),b=featureKey(right)
+  if(a===b)continue
   if(!pairs.has(a))pairs.set(a,[])
   pairs.get(a).push([b,w])
  }
- return {evidence,loves,avoids,neighbors,pairs,counts:new Map(data.counts||[]),support:data.support||0,season:data.season}
+ return {evidence,loves,avoids,neighbors,pairs,counts:new Map((data.counts||[]).map(([k,v])=>[featureKey(k),v])),support:data.support||0,season:data.season}
 }
 function evaluateFit(vector,profile,explain=false){
  let mass=0,positive=0,negative=0,best=0,worst=0,hitCount=0,liked=0,blocked=0,less=0,rank=0
@@ -119,4 +126,21 @@ function evaluateFit(vector,profile,explain=false){
   result.confidence=profile.support<2||!reliable?'Early estimate':profile.support>=6&&reliable>=4?'Strong evidence':'Some evidence'
  }
  return result
+}
+
+// Reissues and collector editions of one scent share a line.
+const special=/\b(collectors?|limited|edition|anniversary)\b/
+function lineOf(r,notes=notesOf(r)){
+ const name=r[0].normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()
+ const stem=name.replace(/\b(eau de (parfum|toilette)|ed[pt]|collectors?|limited|edition|anniversary|vintage|refillable)\b/g,' ').replace(/ (19|20)\d\d\b/g,' ').replace(/\s+/g,' ').trim()||name
+ return {house:r[1],notes,stem,special:special.test(name)}
+}
+const relatedNames=(a,b)=>a.house===b.house&&(a.stem===b.stem||a.special&&a.stem.startsWith(b.stem+' ')||b.special&&b.stem.startsWith(a.stem+' '))
+
+function sameLine(a,b){
+ if(!relatedNames(a,b))return false
+ const shorter=Math.min(a.notes.length,b.notes.length)
+ if(!shorter)return true
+ const right=new Set(b.notes.map(canonicalNote))
+ return new Set(a.notes.map(canonicalNote).filter(n=>right.has(n))).size>=Math.ceil(.35*shorter)
 }

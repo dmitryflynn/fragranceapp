@@ -1,7 +1,7 @@
 self.addEventListener("install",e=>e.waitUntil(self.skipWaiting()))
 const version='kolone-__BUILD__'
 const offlineName='kolone.catalog.v1',indexPath='/data/index.json'
-const shell=['/','/app.js','/frequency.js','/model.js','/vault.js','/intelligence.js','/experience.js','/search.js','/dock.js','/gsap.min.js','/photos.js','/identity.js','/note-images.js','/ingredients.js','/collector.js','/marks.js','/studio.js','/rotation.js','/detail.js','/dm.woff2','/news.woff2','/mobile.css','/brand.css','/collector.css','/studio.css','/detail.css','/finish.css','/icon.svg','/icon.png','/app.webmanifest']
+const shell=['/app.js','/frequency.js','/model.js','/vault.js','/intelligence.js','/experience.js','/search.js','/dock.js','/gsap.min.js','/photos.js','/identity.js','/note-images.js','/ingredients.js','/collector.js','/marks.js','/studio.js','/rotation.js','/detail.js','/dm.woff2','/news.woff2','/mobile.css','/brand.css','/collector.css','/studio.css','/detail.css','/finish.css','/icon.svg','/icon.png','/app.webmanifest']
 self.oninstall=e=>e.waitUntil(caches.open(version).then(c=>c.addAll(shell)))
 self.onactivate=e=>e.waitUntil((async()=>{
  const offline=await caches.open(offlineName)
@@ -22,11 +22,12 @@ self.onfetch=e=>{
  e.respondWith((async()=>{
  const cache=await caches.open(path===indexPath?offlineName:version)
  const hit=await cache.match(path)
- if(hit&&shell.includes(path))return hit
+ // Revalidate scripts and styles together with the authenticated document.
+ if(hit&&shell.includes(path)&&!/[.](js|css)$/.test(path))return hit
  if(path===indexPath&&e.request.cache==='reload')return fetch(e.request)
  try{
  const r=await fetch(e.request)
- if(!r.ok&&hit)return hit
+ if(r.status>=500&&hit)return hit
  if(r.ok&&!r.redirected&&!/no-store/.test(r.headers.get('cache-control')||'')){
  try{await cache.put(path,r.clone())}catch{}
  }

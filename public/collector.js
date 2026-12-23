@@ -34,14 +34,18 @@ function personalPage(){
  </div><div data-section=Activity ${profileSection==='Activity'?'':'hidden'}>${journal()}
  <section class=analysis id=rated><h2>My ratings</h2><div id=ratingRows>${rated.length?'Loading…':'<p>Rate a fragrance to see it here.</p><button class=link onclick="go(\'Discover\')">Explore fragrances →</button>'}</div></section>
  </div><dialog id=settings aria-labelledby=profileTitle><form onsubmit="saveCollector(event)"><div class=row><h2 id=profileTitle>Edit profile</h2><button type=button class=close onclick="this.closest('dialog').close()">Cancel</button></div><label>Display name<input name=display maxlength=40 placeholder="Your name" value="${esc(state.name)}"></label>
- <h3>Favorite accords</h3><p>Choose the scents you want to see on Home.</p><div class="chips wrap">${families.map(f=>`<button type=button class="chip ${prefs.includes(f)?'active':''}" aria-pressed="${prefs.includes(f)}" onclick="this.setAttribute('aria-pressed',this.classList.toggle('active'))">${f}</button>`).join('')}</div>
+ <h3>Favorite accords</h3><p>Choose the scents you want to see on Home.</p><div class=familyGrid>${families.map(f=>familyTile(f,prefs.includes(f))).join('')}</div>
  <label>Accords to avoid, separated by commas<input name=avoid maxlength=250 value="${esc((state.avoid||[]).join(', '))}"></label><button class="pill wide">Save changes</button></form></dialog>`
 }
-function editCollector(){$('#settings').showModal()}
+function editCollector(){
+ const d=$('#settings')
+ for(const b of d.querySelectorAll('.joinFamily'))b.onclick=()=>b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'))
+ d.showModal()
+}
 function saveCollector(e){
  e.preventDefault()
  state.name=e.target.elements.display.value.trim()
- state.prefs=[...e.target.querySelectorAll('.chip.active')].map(b=>b.textContent)
+ state.prefs=[...e.target.querySelectorAll('.joinFamily[aria-pressed=true]')].map(b=>b.dataset.label)
  state.avoid=e.target.elements.avoid.value.toLowerCase().split(',').map(x=>x.trim()).filter(x=>x&&!state.prefs.includes(x))
  local.put('welcomed','yes');local.put('daily','null');dailySet=[];dailyKey='';dailyPending='';deck=null
  save('Profile saved');$('#settings').close();render()

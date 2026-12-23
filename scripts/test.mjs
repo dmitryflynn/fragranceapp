@@ -21,7 +21,7 @@ console.log('Asset integrity, upload, read and validation passed with test stora
 
 const vm=await import('node:vm')
 const html=fs.readFileSync('public/index.html','utf8')
-const scripts=[...html.matchAll(/<script[^>]* src=([^ >]+)/g)].map(m=>fs.readFileSync('public/'+m[1],'utf8'))
+const scripts=[...html.matchAll(/<script[^>]* src=([^ >]+)/g)].filter(m=>m[1]!=='client-session.js').map(m=>fs.readFileSync('public/'+m[1],'utf8'))
 new vm.Script(scripts.join('\n;\n'))
 assert(scripts.at(-1).includes(fs.readFileSync('public/data/featured.json','utf8').trim()))
 assert(!html.includes('Loading the fragrance library'))

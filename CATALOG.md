@@ -30,7 +30,7 @@ The signed-in user ID supplied by the private hosting gateway scopes online snap
 
 ## Ingredient photography
 
-These Wikimedia Commons files carried CC0 declarations on the source pages. They were resized and encoded as WebP. Other ingredients retain line symbols. The original display names and source links follow.
+These Wikimedia Commons files carried CC0 declarations on the source pages. They were resized and encoded as WebP. Other ingredient photos load from the catalog image service with a direct image retry. Verify rights for wider distribution. The original display names and source links follow.
 
 - [coffee.webp](https://commons.wikimedia.org/wiki/File:Coffee_-_Massachusetts.jpg)
 - [grapefruit.webp](https://commons.wikimedia.org/wiki/File:Grapefruit_free.jpg)
@@ -50,7 +50,7 @@ The profile compares opposite ratings against up to 32 examples per side and red
 
 ## Recommendations
 
-Ranking uses notes, accords and the collector's own ratings, shelf, wears and feedback. It does not read crowd ratings, vote counts or community standouts, so a replacement catalog needs only names, houses, notes and ordered accords. Related notes share a family in `public/model.js`. An avoided note removes a scent. An avoided accord removes it only when it is one of the first two, and otherwise counts against it. Reissues of anything on a shelf, wishlist, sample list or rating are hidden.
+Ranking uses notes, accords and the collector's own ratings, shelf, wears and feedback. It does not read crowd ratings, vote counts or community standouts, so a replacement catalog needs only names, houses, notes and ordered accords. Related notes share a family in `public/model.js`. An avoided note removes a scent. An avoided accord removes it only when it is one of the first two, and otherwise counts against it. Reissues are hidden when normalized names match within a house and at least 35% of the smaller note list overlaps. Missing note lists fall back to names. Daily picks use bounded variation, with the fourth slot rotating among alternatives within ten adjusted points. These are ranking heuristics, not validated probabilities.
 
 Hosted and offline search score from flat arrays in `public/search.js`. That arithmetic must match `evaluateFit`, and `scripts/recommendation-test.mjs` checks both.
 
@@ -65,3 +65,9 @@ Online backups keep the copy from before each burst of edits and before any save
 Photos are listed in one index per account, limited to 300 photos and 200 MB. Replacing or removing a photo deletes its old files. On Sites, files under `objects/` from before this change can be shared between accounts and are not deleted automatically. Sessions last 90 days after the last visit. Signing out ends that session on the server, and `/account` can end every session. A copied cookie may still load app files for up to a minute on another instance, but not collections. Add any new outside image host to `vercel/policy.mjs`.
 
 Rate limits are counted per running instance, so they slow abuse and are not a strict quota.
+
+## Invitation signup and device storage
+
+On Vercel, give each collector a unique configured access code. Both /signup and /login authenticate a preassigned identity. Do not share one invitation between collectors. Sites uses the hosting gateway identity. The onboarding draft is saved locally only after confirmation. Automatic backup is opt-in. Returning collectors can restore a cloud copy before creating a profile.
+
+A fresh server identity is required to open the app. The saved search index can still be used if connectivity drops during a session. Browser storage is namespaced per account and is not encrypted. Sign-out ends the server session but leaves local data on the device. Unassigned legacy saves never sync automatically. The owner-private Sites preview offers explicit device recovery. A multi-account Vercel deployment requires a prior export for legacy local-only data, or restoration from the account backup.

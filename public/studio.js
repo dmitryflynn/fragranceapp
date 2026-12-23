@@ -1,7 +1,7 @@
 
 let compareId='',houseView
 function visitHouse(name){
- pending++;trail.push([detail,scrollY]);detail='house:'+name;render();scrollTo(0,0);enter()
+ pending++;trail.push([detail,scrollY,detailSection]);detail='house:'+name;render();scrollTo(0,0);enter()
 }
 function followHouse(){
  const name=detail.slice(6)
@@ -89,8 +89,10 @@ function shelfCheck(r){
 }
 function studio(r){
  const logged=state.wears?.some(x=>x.id===detail&&x.day===localDay())
- return `<section id=studio><div class=duo><button class=chip onclick="pickSecond()">Compare</button><button class="chip ${logged?'active':''}" aria-pressed="${!!logged}" onclick="logWear()">${logged?'Worn today ✓':'Wear today'}</button></div>
- ${shelfSpotlight(r)}</section>`
+ const owned=state.Shelf.includes(detail)
+ const wear=`<button class="chip ${logged?'active':''}" aria-pressed="${!!logged}" onclick="logWear()">${logged?'Worn today ✓':'Wear today'}</button>`
+ return `<section id=studio>${owned?`<div class="duo ownerActions">${wear}<button class=chip onclick="toggle('Shelf',detail)">Remove from shelf</button></div>`:
+ `<div class="save saveBar"><button class=pill onclick="toggle('Shelf',detail)">+ Add to shelf</button>${heart(detail)}</div>`}</section>`
 }
 function pickSecond(){
  const id=detail

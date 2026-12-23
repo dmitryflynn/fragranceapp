@@ -254,6 +254,8 @@ function wordmark(name,mini=false){
  return `<img class="houseMark" referrerpolicy=no-referrer src="${esc(file)}" alt="${mini?'':esc(name)}" loading="${mini?'lazy':'eager'}" onerror="this.hidden=true;if(this.nextElementSibling)this.nextElementSibling.hidden=false">${mini?'<b class=initial hidden aria-hidden=true>'+esc(name[0])+'</b>':'<span class=markText '+(monogram?'':'hidden')+'>'+esc(name)+'</span>'}`
 }
 function normalizeCollection(user){
+ for(const key of ['lovedNotes','avoidedNotes'])if(user[key])user[key]=[...new Set(user[key].map(canonicalNote))]
+ if(user.lovedNotes)user.lovedNotes=user.lovedNotes.filter(n=>!user.avoidedNotes?.includes(n))
  const owned=new Set(user.Shelf)
  user.Shelf=[...owned]
  for(const k of ['Wishlist','Samples'])user[k]=[...new Set(user[k])].filter(id=>!owned.has(id))

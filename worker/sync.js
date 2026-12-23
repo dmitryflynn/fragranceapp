@@ -7,7 +7,7 @@ const ARCHIVE_GAP=600000,HISTORY_BYTES=12000000
 const vaultKeys=who=>{const base='collections/'+encodeURIComponent(who);return {current:base+'/current',history:base+'/history'}}
 async function parsed(object){
  if(!object)return null
- try{return await object.json()}catch{console.error('Unreadable stored object');return null}
+ try{return await object.json()}catch{throw Error('Unreadable stored object')}
 }
 // Best effort per running instance. It slows abuse, it is not a global quota.
 const buckets=new Map()
@@ -62,6 +62,7 @@ async function vault(req,env){
  const wrapped=stored?.schema==='kolone-v2'
  const current=wrapped?stored.current:stored
  const previous=wrapped?stored.previous:null
+ if(old&&!validState(current))throw Error('Invalid stored collection')
  if(req.method==='GET'){
   const query=new URL(req.url).searchParams,version=query.get('version')
   if(query.has('history')){
@@ -87,7 +88,7 @@ async function vault(req,env){
  let archived=wrapped&&stored.archived||0
  // Snapshot the outgoing copy before each burst of edits, and always before
  // a save that removes something. If that fails, refuse the save.
- if(current&&(now-archived>ARCHIVE_GAP||collectionSize(body.record)<collectionSize(current))){
+ if(current&&(now-archived>ARCHIVE_GAP||collectionSize(body.record)<collectionSize(current)||['Shelf','Samples','Wishlist'].some(k=>current[k].some(id=>!body.record[k].includes(id))))){
   if(!await archive(bucket,who,{saved:wrapped&&stored.saved||now-1,record:current}))return fail(503)
   archived=now
  }

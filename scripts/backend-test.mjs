@@ -47,10 +47,11 @@ assert.equal((await as('bob','/api/vault?version='+history[0].version)).status,4
 const {revision}=await get('ann')
 const race=await Promise.all(['a','b'].map(name=>as('ann','/api/vault',{method:'POST',body:{revision,record:{...blank,name}}})))
 assert.deepEqual(race.map(x=>x.status).sort(),[200,409])
-// A damaged record no longer breaks the account.
+// Never replace an unreadable collection with an empty device.
 await bucket.put('collections/dan/current','{broken')
-assert.equal((await get('dan')).record,null)
-await save('dan',good)
+assert.equal((await as('dan','/api/vault')).status,500)
+assert.equal((await as('dan','/api/vault',{method:'POST',body:{revision:'',record:good}})).status,500)
+await bucket.put('collections/dan/current',JSON.stringify(good))
 
 // Catalog input is checked and one bad query never drops the index.
 minutes(2)
@@ -107,6 +108,7 @@ assert.equal((await form('ann',{action:'delete',confirm:'no'})).status,400)
 assert.equal((await form('ann',{action:'delete',confirm:'DELETE'})).status,303)
 assert.deepEqual([...bucket.data.keys()].filter(k=>k.includes('/ann/')),['collections/ann/current'])
 for(const opts of [{},{method:'POST',body:{revision:'',record:good}}])assert.equal((await as('ann','/api/vault',opts)).status,410)
+assert.equal((await upload('ann',1)).status,410)
 await form('ann',{action:'resume'})
 await save('ann',good)
 assert.equal((await get('dan')).record.name,'Good')
@@ -120,7 +122,7 @@ assert.equal((await worker.fetch(new Request(O+'/api/vault'),{ACCOUNT:'x',BUCKET
 console.log('History, identity, validation, limits, photos, deletion and caching passed')
 
 // The Vercel front door.
-const code=newCode(),secret='s'.repeat(40),accounts='ann:'+hashCode('ann',code)+',bob:'+hashCode('bob',newCode())
+const bobCode=newCode(),code=newCode(),secret='s'.repeat(40),accounts='ann:'+hashCode('ann',code)+',bob:'+hashCode('bob',bobCode)
 const app=createApp({worker,bucket,secret,accounts})
 const visit=(path,o={},target=app)=>target(new Request(O+path,{redirect:'manual',...o}))
 assert.equal((await visit('/')).headers.get('location'),'/login')
@@ -135,6 +137,22 @@ const line=entered.headers.get('set-cookie'),cookie=line.split(';')[0]
 assert(/HttpOnly; Secure; SameSite=Lax/.test(line))
 assert.equal((await (await visit('/api/vault',{headers:{cookie}})).json()).record.name,'Good')
 assert.equal((await visit('/api/vault',{headers:{cookie:cookie.slice(0,-2)+'xx'}})).status,401)
+const signup=await visit('/signup',{method:'POST',headers:{origin:O},body:new URLSearchParams({code:bobCode})})
+assert.equal(signup.headers.get('location'),'/?join')
+const bobCookie=signup.headers.get('set-cookie').split(';')[0]
+const client=async cookie=>{
+ const r=await visit('/client-session.js',{headers:{cookie}})
+ assert.match(r.headers.get('cache-control'),/no-store/)
+ return JSON.parse((await r.text()).split('=')[1]).id
+}
+const annId=await client(cookie),bobId=await client(bobCookie)
+assert.notEqual(annId,bobId)
+assert.match(await (await visit('/account',{headers:{cookie}})).text(),new RegExp('name=account value="'+annId+'"'))
+const staleHeaders={cookie:bobCookie,origin:O,'x-kolone-account':annId,'x-kolone':'1'}
+assert.equal((await visit('/api/vault',{headers:staleHeaders})).status,403)
+assert.equal((await visit('/api/vault',{headers:staleHeaders,method:'POST',body:'{}'})).status,403)
+assert.equal((await visit('/account',{headers:staleHeaders,method:'POST',body:'action=delete&confirm=DELETE&account='+annId})).status,403)
+assert.equal((await visit('/api/vault',{headers:{...staleHeaders,'x-kolone-account':bobId}})).status,200)
 const [body,mac]=cookie.split('=')[1].split('.')
 const swapped=Buffer.from(Buffer.from(body,'base64url').toString().replace('ann','bob')).toString('base64url')
 assert.equal((await visit('/api/vault',{headers:{cookie:'__Host-kolone='+swapped+'.'+mac}})).status,401)
