@@ -32,7 +32,7 @@ function cover(order){
  if(slot>=0)watchPick(id,slot===0)
  return `<section class=campaign aria-label="Featured fragrances">
  <button class=poster aria-label="Open ${esc(r[0])}" onclick="openItem('${id}')">${bottleImage(id,r,true)}</button>
- <small class=pick>${icon('star',16)} ${purpose}${match?' · '+match.score+'/100':''}</small>
+ <small class=pick>${icon('star',16)} ${purpose}${match&&!learning()?' · '+match.score+'/100':slot>=0?' · '+(shopEase(r)?'Easy to find':'Discovery'):''}</small>
  <button class=skipPick onclick="hidePick('${id}')" aria-label="Hide ${esc(r[0])} from recommendations">Hide</button>${state.Shelf.includes(id)?onShelf():''}
  <div class=caption><button class=heroBrand aria-label="Visit ${esc(r[1])}" onclick="visitHouse(map['${id}'][1])">${brandRef(r[1],'display')}</button>${scentTitle(r[0],r[1],'h1')}<p>${esc(notesOf(r).slice(0,3).join(' · ')||r[7].join(' · '))}</p>
  <div class=heroActions><button class=pill onclick="openItem('${id}')">View fragrance ${icon('right',18)}</button>${heart(id)}</div></div>

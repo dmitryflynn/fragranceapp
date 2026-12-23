@@ -26,7 +26,7 @@ fs.mkdirSync('dist/.openai',{recursive:true})
 fs.copyFileSync('.openai/hosting.json','dist/.openai/hosting.json')
 const read=name=>fs.readFileSync(name,'utf8')
 let search=swap(read('public/search.js'),'\nonmessage=async({data})=>postMessage(await queryCatalog(data))','')
-search=swap(search,"importScripts('frequency.js','model.js')",read('public/frequency.js')+'\n'+read('public/model.js'))
+search=swap(search,"importScripts('frequency.js','model.js','stock.js')",['frequency.js','model.js','stock.js'].map(name=>read('public/'+name)).join('\n'))
 search=swap(search,"fetch('data/index.json')","asset(null,null,'/data/index.json')")
 // One bad query must not throw away an index that already loaded.
 search=swap(search,'catch(e){ready=null;','catch(e){console.error("Catalog query failed",e?.message);if(!rows)ready=null;')

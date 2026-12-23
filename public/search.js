@@ -1,4 +1,4 @@
-importScripts('frequency.js','model.js')
+importScripts('frequency.js','model.js','stock.js')
 const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')
 let rows,ready
 function entry(r,notes=notesOf(r),perfumer=r[6]){
@@ -96,40 +96,56 @@ function fastFit(profile){
   const gain=32*positive/mass+24*Math.max(0,best-worst)+18*high+21*Math.min(1,liked)
   const loss=38*negative/mass+27*Math.max(0,worst-best)-18*low+60*less
   const support=evidenceScale(hits,liked,negative,best,worst,high,low)*Math.min(1,.42+.14*Math.log1p(Math.min(profile.support,hits+1))+.07*Math.min(reliable,4)+(liked||less?.22:0))
-  return Math.max(2,Math.min(98,50+(gain-loss)*support+stage))
+  return Math.max(2,Math.min(98,50+curve(((gain-loss)*support+stage-profile.shift)*profile.scale)))
  }
+}
+// Picks come from two shortlists. `shops` holds scents people can realistically
+// find (see stock.js) and `finds` holds everything else. Slots alternate between
+// them, so a page always mixes something to go and smell with something new.
+const shortlist=100
+// An easy-to-find scent must stay this close to the best alternative.
+const mixMargin=10,similarMargin=25
+function offer(list,candidate){
+ list.push(candidate)
+ list.sort((a,b)=>b.quality-a.quality)
+ if(list.length>shortlist)list.pop()
 }
 function recommendations(m){
  const daily=m.mode==='daily',similar=m.mode==='similar'
  const source=similar?m.seed[0]:null
  const profile=makeProfile(m.taste||m)
- const skip=new Set(m.exclude),leaders=[],owned=new Map()
+ const skip=new Set(m.exclude),shops=[],finds=[],owned=new Map()
  const recent=new Set(m.recent),seen=new Set(m.seen),shelf=new Set(m.shelf),collection=[]
  const context=m.context||[]
  const hidden=new Set(m.hidden)
  const stageReady=profile.stages.size>0
  const own=(r,notes)=>{const line=lineOf(r,notes);owned.has(line.house)?owned.get(line.house).push(line):owned.set(line.house,[line])}
  for(const x of rows){
-  if(skip.has(x.r[8]))own(x.r,x.notes)
+  // A top pick rests for a week, along with its reissues.
+  if(skip.has(x.r[8])||daily&&recent.has(x.r[8]))own(x.r,x.notes)
   if(shelf.has(x.r[8]))collection.push(scentVector(x.r[7],x.notes))
  }
  if(source)own(source)
  const enough=stageReady||profile.pairs.size||profile.neighbors.length||profile.loves.size||profile.evidence.size||profile.avoids.size
  const {starts,ids,values,keys}=vectors(),fit=!similar&&enough?fastFit(profile):null
  let target,dense
+ const compared=new Set(similar?comparedWith(source[8]):[])
  if(similar){
   target=scentVector(source[7],notesOf(source));dense=new Float64Array(keys.size)
   for(const [key,v] of target)if(keys.has(key))dense[keys.get(key)]=v
  }
  for(let i=0;i<rows.length;i++){
-  const x=rows[i],id=x.r[8]
+  const x=rows[i],id=x.r[8],ease=x.ease??=shopEase(x.r)
   if(starts[i]===starts[i+1]||skip.has(id)||hidden.has(id))continue
   let quality,base=50
   if(similar){
    quality=0
    for(let j=starts[i];j<starts[i+1];j++)quality+=values[j]*dense[ids[j]]
-   if(!quality||profile.avoids.size&&(hasNote(x.notes,avoidedNotes(profile))||leadsWith(x.r[7],avoidedAccords(profile))))continue
+   if(!quality&&!compared.has(id)||profile.avoids.size&&(hasNote(x.notes,avoidedNotes(profile))||leadsWith(x.r[7],avoidedAccords(profile))))continue
    quality=100*Math.min(1,quality)
+   // Known comparisons lead. A shared audience breaks near ties.
+   if(compared.has(id))quality+=200
+   else if(x.r[9]===source[9])quality+=5
   }else{
    const value=fit?fit(i):0
    // Zero means nothing in common, or an avoided note. Only daily discovery may explore the first.
@@ -142,65 +158,80 @@ function recommendations(m){
    base=value||50
    // Reward informative listings on a cold start, never their order in the index.
    if(!value)quality+=Math.min(1,x.notes.length/5)*.6+Math.min(1,x.r[7].length/3)*.4
+   // Lean toward well-known scents. Undated records and short runs are hard to try.
+   if(ease===2)quality+=4
+   else if(!ease&&(!Number(x.r[2])||shortRun.test(x.r[0])))quality-=4
   }
-  if(leaders.length===100&&quality<=leaders[99].quality)continue
+  const list=ease?shops:finds
+  if(list.length===shortlist&&quality<=list[shortlist-1].quality)continue
   const line=lineOf(x.r,x.notes)
   if(owned.get(line.house)?.some(o=>sameLine(o,line)))continue
   let shared
   if(similar){
    const v=scentVector(x.r[7],x.notes)
    shared=[...new Set([...x.r[7].map(a=>'a'+a),...x.notes.map(n=>'n'+canonicalNote(n))].filter(k=>target.has(k)).sort((a,b)=>target.get(b)*v.get(b)-target.get(a)*v.get(a)).map(k=>k.slice(1)))]
-   if(shared.length<2)continue
+   if(shared.length<2&&!compared.has(id))continue
   }
-  leaders.push({x,quality,base,shared,line,penalty:0})
-  leaders.sort((a,b)=>b.quality-a.quality)
-  if(leaders.length>100)leaders.pop()
+  offer(list,{x,quality,base,shared,line,penalty:0})
  }
- for(const c of leaders)c.v=scentVector(c.x.r[7],c.x.notes)
+ const all=()=>[...shops,...finds]
+ for(const c of all())c.v=scentVector(c.x.r[7],c.x.notes)
  if(daily){
-  for(const c of leaders){
+  for(const c of all()){
    const r=c.x.r,id=r[8]
    c.context=Math.min(2,context.filter(k=>r[7].some(a=>a.includes(k))).length)
    c.overlap=0
    for(const v of collection)c.overlap=Math.max(c.overlap,scentSimilarity(c.v,v))
-   c.repeat=recent.has(id)?7:seen.has(id)?2:0
+   c.repeat=seen.has(id)?3:0
   }
  }
  const out=[]
- const targetFit=leaders[0]?.base
- while(leaders.length&&out.length<(daily?4:6)){
-  // Ranking changes presentation only. A fresh lead must stay close to the original.
+ while(shops.length+finds.length&&out.length<(daily?4:6)){
   const slot=out.length
   const rank=c=>{
    if(!daily)return c.quality-c.penalty
-   if(!slot&&c.base<targetFit-2)return -Infinity
    const adjusted=c.quality-c.penalty-c.repeat
    if(!slot)return adjusted+c.context*.75
    if(slot===1)return adjusted+.6*(c.base-c.quality)
    if(slot===2)return adjusted+1.5*c.context-10*c.overlap
    return adjusted-6*c.overlap-c.penalty*.5
   }
-  let best=0
-  for(let i=1;i<leaders.length;i++)if(rank(leaders[i])>rank(leaders[best]))best=i
-  if(daily&&slot===3){
-   const pool=leaders.filter(c=>rank(c)>=rank(leaders[best])-7).sort((a,b)=>rank(b)-rank(a)).slice(0,32)
-   best=leaders.indexOf(pool[Math.abs(Math.trunc(m.day||0))%pool.length])
+  const top=list=>{
+   let best=0
+   for(let i=1;i<list.length;i++)if(rank(list[i])>rank(list[best]))best=i
+   return best
   }
-  const chosen=leaders.splice(best,1)[0],r=chosen.x.r
+  const shop=top(shops),find=top(finds)
+  const shopRank=shops.length?rank(shops[shop]):-Infinity,findRank=finds.length?rank(finds[find]):-Infinity
+  // Similar shows the closest match on even slots and a findable one on odd slots.
+  // Daily and taste picks alternate, findable first.
+  let list
+  if(similar)list=shopRank>=findRank||slot%2&&shopRank>=findRank-similarMargin?shops:finds
+  else list=slot%2?(findRank>=shopRank-mixMargin?finds:shops):(shopRank>=findRank-mixMargin?shops:finds)
+  let best=list===shops?shop:find
+  if(daily&&slot===3){
+   const pool=list.filter(c=>rank(c)>=rank(list[best])-7).sort((a,b)=>rank(b)-rank(a)).slice(0,32)
+   best=list.indexOf(pool[Math.abs(Math.trunc(m.day||0))%pool.length])
+  }
+  const chosen=list.splice(best,1)[0],r=chosen.x.r
   if(daily)out.push(r[8])
   else{
    const match=similar?null:evaluateFit(chosen.v,profile,true,stageReady?catalogStages(chosen.x):undefined)
    out.push({r,score:match?.score,shared:chosen.shared||(match.positive.length?match.positive:match.parts.development.notes)})
   }
-  for(let i=leaders.length-1;i>=0;i--){
-   const candidate=leaders[i]
-   if(sameLine(chosen.line,candidate.line)){leaders.splice(i,1);continue}
+  for(const pool of [shops,finds])for(let i=pool.length-1;i>=0;i--){
+   const candidate=pool[i]
+   if(sameLine(chosen.line,candidate.line)){pool.splice(i,1);continue}
    const sameHouse=r[1]===candidate.x.r[1]
    const likeness=scentSimilarity(chosen.v,candidate.v)
    const penalty=similar?(sameHouse?3:0):(sameHouse?9:0)+Math.max(0,likeness-.38)*24
    candidate.penalty=Math.max(candidate.penalty,penalty)
   }
  }
+ // With very strict filters a repeat still beats an empty page.
+ if(daily&&!out.length&&recent.size)return recommendations({...m,recent:[]})
+ // Slots decide what is included. People read the list best match first.
+ if(m.mode==='taste')out.sort((a,b)=>b.score-a.score)
  return {seq:m.seq,out}
 }
 const avoidedNotes=p=>p.avoidedNotes??=[...p.avoids].filter(k=>k[0]==='n').map(k=>k.slice(1))

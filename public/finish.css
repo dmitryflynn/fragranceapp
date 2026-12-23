@@ -488,3 +488,18 @@ html{-webkit-tap-highlight-color:transparent}
 .viewerInfo h3{margin:4px 0 0}
 .viewerInfo .circle{flex:none}
 .viewerInfo .circle{font-size:24px;line-height:1}
+
+/* Scents you know: bottles on white, three answers under each. */
+.knownGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;padding:2px}
+.knownScent{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 6px 6px}
+.knownScent .bottle{width:100%;height:112px;border-radius:15px;margin:0 0 9px;overflow:hidden}
+.knownScent .bottle img{width:100%;height:100%;object-fit:contain}
+html body .knownScent strong{font-size:.95rem;text-transform:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.knownScent small{opacity:.72;margin:3px 0 8px;font-size:.78rem}
+.knownScent .noteVotes{margin:auto 0 0;width:100%;grid-template-columns:1fr 1fr}
+.knownScent .noteVotes button:last-child{grid-column:1/-1}
+.joinBody .knownCount{margin:12px 2px}
+.fitLearning .chip{margin-top:10px}
+.knownScent .bottle{position:relative}
+html body .knownScent .bottle img{position:absolute;inset:7px;width:calc(100% - 14px);height:calc(100% - 14px);max-height:none;margin:0;padding:0;transform:none;object-fit:contain}
+html body .signal .chip{text-transform:none}

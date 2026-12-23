@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import vm from 'node:vm'
-const source=['frequency','model','search'].map(k=>fs.readFileSync('public/'+k+'.js','utf8')).join('\n')
+const source=['frequency','model','stock','search'].map(k=>fs.readFileSync('public/'+k+'.js','utf8')).join('\n')
 const index=fs.readFileSync('.compiled/data/index.json','utf8')
 const start=text=>{const c=vm.createContext({console,importScripts(){},postMessage(){},fetch:async()=>({json:async()=>JSON.parse(text)})});vm.runInContext(source,c);return c}
 const c=start(index)
@@ -75,3 +75,32 @@ const stageDrift=vm.runInContext(`(()=>{
 })()`,c)
 assert(stageDrift<.001)
 console.log('Stage-aware score parity passed')
+
+{
+ // Free-plan promises: a week between repeats, a findable mix, fair scores.
+ const ease=id=>vm.runInContext(`shopEase(rows.find(x=>x.r[8]==='${id}').r)`,c)
+ for(const taste of [{},{loves:['acitrus'],support:1},{loves:['nvanilla'],avoids:['noud'],support:2}]){
+  const leads=[]
+  for(let day=20810;day<20840;day++){
+   const out=await ask({mode:'daily',day,taste,recent:leads.slice(-7),seen:leads})
+   assert(!leads.slice(-7).includes(out[0]),'A top pick repeated within a week')
+   const easy=out.filter(id=>ease(id)>0).length
+   assert(easy===2,'Expected two easy to find and two discoveries, got '+easy)
+   leads.push(out[0])
+  }
+ }
+ // An impossible filter still returns a repeat instead of an empty page.
+ const only=await ask({mode:'daily',day:20810,taste:{}})
+ assert(only.length===4)
+ // Known comparisons lead Similar in both directions.
+ const row=id=>vm.runInContext(`rows.find(x=>x.r[8]==='${id}').r`,c)
+ assert((await ask({mode:'similar',seed:[row('9828')],exclude:['9828']})).some(x=>x.r[8]==='34696'))
+ assert((await ask({mode:'similar',seed:[row('50384')],exclude:['50384']})).some(x=>x.r[8]==='33519'))
+ // Every id on our list exists and is spelled the way the catalog spells it.
+ const wrong=vm.runInContext(`(()=>{const m=new Map(rows.map(x=>[x.r[8],x.r]));return [...familiarScents,...stapleScents].filter(([id,name,house])=>m.get(id)?.[0]!==name||m.get(id)?.[1]!==house).length+comparedGroups.flat().filter(id=>!m.has(id)).length})()`,c)
+ assert.equal(wrong,0)
+ // Fifty is average: about half of well-known scents land on each side.
+ const share=vm.runInContext(`(()=>{const p=makeProfile({loves:['acitrus','nbergamot'],support:2});const s=stapleScents.map(([id])=>evaluateFit(scentVector(...[7].map(i=>rows.find(x=>x.r[8]===id).r[i]),rows.find(x=>x.r[8]===id).notes),p)?.value??50);return s.filter(v=>v>50).length/s.length})()`,c)
+ assert(share>.3&&share<.65,'Scores lean one way: '+share)
+}
+console.log('Weekly rest, findable mix, known comparisons and centered scores passed')

@@ -4,7 +4,7 @@ import vm from 'node:vm'
 import assert from 'node:assert/strict'
 const ctx=vm.createContext({importScripts(){},fetch:async()=>({json:async()=>JSON.parse(fs.readFileSync('.compiled/data/index.json'))}),
  localDay:()=> '2026-12-23',ratedIds:()=>['1','2']})
-for(const name of ['frequency','model','search','intelligence'])vm.runInContext(fs.readFileSync('public/'+name+'.js','utf8'),ctx)
+for(const name of ['frequency','model','stock','search','intelligence'])vm.runInContext(fs.readFileSync('public/'+name+'.js','utf8'),ctx)
 const run=code=>vm.runInContext(code,ctx)
 await run('init()')
 const ids=run('new Map(rows.map((x,i)=>[x.r[8],i]))')
@@ -27,9 +27,10 @@ for(const [name,taste] of Object.entries(profiles)){
   picks.push(...fresh);leads.push(fresh[0])
  }
  const mean=loss.reduce((a,b)=>a+b,0)/30
- const row={name,distinct:new Set(picks).size,leads:new Set(leads).size,first1200:picks.filter(id=>ids.get(id)<1200).length,meanLoss:+mean.toFixed(2)}
+ const row={name,distinct:new Set(picks).size,leads:new Set(leads).size,first1200:picks.filter(id=>ids.get(id)<1200&&!run('stapleIds').has(id)).length,meanLoss:+mean.toFixed(2)}
  console.log(row)
  stats.push(row)
 }
+// Our own well-known list may lead. Being early in the index must not.
 assert(stats[0].first1200<20)
-assert(stats.every(x=>x.leads>=8&&x.meanLoss<2))
+assert(stats.every(x=>x.leads>=8&&x.meanLoss<4.5)) // Scores spread up to 2.2 times wider than before.
