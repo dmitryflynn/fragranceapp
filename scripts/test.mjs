@@ -1,7 +1,8 @@
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 let worker=(await import('data:text/javascript;base64,'+fs.readFileSync('dist/server/index.js').toString('base64'))).default
-let db=new Map(), env={BUCKET:{async get(k){return db.get(k)},async put(k,v,opt){db.set(k,{body:v,json:async()=>JSON.parse(v),...opt})},async head(k){return db.has(k)}}}
+import {memoryBucket} from './memory-bucket.mjs'
+let env={BUCKET:memoryBucket()},db=env.BUCKET.data
 let url='https://accord.test',call=(path,opts)=>worker.fetch(new Request(url+path,opts),env,{waitUntil(){}})
 for(let path of ['/','/data/index.json','/icon.svg','/photos.js','/dock.js']){
  let res=await call(path)
@@ -14,9 +15,9 @@ const route='/bottle/9828/1536',headers={'oai-authenticated-user-id':'collector'
 assert.equal((await call(route,{...opts,headers:{}})).status,403)
 assert.equal((await call(route,{...opts,body:body.slice(3)})).status,415)
 assert.equal((await call(route,opts)).status,200)
-assert.equal(db.size,2)
+assert.equal(db.size,5)
 for(let size of [128,384,768,1536])assert.deepEqual(Buffer.from(await (await call('/bottle/9828/'+size,{headers})).arrayBuffer()),jpg)
-console.log('Asset integrity, upload, read, deduplication and validation passed with test storage')
+console.log('Asset integrity, upload, read and validation passed with test storage')
 
 const vm=await import('node:vm')
 const html=fs.readFileSync('public/index.html','utf8')

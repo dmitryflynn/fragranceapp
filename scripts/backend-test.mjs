@@ -1,0 +1,167 @@
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import {join} from 'node:path'
+import {execFileSync} from 'node:child_process'
+import {memoryBucket} from './memory-bucket.mjs'
+import sites from '../dist/server/index.js'
+import worker from '../dist/vercel/worker.mjs'
+import {createApp} from '../vercel/app.mjs'
+import {newCode,hashCode} from '../vercel/session.mjs'
+const O='https://kolone.test',ctx={waitUntil(){}}
+const realNow=Date.now
+let shift=0
+Date.now=()=>realNow()+shift
+const minutes=n=>{shift+=n*60000}
+const bucket=memoryBucket()
+const as=(who,path,{method='GET',body,headers={}}={})=>worker.fetch(new Request(O+path,{method,body:body&&typeof body==='object'&&!(body instanceof Uint8Array)?JSON.stringify(body):body,headers:{origin:O,'x-kolone':'1',...headers}}),{BUCKET:bucket,ACCOUNT:who},ctx)
+const blank={Shelf:[],Wishlist:[],Samples:[],custom:[],prefs:[],name:'',inventory:{},wears:[]}
+const get=async(who,q='')=>(await as(who,'/api/vault'+q)).json()
+const save=async(who,record)=>{
+ const {revision}=await get(who),res=await as(who,'/api/vault',{method:'POST',body:{revision,record}})
+ assert.equal(res.status,200);return (await res.json()).revision
+}
+
+// A forged gateway header means nothing outside the Sites build.
+const forged={headers:{'oai-authenticated-user-id':'victim'}}
+for(const path of ['/api/vault','/account'])assert.equal((await as(undefined,path,forged)).status,401)
+assert.equal((await as(undefined,'/api/catalog',{method:'POST',body:{mode:'brands'},...forged})).status,401)
+assert.equal((await sites.fetch(new Request(O+'/api/vault',forged),{BUCKET:memoryBucket()},ctx)).status,200)
+
+// Recovery reaches past a bad save and the edits after it.
+const good={...blank,Shelf:['472','6458'],rating472:5,name:'Good'}
+await save('ann',good)
+await save('ann',blank)
+for(let i=0;i<8;i++)await save('ann',{...blank,name:'Edit '+i})
+let {history}=await get('ann','?history')
+const versions=await Promise.all(history.map(x=>get('ann','?version='+x.version)))
+assert(versions.some(x=>x.record.name==='Good'&&x.record.Shelf.length===2))
+assert(history.length<4,'quick edits must not flood history')
+const writes=bucket.data.get('collections/ann/current').etag
+await save('ann',{...blank,name:'Edit 7'})
+assert.equal(bucket.data.get('collections/ann/current').etag,writes,'unchanged saves are free')
+for(let i=0;i<60;i++){minutes(24*60);await save('ann',{...blank,name:'Day '+i})}
+history=(await get('ann','?history')).history
+assert(history.length<=30&&history.length>20)
+assert.equal((await as('bob','/api/vault?version='+history[0].version)).status,404)
+const {revision}=await get('ann')
+const race=await Promise.all(['a','b'].map(name=>as('ann','/api/vault',{method:'POST',body:{revision,record:{...blank,name}}})))
+assert.deepEqual(race.map(x=>x.status).sort(),[200,409])
+// A damaged record no longer breaks the account.
+await bucket.put('collections/dan/current','{broken')
+assert.equal((await get('dan')).record,null)
+await save('dan',good)
+
+// Catalog input is checked and one bad query never drops the index.
+minutes(2)
+const ask=(body,who='ann')=>as(who,'/api/catalog',{method:'POST',body})
+const rose={mode:'search',custom:[],q:'rose',start:0}
+assert.equal((await ask(rose)).status,200)
+for(const bad of ['nope',[],{mode:'x'},{mode:'similar'},{...rose,q:5},{...rose,start:-5},{...rose,start:1e9},{...rose,custom:[[1]]},{mode:'house'},{mode:'daily'},{mode:'similar',seed:[['x']]}])assert.equal((await ask(bad)).status,400,JSON.stringify(bad))
+assert.equal((await ask({mode:'search',q:'rose'})).status,200)
+assert.equal((await ask({mode:'taste',taste:{weights:[['nrose',null],[1,2]],examples:[[1,null]],pairs:'x',loves:[4,'nrose']},exclude:[1]})).status,200)
+let refused
+for(let i=0;i<200&&!refused;i++)refused=(await ask({mode:'nope'},'flood')).status===429
+assert(refused)
+assert.equal((await ask(rose)).status,200,'limits are per account')
+
+// Photos: replace, limit, isolate, delete.
+const image=n=>{const b=Buffer.alloc(64,n);b.set([255,216,255]);return b}
+const pack=n=>Buffer.concat([0,1,2,3].flatMap(i=>{const l=Buffer.alloc(4);l.writeUInt32BE(64);return [l,image(n+i)]}))
+const upload=(who,n,id='9828')=>as(who,'/bottle/'+id+'/1536',{method:'POST',body:new Uint8Array(pack(n)),headers:{'x-accord':'photo'}})
+for(let i=0;i<10;i++)assert.equal((await upload('ann',i*4)).status,200)
+const stored=who=>[...bucket.data.keys()].filter(k=>k.startsWith('accounts/'+who+'/photos/'))
+assert.equal(stored('ann').length,4)
+const own=await as('ann','/bottle/9828/128')
+assert.deepEqual(Buffer.from(await own.arrayBuffer()),image(36))
+assert.equal((await as('ann','/bottle/9828/128',{headers:{'if-none-match':own.headers.get('etag')}})).status,304)
+minutes(2)
+await Promise.all(['472','6458','3865'].map((id,i)=>upload('ann',i,id)))
+assert.equal(stored('ann').length,16,'parallel uploads all land')
+const realFetch=globalThis.fetch
+let hits=0
+try{
+ globalThis.fetch=async()=>{hits++;return new Response(image(1),{headers:{'cache-control':'max-age=600'}})}
+ assert.equal((await as('bob','/bottle/9828/128')).headers.get('x-photo-source'),'catalog')
+ await as('bob','/bottle/9828/128')
+ for(let i=0;i<3;i++)await as('bob','/ingredient/179')
+ assert.equal(hits,2,'supplier images are cached')
+ minutes(11);await as('bob','/ingredient/179');assert.equal(hits,3)
+ assert.equal((await as('ann','/bottle/472/128',{method:'DELETE',headers:{'x-accord':'photo'}})).status,200)
+ assert.equal(stored('ann').length,12)
+}finally{globalThis.fetch=realFetch}
+const full=await bucket.get('accounts/ann/photos.json').then(x=>x.json())
+for(let i=0;i<300;i++)full.photos[String(5000000+i)]={bytes:1,variants:{}}
+await bucket.put('accounts/ann/photos.json',JSON.stringify(full))
+assert.equal((await upload('ann',1,'33519')).status,413)
+assert.equal(stored('ann').length,12,'refused uploads leave nothing behind')
+
+// Account page and deletion.
+const form=(who,data,origin=O)=>as(who,'/account',{method:'POST',body:new URLSearchParams(data).toString(),headers:{origin}})
+const page=await (await as('ann','/account')).text()
+assert.match(page,/download=current/)
+const backup=await (await as('ann','/account?download=current')).json()
+assert(backup.version===1&&backup.collection.Shelf)
+assert.equal((await form('ann',{action:'delete',confirm:'DELETE'},'https://evil.test')).status,403)
+assert.equal((await form('ann',{action:'delete',confirm:'no'})).status,400)
+assert.equal((await form('ann',{action:'delete',confirm:'DELETE'})).status,303)
+assert.deepEqual([...bucket.data.keys()].filter(k=>k.includes('/ann/')),['collections/ann/current'])
+for(const opts of [{},{method:'POST',body:{revision:'',record:good}}])assert.equal((await as('ann','/api/vault',opts)).status,410)
+await form('ann',{action:'resume'})
+await save('ann',good)
+assert.equal((await get('dan')).record.name,'Good')
+
+// Assets revalidate cheaply and unknown failures stay contained.
+const js=await as('ann','/app.js')
+assert.equal((await as('ann','/app.js',{headers:{'if-none-match':js.headers.get('etag')}})).status,304)
+assert.equal((await as('ann','/',{method:'POST',body:'x'})).status,405)
+const quiet=console.error;console.error=()=>{}
+assert.equal((await worker.fetch(new Request(O+'/api/vault'),{ACCOUNT:'x',BUCKET:{get(){throw Error('down')}}},ctx)).status,500)
+console.log('History, identity, validation, limits, photos, deletion and caching passed')
+
+// The Vercel front door.
+const code=newCode(),secret='s'.repeat(40),accounts='ann:'+hashCode('ann',code)+',bob:'+hashCode('bob',newCode())
+const app=createApp({worker,bucket,secret,accounts})
+const visit=(path,o={},target=app)=>target(new Request(O+path,{redirect:'manual',...o}))
+assert.equal((await visit('/')).headers.get('location'),'/login')
+for(const path of ['/app.js','/data/index.json','/data/0.json','/api/vault','/bottle/9828/128'])assert.equal((await visit(path,forged)).status,401)
+assert.equal((await visit('/app.webmanifest')).status,200)
+const login=(value,origin=O)=>visit('/login',{method:'POST',body:new URLSearchParams({code:value}),headers:{origin,'x-real-ip':'1.1.1.1'}})
+assert.equal((await login(code,'https://evil.test')).status,403)
+assert.equal((await login('WRONG')).status,401)
+const entered=await login(code.toLowerCase().replaceAll('-',' '))
+assert.equal(entered.status,303)
+const line=entered.headers.get('set-cookie'),cookie=line.split(';')[0]
+assert(/HttpOnly; Secure; SameSite=Lax/.test(line))
+assert.equal((await (await visit('/api/vault',{headers:{cookie}})).json()).record.name,'Good')
+assert.equal((await visit('/api/vault',{headers:{cookie:cookie.slice(0,-2)+'xx'}})).status,401)
+const [body,mac]=cookie.split('=')[1].split('.')
+const swapped=Buffer.from(Buffer.from(body,'base64url').toString().replace('ann','bob')).toString('base64url')
+assert.equal((await visit('/api/vault',{headers:{cookie:'__Host-kolone='+swapped+'.'+mac}})).status,401)
+const changed=createApp({worker,bucket,secret,accounts:'ann:'+hashCode('ann',newCode())})
+assert.equal((await visit('/api/vault',{headers:{cookie}},changed)).status,401,'new code ends old sessions')
+minutes(8*24*60)
+assert((await visit('/',{headers:{cookie}})).headers.get('set-cookie'),'active sessions renew')
+minutes(401*24*60)
+assert.equal((await visit('/api/vault',{headers:{cookie}})).status,401)
+let stopped
+for(let i=0;i<25;i++)stopped=(await login('WRONG')).status
+assert.equal(stopped,429)
+for(const broken of [{secret:'short',accounts},{secret,accounts:''},{secret,accounts:'bad'}])assert.equal((await visit('/',{},createApp({worker,bucket,...broken}))).status,503)
+console.error=quiet
+console.log('Sign-in, forged sessions, expiry, lockout and closed defaults passed')
+
+// Correcting a supplemental scent survives the next build.
+const dir=fs.mkdtempSync(join(os.tmpdir(),'kolone-patch-'))
+try{
+ for(const k of ['public','catalog','scripts','package.json'])fs.cpSync(k,join(dir,k),{recursive:true})
+ const row=JSON.parse(fs.readFileSync('.compiled/data/'+105520%128+'.json'))['105520'].slice(0,12)
+ row[0]='Corrected Name'
+ fs.writeFileSync(join(dir,'patch.json'),JSON.stringify({source:'test',rightsReference:'test',records:[row]}))
+ const run=(...args)=>execFileSync(process.execPath,args,{cwd:dir})
+ run('scripts/catalog-update.mjs','patch.json','--apply');run('scripts/compile.mjs')
+ const [,index]=JSON.parse(fs.readFileSync(join(dir,'.compiled/data/index.json')))
+ assert.equal(index.length,42063)
+ assert.equal(index.find(r=>r[0]==='105520')[1],'Corrected Name')
+}finally{fs.rmSync(dir,{recursive:true})}
+console.log('Supplemental catalog corrections passed')

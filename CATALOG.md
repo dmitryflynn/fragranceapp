@@ -18,7 +18,7 @@ Run node scripts/build.mjs after source changes. Run node scripts/test.mjs and n
 
 The private catalog resolves Fragrantica thumbnail URLs on demand using numeric source IDs. External images are best effort. R2 preview entries are reused within upstream cache limits, capped at one day. Expired entries are overwritten on next successful fill. The browser may retry the source directly if the Worker cannot serve an image. Before commercial distribution, replace these external lookups with a licensed feed and clear temporary cache entries.
 
-Owner images use a per-fragrance pointer under refs/ and immutable content-addressed objects. The phone resizes and re-encodes images before sending, with no original retained. Changing a pointer does not delete past objects. Do not open uploads to other users without individual access control, server-side decoding and moderation. Set retention rules for unused objects before scaling.
+Owner images are listed in a per-account index and stored as immutable files. Older uploads on Sites use a pointer under refs/. The phone resizes and re-encodes images before sending, with no original retained. Do not open uploads to other users without individual access control, server-side decoding and moderation. Set retention rules for unused objects before scaling.
 
 ## Incremental releases
 
@@ -47,3 +47,13 @@ The build computes catalog frequencies with scripts/frequency.mjs. The client an
 A low rating opens optional feedback. Other ratings expose the same panel under My impressions. Specific feedback limits what transfers to other scents. Intensity needs observed projection. For a blend, two or more prominent notes narrow the combination. Seasons default to Northern Hemisphere meteorological seasons and can be set manually in Profile. A seasonal vote replaces the general rating for that season. The bottle’s own rating is excluded from its fit.
 
 The profile compares opposite ratings against up to 32 examples per side and reduces conflicting evidence. Pair effects use up to ten notes per example and require repeat evidence or a blend selection. The catalog receives up to 180 pair terms and 16 reference vectors. Only the strongest pair in each direction contributes. A matching ranked accord and user observations can increase a note’s weight. These are proxies for perception, not measured concentrations.
+
+## Backend operations
+
+The build writes two workers from the same source. `dist/server` runs on Sites and trusts the gateway identity header. `dist/vercel` ignores that header and accepts only a session that `vercel/session.mjs` has verified. Run `npm run build:vercel` for Vercel. There, one function serves every file, so the catalog is not public.
+
+Vercel needs `KOLONE_SECRET`, at least 32 random characters, `KOLONE_ACCOUNTS`, and a connected private Blob store. Create a code with `npm run access-code -- name` and add the printed entry to `KOLONE_ACCOUNTS`, separated by commas. Replacing an entry signs that person out everywhere. Changing the secret signs everyone out. Redeploy after either change. If settings are missing the site returns 503. Check `/api/health`.
+
+Online backups keep the copy from before each burst of edits and before any save that removes entries. The ten newest snapshots are kept, then one per older day, up to 30 and 12 MB. Collectors download backups, remove photos and delete online data at `/account`. After deletion, sync stays off until it is turned on again there.
+
+Photos are listed in one index per account, limited to 300 photos and 200 MB. Replacing or removing a photo deletes its old files. On Sites, files under `objects/` from before this change can be shared between accounts and are not deleted automatically. Rate limits are counted per running instance, so they slow abuse and are not a strict quota.
