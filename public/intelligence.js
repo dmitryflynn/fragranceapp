@@ -72,6 +72,7 @@ function tasteProfile(except='',seasonName=currentSeason(),mixedNotes){
  let directCount=0
  const plus=new Map(),minus=new Map(),examples=[],comparisons=[],pairs=new Map(),counts=new Map()
  const wears=new Map(),today=Date.parse(localDay())
+ const moods=wearMoods()
  for(const w of state.wears){
   const age=Math.max(0,(today-Date.parse(w.day))/86400000)
   if(Number.isFinite(age))wears.set(w.id,(wears.get(w.id)||0)+Math.pow(.5,age/90))
@@ -88,6 +89,10 @@ function tasteProfile(except='',seasonName=currentSeason(),mixedNotes){
   let weight=stars?[0,-1,-.62,0,.68,1][stars]:state.Shelf.includes(id)?.27:state.Wishlist.includes(id)?.13:state.Samples.includes(id)?.07:0
   if(stage==='Passed'&&!stars)weight=-.90
   else if(weight>=0)weight=Math.min(1,weight+recent)
+  // Nightly answers nudge a rating but never flip it. Without a rating they count
+  // for more, because they are the only opinion there is.
+  const mood=moods.get(id)||0
+  if(mood)weight=stars?weight+Math.max(-.12,Math.min(.12,.05*mood)):Math.max(-1,Math.min(1,weight+Math.max(-.6,Math.min(.45,.18*mood))))
   if(vote){weight=vote;seasonal=true}
   if(f.stages){
    const tiers=stageNotes(r)
@@ -360,7 +365,7 @@ const occasionFit={
 }
 // Points for wearing a scent today, with the reasons people see.
 function dayFit(r){
- const ctx=state.context?.date===localDay()?state.context:{},reasons=[]
+ const ctx=plannedDay||(state.context?.date===localDay()?state.context:{}),reasons=[]
  const scores=seasonScores(r),total=scores.reduce((n,x)=>n+x[1],0)
  let points=0
  if(total){
@@ -371,7 +376,7 @@ function dayFit(r){
   if(suits>.2)reasons.push(target?'Suits '+{Warm:'warm weather',Cool:'cool weather',Rain:'a rainy day'}[ctx.weather]:'Suits '+now.toLowerCase())
  }
  const chosen=occasionFit[ctx.occasion]
- const [good,bad]=chosen||occasionFit[new Date().getHours()>=18?'Evening':'Casual']
+ const [good,bad]=chosen||occasionFit[!plannedDay&&new Date().getHours()>=18?'Evening':'Casual']
  // The first accords describe a scent best, so they count most.
  let match=0,mass=0
  r[7].forEach((a,i)=>{const w=1/(1+.5*i);mass+=w;match+=good.test(a)?w:bad.test(a)?-w:0})
@@ -476,7 +481,7 @@ function monthlyReport(){
  </div>
  ${current!=='—'?`<div class=monthLead>${familyArt(current)}<div>Most worn accord<strong>${esc(current)}</strong></div></div>`:!recent.length?`<p>${state.Shelf.length?'Log a wear to see which accords you reach for most.':'Your first wear starts your monthly scent diary.'}</p>`:''}
  ${prev.length?`<p>Last month · ${prev.length} ${prev.length===1?'wear':'wears'}${previous!=='—'?' · '+esc(previous):''}</p>`:''}
- ${start}</div>
+ ${recapButton()}${start}</div>
  ${state.Shelf.length&&gap.length?`<button class=gapLink onclick="go('Discover');season='${gap[0]}';render()"><span>Explore ${gap[0]} scents</span>${icon('right',18)}</button>`:''}
  ${idle.length?`<details><summary>Unworn in 30 days · ${idle.length}</summary>${idle.map(x=>preview(map[x.id],x.reason)).join('')}</details>`:''}
  ${tests.length?`<details><summary>Wear tests · ${tests.length}</summary>${tests.map(id=>preview(map[id],state.trials[id].stage)).join('')}</details>`:''}</section>`

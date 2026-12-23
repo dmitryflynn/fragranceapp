@@ -111,7 +111,8 @@ function offer(list,candidate){
  if(list.length>shortlist)list.pop()
 }
 function recommendations(m){
- const daily=m.mode==='daily',similar=m.mode==='similar'
+ // The Friday drop ranks like a daily page, with one more slot and its own seed.
+ const drop=m.mode==='drop',daily=drop||m.mode==='daily',similar=m.mode==='similar'
  const source=similar?m.seed[0]:null
  const profile=makeProfile(m.taste||m)
  const skip=new Set(m.exclude),shops=[],finds=[],owned=new Map()
@@ -186,7 +187,7 @@ function recommendations(m){
   }
  }
  const out=[]
- while(shops.length+finds.length&&out.length<(daily?4:6)){
+ while(shops.length+finds.length&&out.length<(drop?5:daily?4:6)){
   const slot=out.length
   const rank=c=>{
    if(!daily)return c.quality-c.penalty
@@ -241,7 +242,7 @@ async function queryCatalog(m){
  try{
  await (ready??=init())
  let extra=m.custom.map(r=>entry(r)),out=[]
- if(['daily','similar','taste'].includes(m.mode))return recommendations(m)
+ if(['daily','drop','similar','taste'].includes(m.mode))return recommendations(m)
  if(m.mode==='brands'){
  const counts=new Map()
  for(const {r} of (extra.length?[...extra,...rows]:rows))if(r[1])counts.set(r[1],(counts.get(r[1])||0)+1)

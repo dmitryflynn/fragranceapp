@@ -2,9 +2,9 @@ import {Readable} from 'node:stream'
 import {pipeline} from 'node:stream/promises'
 import {createApp} from './app.mjs'
 import {blobBucket} from './storage.mjs'
-import worker from './worker.mjs'
+import worker,{internal} from './worker.mjs'
 const stored=process.env.BLOB_READ_WRITE_TOKEN||process.env.BLOB_STORE_ID
-const app=createApp({worker,bucket:stored?blobBucket():null,secret:process.env.KOLONE_SECRET,accounts:process.env.KOLONE_ACCOUNTS})
+const app=createApp({worker,internal,bucket:stored?blobBucket():null,secret:process.env.KOLONE_SECRET,accounts:process.env.KOLONE_ACCOUNTS})
 export default async function handler(req,res){
  const headers=new Headers()
  for(const [k,v] of Object.entries(req.headers))if(!k.startsWith(':'))headers.set(k,Array.isArray(v)?v.join(', '):v)

@@ -14,7 +14,7 @@ function validState(s){try{
  return obj(s)&&['Shelf','Wishlist','Samples'].every(k=>Array.isArray(s[k])&&s[k].every(id))&&
  list(s.prefs)&&typeof s.name==='string'&&Array.isArray(s.custom)&&s.custom.every(row)&&
  obj(s.saved||{})&&Object.entries(s.saved||{}).every(([k,r])=>id(k)&&(!r||row(r)&&r[8]===k))&&
- Array.isArray(s.wears)&&s.wears.every(x=>id(x.id)&&list([x.day,x.name,x.brand]))&&
+ Array.isArray(s.wears)&&s.wears.every(x=>id(x.id)&&list([x.day,x.name,x.brand,x.weather??'',x.occasion??''])&&[undefined,-1,0,1].includes(x.feel))&&
  list(s.lovedNotes||[])&&list(s.avoidedNotes||[])&&list(s.houses||[])&&list(s.avoid||[])&&Array.isArray(s.presets||[])&&(s.presets||[]).every(x=>obj(x)&&list(Object.values(x)))&&
  (!s.fitSeason||seasons.includes(s.fitSeason))&&
  obj(s.feedback||{})&&Object.entries(s.feedback||{}).every(([k,f])=>id(k)&&obj(f)&&obj(f.stages??{})&&Object.entries(f.stages??{}).every(([j,v])=>['0','1','2'].includes(j)&&[1,-1].includes(v))&&(f.projection===undefined||['','Intimate','Moderate','Strong'].includes(f.projection))&&list(f.notes||[])&&list(f.loud||[])&&list(f.reasons||[])&&(f.reasons||[]).every(x=>['Blend','Sweetness','Intensity'].includes(x))&&obj(f.seasons||{})&&Object.entries(f.seasons||{}).every(([season,v])=>seasons.includes(season)&&[-1,0,1].includes(v)))&&

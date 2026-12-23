@@ -3,6 +3,7 @@ import {readAccounts,match,plausible,issue,verify,claimed,clear,LIFE} from './se
 import {revocations} from './revocation.mjs'
 import {invites,guest} from './invites.mjs'
 import {appPolicy} from './policy.mjs'
+import {pushKeys,allowedTick,sendDue} from './push.mjs'
 const open=new Set(['/app.webmanifest','/icon.png','/icon.svg'])
 const security={'X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY'}
 const plain=(status,extra={})=>new Response(null,{status,headers:{'Cache-Control':'no-store',...extra}})
@@ -33,7 +34,8 @@ async function small(req){
  }
  return text
 }
-export function createApp({worker,bucket,secret,accounts}){
+// `internal` is the worker's own storage helpers. Without it reminders stay off.
+export function createApp({worker,internal,bucket,secret,accounts,push={}}){
  let auth=null
  try{
   const list=readAccounts(accounts)
@@ -41,6 +43,7 @@ export function createApp({worker,bucket,secret,accounts}){
   if(secret?.length>=32&&list.size)auth={secret,accounts:list,owner:list.keys().next().value}
  }catch(e){console.error(e.message)}
  const guests=bucket&&invites(bucket)
+ const pushKey=auth&&bucket&&internal?pushKeys(secret).publicKey:''
  const ends=bucket&&revocations(bucket,LIFE)
  const tries=new Map()
  // One IPv6 customer usually holds a whole /64, so count that as one visitor.
@@ -64,6 +67,15 @@ export function createApp({worker,bucket,secret,accounts}){
   if(path==='/api/health')return Response.json({signIn:!!auth,storage:!!bucket},{status:auth&&bucket?200:503,headers:{'Cache-Control':'no-store'}})
   // Without sign-in settings nothing is served.
   if(!auth)return new Response('KOLONE is locked until sign-in is set up.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}})
+  // The hourly reminder job. Its address holds a secret token, so this is the one
+  // route that works without a session. It returns counts, never people.
+  if(path==='/api/tick'){
+   const at=req.method==='GET'&&pushKey&&allowedTick(url,secret,Date.now())
+   if(!at)return plain(404)
+   const invited=new Set((await guests.people()).map(p=>p.name))
+   const done=await sendDue({at,secret,store:internal.reminderStore(bucket),isAccount:who=>auth.accounts.has(who)||invited.has(who),...push})
+   return Response.json(done,{headers:{'Cache-Control':'no-store'}})
+  }
   if(path==='/login'||path==='/signup'){
    const join=path==='/signup'
    if(req.method==='GET')return loginPage('',200,join)
@@ -81,7 +93,7 @@ export function createApp({worker,bucket,secret,accounts}){
    return name?plain(303,{Location:join?'/?join':'/','Set-Cookie':issue(name,keys)}):loginPage('That code did not work.',401,join)
   }
   // Files may use the short memory. Anything personal may not.
-  const direct=path==='/account'||path==='/invites'||path==='/client-session.js'||path==='/api/vault'||path.startsWith('/bottle/')&&req.method!=='GET'
+  const direct=path==='/account'||path==='/invites'||path==='/client-session.js'||['/api/vault','/api/reminders','/api/friends'].includes(path)||path.startsWith('/bottle/')&&req.method!=='GET'
   let keys=auth,session=verify(req.headers.get('cookie'),auth)
   // Only a cookie that claims to be a guest is worth a storage read.
   if(!session&&guests&&guest(claimed(req.headers.get('cookie')))){
@@ -94,7 +106,10 @@ export function createApp({worker,bucket,secret,accounts}){
     const text=await small(req)
     if(text===null)return plain(413)
     if(!ends)return plain(503)
-    if(!await ends.ended(session,true))await ends.end(session,new URLSearchParams(text).get('scope')==='all')
+    const everywhere=new URLSearchParams(text).get('scope')==='all'
+    if(!await ends.ended(session,true))await ends.end(session,everywhere)
+    // Best effort. A storage hiccup here must not stop someone from signing out.
+    if(internal)await internal.signedOut(bucket,session.name,everywhere?'':session.id).catch(e=>console.error('Reminder cleanup failed',e?.name))
    }
    return plain(303,{Location:'/login','Set-Cookie':clear})
   }
@@ -112,9 +127,11 @@ export function createApp({worker,bucket,secret,accounts}){
    const form=new URLSearchParams(body),action=form.get('action')
    if(!['add','renew','remove'].includes(action))return plain(400)
    const result=await guests[action](form.get(action==='add'?'label':'name'))
+   // Someone who is removed leaves nothing behind that others can see.
+   if(action==='remove'&&guest(form.get('name'))&&internal)await internal.forget(bucket,form.get('name'))
    return invitePage(url.origin,await guests.people(),result)
   }
-  const result=await worker.fetch(req,{BUCKET:bucket,REQUIRE_SCOPE:true,ACCOUNT:session?.name,OWNER:owner,PRECOMPRESSED:true},{waitUntil(){}})
+  const result=await worker.fetch(req,{BUCKET:bucket,REQUIRE_SCOPE:true,ACCOUNT:session?.name,OWNER:owner,SESSION:session?.id,PUSH_KEY:pushKey,PRECOMPRESSED:true},{waitUntil(){}})
   if(!session?.renew)return result
   const renewed=new Response(result.body,result)
   renewed.headers.append('Set-Cookie',issue(session.name,keys,session))

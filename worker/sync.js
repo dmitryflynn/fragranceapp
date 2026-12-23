@@ -125,7 +125,7 @@ function cleanTaste(t){
 function catalogQuery(m){
  const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)
  const optional=v=>v==null||typeof v==='string'&&v.length<=200
- if(!obj(m)||!['search','house','brands','taste','similar','daily'].includes(m.mode))return null
+ if(!obj(m)||!['search','house','brands','taste','similar','daily','drop'].includes(m.mode))return null
  if(m.custom!=null&&!(Array.isArray(m.custom)&&m.custom.length<=2000&&m.custom.every(catalogRow)))return null
  const out={mode:m.mode,seq:Number.isFinite(m.seq)?m.seq:undefined,custom:m.custom||[]}
  if(m.mode==='search'){
@@ -142,7 +142,7 @@ function catalogQuery(m){
  if(m.mode==='similar')return Array.isArray(m.seed)&&catalogRow(m.seed[0])?{...out,seed:[m.seed[0]],taste:cleanTaste(m.taste||{})}:null
  if(m.taste!=null&&!obj(m.taste))return null
  out.taste=cleanTaste(m.taste||m)
- if(m.mode==='daily'){
+ if(m.mode==='daily'||m.mode==='drop'){
   if(!Number.isFinite(m.day))return null
   out.day=m.day
   out.recent=texts(m.recent,28)

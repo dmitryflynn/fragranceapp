@@ -60,8 +60,9 @@ function logWear(id=detail){
  invalidatePicks()
  const a=state.wears??=[],day=localDay(),i=a.findIndex(x=>x.id===id&&x.day===day)
  if(i>=0)a.splice(i,1)
- else a.unshift({id,day,name:map[id][0],brand:map[id][1]})
+ else a.unshift({id,day,name:map[id][0],brand:map[id][1],...wearConditions()})
  save(i>=0?'Wear removed':'Wear saved to profile')
+ habitsChanged()
  if(detail){$("#studio").outerHTML=studio(map[detail]);$('#inventory').outerHTML=inventoryControls()}else if(page==="Profile"){render();document.querySelector(".monthCard")?.focus({preventScroll:true})}else {rotationIndex=Math.max(0,rotationOptions().findIndex(x=>x.id===id));updateRotation();planDaily().catch(()=>issue('Daily picks'))}
 }
 function journal(){

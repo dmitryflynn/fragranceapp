@@ -33,6 +33,7 @@ async function accountPage(req,env){
    await bucket.put(keys.current,JSON.stringify({schema:'kolone-deleted',deleted:Date.now()}))
    await bucket.delete([keys.history])
    await removeAllPhotos(env,who)
+   await forgetPerson(bucket,who)
   }else return fail(400)
   return new Response(null,{status:303,headers:{Location:'/account','Cache-Control':'no-store'}})
  }
@@ -52,5 +53,5 @@ async function accountPage(req,env){
   '<p>To restore a backup, download it here and use Import in the app settings.</p><h2>Backups</h2>'+
   (current?'<ul><li><a href="/account?download=current">Current collection</a> · '+collectionSize(current)+' entries</li>'+entries.map(x=>'<li><a href="/account?download='+x.saved+'">'+htmlText(new Date(x.saved).toISOString().slice(0,16).replace('T',' '))+' UTC</a> · '+collectionSize(x.record)+' entries</li>').join('')+'</ul>':'<p>Nothing is backed up yet. Turn on automatic sync in the app settings.</p>')+
   '<h2>Photos</h2>'+(Object.keys(photos).length?'<ul>'+Object.keys(photos).map(id=>'<li><img loading=lazy alt="" src="/bottle/'+id+'/128"><form method=post class=inline>'+field+'<input type=hidden name=action value=photo><input type=hidden name=id value='+id+'><button>Remove photo</button></form></li>').join('')+'</ul>':'<p>No uploaded photos.</p>')+
-  signOut+'<h2>Delete online data</h2><p>This removes your online collection, every backup and your photos. It cannot be undone. Copies on your devices stay.</p><form method=post>'+field+'<input type=hidden name=action value=delete><label>Type DELETE to confirm<input name=confirm autocomplete=off></label><button>Delete everything online</button></form><p><a href=/>Back to KOLONE</a></p>')
+  signOut+'<h2>Delete online data</h2><p>This removes your online collection, every backup and your photos. It also turns off reminders and removes you from your friends’ lists. It cannot be undone. Copies on your devices stay.</p><form method=post>'+field+'<input type=hidden name=action value=delete><label>Type DELETE to confirm<input name=confirm autocomplete=off></label><button>Delete everything online</button></form><p><a href=/>Back to KOLONE</a></p>')
 }
