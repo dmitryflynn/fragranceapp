@@ -7,22 +7,43 @@ function seasonOf(r){
  return scores.sort((a,b)=>b[1]-a[1]).filter(x=>x[1]>0&&x[1]>=scores[0][1]*.55).slice(0,2).map(x=>x[0])
 }
 
+// Bulgarian rose is still rose. Each variant also counts toward its plain note.
+const kinFamilies=['rose','vetiver','patchouli','musk','jasmine','lavender','cedar','sandalwood','vanilla','amber','oud','bergamot','iris','leather','violet','tobacco','cardamom','lemon','grapefruit','coffee','incense'].map(n=>[n,new RegExp('\\b'+n+'\\b')])
+const noteSpellings={vetyver:'vetiver',agarwood:'oud',tonka:'tonka bean','lily of the valley':'lily-of-the-valley',orris:'iris','orris root':'iris'}
+const kinCache=new Map()
+function noteKin(label){
+ let kin=kinCache.get(label)
+ if(kin===undefined){
+  kin=Object.hasOwn(noteSpellings,label)?noteSpellings[label]:kinFamilies.find(([n,rx])=>n!==label&&rx.test(label))?.[0]||null
+  if(kinCache.size>20000)kinCache.clear()
+  kinCache.set(label,kin)
+ }
+ return kin
+}
+const hasNote=(notes,list)=>!!list?.length&&notes.some(n=>list.includes(n)||list.includes(noteKin(n)))
+// An avoided accord rules a scent out only when it leads the blend.
+const LEADING=2
+const leadsWith=(accords,list)=>!!list?.length&&accords.slice(0,LEADING).some(a=>list.includes(a))
+
 // Shared by details, the hosted catalog and the offline worker.
+// Uses the scent's own notes and accords plus the collector's feedback. Crowd
+// votes and ratings stay out, so any catalog can replace this one.
 // Give each channel its own length budget so long pyramids cannot win by size.
-function scentVector(accords,notes,prominent=[],community=[]){
+function scentVector(accords,notes,prominent=[]){
  const vector=new Map()
  const mix=accords.length&&notes.length
  for(const [prefix,items,budget] of [['a',accords,mix?.46:1],['n',notes,mix?.54:1]]){
   let norm=0
-  const parts=[]
-  for(const [i,label] of [...new Set(items)].entries()){
+  const parts=[],labels=[...new Set(items)],own=labels.length
+  if(prefix==='n')for(let i=0;i<own;i++){const kin=noteKin(labels[i]);if(kin&&!labels.includes(kin))labels.push(kin)}
+  for(const [i,label] of labels.entries()){
    const key=prefix+label
    const common=scentCounts.common[key]||0
    const rarity=Math.min(1.65,.68+.175*Math.log((scentCounts.size+1)/(common+1)))
    // A matching ranked accord is a clue, not a measured concentration.
    const rank=prefix==='n'?accords.indexOf(label):-1
-   const emphasis=prominent.includes(label)?1.9:!prominent.length&&community.includes(label)?1.42:rank<0?1:1+.36/(1+rank)
-   const value=rarity*(prefix==='a'?1/Math.sqrt(1+.48*i):emphasis)
+   const emphasis=prominent.includes(label)?1.9:rank<0?1:1+.36/(1+rank)
+   const value=rarity*(prefix==='a'?1/Math.sqrt(1+.48*i):i<own?emphasis:.8)
    norm+=value*value
    parts.push([key,value])
   }
@@ -38,7 +59,7 @@ function scentSimilarity(a,b){
 function makeProfile(data){
  const evidence=new Map(data.weights||[])
  const loves=new Set(data.loves||[]),avoids=new Set(data.avoids||[])
- const neighbors=(data.examples||[]).slice(0,16).map(([weight,accords,notes,loud,community])=>[weight,scentVector(accords,notes,loud,community)])
+ const neighbors=(data.examples||[]).slice(0,16).map(([weight,accords,notes,loud])=>[weight,scentVector(accords,notes,loud)])
  const pairs=new Map()
  for(const [a,b,w] of (data.pairs||[]).slice(0,180)){
   if(!pairs.has(a))pairs.set(a,[])
@@ -47,7 +68,7 @@ function makeProfile(data){
  return {evidence,loves,avoids,neighbors,pairs,counts:new Map(data.counts||[]),support:data.support||0,season:data.season}
 }
 function evaluateFit(vector,profile,explain=false){
- let mass=0,positive=0,negative=0,best=0,worst=0,hitCount=0,liked=0,blocked=0
+ let mass=0,positive=0,negative=0,best=0,worst=0,hitCount=0,liked=0,blocked=0,less=0,rank=0
  const why=explain?[]:null
  let high=0,low=0,up='',down='',reliable=0
  // Use the strongest pair in each direction, not every possible pair in a long pyramid.
@@ -63,6 +84,7 @@ function evaluateFit(vector,profile,explain=false){
  }
  for(const [key,importance] of vector){
   mass+=importance
+  const accord=key[0]==='a',place=accord?rank++:0
   const avoid=profile.avoids.has(key),love=profile.loves.has(key)
   const opinion=avoid?-1:love?1:profile.evidence.get(key)||0
   if(!opinion)continue
@@ -71,7 +93,7 @@ function evaluateFit(vector,profile,explain=false){
   if(opinion>0)positive+=importance*opinion
   else negative-=importance*opinion
   if(love)liked+=importance
-  if(avoid)blocked+=importance
+  if(avoid)accord&&place>=LEADING?less+=importance:blocked+=importance
   if(explain&&(Math.abs(opinion)>=.1||love||avoid))why.push([key,opinion*importance,avoid||love])
  }
  if(!mass||(!hitCount&&!high&&!low&&!profile.neighbors.length))return null
@@ -84,13 +106,13 @@ function evaluateFit(vector,profile,explain=false){
  // repeated wears or a long list of weak signals swamp explicit dislikes.
  if(!hitCount&&!high&&!low&&!best&&!worst)return null
  const gain=32*positive/mass+24*Math.max(0,best-worst)+18*high+21*Math.min(1,liked)
- const loss=38*negative/mass+27*Math.max(0,worst-best)-18*low+(blocked?20+24*Math.min(1,blocked):0)
- const support=Math.min(1,.42+.14*Math.log1p(Math.min(profile.support,hitCount+1))+.07*Math.min(reliable,4)+((liked||blocked) ? .22 : 0))
+ const loss=38*negative/mass+27*Math.max(0,worst-best)-18*low+(blocked?20+24*Math.min(1,blocked):0)+60*less
+ const support=Math.min(1,.42+.14*Math.log1p(Math.min(profile.support,hitCount+1))+.07*Math.min(reliable,4)+((liked||blocked||less) ? .22 : 0))
  const raw=50+(gain-loss)*support
  const value=Math.max(2,Math.min(blocked?39:98,raw))
  const result={value,score:Math.round(value),blocked:blocked>0}
  if(explain){
-  const names=sign=>[...new Set(why.filter(x=>x[1]*sign>0).sort((a,b)=>Number(b[2])-Number(a[2])||Math.abs(b[1])-Math.abs(a[1])).map(x=>x[0].slice(1)))].slice(0,3)
+  const names=sign=>[...new Set(why.filter(x=>x[1]*sign>0).sort((a,b)=>Number(b[2])-Number(a[2])||Math.abs(b[1])-Math.abs(a[1])).map(x=>x[0].slice(1)))].filter((n,i,all)=>!all.some(o=>noteKin(o)===n)).slice(0,3)
   result.positive=names(1);result.negative=names(-1)
   if(up&&high>.08)result.positive.unshift(up)
   if(down&&low<-.08)result.negative.unshift(down)

@@ -245,7 +245,8 @@ console.log('Theme startup, unavailable storage, dialog naming and filter states
 const additions=await query({mode:'search',q:'Vulcan Feu',start:0})
 assert.equal(additions.out[0][8],'105520')
 assert.equal((await query({mode:'search',q:'Новая Заря',start:0})).out[0][1],'Новая Заря (The New Dawn)')
-assert(run("scentVector([],['rose','pear'],[],['rose']).get('nrose')>scentVector([],['rose','pear']).get('nrose')"))
+// Crowd standouts stay out of the score.
+assert(run("scentVector([],['rose','pear'],[],['rose']).get('nrose')===scentVector([],['rose','pear']).get('nrose')"))
 assert(run("noteArt('pineapple').includes('/ingredient/')&&noteArt('missing xyz').includes('<svg')"))
 const [dict,all]=JSON.parse(src('data/index.json'))
 const keys=new Set(all.flatMap(r=>r[6].map(i=>dict[i])))

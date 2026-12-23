@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import vm from 'node:vm'
+const source=['frequency','model','search'].map(k=>fs.readFileSync('public/'+k+'.js','utf8')).join('\n')
+const index=fs.readFileSync('.compiled/data/index.json','utf8')
+const start=text=>{const c=vm.createContext({console,importScripts(){},postMessage(){},fetch:async()=>({json:async()=>JSON.parse(text)})});vm.runInContext(source,c);return c}
+const c=start(index)
+const ask=async(m,ctx=c)=>{const r=await ctx.queryCatalog({custom:[],exclude:[],...m});assert(!r.error);return r.out}
+await ask({mode:'taste',taste:{loves:['nrose']}})
+c.probe=null
+const taste={support:9,loves:['nvanilla'],avoids:['noud','apowdery'],
+ weights:[['asweet',.6],['ncinnamon',.5],['acitrus',-.4],['nvetiver',-.5],['nrose',.2]],counts:[['asweet',3],['nvetiver',2]],
+ pairs:[['ncinnamon','nvanilla',.7],['nlavender','nvetiver',-.6]],
+ examples:[[1,['vanilla','sweet','amber'],['vanilla','tonka bean','cinnamon'],[]],[-1,['citrus','woody'],['vetiver','bergamot'],[]]]}
+
+// The fast path must agree with the explained score for the whole catalog.
+c.taste=taste
+const drift=vm.runInContext(`(()=>{const p=makeProfile(taste),fast=fastFit(p);let worst=0,n=0
+ rows.forEach((x,i)=>{if(!x.r[7].length||!x.notes.length)return
+  const full=evaluateFit(scentVector(x.r[7],x.notes),p),quick=fast(i);n++
+  if(!full||full.blocked){if(quick!==0)worst=99}else worst=Math.max(worst,Math.abs(full.value-quick))})
+ return {worst,n}})()`,c)
+assert(drift.n>40000&&drift.worst<.001,JSON.stringify(drift))
+
+// Exclusions follow note families. Accords count by how much they lead.
+const picks=await ask({mode:'taste',taste})
+assert.equal(picks.length,6)
+const has=(x,rx)=>c.notesOf(x.r).some(n=>rx.test(n))||x.r[3]&&rx.test(x.r[3])
+vm.runInContext('byId=new Map(rows.map(x=>[x.r[8],x]))',c)
+for(const x of picks){
+ const full=c.byId.get(x.r[8])
+ assert(!full.notes.some(n=>/\boud\b/.test(n)))
+ assert(!x.r[7].slice(0,2).includes('powdery'))
+ assert(Number.isFinite(x.score)&&x.score>=50&&x.shared.length)
+}
+assert(vm.runInContext("hasNote(['agarwood (oud)'],['oud'])&&hasNote(['bulgarian rose'],['rose'])&&!hasNote(['rose'],['bulgarian rose'])&&!hasNote(['rosemary','rosewood'],['rose'])",c))
+const low=vm.runInContext("(a=>evaluateFit(scentVector(a,['rose','musk']),makeProfile({avoids:['apowdery'],loves:['nrose']})))",c)
+assert(low(['powdery','floral','woody']).blocked)
+const trailing=low(['floral','woody','powdery'])
+assert(!trailing.blocked&&trailing.value<low(['floral','woody','green']).value)
+
+// Reissues are hidden. Different scents from the same line are not.
+const same=(a,b,house='H')=>{c.a=[a,house];c.b=[b,'H'];return vm.runInContext('sameLine(lineOf(a),lineOf(b))',c)}
+for(const [a,b] of [['Vetiver','Vetiver Vintage Edition'],['1 Million X Pac Man Collector Edition','1 Million'],['Sauvage Eau de Parfum','Sauvage'],['Cologne 2013','Cologne 2022']])assert(same(a,b),a)
+for(const [a,b] of [['Sauvage Elixir','Sauvage'],['Dior Homme Cologne','Dior Homme'],['1881','1883'],['Eros Flame','Eros']])assert(!same(a,b),a)
+assert(!same('Vetiver','Vetiver','Other'))
+const lines=picks.map(x=>vm.runInContext('lineOf',c)(x.r))
+assert(lines.every((a,i)=>lines.every((b,j)=>i===j||!vm.runInContext('sameLine',c)(a,b))))
+const like=await ask({mode:'similar',seed:[JSON.parse(fs.readFileSync('.compiled/data/'+9828%128+'.json'))['9828']],exclude:['9828']})
+assert(like.length===6&&like.every(x=>x.shared.length>=2))
+
+// Daily picks move around without dropping in quality or breaking exclusions.
+const days=[];for(let day=0;day<30;day++)days.push(await ask({mode:'daily',day:20800+day,taste}))
+assert(new Set(days.flat()).size>=20)
+assert.deepEqual([...await ask({mode:'daily',day:20800,taste})],[...days[0]])
+assert(days.flat().every(id=>!c.byId.get(id).notes.some(n=>/\boud\b/.test(n))))
+
+// Crowd data cannot influence ranking.
+const [words,items]=JSON.parse(index)
+const stripped=start(JSON.stringify([words,items.map(r=>r.slice(0,8))]))
+for(const m of [{mode:'taste',taste},{mode:'daily',day:20801,taste}])assert.equal(JSON.stringify((await ask(m,stripped)).map(x=>x.r?.[8]??x)),JSON.stringify((await ask(m)).map(x=>x.r?.[8]??x)))
+console.log('Fast score parity, note families, accord weighting, reissues, daily variety and vote independence passed')

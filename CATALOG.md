@@ -48,6 +48,12 @@ A low rating opens optional feedback. Other ratings expose the same panel under 
 
 The profile compares opposite ratings against up to 32 examples per side and reduces conflicting evidence. Pair effects use up to ten notes per example and require repeat evidence or a blend selection. The catalog receives up to 180 pair terms and 16 reference vectors. Only the strongest pair in each direction contributes. A matching ranked accord and user observations can increase a note’s weight. These are proxies for perception, not measured concentrations.
 
+## Recommendations
+
+Ranking uses notes, accords and the collector's own ratings, shelf, wears and feedback. It does not read crowd ratings, vote counts or community standouts, so a replacement catalog needs only names, houses, notes and ordered accords. Related notes share a family in `public/model.js`. An avoided note removes a scent. An avoided accord removes it only when it is one of the first two, and otherwise counts against it. Reissues of anything on a shelf, wishlist, sample list or rating are hidden.
+
+Hosted and offline search score from flat arrays in `public/search.js`. That arithmetic must match `evaluateFit`, and `scripts/recommendation-test.mjs` checks both.
+
 ## Backend operations
 
 The build writes two workers from the same source. `dist/server` runs on Sites and trusts the gateway identity header. `dist/vercel` ignores that header and accepts only a session that `vercel/session.mjs` has verified. Run `npm run build:vercel` for Vercel. There, one function serves every file, so the catalog is not public.

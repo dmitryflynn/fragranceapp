@@ -4,7 +4,7 @@ function excludedPicks(){
 }
 function availablePicks(ids){
  const blocked=excludedPicks()
- return ids.filter(id=>map[id]&&!blocked.has(id)&&!map[id][7].some(a=>state.avoid?.includes(a))&&!notesOf(map[id]).some(n=>state.avoidedNotes?.includes(n)))
+ return ids.filter(id=>map[id]&&!blocked.has(id)&&!leadsWith(map[id][7],state.avoid)&&!hasNote(notesOf(map[id]),state.avoidedNotes))
 }
 function calendarSeason(){return seasons[Math.floor(((new Date().getMonth()+10)%12)/3)]}
 function currentSeason(){
@@ -33,7 +33,7 @@ function tasteProfile(except='',seasonName=currentSeason()){
   if(!weight)continue
   const notes=notesOf(r),loud=f.loud||[],selected=vote?[]:f.notes||[],reasons=vote?[]:f.reasons||[]
   const targeted=selected.length||reasons.length
-  const vector=scentVector(r[7],notes,loud,r[12])
+  const vector=scentVector(r[7],notes,loud)
   const direct=vote||stars&&stars!==3||stage==='Passed'
   support+=Math.abs(weight)
   const target=weight>0?plus:minus
@@ -48,12 +48,13 @@ function tasteProfile(except='',seasonName=currentSeason()){
   }
   if(reasons.includes('Sweetness')&&!vector.has('asweet'))target.set('asweet',(target.get('asweet')||0)+1.65)
   if(targeted&&!reasons.includes('Blend'))continue
-  if(Math.abs(weight)>=.25)examples.push([weight,r[7],notes,loud,r[12]||[]])
+  if(Math.abs(weight)>=.25)examples.push([weight,r[7],notes,loud])
   if(!direct)continue
   if(!targeted)comparisons.push({vector,weight})
   const keys=[...vector].filter(([k])=>k[0]==='n'&&(!reasons.includes('Blend')||loud.length<2||loud.includes(k.slice(1)))).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k])=>k).sort()
   for(let i=0;i<keys.length;i++)for(let j=i+1;j<keys.length;j++){
    const a=keys[i],b=keys[j],key=JSON.stringify([a,b])
+   if(noteKin(a.slice(1))===b.slice(1)||noteKin(b.slice(1))===a.slice(1))continue
    const p=pairs.get(key)||{a,b,sum:0,total:0,count:0,explicit:false}
    p.sum+=weight;p.total+=Math.abs(weight);p.count++;p.explicit||=reasons.includes('Blend')
    pairs.set(key,p)
@@ -102,7 +103,7 @@ function tasteWeights(except=''){
 }
 function fit(r){
  const data=tasteProfile(r[8])
- const result=evaluateFit(scentVector(r[7],notesOf(r),state.feedback?.[r[8]]?.loud,r[12]),makeProfile(data),true)
+ const result=evaluateFit(scentVector(r[7],notesOf(r),state.feedback?.[r[8]]?.loud),makeProfile(data),true)
  if(result){
   result.season=data.season
   const projection=knownProjection(r[8])
@@ -210,7 +211,7 @@ function projectionTaste(except=''){
 }
 function contextBonus(r,intensity=projectionTaste()){
  const matches=contextKeys().filter(v=>r[7].some(a=>a.includes(v)))
- const conflict=r[7].some(a=>state.avoid?.includes(a))||notesOf(r).some(n=>state.avoidedNotes?.includes(n))
+ const conflict=leadsWith(r[7],state.avoid)||hasNote(notesOf(r),state.avoidedNotes)
  const projection=knownProjection(r[8])
  const strength=intensity.get(projection)||0
  const preferred=state.feedback?.[r[8]]?.seasons?.[currentSeason()]
@@ -308,7 +309,8 @@ function monthlyReport(){
 }
 function dna(){
  const weights=[...tasteWeights()].filter(([k])=>k.startsWith('n')).sort((a,b)=>b[1]-a[1])
- const picks=weights.filter(x=>x[1]>0).slice(0,Math.max(4,state.lovedNotes?.length||0))
+ const named=new Set(weights.filter(x=>x[1]>0).slice(0,12).map(x=>noteKin(x[0].slice(1))))
+ const picks=weights.filter(x=>x[1]>0&&(!named.has(x[0].slice(1))||state.lovedNotes?.includes(x[0].slice(1)))).slice(0,Math.max(4,state.lovedNotes?.length||0))
  const avoid=weights.filter(x=>x[1]<0&&!state.avoidedNotes?.includes(x[0].slice(1))).reverse().slice(0,3)
  return `<section class=analysis><div class=row><h2>Scent DNA</h2><button class=link onclick="editCollector()">Tune</button></div>
 

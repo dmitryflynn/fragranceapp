@@ -158,7 +158,7 @@ function card(id,list=false){
 }
 function home(){
 const profile=makeProfile(tasteProfile())
-const score=r=>evaluateFit(scentVector(r[7],notesOf(r),[],r[12]),profile)?.score??50
+const score=r=>evaluateFit(scentVector(r[7],notesOf(r)),profile)?.score??50
 const turn=Math.floor(Date.parse(localDay())/86400000)%4
  const fallback=featured.slice(turn).concat(featured.slice(0,turn)).sort((a,b)=>score(map[b])-score(map[a]))
  const order=availablePicks(deck||dailySet)
