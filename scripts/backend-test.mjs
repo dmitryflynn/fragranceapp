@@ -148,6 +148,8 @@ let stopped
 for(let i=0;i<25;i++)stopped=(await login('WRONG')).status
 assert.equal(stopped,429)
 for(const broken of [{secret:'short',accounts},{secret,accounts:''},{secret,accounts:'bad'}])assert.equal((await visit('/',{},createApp({worker,bucket,...broken}))).status,503)
+const missing=await visit('/nope',{headers:{accept:'text/html'}})
+assert(missing.status===401&&/text\/plain/.test(missing.headers.get('content-type')),'errors must not download')
 console.error=quiet
 console.log('Sign-in, forged sessions, expiry, lockout and closed defaults passed')
 
