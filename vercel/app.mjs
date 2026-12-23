@@ -1,10 +1,28 @@
-import {readAccounts,match,plausible,issue,verify,clear,LIFE} from './session.mjs'
+import {createHash} from 'node:crypto'
+import {readAccounts,match,plausible,issue,verify,claimed,clear,LIFE} from './session.mjs'
 import {revocations} from './revocation.mjs'
+import {invites,guest} from './invites.mjs'
 import {appPolicy} from './policy.mjs'
 const open=new Set(['/app.webmanifest','/icon.png','/icon.svg'])
 const security={'X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY'}
 const plain=(status,extra={})=>new Response(null,{status,headers:{'Cache-Control':'no-store',...extra}})
-const loginPage=(note='',status=200,join=false)=>new Response('<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>'+(join?'Join':'Sign in')+' · KOLONE</title><style>:root{color-scheme:light dark}body{font:16px/1.5 -apple-system,system-ui,sans-serif;max-width:380px;margin:18vh auto 0;padding:0 20px}h1{letter-spacing:.12em;font-size:26px}input,button{font:inherit;width:100%;box-sizing:border-box;padding:14px;margin:8px 0}button{cursor:pointer;background:#cbe9ff;color:#102432;font-weight:650;border:0;border-radius:40px}input{border-radius:16px;border:1px solid #899aaa;background:transparent;color:inherit}a{color:inherit}h1{margin-bottom:40px}</style><h1>KOLONE</h1><h2>'+(join?'Create your profile':'Welcome back')+'</h2><p>'+(join?'Use your personal invitation to set up your shelf. Keep the code for future sign-ins.':'This is a private preview.')+'</p>'+(note?'<p role=alert>'+note+'</p>':'')+'<form method=post action=/'+(join?'signup':'login')+'><label>Access code<input name=code type=password autocomplete=current-password autocapitalize=characters required autofocus></label><button>'+(join?'Continue':'Sign in')+'</button></form><p>'+(join?'<a href=/login>Already joined? Sign in</a>':'<a href=/signup>New here? Sign up with an invitation</a>')+'</p></html>',{status,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"}})
+const text=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+const style=`:root{color-scheme:light dark}body{font:16px/1.5 -apple-system,system-ui,sans-serif;max-width:380px;margin:18vh auto 0;padding:0 20px}h1{letter-spacing:.12em;font-size:26px}input,button{font:inherit;width:100%;box-sizing:border-box;padding:14px;margin:8px 0}button{cursor:pointer;background:#cbe9ff;color:#102432;font-weight:650;border:0;border-radius:40px}input{border-radius:16px;border:1px solid #899aaa;background:transparent;color:inherit}a{color:inherit}h1{margin-bottom:40px}
+.person{border-top:1px solid #899aaa55;padding:14px 0}.person strong{display:block}.person form{display:inline-block;width:auto;margin-right:8px}.person button{width:auto;padding:9px 16px;margin:8px 0 0;background:transparent;color:inherit;border:1px solid #899aaa}.new{border:1px solid #6598bd;border-radius:20px;padding:16px 18px;margin:18px 0}.new p{margin:0 0 6px}.wide{margin:7vh auto 40px}`
+// These pages run one short script each. Its hash is the only script allowed.
+const page=(title,body,{status=200,script='',wide=false}={})=>new Response('<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>'+title+' · KOLONE</title><style>'+style+'</style><body'+(wide?' class=wide':'')+'><h1>KOLONE</h1>'+body+(script?'<script>'+script+'</script>':'')+'</html>',{status,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'same-origin','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; "+(script?"script-src 'sha256-"+createHash('sha256').update(script).digest('base64')+"'; ":'')+"form-action 'self'; base-uri 'none'; frame-ancestors 'none'"}})
+// An invite link keeps its code after the #, which browsers never send to a server.
+const fillCode="const c=location.hash.slice(1);if(c){document.querySelector('input').value=c;history.replaceState(null,'',location.pathname)}"
+const loginPage=(note='',status=200,join=false)=>page(join?'Join':'Sign in','<h2>'+(join?'Create your profile':'Welcome back')+'</h2><p>'+(join?'Use your personal invitation to set up your shelf. Keep the link or code for future sign-ins.':'This is a private preview.')+'</p>'+(note?'<p role=alert>'+note+'</p>':'')+'<form method=post action=/'+(join?'signup':'login')+'><label>Access code<input name=code type=password autocomplete=current-password autocapitalize=characters required autofocus></label><button>'+(join?'Continue':'Sign in')+'</button></form><p>'+(join?'<a href=/login>Already joined? Sign in</a>':'<a href=/signup>New here? Sign up with an invitation</a>')+'</p>',{status,script:join?fillCode:''})
+const shareLink="const i=document.querySelector('#link'),b=document.querySelector('#share');if(b)b.onclick=async()=>{const url=i.value;try{if(navigator.share)await navigator.share({title:'KOLONE',text:'Your KOLONE invite',url});else{await navigator.clipboard.writeText(url);b.textContent='Copied'}}catch(e){if(e.name!=='AbortError'){i.select();b.textContent='Copy the selected link'}}}"
+function invitePage(origin,people,{error,code,label}={}){
+ const act=(p,action,words)=>'<form method=post action=/invites><input type=hidden name=action value='+action+'><input type=hidden name=name value="'+text(p.name)+'"><button>'+words+'</button></form>'
+ return page('Invite friends','<h2>Invite friends</h2>'+(error?'<p role=alert>'+text(error)+'</p>':'')+
+  (code?'<div class=new><p><strong>Link for '+text(label)+'</strong></p><p>Shown once. Only send it to '+text(label)+'.</p><input id=link readonly aria-label="Invite link" value="'+text(origin+'/signup#'+code)+'"><button id=share>Share link</button><p>Or type this code: '+code+'</p></div>':'')+
+  '<form method=post action=/invites><input type=hidden name=action value=add><label>Name<input name=label maxlength=40 required autocomplete=off placeholder="Your friend’s name"></label><button>Create invite</button></form>'+
+  (people.length?'<h2>Invited</h2>'+people.map(p=>'<div class=person><strong>'+text(p.label)+'</strong>'+act(p,'renew','New link')+act(p,'remove','Remove')+'</div>').join('')+'<p>New link keeps their collection and signs out their old devices. Remove ends their access.</p>':'')+
+  '<p><a href=/>Back to KOLONE</a></p>',{status:error?400:200,script:code?shareLink:'',wide:true})
+}
 
 async function small(req){
  let text=''
@@ -19,8 +37,10 @@ export function createApp({worker,bucket,secret,accounts}){
  let auth=null
  try{
   const list=readAccounts(accounts)
-  if(secret?.length>=32&&list.size)auth={secret,accounts:list}
+  // The first configured account owns the app and can invite people.
+  if(secret?.length>=32&&list.size)auth={secret,accounts:list,owner:list.keys().next().value}
  }catch(e){console.error(e.message)}
+ const guests=bucket&&invites(bucket)
  const ends=bucket&&revocations(bucket,LIFE)
  const tries=new Map()
  // One IPv6 customer usually holds a whole /64, so count that as one visitor.
@@ -53,10 +73,21 @@ export function createApp({worker,bucket,secret,accounts}){
    if(text===null)return plain(413)
    const code=new URLSearchParams(text).get('code')||'',shaped=plausible(code)
    if(shaped&&overloaded())return loginPage('Sign in is busy. Try again in a minute.',429)
-   const name=shaped?await match(auth.accounts,code):null
-   return name?plain(303,{Location:join?'/?join':'/','Set-Cookie':issue(name,auth)}):loginPage('That code did not work.',401,join)
+   let name=shaped?await match(auth.accounts,code):null,keys=auth
+   if(shaped&&!name&&guests){
+    name=await guests.match(code)
+    if(name)keys={secret:auth.secret,accounts:await guests.accounts()}
+   }
+   return name?plain(303,{Location:join?'/?join':'/','Set-Cookie':issue(name,keys)}):loginPage('That code did not work.',401,join)
   }
-  let session=verify(req.headers.get('cookie'),auth)
+  // Files may use the short memory. Anything personal may not.
+  const direct=path==='/account'||path==='/invites'||path==='/client-session.js'||path==='/api/vault'||path.startsWith('/bottle/')&&req.method!=='GET'
+  let keys=auth,session=verify(req.headers.get('cookie'),auth)
+  // Only a cookie that claims to be a guest is worth a storage read.
+  if(!session&&guests&&guest(claimed(req.headers.get('cookie')))){
+   keys={secret:auth.secret,accounts:await guests.accounts(direct||path==='/logout')}
+   session=verify(req.headers.get('cookie'),keys)
+  }
   if(path==='/logout'){
    if(req.method!=='POST'||!same)return plain(403)
    if(session){
@@ -67,14 +98,26 @@ export function createApp({worker,bucket,secret,accounts}){
    }
    return plain(303,{Location:'/login','Set-Cookie':clear})
   }
-  // Files may use the short memory. Anything personal or renewing may not.
-  const personal=session&&(session.renew||path==='/account'||path==='/client-session.js'||path==='/api/vault'||path.startsWith('/bottle/')&&req.method!=='GET')
+  const personal=session&&(session.renew||direct)
   if(session&&ends&&await ends.ended(session,personal))session=null
-  if(!session&&!open.has(path))return req.method==='GET'&&(path==='/'||path==='/account')?plain(303,{Location:'/login'}):plain(401)
-  const result=await worker.fetch(req,{BUCKET:bucket,REQUIRE_SCOPE:true,ACCOUNT:session?.name,PRECOMPRESSED:true},{waitUntil(){}})
+  if(!session&&!open.has(path))return req.method==='GET'&&['/','/account','/invites'].includes(path)?plain(303,{Location:'/login'}):plain(401)
+  const owner=session?.name===auth.owner
+  if(path==='/invites'){
+   if(!owner)return plain(404)
+   if(!guests)return plain(503)
+   if(req.method==='GET')return invitePage(url.origin,await guests.people())
+   if(req.method!=='POST'||!same)return plain(403)
+   const body=await small(req)
+   if(body===null)return plain(413)
+   const form=new URLSearchParams(body),action=form.get('action')
+   if(!['add','renew','remove'].includes(action))return plain(400)
+   const result=await guests[action](form.get(action==='add'?'label':'name'))
+   return invitePage(url.origin,await guests.people(),result)
+  }
+  const result=await worker.fetch(req,{BUCKET:bucket,REQUIRE_SCOPE:true,ACCOUNT:session?.name,OWNER:owner,PRECOMPRESSED:true},{waitUntil(){}})
   if(!session?.renew)return result
   const renewed=new Response(result.body,result)
-  renewed.headers.append('Set-Cookie',issue(session.name,auth,session))
+  renewed.headers.append('Set-Cookie',issue(session.name,keys,session))
   return renewed
  }
  return async req=>{

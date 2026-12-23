@@ -153,6 +153,42 @@ assert.equal((await visit('/api/vault',{headers:staleHeaders})).status,403)
 assert.equal((await visit('/api/vault',{headers:staleHeaders,method:'POST',body:'{}'})).status,403)
 assert.equal((await visit('/account',{headers:staleHeaders,method:'POST',body:'action=delete&confirm=DELETE&account='+annId})).status,403)
 assert.equal((await visit('/api/vault',{headers:{...staleHeaders,'x-kolone-account':bobId}})).status,200)
+// The owner invites people from the app. Nobody else can.
+{
+ const owner={cookie,origin:O},ask=(form,headers=owner)=>visit('/invites',{method:'POST',headers,body:new URLSearchParams(form)})
+ assert.equal((await visit('/invites')).headers.get('location'),'/login')
+ for(const o of [{headers:{cookie:bobCookie}},{method:'POST',headers:{cookie:bobCookie,origin:O},body:'action=add&label=x'}])assert.equal((await visit('/invites',o)).status,404)
+ assert.equal((await ask({action:'add',label:'Eve'},{cookie,origin:'https://evil.test'})).status,403)
+ assert.equal((await ask({action:'add',label:' '})).status,400)
+ // no-referrer makes browsers send Origin: null, which would block every form.
+ for(const path of ['/login','/signup','/invites'])assert.notEqual((await visit(path,{headers:{cookie}})).headers.get('referrer-policy'),'no-referrer')
+ const codeIn=html=>html.match(/signup#([0-9A-Z-]{29})/)?.[1]
+ const page=await (await ask({action:'add',label:'Sam <b>'})).text(),first=codeIn(page)
+ assert(first&&!page.includes('<b>'))
+ assert(!bucket.data.get('access/invites').raw.includes(first),'codes are never stored')
+ assert(!codeIn(await (await visit('/invites',{headers:{cookie}})).text()),'a code is shown once')
+ assert.equal((await ask({action:'add',label:'sam <B>'})).status,400,'names stay unique')
+ const enterAs=async(value,target=app)=>{const r=await visit('/signup',{method:'POST',headers:{origin:O,'x-real-ip':'7.7.7.7'},body:new URLSearchParams({code:value})},target);return [r.status,r.headers.get('set-cookie')?.split(';')[0]]}
+ const reachAs=async(c,path='/api/vault',target=app)=>(await visit(path,{headers:{cookie:c}},target)).status
+ const [status,sam]=await enterAs(first);assert.equal(status,303)
+ assert.equal(await reachAs(sam),200);assert.equal(await reachAs(sam,'/invites'),404)
+ assert.equal((await (await visit('/api/vault',{headers:{cookie:sam}})).json()).record,null,'a guest starts empty')
+ assert.match(await (await visit('/client-session.js',{headers:{cookie}})).text(),/"owner":true/)
+ assert.match(await (await visit('/client-session.js',{headers:{cookie:sam}})).text(),/"owner":false/)
+ // A fresh server instance knows guests too.
+ assert.equal(await reachAs(sam,'/api/vault',createApp({worker,bucket,secret,accounts})),200)
+ const id=JSON.parse(bucket.data.get('access/invites').raw).people[0].name
+ const second=codeIn(await (await ask({action:'renew',name:id})).text())
+ assert.equal(await reachAs(sam),401,'a new link ends old sessions')
+ assert.equal((await enterAs(first))[0],401)
+ const [,again]=await enterAs(second);assert.equal(await reachAs(again),200)
+ assert.equal((await ask({action:'remove',name:id})).status,200)
+ assert.equal(await reachAs(again),401);assert.equal((await enterAs(second))[0],401)
+ // Storage trouble never locks out configured accounts or lets a guest in.
+ const broken=createApp({worker,bucket:{...bucket,get:k=>k==='access/invites'?Promise.reject(Error('down')):bucket.get(k)},secret,accounts})
+ assert.equal(await reachAs(cookie,'/api/vault',broken),200);assert.equal(await reachAs(again,'/api/vault',broken),500)
+ console.log('Invites, new links, removal and owner checks passed')
+}
 const [body,mac]=cookie.split('=')[1].split('.')
 const swapped=Buffer.from(Buffer.from(body,'base64url').toString().replace('ann','bob')).toString('base64url')
 assert.equal((await visit('/api/vault',{headers:{cookie:'__Host-kolone='+swapped+'.'+mac}})).status,401)
