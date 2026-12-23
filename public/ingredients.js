@@ -23,7 +23,7 @@ function familyArt(label){
 }
 function retryIngredient(img){
  const match=img.getAttribute('src').match(/^\/ingredient\/(\d+)$/)
- if(match){
+ if(match&&borrowedImages){
   img.src='https://fimgs.net/mdimg/sastojci/t.'+match[1]+'.jpg'
   return
  }

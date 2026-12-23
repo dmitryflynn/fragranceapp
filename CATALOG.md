@@ -1,12 +1,6 @@
 # KOLONE catalog
 
-Current preview includes the [September 2026 supplement](catalog/README.md). Run npm test from the repository root to rebuild and validate the combined catalog. The instructions below describe the original base data.
-
-Source snapshot from https://github.com/MartinCarossino/analisis-perfumes-fragrantica/blob/main/fra_cleaned.csv. Verify data and image licensing before broader distribution. Ratings and counts are historical.
-
-Rebuild with Python 3 using `python build_catalog.py path/to/fra_cleaned.csv` from the project root. Run `node test-catalog.cjs` before publishing the generated dist directory together. Preserve existing numeric Fragrantica IDs and retain retired IDs so saved bottles continue to resolve.
-
-The index encodes repeated strings as dictionary references. Detail records are partitioned by ID modulo 128. Fields in order are name, brand, year, top, heart, base, perfumer, accords, ID, audience, rating and rating count. Custom entries can omit trailing fields.
+Fragrance facts live in [library/](library/README.md). The build compiles that folder into `.compiled/data`, an index with a shared dictionary and 128 detail files split by id. Rows run name, house, year, top, heart, base, perfumer, accords, id, audience. Run npm test to rebuild and validate.
 
 The browser worker handles search and recommendation messages. Results are paginated, but the worker still loads the complete compact index and scans it for text search. Measure memory and search latency on target phones as the catalog grows. For larger catalogs move query processing behind a paginated search API retaining the worker response shape. The private prototype stores the shelf, wishlist, custom entries and notes in browser storage. Cross-device synchronization requires a separate authenticated persistence layer.
 
@@ -20,9 +14,9 @@ The private catalog resolves Fragrantica thumbnail URLs on demand using numeric 
 
 Owner images are listed in a per-account index and stored as immutable files. Older uploads on Sites use a pointer under refs/. The phone resizes and re-encodes images before sending, with no original retained. Do not open uploads to other users without individual access control, server-side decoding and moderation. Set retention rules for unused objects before scaling.
 
-## Incremental releases
+## Releases
 
-Pass a JSON object with source, rightsReference and records to `node scripts/catalog-update.mjs patch.json`. Each record uses the twelve detail fields described above, with string IDs, string ratings and an array of accord names. Review the dry run, then add `--apply` on a clean branch. Only affected shards, the shared dictionary index and applicable featured rows change. Verify the source agreement independently. Metadata alone cannot grant rights. Run npm test before deploying the version together. Never put contracts or credentials in the public repository.
+Add or replace records with `npm run library -- add new.json`. If one of the four Home records changes, copy `.compiled/data/featured.json` into the `rows` line of `public/app.js`. The tests fail until they match.
 
 The server now answers paginated queries and uses an in-memory index per warm worker. The browser worker is the fallback for offline or failed requests. Profile can save the index for offline search. Locally saved shelf rows remain available even if a detail shard cannot load. The offline cache does not contain cloud records or private uploads. New releases replace the app cache and preserve the downloaded index separately. Refresh the offline catalog in Profile to update it.
 

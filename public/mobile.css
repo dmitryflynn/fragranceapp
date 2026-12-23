@@ -70,9 +70,8 @@ button.pill,.copy .pill,button.chip.active,nav button[aria-label=Add] span:first
 .bottle img{position:absolute;inset:6%;width:88%;height:88%;object-fit:contain;mix-blend-mode:multiply;opacity:0;transition:opacity .18s}
 .bottle.ready img{opacity:1}
 .bottle b{font:32px DM,system-ui,sans-serif;color:#8ca1b1;display:none}
-.bottle.missing b{display:block}
+.bottle.missing:not(:has(.drawnBottle)) b{display:block}
 .panel .portrait .bottle.art{height:clamp(175px,29dvh,285px);margin:0;background:#f4f7f9}
-.panel .portrait .bottle.missing{height:96px}
 .phototools{display:flex;justify-content:space-between;margin:4px 0 16px}
 .phototools button,.close{font-size:14px;color:#365878;min-height:44px;padding:0 7px}
 .portrait:has(.missing)+.phototools button:first-child{visibility:hidden}

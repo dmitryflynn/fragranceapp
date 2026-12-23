@@ -464,3 +464,8 @@ html[data-theme=Dark] .campaign .skipPick{color:#fff;background:#101a25ed;border
 .stageVotes .responses{grid-column:2;grid-row:1/3;margin:0}
 .stageVotes .responses button{min-height:44px}
 @media(max-width:380px){.stageVotes .responses{grid-column:1/-1;grid-row:auto;margin-top:6px}}
+
+/* Our own drawing stands in when there is no photo. */
+.drawnBottle{position:absolute;inset:12% 6%;width:88%;height:76%}
+html[data-theme=Dark] .house .art.bottle.missing{background:transparent;border-color:transparent}
+html[data-theme=Dark] main:focus-visible{outline:none}

@@ -1,0 +1,5 @@
+{
+ "snapshot":{"title":"Fragrantica snapshot cleaned by Martin Carossino","url":"https://github.com/MartinCarossino/analisis-perfumes-fragrantica","license":"None stated","paidUse":false},
+ "supplement":{"title":"Fragrantica Perfumes by ledecanteur, September 2026","url":"https://www.kaggle.com/datasets/ledecanteur/fragrantica-perfumes","license":"CC BY-NC-SA 4.0","paidUse":false},
+ "kolone":{"title":"Researched by KOLONE from the house or its retailers","license":"Owned by KOLONE","paidUse":true}
+}

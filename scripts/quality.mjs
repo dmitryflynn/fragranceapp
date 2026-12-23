@@ -50,20 +50,30 @@ assert.notDeepEqual(day.out,(await query({mode:'daily',weights:[['awoody',7]],ex
 assert.equal((await query({mode:'search',q:'Creed Aventus',start:0})).out[0][0],'Aventus')
 assert((await query({mode:'brands',custom:[['Name','New House','','','','','',[],'123','men']]})).out.some(([name])=>name==='New House'))
 console.log('Account isolation, stale and simultaneous edits, daily discovery, custom brands and server search passed')
-import {update} from './catalog-update.mjs'
+import {add,load,row,problem} from './library.mjs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 const dir=fs.mkdtempSync(join(tmpdir(),'kolone-test-'))
 try{
- fs.cpSync('.compiled/data',dir,{recursive:true})
- const first=JSON.parse(src('data/featured.json'))[0]
- const extra=[...first];extra[8]='9876543210';extra[0]='Test'
- const patch={source:'test',rightsReference:'local fixture',records:[first,extra]}
- assert.equal(update(dir,patch,true).total,JSON.parse(src('data/index.json'))[1].length+1)
- assert.equal(update(dir,patch,true).total,update(dir,patch,false).total)
- assert.throws(()=>update(dir,{...patch,records:[extra,extra]},true))
+ fs.cpSync('library',dir,{recursive:true})
+ const before=load(dir),facts={for:'unisex',top:['lemon'],accords:['citrus'],proof:['https://example.com/scent']}
+ const [fresh]=add([{name:'Test Scent',house:'Test House',year:2026,...facts}],dir)
+ assert.equal(fresh.id,'10000000')
+ // Researching a borrowed record replaces its facts and keeps its id.
+ const [owned]=add([{name:'Aventus',house:'Creed',year:2010,...facts}],dir)
+ const old=before.records.find(d=>d.name==='Aventus'&&d.house==='Creed')
+ assert(owned.id===old.id&&old.from!=='kolone'&&!owned.base)
+ const after=load(dir)
+ assert.equal(after.records.length,before.records.length+1)
+ assert.deepEqual(after.records.slice(0,-1).map(d=>d.id),before.records.map(d=>d.id))
+ assert.deepEqual(row(after.records.at(-1)).slice(0,4),['Test Scent','Test House','2026','lemon'])
+ assert.throws(()=>add([{name:'Test Scent',house:'Test House',year:2026,...facts}],dir),/already/)
+ assert.throws(()=>add([{name:'Other',house:'Test House',...facts,proof:undefined}],dir),/proof/)
+ assert.throws(()=>add([{name:'Other',house:'Test House',...facts,proof:['https://www.fragrantica.com/x']}],dir),/another fragrance database/)
+ assert(problem({...fresh,rating:4},before.sources).includes('rating'))
 }finally{fs.rmSync(dir,{recursive:true})}
-console.log('Incremental catalog update, duplicate rejection and stable IDs passed')
+for(const [house,accords] of [['Creed',['citrus']],['Le Labo',['smoky','woody']],['',['']]])assert(/^<svg class=drawnBottle[\s\S]*<\/svg>$/.test(run('drawnBottle('+JSON.stringify(house)+','+JSON.stringify(accords)+')')))
+console.log('Library additions, ownership, proof and stable ids passed')
 const memory=new Map([['accord1',JSON.stringify({...run('state'),name:'Previous device owner'})],['kolone.other.accord1',JSON.stringify({...run('state'),name:'Another collector'})]])
 ctx.localStorage={getItem:k=>memory.get(k)||null,setItem:(k,v)=>memory.set(k,v)}
 assert.equal(run('initialCollection().name'),'')

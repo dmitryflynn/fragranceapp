@@ -138,6 +138,7 @@ function forget(key){
  if(old){previewBytes-=old.bytes?.length||0;previews.delete(key)}
 }
 async function supplier(req,env,ctx,key,url,max,origin){
+ if(!borrowedImages)return fail()
  const left=until=>Math.max(0,Math.floor((until-Date.now())/1000))
  const hit=previews.get(key)
  if(hit&&hit.until>Date.now())return hit.bytes?photo(hit.bytes,hit.type,origin,left(hit.until)):fail()
@@ -174,7 +175,8 @@ async function bottle(req,env,ctx,id,size){
   const own=!new URL(req.url).searchParams.has('catalog')&&await ownerPhoto(req,env,id,size)
   if(own)return own
  }catch{console.error('Owner photo read failed')}
- if(!valid.has(id))return fail()
+ // Records KOLONE added itself start at 10,000,000 and have no supplier photo.
+ if(!valid.has(id)||id.length>7)return fail()
  return supplier(req,env,ctx,'preview/'+id+'.jpg','https://fimgs.net/mdimg/perfume-thumbs/375x500.'+id+'.jpg',600000,'catalog')
 }
 async function scopeFor(req,env){

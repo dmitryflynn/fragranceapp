@@ -208,18 +208,3 @@ const missing=await visit('/nope',{headers:{accept:'text/html'}})
 assert(missing.status===401&&/text\/plain/.test(missing.headers.get('content-type')),'errors must not download')
 console.error=quiet
 console.log('Sign-in, forged sessions, expiry, lockout and closed defaults passed')
-
-// Correcting a supplemental scent survives the next build.
-const dir=fs.mkdtempSync(join(os.tmpdir(),'kolone-patch-'))
-try{
- for(const k of ['public','catalog','scripts','package.json'])fs.cpSync(k,join(dir,k),{recursive:true})
- const row=JSON.parse(fs.readFileSync('.compiled/data/'+105520%128+'.json'))['105520'].slice(0,12)
- row[0]='Corrected Name'
- fs.writeFileSync(join(dir,'patch.json'),JSON.stringify({source:'test',rightsReference:'test',records:[row]}))
- const run=(...args)=>execFileSync(process.execPath,args,{cwd:dir})
- run('scripts/catalog-update.mjs','patch.json','--apply');run('scripts/compile.mjs')
- const [,index]=JSON.parse(fs.readFileSync(join(dir,'.compiled/data/index.json')))
- assert.equal(index.length,42063)
- assert.equal(index.find(r=>r[0]==='105520')[1],'Corrected Name')
-}finally{fs.rmSync(dir,{recursive:true})}
-console.log('Supplemental catalog corrections passed')
