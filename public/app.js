@@ -24,7 +24,7 @@ async function loadRow(id){
  const key=Number(id)%128
  if(!shards.has(key)){
  if(shards.size>=12)shards.delete(shards.keys().next().value)
- shards.set(key,fetch('data/'+key+'.json').then(r=>r.json()).catch(e=>{shards.delete(key);throw e}))
+ shards.set(key,fetch('data/'+key+'.json',{cache:'no-cache'}).then(r=>r.json()).catch(e=>{shards.delete(key);throw e}))
  }
  const row=(await shards.get(key))[id]
  if(!row)throw Error('Missing fragrance')
@@ -77,7 +77,7 @@ function results(){
  searchTimer=setTimeout(()=>{if(!host.isConnected||$('.directory[open]'))return
  ask({mode:'search',skip:compareId,exactNote,q,family,gender,season,start:limit-30},d=>{
  if(d.error){host.innerHTML='<button class=chip onclick="results()">Retry search</button>';return}
- host.innerHTML=`<p class=muted>${d.count.toLocaleString()} fragrances${d.count?' · '+(limit-29)+'–'+Math.min(limit,d.count):''}</p>${d.out.map(r=>preview(r)).join('')}<div class="row section">${limit>30?'<button class=chip onclick="paginate(-30)">Previous</button>':''}${limit<d.count?'<button class=pill onclick="paginate(30)">Next 30</button>':''}</div>${!d.count&&page!=='Add'?manual():''}`
+ host.innerHTML=`<p role=status aria-live=polite class=muted>${d.count.toLocaleString()} fragrance${d.count===1?'':'s'}${d.count?' · '+(limit-29)+'–'+Math.min(limit,d.count):''}</p>${d.out.map(r=>preview(r)).join('')}<div class="row section">${limit>30?'<button class=chip onclick="paginate(-30)">Previous</button>':''}${limit<d.count?'<button class=pill onclick="paginate(30)">Next 30</button>':''}</div>${!d.count&&page!=='Add'?manual():''}`
  if(offset){scrollTo(0,offset);offset=0}
  })
  },q?130:0)
@@ -147,7 +147,7 @@ function card(id,list=false){
 }
 function home(){
 const profile=makeProfile(tasteProfile())
-const score=r=>evaluateFit(scentVector(r[7],notesOf(r)),profile)?.score??50
+const score=r=>evaluateFit(scentVector(r[7],notesOf(r),[],r[12]),profile)?.score??50
 const turn=Math.floor(Date.parse(localDay())/86400000)%4
  const fallback=featured.slice(turn).concat(featured.slice(0,turn)).sort((a,b)=>score(map[b])-score(map[a]))
  const order=availablePicks(deck||dailySet)
@@ -170,9 +170,12 @@ window.dock(page==="Samples"?"Shelf":page,icon,go,openAddMenu);document.querySel
 document.body.dataset.page=detail?'detail':page;let shelf=page==='Shelf'
 if(detail.startsWith('house:')){showHouse(detail.slice(6));return}
 main.innerHTML=detail?details():page==='Home'?home():page==='Profile'?profile():page==='Custom'?custom():shelf||page==='Wishlist'||page==='Samples'?collection():browse()
-if($("#results"))results();related()
+if($("#results"))results()
+ if(detail||page!=='Home')related()
 decorateAccords();ratingRows();if(!detail&&page==='Profile')checkOffline()
- if(!detail&&page==='Home')planDaily().catch(()=>issue('Daily picks'))
+ if(!detail&&page==='Home')planDaily().catch(()=>issue('Daily picks')).finally(()=>{
+  if(!detail&&page==='Home'&&!dailyPending)related()
+ })
 }
 async function start(){
  try{

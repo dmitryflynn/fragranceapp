@@ -1,5 +1,5 @@
 import fs from 'node:fs'
-const [words,items]=JSON.parse(fs.readFileSync('public/data/index.json','utf8'))
+const [words,items]=JSON.parse(fs.readFileSync('.compiled/data/index.json','utf8'))
 const frequency=new Map()
 for(const row of items)for(const [prefix,col] of [['a',5],['n',6]]){
  for(const i of new Set(row[col])){

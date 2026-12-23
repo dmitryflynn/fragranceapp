@@ -33,7 +33,7 @@ function tasteProfile(except='',seasonName=currentSeason()){
   if(!weight)continue
   const notes=notesOf(r),loud=f.loud||[],selected=vote?[]:f.notes||[],reasons=vote?[]:f.reasons||[]
   const targeted=selected.length||reasons.length
-  const vector=scentVector(r[7],notes,loud)
+  const vector=scentVector(r[7],notes,loud,r[12])
   const direct=vote||stars&&stars!==3||stage==='Passed'
   support+=Math.abs(weight)
   const target=weight>0?plus:minus
@@ -48,7 +48,7 @@ function tasteProfile(except='',seasonName=currentSeason()){
   }
   if(reasons.includes('Sweetness')&&!vector.has('asweet'))target.set('asweet',(target.get('asweet')||0)+1.65)
   if(targeted&&!reasons.includes('Blend'))continue
-  if(Math.abs(weight)>=.25)examples.push([weight,r[7],notes,loud])
+  if(Math.abs(weight)>=.25)examples.push([weight,r[7],notes,loud,r[12]||[]])
   if(!direct)continue
   if(!targeted)comparisons.push({vector,weight})
   const keys=[...vector].filter(([k])=>k[0]==='n'&&(!reasons.includes('Blend')||loud.length<2||loud.includes(k.slice(1)))).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k])=>k).sort()
@@ -102,7 +102,7 @@ function tasteWeights(except=''){
 }
 function fit(r){
  const data=tasteProfile(r[8])
- const result=evaluateFit(scentVector(r[7],notesOf(r),state.feedback?.[r[8]]?.loud),makeProfile(data),true)
+ const result=evaluateFit(scentVector(r[7],notesOf(r),state.feedback?.[r[8]]?.loud,r[12]),makeProfile(data),true)
  if(result){
   result.season=data.season
   const projection=knownProjection(r[8])
@@ -121,6 +121,7 @@ function fitCard(r){
  ${match.positive.length?`<p><b>In your favor</b> ${esc(match.positive.join(' · '))}</p>`:''}
  ${match.negative.length?`<p><b>${match.blocked?'On your avoid list':'Less your style'}</b> ${esc(match.negative.join(' · '))}</p>`:''}
  ${match.season?'<p>Includes your '+esc(match.season)+' feedback.</p>':''}
+ ${r[12]?.length&&!state.feedback?.[r[8]]?.loud?.length?'<p>Community standouts · '+esc(r[12].join(' · '))+'</p>':''}
  <p>Ratings of similar scents, recurring blends and notes you singled out shape this estimate. A single rating gives only a weak clue about each ingredient.</p></details>`
 }
 
@@ -190,7 +191,7 @@ async function planDaily(){
  dailySet=selected.map(r=>r[8]);dailyKey=key
  local.put('daily',JSON.stringify({day,selected}))
  if(!detail&&page==='Home'&&!slide&&scrollY<30&&!document.querySelector('dialog[open]')){
-  deck=null;advance(0);related()
+  deck=null;advance(0)
  }
  }finally{if(dailyPending===key)dailyPending=''}
 }

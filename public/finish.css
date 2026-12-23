@@ -191,3 +191,7 @@ html body .segment button{overflow-wrap:anywhere}
 html body main button.bar,html body main .signal:not([open]) summary{min-height:44px}
 html body main :is(.heroBrand,.houseLink,.brandRef.display){min-width:44px}
 html[data-theme=Dark] .personalpage section.analysis{background:transparent!important}
+.ingredient span[hidden],.lens span[hidden]{display:none!important}
+.lens .notePhoto{width:90px;height:90px;display:block;margin:12px auto}
+.analysis a{color:inherit;text-decoration:underline}
+html[data-theme=Dark] .tileImage .cardMark img[src^="https:"],.cardMark img[src^="https:"]{filter:url(#clearPaper);mix-blend-mode:normal}

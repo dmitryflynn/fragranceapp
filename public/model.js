@@ -9,7 +9,7 @@ function seasonOf(r){
 
 // Shared by details, the hosted catalog and the offline worker.
 // Give each channel its own length budget so long pyramids cannot win by size.
-function scentVector(accords,notes,prominent=[]){
+function scentVector(accords,notes,prominent=[],community=[]){
  const vector=new Map()
  const mix=accords.length&&notes.length
  for(const [prefix,items,budget] of [['a',accords,mix?.46:1],['n',notes,mix?.54:1]]){
@@ -21,7 +21,7 @@ function scentVector(accords,notes,prominent=[]){
    const rarity=Math.min(1.65,.68+.175*Math.log((scentCounts.size+1)/(common+1)))
    // A matching ranked accord is a clue, not a measured concentration.
    const rank=prefix==='n'?accords.indexOf(label):-1
-   const emphasis=prominent.includes(label)?1.9:rank<0?1:1+.36/(1+rank)
+   const emphasis=prominent.includes(label)?1.9:!prominent.length&&community.includes(label)?1.42:rank<0?1:1+.36/(1+rank)
    const value=rarity*(prefix==='a'?1/Math.sqrt(1+.48*i):emphasis)
    norm+=value*value
    parts.push([key,value])
@@ -38,7 +38,7 @@ function scentSimilarity(a,b){
 function makeProfile(data){
  const evidence=new Map(data.weights||[])
  const loves=new Set(data.loves||[]),avoids=new Set(data.avoids||[])
- const neighbors=(data.examples||[]).slice(0,16).map(([weight,accords,notes,loud])=>[weight,scentVector(accords,notes,loud)])
+ const neighbors=(data.examples||[]).slice(0,16).map(([weight,accords,notes,loud,community])=>[weight,scentVector(accords,notes,loud,community)])
  const pairs=new Map()
  for(const [a,b,w] of (data.pairs||[]).slice(0,180)){
   if(!pairs.has(a))pairs.set(a,[])

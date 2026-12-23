@@ -5,7 +5,7 @@ const local={
 function validState(s){try{
  const list=x=>Array.isArray(x)&&x.every(v=>typeof v==='string')
  const id=x=>typeof x==='string'&&/^\d{1,14}$/.test(x)
- const row=r=>Array.isArray(r)&&r.length>=10&&list(r.slice(0,7))&&list(r[7])&&id(r[8])&&typeof r[9]==='string'
+ const row=r=>Array.isArray(r)&&r.length>=10&&list(r.slice(0,7))&&list(r[7])&&id(r[8])&&typeof r[9]==='string'&&(r[12]==null||list(r[12]))
  const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)
  const numeric=x=>x==null||Number.isFinite(x)
  return obj(s)&&['Shelf','Wishlist','Samples'].every(k=>Array.isArray(s[k])&&s[k].every(id))&&
@@ -83,6 +83,7 @@ async function syncVault(){
   const post=await fetch(endpoint,{method:'POST',headers:apiHeaders,body:JSON.stringify({revision:remote.revision,record:state}),signal:AbortSignal.timeout(15000)})
   if(epoch!==syncEpoch||staleTab()||unsaved)return
   if(post.status===409){setTimeout(syncVault,1000);return}
+  if(post.status===413)return statusLabel('Backup too large for sync · export your local copy')
   if(!post.ok)throw Error()
   const result=await post.json()
   if(epoch!==syncEpoch||staleTab()||unsaved)return
@@ -102,7 +103,8 @@ function applyRecord(record,rev){
  syncEpoch++
  if(!validState(record))throw Error()
  normalizeCollection(record)
- local.put('previous',JSON.stringify(state))
+ const previous=JSON.stringify(state)
+ if(!local.put('previous',previous))return message('Could not save a recovery copy. Export first.')
  if(!local.put('accord1',JSON.stringify(record)))return message('Insufficient device storage')
  lastLocal=JSON.stringify(record)
  local.put('daily','null')
@@ -123,27 +125,41 @@ function toggleCloud(){
  cloudCopy=null;statusLabel(enable?'Connecting…':'Off')
  render();if(enable)syncVault()
 }
-function exportCollection(){
- const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,collection:state})],{type:'application/json'}))
- const a=document.createElement('a');a.href=url;a.download='KOLONE-'+localDay()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
+async function downloadPrior(){
+ try{
+  const res=await fetch('/api/vault?version=previous',{cache:'no-store',signal:AbortSignal.timeout(12000)})
+  if(!res.ok)throw Error()
+  const {record}=await res.json()
+  if(!record)return message('No previous online save yet')
+  if(!validState(record))throw Error()
+  exportCollection(record,'previous-')
+ }catch{message('Could not download the previous online save')}
+}
+function exportCollection(collection=state,prefix=''){
+ const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,collection})],{type:'application/json'}))
+ const a=document.createElement('a');a.href=url;a.download='KOLONE-'+prefix+localDay()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
 }
 async function restoreCollection(file){
  try{
- if(file&&file.size>3400000)throw Error()
+ if(file&&file.size>8000000)throw Error()
  const backup=file?JSON.parse(await file.text()):null
  if(file&&backup?.version!==1)throw Error()
  const next=file?backup.collection:JSON.parse(local.get('previous'))
  if(!validState(next))throw Error()
- if(confirm('Replace your current collection with this backup of '+next.Shelf.length+' bottles?'))applyRecord(next)
+ if(confirm('Replace this collection with '+collectionStats(next)+'? Your current copy will be kept as the previous save.'))applyRecord(next)
  }catch{message('Unable to read this backup')}
 }
+function collectionStats(v){
+ return [v.Shelf.length+' bottles',v.Samples.length+' samples',v.Wishlist.length+' wishes',Object.keys(v).filter(k=>/^rating\d+$/.test(k)&&v[k]).length+' ratings',v.wears.length+' wears'].join(', ')
+}
 function versionSummary(){
- const stats=v=>v.Shelf.length+' bottles, '+v.wears.length+' wears'
+ const stats=collectionStats
  return cloudCopy?'This device · '+stats(state)+' / Online · '+stats(cloudCopy.record):''
 }
 function vaultPanel(){
  return `<section class="analysis vault"><h2>Collection backup</h2><p id=syncState>${esc(cloudStatus)}</p><p>Sync your shelf, ratings and journal through your signed-in account. Photo uploads stay separate.</p>
  <button class="chip wide" onclick="toggleCloud()">${local.get('cloud')==='on'?'Turn off sync':'Enable automatic sync'}</button>
+ ${local.get('cloud')==='on'?'<button class="chip wide" onclick="downloadPrior()">Download previous online save</button><p>After your next sync, one previous collection is retained for recovery. Import the downloaded file to restore it.</p>':''}
  <div id=chooseVersion ${cloudCopy?'':'hidden'}><p>${versionSummary()}</p><button class="chip wide" onclick="chooseVersion(true)">Use online collection</button><button class="chip wide" onclick="chooseVersion(false)">Keep this device’s collection</button></div>
  <div class=duo><button class=chip onclick="exportCollection()">Export</button><button class=chip onclick="document.getElementById('restoreFile').click()">Import</button></div>
  <input type=file id=restoreFile hidden accept=".json,application/json" onchange="if(this.files[0])restoreCollection(this.files[0]);this.value=''">

@@ -6,9 +6,10 @@ function bottleImage(id,row,hero=false){
 }
 function retryPhoto(img){
  let id=img.dataset.id
- if(!img.dataset.retry&&id.length<12){
- img.dataset.retry='1'
- img.src='https://fimgs.net/mdimg/perfume-thumbs/375x500.'+id+'.jpg'
+ const tries=Number(img.dataset.retry||0)
+ if(tries<2&&id.length<12){
+ img.dataset.retry=String(tries+1)
+ img.src='https://fimgs.net/mdimg/perfume/'+(tries?'m.':'375x500.')+id+'.jpg'
  return
  }
  img.parentElement.classList.add('missing')

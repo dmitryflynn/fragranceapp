@@ -1,0 +1,43 @@
+import fs from 'node:fs'
+import {gunzipSync} from 'node:zlib'
+import {update} from './catalog-update.mjs'
+const dir='.compiled/data'
+fs.mkdirSync(dir,{recursive:true})
+fs.cpSync('public/data',dir,{recursive:true})
+const records=fs.readdirSync('catalog').filter(f=>/^extra-\d+\.b64$/.test(f)).sort().flatMap(file=>
+ JSON.parse(gunzipSync(Buffer.from(fs.readFileSync('catalog/'+file,'utf8'),'base64'))))
+const original=new Set(JSON.parse(fs.readFileSync(dir+'/index.json'))[1].map(r=>r[0]))
+if(records.some(r=>original.has(r[8])))throw Error('Supplement would overwrite a saved catalog ID')
+const result=update(dir,{source:'ledecanteur September 2026',rightsReference:'catalog/README.md',records},true)
+console.log('Compiled',result.total,'fragrances including',records.length,'supplemental records')
+// Older snapshots split a few multi-name ingredients at commas or periods.
+const fixes=[]
+for(let i=0;i<128;i++){
+ for(const row of Object.values(JSON.parse(fs.readFileSync(dir+'/'+i+'.json')))){
+  const before=row.slice(3,6).join('|')
+  for(let j=3;j<=5;j++){
+   const clean=row[j].replace(/\bblack, pink pepper/g,'black pepper, pink pepper')
+    .replace('moroccan, indian jasmine','moroccan jasmine, indian jasmine')
+    .replace('arbutus (madrona, bearberry tree)','arbutus')
+    .replace('sideritis, mountain tea','mountain tea')
+    .replace('ishpink, ocotea quixos','ocotea quixos')
+    .replace('cupuacu, cupuassu, copoasu','cupuacu')
+   row[j]=row[0]==='Yaken'&&clean==='st'?"st. john's wort":[...new Set(clean.split(', '))].join(', ')
+  }
+  if(row.slice(3,6).join('|')!==before)fixes.push(row)
+ }
+}
+update(dir,{source:'Normalized tier labels',rightsReference:'catalog/README.md',records:fixes},true)
+const prominence=JSON.parse(gunzipSync(Buffer.from(fs.readFileSync('catalog/prominence.b64','utf8'),'base64')))
+const [words,index]=JSON.parse(fs.readFileSync(dir+'/index.json'))
+for(const row of index){
+ const pick=prominence[row[0]]
+ if(pick)row.push(row[6].filter(n=>pick.includes(words[n])))
+}
+fs.writeFileSync(dir+'/index.json',JSON.stringify([words,index]))
+for(let i=0;i<128;i++){
+ const path=dir+'/'+i+'.json',shard=JSON.parse(fs.readFileSync(path))
+ for(const [id,row] of Object.entries(shard))if(prominence[id])row[12]=prominence[id]
+ fs.writeFileSync(path,JSON.stringify(shard))
+}
+console.log('Prominence hints:',Object.keys(prominence).length)

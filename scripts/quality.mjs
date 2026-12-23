@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import vm from 'node:vm'
-const src=p=>fs.readFileSync('public/'+p,'utf8')
+const src=p=>fs.readFileSync((p.startsWith('data/')?'.compiled/':'public/')+p,'utf8')
 const ctx=vm.createContext({console,addEventListener(){},setInterval(){},matchMedia:()=>({addEventListener(){}}),navigator:{},document:{querySelector(){},documentElement:{dataset:{}},addEventListener(){}}})
 for(const m of src('index.html').matchAll(/<script[^>]* src=([^ >]+)/g)){
  if(['dock.js','gsap.min.js'].includes(m[1]))continue
@@ -37,6 +37,11 @@ assert.equal((await call('alice',{record,revision:''})).status,409)
 const {revision}=await first.json()
 const simultaneous=await Promise.all([1,2].map(()=>call('alice',{record,revision})))
 assert.deepEqual(simultaneous.map(x=>x.status).sort(),[200,409])
+const current=await (await call('alice')).json()
+assert.equal(current.hasPrevious,true)
+assert.equal((await call('alice',{revision:current.revision,record:{Shelf:[]}})).status,400)
+assert.deepEqual((await (await call('alice',undefined,'/api/vault?version=previous')).json()).record,JSON.parse(JSON.stringify(record)))
+assert.equal((await (await call('bob',undefined,'/api/vault?version=previous')).json()).record,null)
 const query=async args=>(await call('alice',{custom:[],...args},'/api/catalog')).json()
 const day=await query({mode:'daily',weights:[['acitrus',7]],exclude:['472'],day:42})
 assert.equal(day.out.length,4)
@@ -50,7 +55,7 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 const dir=fs.mkdtempSync(join(tmpdir(),'kolone-test-'))
 try{
- fs.cpSync('public/data',dir,{recursive:true})
+ fs.cpSync('.compiled/data',dir,{recursive:true})
  const first=JSON.parse(src('data/featured.json'))[0]
  const extra=[...first];extra[8]='9876543210';extra[0]='Test'
  const patch={source:'test',rightsReference:'local fixture',records:[first,extra]}
@@ -237,3 +242,14 @@ for(const active of chips){
  }
 }
 console.log('Theme startup, unavailable storage, dialog naming and filter states passed')
+const additions=await query({mode:'search',q:'Vulcan Feu',start:0})
+assert.equal(additions.out[0][8],'105520')
+assert.equal((await query({mode:'search',q:'Новая Заря',start:0})).out[0][1],'Новая Заря (The New Dawn)')
+assert(run("scentVector([],['rose','pear'],[],['rose']).get('nrose')>scentVector([],['rose','pear']).get('nrose')"))
+assert(run("noteArt('pineapple').includes('/ingredient/')&&noteArt('missing xyz').includes('<svg')"))
+const [dict,all]=JSON.parse(src('data/index.json'))
+const keys=new Set(all.flatMap(r=>r[6].map(i=>dict[i])))
+const missing=[...keys].filter(n=>!ctx.noteArt(n).includes('<img'))
+console.log('Catalog photo lookup coverage',keys.size-missing.length,'of',keys.size,missing.slice(0,12))
+assert(missing.length<10)
+console.log('Expanded catalog, international search and recovery snapshot isolation passed')

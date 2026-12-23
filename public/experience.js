@@ -9,6 +9,7 @@ function settingsPanel(){
  <label><input type=checkbox ${local.get('feedback')==='yes'?'checked':''} onchange="local.put('feedback',this.checked?'yes':'no')"> Haptics on supported devices</label>
  <button id=offlineAction class="chip wide" onclick="prepareOffline(this)">Save catalog for offline search</button>
  <p><span id=offlineStatus role=status></span>Saved shelf records stay on this device. Full details and photos may require a connection.</p>
+ <details><summary>Catalog sources</summary><p>Private, noncommercial preview. Original catalog from Martin Carossino’s Fragrantica snapshot. Additional records and note identifiers adapted from <a href="https://www.kaggle.com/datasets/ledecanteur/fragrantica-perfumes" rel=noreferrer>ledecanteur’s September 2026 dataset</a> under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel=noreferrer>CC BY-NC-SA 4.0</a>. Names, tiers and accord lists normalized. Images remain with their respective owners.</p></details>
  <details><summary>Device diagnostics</summary><p>Home rendered in ${Number(local.get('launchMs'))} ms · ${navigator.onLine?'Online':'Offline'}</p>
  <p>${error?esc(error.kind)+' · '+new Date(error.time).toLocaleString():'No local errors recorded.'}</p>
  <p>Diagnostics stay on this device.</p></details></section>`
@@ -47,7 +48,7 @@ async function checkOffline(){
  try{
  const cached=await caches.match('/data/index.json',{cacheName:offlineName})
  if(!label.isConnected||button.disabled)return
- label.textContent=cached?'Offline search ready. ':local.get('offlineDate')?'Download again for offline search. ':''
+ label.textContent=cached?(Number(local.get('offlineCount'))===scentCounts.size?'Offline search ready. ':'Refresh for the latest fragrances. '):local.get('offlineDate')?'Download again for offline search. ':''
  button.textContent=cached?'Refresh offline catalog':'Save catalog for offline search'
  }catch{label.textContent='Offline storage unavailable. '}
 }
@@ -61,7 +62,7 @@ async function prepareOffline(button){
  if(!Array.isArray(words)||!Array.isArray(rows)||!rows.length)throw Error()
  const cache=await caches.open(offlineName)
  await cache.put('/data/index.json',r)
- local.put('offlineDate',new Date().toLocaleDateString())
+ closeOffline();local.put('offlineCount',String(rows.length));local.put('offlineDate',new Date().toLocaleDateString())
  if(button.isConnected)$('#offlineStatus').textContent=rows.length.toLocaleString()+' fragrances saved. '
  button.textContent='Refresh offline catalog'
  }catch{button.textContent='Offline unavailable · Retry'}
@@ -85,7 +86,7 @@ function noteLens(label){
  d.className='lens';d.setAttribute('aria-label',label)
  const owned=state.Shelf.filter(id=>map[id]&&notesOf(map[id]).includes(label))
  d.innerHTML=`<div class=row><h2>${esc(label)}</h2><button class=circle aria-label="Close" onclick="this.closest('dialog').close()">×</button></div>
- ${photoNames.has(label)?`<img src="botanicals/${label}.webp" alt="${esc(label)}">`:noteSymbol(label,44)}
+ ${noteArt(label,44)}
  <div class="duo noteChoice"><button class=chip aria-pressed="${!!state.lovedNotes?.includes(label)}">Love this note</button><button class=chip aria-pressed="${!!state.avoidedNotes?.includes(label)}">Avoid this note</button></div>
  <p>In ${owned.length} of your ${state.Shelf.length} bottles</p>
  ${owned.slice(0,3).map(id=>`<button class=noteLink onclick="this.closest('dialog').close();openItem('${id}')">${esc(map[id][0])} →</button>`).join('')}

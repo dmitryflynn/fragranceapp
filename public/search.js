@@ -1,40 +1,54 @@
 importScripts('frequency.js','model.js')
-const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')
+const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')
 let rows,ready
-function entry(r){
- const notes=notesOf(r),name=clean(r[0]),title=name+clean(r[1])
- return {r,perfumer:r[6]||"",notes,name,title,key:title+clean(notes.join('')+r[6])+clean(r[7].join('')),tags:[...r[7].map(v=>'a'+v),...notes.map(v=>'n'+v)]}
+function entry(r,notes=notesOf(r),perfumer=r[6]){
+ const name=clean(r[0]),title=name+clean(r[1])
+ return {r,perfumer:perfumer||'',notes,name,title,key:title+clean(notes.join(' ')+perfumer+r[7].join(' '))}
 }
 async function init(){
- let res=await fetch('data/index.json')
+ const res=await fetch('data/index.json')
  const [w,items]=await res.json(),word=i=>w[i]
- rows=items.map(([id,name,b,y,g,a,n,p])=>{
- const x=entry([name,w[b],y,n.map(word).join(', '),'','',w[p],a.map(word),id,g])
- x.r[3]='';x.r[6]=''
- return x
- })
+ // Reuse dictionary strings and discard compact rows as they are expanded.
+ for(let i=0;i<items.length;i++){
+  const [id,name,b,y,g,a,n,p,h]=items[i]
+  items[i]=entry([name,w[b],y,'','','','',a.map(word),id,g,'','',h?.map(word)||[]],n.map(word),w[p])
+ }
+ rows=items
 }
 function recommendations(m){
  const daily=m.mode==='daily',similar=m.mode==='similar'
  const source=similar?m.seed[0]:null
- const target=source?scentVector(source[7],notesOf(source)):null
+ const target=source?scentVector(source[7],notesOf(source),[],source[12]):null
  const profile=makeProfile(m.taste||m)
  const skip=new Set(m.exclude),leaders=[]
  const enough=profile.pairs.size||profile.neighbors.length||profile.loves.size||profile.evidence.size||profile.avoids.size
+ // A candidate with no shared features cannot earn a fit. Keep it eligible for daily exploration.
+ const accords=new Set(),notes=new Set()
+ if(!similar&&enough){
+  for(const key of [...profile.evidence.keys(),...profile.loves,...profile.avoids,...profile.pairs.keys(),...profile.neighbors.flatMap(([,v])=>[...v.keys()])])
+   (key.startsWith('a')?accords:notes).add(key.slice(1))
+ }
+ const hasAccord=k=>accords.has(k),hasNote=k=>notes.has(k)
  for(let i=0;i<rows.length;i++){
   const x=rows[i],id=x.r[8]
   if(skip.has(id)||!x.r[7].length||!x.notes.length)continue
-  if(similar&&!x.tags.some(key=>target.has(key)))continue
-  const v=scentVector(x.r[7],x.notes)
+  let common
+  if(similar){
+   common=[]
+   for(const a of x.r[7])if(target.has('a'+a))common.push('a'+a)
+   for(const n of x.notes)if(target.has('n'+n))common.push('n'+n)
+   if(common.length<2)continue
+  }
+  const overlaps=!similar&&enough&&(x.r[7].some(hasAccord)||x.notes.some(hasNote))
+  if(!similar&&!daily&&!overlaps)continue
+  let v=similar||overlaps?scentVector(x.r[7],x.notes,[],x.r[12]):null
   let quality,score,shared
   if(similar){
-   const common=x.tags.filter(k=>target.has(k))
-   if(common.length<2)continue
    quality=100*scentSimilarity(v,target)
    shared=[...new Set(common.sort((a,b)=>target.get(b)*v.get(b)-target.get(a)*v.get(a)).map(k=>k.slice(1)))]
    if(shared.length<2)continue
   }else{
-   const match=enough?evaluateFit(v,profile):null
+   const match=overlaps?evaluateFit(v,profile):null
    if(match?.blocked||match?.value<50)continue
    if(!daily&&!match)continue
    score=match?.score
@@ -46,6 +60,7 @@ function recommendations(m){
    if(!match)quality+=2/(1+i/1200)
   }
   if(leaders.length===100&&quality<=leaders[99].quality)continue
+  v??=scentVector(x.r[7],x.notes,[],x.r[12])
   leaders.push({x,quality,score,shared,v,penalty:0})
   leaders.sort((a,b)=>b.quality-a.quality)
   if(leaders.length>100)leaders.pop()
@@ -70,15 +85,15 @@ function recommendations(m){
 async function queryCatalog(m){
  try{
  await (ready??=init())
- let extra=m.custom.map(entry),out=[]
+ let extra=m.custom.map(r=>entry(r)),out=[]
  if(['daily','similar','taste'].includes(m.mode))return recommendations(m)
  if(m.mode==='brands'){
  const counts=new Map()
- for(const {r} of [...extra,...rows])if(r[1])counts.set(r[1],(counts.get(r[1])||0)+1)
+ for(const {r} of (extra.length?[...extra,...rows]:rows))if(r[1])counts.set(r[1],(counts.get(r[1])||0)+1)
  return ({seq:m.seq,out:[...counts]})
  }
  if(m.mode==='house'){
- const matches=[...extra,...rows].filter(x=>x.r[1]===m.house)
+ const matches=(extra.length?[...extra,...rows]:rows).filter(x=>x.r[1]===m.house)
  const rank=a=>{
  const scores=new Map()
  for(const v of a)if(v&&v!=='unknown')scores.set(v,(scores.get(v)||0)+1)
@@ -91,7 +106,7 @@ async function queryCatalog(m){
  const terms=m.q.split(/\s+/).map(clean).filter(Boolean),key=clean(m.q)
  const buckets=[[],[],[],[]]
  let count=0
- for(let x of [...extra,...rows]){
+ for(let x of (extra.length?[...extra,...rows]:rows)){
  let r=x.r
  if(m.skip===r[8])continue
  if(m.exactNote&&!x.notes.includes(m.exactNote))continue

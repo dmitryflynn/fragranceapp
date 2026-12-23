@@ -15,8 +15,17 @@ function noteSymbol(label,size=30){
  const path=family?accordPaths[family]:'M9 3h6m-5 0v5L4 18q-1 3 2 3h12q3 0 2-3L14 8V3M7 14h10'
  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`
 }
+const pictureAliases={tagetes:'marigold',fruity:'fruity notes',syringa:'lilac','maple sap':'maple','ocotea quixos':'ishpink, ocotea quixos','mountain tea':'sideritis, mountain tea',cupuacu:'cupuacu, cupuassu, copoasu','orange blossom absolute':'orange blossom','skeleton flower (diphylleia grayi)':'skeleton flower'}
+function noteArt(label,size=30){
+ const imageKey=Object.hasOwn(pictureAliases,label)?pictureAliases[label]:label
+ const localPhoto=typeof photoNames!=='undefined'&&photoNames.has(label)
+ const id=typeof noteImages!=='undefined'&&Object.hasOwn(noteImages,imageKey)&&noteImages[imageKey]
+ const src=localPhoto?'botanicals/'+label+'.webp':Number.isInteger(id)?'/ingredient/'+id:''
+ if(!src)return noteSymbol(label,size)
+ return `<img loading=lazy decoding=async referrerpolicy=no-referrer class=notePhoto src="${src}" alt="" onerror="this.nextElementSibling.hidden=false;this.remove()"><span hidden aria-hidden=true>${noteSymbol(label,size)}</span>`
+}
 function noteTile(label){
- return `<button class=ingredient onclick="browseIngredient(this.lastElementChild.textContent)">${typeof photoNames!=='undefined'&&photoNames.has(label)?'<img loading=lazy class=notePhoto src="botanicals/'+label+'.webp" alt="">':noteSymbol(label)}<span>${esc(label)}</span></button>`
+ return `<button class=ingredient onclick="browseIngredient(this.lastElementChild.textContent)">${noteArt(label)}<span>${esc(label)}</span></button>`
 }
 function pyramid(r){
  return ['Top','Heart','Base'].map((name,i)=>{

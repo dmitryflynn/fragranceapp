@@ -67,6 +67,19 @@ async function bottle(req,env,ctx,id,size){
 }
 export default {async fetch(req,env,ctx){
  let path=new URL(req.url).pathname
+ const ingredient=path.match(/^\/ingredient\/([1-9]\d{0,7})$/)
+ if(ingredient&&req.method==='GET'&&ingredients.has(Number(ingredient[1]))){
+  try{
+   const upstream=await fetch('https://fimgs.net/mdimg/sastojci/t.'+ingredient[1]+'.jpg',{redirect:'error',signal:AbortSignal.timeout(10000)})
+   if(!upstream.ok)return fail()
+   const bytes=await bounded(upstream.body,350000),type=bytes&&imageType(bytes)
+   if(!type)return fail()
+   const policy=upstream.headers.get('cache-control')||''
+   const response=photo(bytes,type,'ingredient',Math.min(86400,Number(policy.match(/max-age=(\d+)/i)?.[1]||0)))
+   if(/no-store|private|no-cache/i.test(policy))response.headers.set('Cache-Control','no-store')
+   return response
+  }catch{return fail(502)}
+ }
  if(path==='/api/vault')return vault(req,env)
  if(path==='/api/catalog')return lookup(req)
  let m=path.match(/^\/bottle\/(\d{1,14})\/(128|384|768|1536)$/)
@@ -75,9 +88,14 @@ export default {async fetch(req,env,ctx){
  if(!Object.hasOwn(files,path))return fail()
  return asset(path)
 }}
+function decodeBytes(encoded){
+ const raw=atob(encoded),bytes=new Uint8Array(raw.length)
+ for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
+ return bytes
+}
 function asset(path){
  const [type,encoded]=files[path]
- const compressed=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))
+ const compressed=typeof Uint8Array.fromBase64==='function'?Uint8Array.fromBase64(encoded):decodeBytes(encoded)
  const body=new Response(compressed).body.pipeThrough(new DecompressionStream('gzip'))
  return new Response(body,{headers:{'Content-Type':type,'Cache-Control':path.startsWith('/data/')?'private,max-age=3600':'no-cache'}})
 }

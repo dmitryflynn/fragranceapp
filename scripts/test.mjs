@@ -5,7 +5,7 @@ let db=new Map(), env={BUCKET:{async get(k){return db.get(k)},async put(k,v,opt)
 let url='https://accord.test',call=(path,opts)=>worker.fetch(new Request(url+path,opts),env,{waitUntil(){}})
 for(let path of ['/','/data/index.json','/icon.svg','/photos.js','/dock.js']){
  let res=await call(path)
- assert.deepEqual(Buffer.from(await res.arrayBuffer()),fs.readFileSync('public'+(path==='/'?'/index.html':path)))
+ assert.deepEqual(Buffer.from(await res.arrayBuffer()),fs.readFileSync((path.startsWith('/data/')?'.compiled':'public')+(path==='/'?'/index.html':path)))
 }
 const jpg=Buffer.concat([Buffer.from([255,216,255]),Buffer.alloc(48)])
 const len=Buffer.alloc(4);len.writeUInt32BE(jpg.length)
@@ -25,3 +25,16 @@ new vm.Script(scripts.join('\n;\n'))
 assert(scripts.at(-1).includes(fs.readFileSync('public/data/featured.json','utf8').trim()))
 assert(!html.includes('Loading the fragrance library'))
 console.log('Browser script compatibility and embedded Home records passed')
+const originalFetch=globalThis.fetch
+try{
+ globalThis.fetch=async url=>{
+  assert.equal(String(url),'https://fimgs.net/mdimg/sastojci/t.179.jpg')
+  return new Response(jpg,{headers:{'Cache-Control':'no-store'}})
+ }
+ const mango=await call('/ingredient/179')
+ assert.equal(mango.headers.get('Cache-Control'),'no-store')
+ assert.deepEqual(Buffer.from(await mango.arrayBuffer()),jpg)
+ assert.equal((await call('/ingredient/99999999')).status,404)
+ globalThis.fetch=async()=>new Response('<html>Error</html>')
+ assert.equal((await call('/ingredient/179')).status,404)
+}finally{globalThis.fetch=originalFetch}

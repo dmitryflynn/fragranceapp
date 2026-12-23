@@ -7,15 +7,24 @@ async function vault(req,env){
  const key='collections/'+encodeURIComponent(who)+'/current'
  const old=await bucket.get(key)
  const revision=old?.etag||''
- if(req.method==='GET')return reply({revision,record:old?await old.json():null})
+ const stored=old?await old.json():null
+ const current=stored?.schema==='kolone-v2'?stored.current:stored
+ const previous=stored?.schema==='kolone-v2'?stored.previous:null
+ if(req.method==='GET'){
+  const prior=new URL(req.url).searchParams.get('version')==='previous'
+  return reply({revision,record:prior?previous:current,hasPrevious:!!previous})
+ }
  if(req.method!=='POST'||!sameApp(req))return fail(403)
  const raw=await bounded(req.body,3500000)
  if(!raw)return fail(413)
  let body
  try{body=JSON.parse(new TextDecoder().decode(raw))}catch{return fail(400)}
- if(!Array.isArray(body?.record?.Shelf))return fail(400)
+ if(!validState(body?.record))return fail(400)
  if(body.revision!==revision)return fail(409)
- const result=await bucket.put(key,JSON.stringify(body.record),{onlyIf:old?{etagMatches:revision}:{etagDoesNotMatch:'*'}})
+ // Store both generations under the same conditional write. Failed requests
+ // and racing devices cannot replace the recovery copy independently.
+ const next={schema:'kolone-v2',current:body.record,previous:current}
+ const result=await bucket.put(key,JSON.stringify(next),{onlyIf:old?{etagMatches:revision}:{etagDoesNotMatch:'*'}})
  if(!result)return fail(409)
  return reply({revision:result.etag})
 }

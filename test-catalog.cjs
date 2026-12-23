@@ -1,5 +1,5 @@
 const fs=require('fs'),assert=require('assert'),vm=require('vm')
-const read=k=>JSON.parse(fs.readFileSync('public/'+k))
+const read=k=>JSON.parse(fs.readFileSync((k.startsWith('data/')?'.compiled/':'public/')+k))
 const shards=Array.from({length:128},(_,i)=>read('data/'+i+'.json'))
 const model=fs.readFileSync('public/frequency.js','utf8')+'\n'+fs.readFileSync('public/model.js','utf8')
 let response
@@ -79,6 +79,10 @@ assert(brandCtx.setCollection(example,'Shelf','1'))
 assert(brandCtx.setCollection(example,'Wishlist','1'))
 assert(example.rating1===4&&example.note1==='Keep'&&example.wears.length===1)
 console.log('Verified mark assets and ownership changes:',Object.keys(brandFiles).length)
+const remoteMarks=vm.runInContext('externalMarks',brandCtx)
+for(const [name,url] of Object.entries(remoteMarks)){
+ assert(brandNames.has(name)&&url.startsWith('https://')&&brandCtx.wordmark(name).includes(url))
+}
 const titleMap=vm.runInContext('titleStyle',brandCtx)
 for(const name of titleMap.keys())assert(brandNames.has(name),name)
 for(const [id,title,house] of items){
@@ -87,14 +91,14 @@ for(const [id,title,house] of items){
   assert(html.includes(title)&&html.includes(name))
   assert(html.includes('data-type="'+(titleMap.get(name)||'modern')+'"'))
   if(file)assert(html.includes('marks/'+file))
-  else assert(!html.includes('<img'))
+  else if(!remoteMarks[name])assert(!html.includes('<img'))
  }
 }
 console.log('Checked all catalog titles, logo mappings and fallback labels in three layouts')
 for(const name of brandNames){
  const slot=brandCtx.cardMark(name)
  assert(slot.includes('class=cardMark')&&slot.includes(name))
- assert.equal(slot.includes('<img'),!!brandFiles[name])
+ assert.equal(slot.includes('<img'),!!(brandFiles[name]||remoteMarks[name]))
  if(brandFiles[name])assert(slot.includes('class=markFallback hidden'))
 }
 console.log('Checked compact card artwork and fallback labels for all houses')

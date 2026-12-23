@@ -1,5 +1,7 @@
 # KOLONE catalog
 
+Current preview includes the [September 2026 supplement](catalog/README.md). Run npm test from the repository root to rebuild and validate the combined catalog. The instructions below describe the original base data.
+
 Source snapshot from https://github.com/MartinCarossino/analisis-perfumes-fragrantica/blob/main/fra_cleaned.csv. Verify data and image licensing before broader distribution. Ratings and counts are historical.
 
 Rebuild with Python 3 using `python build_catalog.py path/to/fra_cleaned.csv` from the project root. Run `node test-catalog.cjs` before publishing the generated dist directory together. Preserve existing numeric Fragrantica IDs and retain retired IDs so saved bottles continue to resolve.
