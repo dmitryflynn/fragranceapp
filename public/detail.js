@@ -5,7 +5,7 @@ function accordChart(r){
  const art=familyArt(name)
  return `<button class=accordLine style="--length:${100-62*i/Math.max(1,rows.length-1)}%" onclick="followNote(map[detail][7][${i}],true)">${art}<span>${esc(name)}</span><i class=track><i></i></i>${icon('right',15)}</button>`
  }).join('')
- return `<section class=accordChart><div class=detailHeading><h2>Main accords</h2><small>Ranked</small></div>${bars}</section>`
+ return `<section class=accordChart><div class=detailHeading><h2>Main accords</h2></div>${bars}</section>`
 }
 const seasonPaths=[
  'M12 22v-9M12 18Q3 18 3 9q9 0 9 9Zm0-5Q12 3 21 3q0 10-9 10Z',
@@ -21,7 +21,7 @@ function seasonGallery(when,r){
  const why=r?when.map(s=>[s,seasonReasons(r,s)]).filter(x=>x[1].length):[]
  return `<section class=seasonGallery><h2>When to wear</h2>${first?`<p class=seasonLead>${headline}</p>`:''}
  <div class=seasonGrid role=list>${seasons.map((s,i)=>`<div role=listitem class="${when.includes(s)?'ideal':''}" data-level="${level(s)}"><svg width="25" height="25" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${seasonPaths[i]}"/></svg><span>${s}</span>${level(s)?`<b>${level(s)}</b>`:''}</div>`).join('')}</div>
- ${why.length?`<dl class=seasonWhy>${why.map(([s,v])=>`<div><dt>${s}</dt><dd>${v.map(esc).join(', ')}</dd></div>`).join('')}</dl><p>Our estimate from its accords and notes, so trust your own nose.</p>`:''}${first?'':'<p>Not enough scent data to suggest a season</p>'}</section>`
+ ${why.length?`<dl class=seasonWhy>${why.map(([s,v])=>`<div><dt>${s}</dt><dd>${v.map(esc).join(', ')}</dd></div>`).join('')}</dl>`:''}${first?'':'<p>Not enough scent data to suggest a season</p>'}</section>`
 }
 function shelfSpotlight(r){
  const {closest,newNotes,valid,overlap}=shelfCheck(r)
@@ -52,13 +52,10 @@ function whereToGet(r){
  ]
  if(owned||state.Samples.includes(r[8]))stores.push(...stores.splice(1,1))
  return `<section class=sourcing aria-labelledby=whereHeading>
- <div class=detailHeading><h2 id=whereHeading>Where to get</h2><small>US</small></div>
+ <div class=detailHeading><h2 id=whereHeading>Where to get</h2></div>
  ${compare?`<button class=shopCompare onclick="compareTo('${closest}')"><span>Compare with ${esc(map[closest][0])}<small>Already on your shelf · ${overlap.length} shared notes</small></span>${icon('right',18)}</button>`:''}
- <p>Each link searches for ${esc(name)}. Check the seller, size and concentration before you buy.</p>
  ${stores.map(([label,type,url,query])=>`<a href="${url}${encodeURIComponent(query)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(label)}: search for ${esc(name)} in a new tab"><span>${esc(label)}<small>${type}</small></span>${icon('right',19)}</a>`).join('')}
- <p class=shopNote>KOLONE does not sell fragrances, earns nothing from these links and does not vet sellers.</p>
  <details><summary>Compare price per mL</summary>
- <p>Enter two prices for the same concentration, including shipping.</p>
  <div class=costGrid oninput="updateValue(this)">${['A','B'].map(k=>`<fieldset><legend>Option ${k}</legend>${['Price ($)','Size (mL)'].map(t=>`<label>${t}<input inputmode=decimal autocomplete=off maxlength=10 placeholder="0" aria-label="Option ${k} ${t}"></label>`).join('')}<output></output></fieldset>`).join('')}</div>
  <div class=costResult role=status aria-live=polite></div></details></section>`
 }

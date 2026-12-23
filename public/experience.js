@@ -6,17 +6,17 @@ function settingsPanel(){
  let error;try{error=JSON.parse(local.get('health'))}catch{}
  return `<section class=analysis><h2>Display &amp; feedback</h2>
  <label>Appearance<select onchange="setAppearance(this.value)">${['System','Light','Dark'].map(k=>`<option ${k===(local.get('appearance')||'System')?'selected':''}>${k}</option>`).join('')}</select></label>
- <button type=button class=hapticRow role=switch aria-label="Haptics" aria-checked="${local.get('feedback')==='yes'}" onclick="toggleHaptics(this)"><span>Haptics<small>Tap feedback on supported devices</small></span><i aria-hidden=true></i></button></section>
+ <button type=button class=hapticRow role=switch aria-label="Haptics" aria-checked="${local.get('feedback')==='yes'}" onclick="toggleHaptics(this)"><span>Haptics</span><i aria-hidden=true></i></button></section>
  <section class=analysis><h2>Recommendations</h2>
  <label class=seasonPref>Season for recommendations<select onchange="useSeason(this.value)"><option value="">Automatic · ${calendarSeason()}</option>${seasons.map(n=>`<option ${state.fitSeason===n?'selected':''}>${n}</option>`).join('')}</select></label>
  </section><section class=analysis><h2>Offline catalog</h2>
  <button id=offlineAction class="chip wide" onclick="prepareOffline(this)">Save catalog for offline search</button>
- <p><span id=offlineStatus role=status></span>Open KOLONE online to verify your account. Once open, saved search works offline. Photos and details may need a connection.</p>
+ <p><span id=offlineStatus role=status></span>Photos and details still need a connection.</p>
  <details><summary>Catalog sources</summary><p>Private, noncommercial preview. Original catalog from Martin Carossino’s Fragrantica snapshot. Additional records and note identifiers adapted from <a href="https://www.kaggle.com/datasets/ledecanteur/fragrantica-perfumes" rel=noreferrer>ledecanteur’s September 2026 dataset</a> under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel=noreferrer>CC BY-NC-SA 4.0</a>. Names, tiers and accord lists normalized. Images remain with their respective owners.</p></details>
  <details><summary>Brands &amp; trademarks</summary>${brandTerms}</details>
  <details><summary>Device diagnostics</summary><p>Home rendered in ${Number(local.get('launchMs'))} ms · ${navigator.onLine?'Online':'Offline'}</p>
  <p>${error?esc(error.kind)+' · '+new Date(error.time).toLocaleString():'No local errors recorded.'}</p>
- <p>Diagnostics stay on this device.</p></details></section>`
+ </details></section>`
 }
 function toggleHaptics(button){
  const on=button.getAttribute('aria-checked')!=='true'
@@ -146,12 +146,12 @@ function buildProfile(){
  function paint(){
   const row=(key,label)=>`<div><small>${label}</small><p>${draft[key].size?`<span class=chosenList>${[...draft[key]].map(n=>`<span>${key==='prefs'?familyArt(n):noteArt(n)}${esc(n)}</span>`).join('')}</span>`:'Open to anything'}</p></div>`
   const pages=[
-   `<p>Choose a few favorites to personalize your first recommendations. You can change them anytime.</p>
+   `<p>Choose a few favorites to personalize your first recommendations.</p>
    <label>Display name<input name=display autocomplete=nickname maxlength=40 required placeholder="Your name" value="${esc(draft.name)}"></label>
    <label>Season for recommendations<select name=season><option value="">Automatic · ${calendarSeason()}</option>${seasons.map(s=>`<option ${draft.fitSeason===s?'selected':''}>${s}</option>`).join('')}</select></label>`,
-   `<p>Choose the families you love. You can pick as many as you like.</p><div class=familyGrid>${families.map(f=>familyTile(f,draft.prefs.has(f))).join('')}</div>`,
+   `<div class=familyGrid>${families.map(f=>familyTile(f,draft.prefs.has(f))).join('')}</div>`,
    `<p>Tap a photo to love a note. Choose Avoid to keep it out of daily picks.</p><div class=noteGrid>${starterNotes.map(n=>noteCard(n,draft)).join('')}</div>`,
-   `<p>Ready, ${esc(draft.name)}? Ratings and wear history will refine these picks.</p><div class=joinReview>${row('prefs','Favorite accords')}${row('lovedNotes','Notes to seek out')}${row('avoidedNotes','Notes to skip')}<small>Season</small><p>${draft.fitSeason||'Automatic'}</p></div>
+   `<div class=joinReview>${row('prefs','Favorite accords')}${row('lovedNotes','Notes to seek out')}${row('avoidedNotes','Notes to skip')}<small>Season</small><p>${draft.fitSeason||'Automatic'}</p></div>
    <p>Saved on this device. Enable backup in Settings to sync with your other devices.</p>`
   ]
   dialog.innerHTML=`<form><div class=row><small>Step ${step+1} of 4</small><button type=button class=link data-exit>Later</button></div>

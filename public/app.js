@@ -128,7 +128,7 @@ function details(){
  <h2>Fragrance notes</h2>${pyramid(r)}${seasonGallery(when,r)}
  <details class=signal><summary>About this fragrance</summary>${r[6]?'<p>By '+esc(r[6])+'</p>':''}
  <div class=facts>${facts.map(([a,b])=>'<div><small>'+a+'</small>'+esc(b)+'</div>').join('')}</div>
- ${r[11]?'<p class=muted>Based on '+Number(r[11]).toLocaleString()+' Fragrantica ratings · Snapshot</p>':''}
+ ${r[11]?'<p class=muted>Based on '+Number(r[11]).toLocaleString()+' Fragrantica ratings</p>':''}
  </details></section>
  <section data-scent-panel="My log" ${detailSection==='My log'?'':'hidden'}>
  ${owned?'':`<button class="chip wide" aria-pressed="${state.wears.some(w=>w.id===detail&&w.day===localDay())}" onclick="logWear();render()">${state.wears.some(w=>w.id===detail&&w.day===localDay())?'Worn today ✓':'Wear today'}</button>`}${inventoryControls()}${testPanel(detail)}
@@ -137,7 +137,7 @@ function details(){
  <section data-scent-panel="Explore" ${detailSection==='Explore'?'':'hidden'}>
  <button class="chip wide" onclick="pickSecond()">Compare with another scent ${icon('right',16)}</button>
  ${shelfSpotlight(r)}
- <h2>Similar fragrances</h2><p class=muted>Matched by shared notes and accords. Unusual matches carry more weight.</p><div id=matches></div>${whereToGet(r)}</section></div>`
+ <h2>Similar fragrances</h2><div id=matches></div>${whereToGet(r)}</section></div>`
 }
 function toggle(k,id){
  const has=state[k].includes(id)
@@ -216,7 +216,7 @@ function selectFamily(button){
 }
 function browse(){return `<div class=panel><div class=discoverTitle><h1>${compareId?'Choose a scent':page==='Add'?'Add to shelf':'Discover'}</h1>${page==='Discover'&&!compareId?'<button class=chip onclick="brandDirectory()">Brands →</button>':''}</div>${compareBanner()}<div class=finder>${icon("search",20)}<input type=search placeholder="Fragrance, brand or note" aria-label="Search" value="${esc(q)}" oninput="exactNote='';q=this.value;limit=30;results()"></div>${page==='Add'?manual():''}${filters()}<div class="chips filterRail">${['',...(family&&!families.includes(family)?[family]:[]),...families].map(f=>`<button class="chip ${family===f?'active':''}" aria-pressed="${family===f}" data-family="${esc(f)}" onclick="family=this.dataset.family;limit=30;selectFamily(this);results()">${esc(f||'All')}</button>`).join('')}</div><div id=presets></div><div id=results></div></div>`}
 function profile(){return `<div class="panel personalpage">${personalPage()}</div>`}
-function settingsPage(){return `<div class="panel settingsPage"><h1 tabindex=-1>Settings</h1><p><a class=link href="/account">Account, backups &amp; photos →</a></p>${legacyRecord()?'<button class="chip wide" onclick="claimDevice()">Recover earlier device collection</button>':''}<button class="chip wide" onclick="buildProfile()">Personalize my picks</button>${settingsPanel()}${vaultPanel()}<details class=edit><summary>Recommendations &amp; data</summary><p class=muted>Your shelf, wishlist and preferences shape recommendations. Higher ratings and recent wears strengthen a match. Low ratings and passed samples lower it. Tap a note to love or avoid it. Stored locally with optional private sync. Catalog based on the <a href="https://github.com/MartinCarossino/analisis-perfumes-fragrantica">Fragrantica dataset</a>. Catalog photos via Fragrantica. Botanical photographs from Wikimedia Commons under CC0. Line icons represent note families. Uploaded photos are stored in this private app.</p></details></div>`}
+function settingsPage(){return `<div class="panel settingsPage"><h1 tabindex=-1>Settings</h1><p><a class=link href="/account">Account, backups &amp; photos →</a></p>${legacyRecord()?'<button class="chip wide" onclick="claimDevice()">Recover earlier device collection</button>':''}<button class="chip wide" onclick="buildProfile()">Personalize my picks</button>${settingsPanel()}${vaultPanel()}<details class=edit><summary>Data &amp; photo credits</summary><p class=muted>Catalog based on the <a href="https://github.com/MartinCarossino/analisis-perfumes-fragrantica">Fragrantica dataset</a>. Catalog photos via Fragrantica. Botanical photographs from Wikimedia Commons under CC0.</p></details></div>`}
 function custom(){return `<form class=panel onsubmit="create(event)"><h2>Custom fragrance</h2>${['Fragrance name','Brand','Year','Top notes','Heart notes','Base notes','Perfumer','Accords, separated by commas'].map((v,i)=>`<input aria-label="${v}" placeholder="${v}" maxlength=140 ${i<2?'required pattern=".*\\S.*"':''}>`).join('')}<select name=audience aria-label=Gender><option value="">Gender unspecified</option><option>unisex</option><option>men</option><option>women</option></select><button class="pill wide">Add to shelf</button></form>`}
 function create(e){e.preventDefault();let r=Array.from(e.target.querySelectorAll('input'),x=>x.value.trim());r[7]=r[7].toLowerCase().split(',').map(x=>x.trim()).filter(Boolean);r.push(String(Date.now()),e.target.audience.value);register(r);state.custom.unshift(r);state.Shelf.unshift(r[8]);save('Added to Shelf');go('Shelf')}
 function render(){serial++;clearTimeout(searchTimer);

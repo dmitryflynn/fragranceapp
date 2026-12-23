@@ -242,7 +242,7 @@ const houseMarks={
  "Zara": "zara.svg"
 }
 // Shown wherever house names, logos or bottles appear.
-const brandTerms=`<p>KOLONE is an independent fragrance journal. It is not affiliated with, sponsored by or endorsed by any brand, perfumer or store shown here.</p>
+const brandTerms=`<p>KOLONE is an independent fragrance journal. It is not affiliated with, sponsored by or endorsed by any brand, perfumer or store shown here. KOLONE does not sell fragrances or vet sellers.</p>
  <p>Brand names, fragrance names, logos and bottle designs belong to their respective owners. They appear only to identify the fragrances people collect and discuss.</p>
  <p>Notes, accords, ratings and matches come from third party data and KOLONE estimates. They are not statements by the brands and may be incomplete or wrong. Check the label for ingredients and allergens.</p>`
 const brandNotice=()=>`<footer class=brandNotice><details><summary>Not affiliated with the brands shown. Trademarks belong to their owners.</summary>${brandTerms}</details></footer>`

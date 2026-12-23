@@ -374,7 +374,6 @@ html[data-theme=Dark] .brandNotice{color:#a9bac7}
 html body .brandNotice summary{min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center;font:inherit;color:inherit!important;cursor:pointer;text-decoration:underline;text-decoration-color:#6d8ba055;text-underline-offset:3px}
 .brandNotice p{margin:8px 0;color:inherit;font:inherit}
 .directory .brandNotice{margin-top:14px}
-.detail .sourcing .shopNote{margin:12px 0 2px;font-size:13px}
 
 /* Filters scroll inside the page margins and fade where more is waiting. */
 .chips .chip{gap:8px}

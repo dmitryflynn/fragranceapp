@@ -264,7 +264,7 @@ assert(sourcing.indexOf('Where to get')>sourcing.indexOf('Similar fragrances'))
 assert.equal((sourcing.match(/rel="noopener noreferrer"/g)||[]).length>=3,true)
 const shop=(title,brand)=>{ctx.__shop=[title,brand];return run('shopName(__shop)')}
 for(const [title,brand,want] of [['J Adore','Dior',"Dior J'Adore"],['Terre D Hermes','Hermes',"Terre D'Hermes"],['La Nuit De L Homme','Yves Saint Laurent',"Yves Saint Laurent La Nuit De L'Homme"],['Halfeti','Penhaligon S',"Penhaligon's Halfeti"],['Dior Homme Intense 2011','Dior','Dior Homme Intense'],['D G Anthology','Dolce Gabbana','Dolce Gabbana D G Anthology'],['1881','Cerruti','Cerruti 1881'],['Bal d’Afrique','Byredo','Byredo Bal d’Afrique']])assert.equal(shop(title,brand),want)
-assert(sourcing.includes('google.com/search?udm=28')&&sourcing.includes('does not vet sellers'))
+assert(sourcing.includes('google.com/search?udm=28'))
 assert(run('brandNotice()').includes('not affiliated with, sponsored by or endorsed by'))
 assert(run("wordmark('Chanel',true).includes('class=initial hidden')"))
 assert(!run("cardMark('Sean John').includes('<img')"))
@@ -283,7 +283,7 @@ assert(fs.existsSync('public/botanicals/oud.webp')&&fs.existsSync('public/botani
   const total=Object.values(m.parts).reduce((n,p)=>n+p.points,0)+(m.projectionPoints||0)
   assert(Math.abs(50+total-m.raw)<1e-9)
   const card=run('fitCard(map[__id])'),points=[...card.matchAll(/<span class="(?:down)?">([+−]?)(\d+)<\/span><\/li>/g)].reduce((n,x)=>n+(x[1]==='−'?-1:1)*x[2],0)
-  if(!/score 39 at most|Scores stop/.test(card))assert.equal(50+points,m.score,id)
+  if(!/Capped at/.test(card))assert.equal(50+points,m.score,id)
   checked++
  }
  assert(checked>10)
