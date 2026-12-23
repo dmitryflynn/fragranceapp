@@ -440,3 +440,32 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  run('state='+saved)
  console.log('Stage direction, held-out fit, hidden picks and history windows passed')
 }
+
+{
+ // The habit loop: who gets asked, when a drop turns over, and levels.
+ const kept=run('JSON.stringify(state)'),oldMap=run('JSON.stringify(map)')
+ run("state={Shelf:['472','430'],Samples:[],Wishlist:[],custom:[],inventory:{},prefs:[],name:'T',feedback:{},wears:[]}")
+ const at=(h,day=0)=>`new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate()+${day},${h})`
+ run("logWear.length;state.wears=[{id:'472',day:localDay(),name:'S',brand:'C'}]")
+ assert.equal(run(`openCheckin(${at(10)})`),undefined,'not before the evening')
+ assert.equal(run(`openCheckin(${at(18)})?.id`),'472');assert.equal(run(`openCheckin(${at(9,1)})?.id`),'472','the next morning still counts')
+ assert.equal(run(`openCheckin(${at(9,2)})`),undefined,'older wears are let go')
+ run('state.wears[0].feel=0');assert.equal(run(`openCheckin(${at(18)})`),undefined);assert(run('validState(state)'))
+ assert(!run("validState({...state,wears:[{...state.wears[0],feel:5}]})")&&!run("validState({...state,wears:[{...state.wears[0],weather:7}]})"))
+ // Nightly answers move picks, but never flip a star rating.
+ const weight=()=>run("tasteProfile().examples.find(x=>x[4]==='472')?.[0]??0")
+ run("state.wears=[]");const base=weight();run("state.wears=[0,1,2].map(n=>({id:'472',day:dayBefore(localDay(),n),name:'S',brand:'C',feel:-1}))");assert(weight()<base)
+ run('state.rating472=5');assert(weight()>.8);run('delete state.rating472')
+ for(const [day,friday] of [['2026-12-25','2026-12-25'],['2026-12-24','2026-12-18'],['2026-12-31','2026-12-25'],['2027-01-01','2027-01-01']])assert.equal(run(`lastFriday('${day}')`),friday)
+ // More answers never lower the level.
+ let last=-1;for(let n=0;n<80;n++){run(`state.rating${9000+n}=4`);const p=run('noseProgress().percent');assert(p>=last&&p<=100);last=p}
+ run('state=JSON.parse('+JSON.stringify(kept)+')')
+ // Reminder lists hold ids and names only, and leave the real weather alone.
+ const plan=run('reminderPlan()');assert.deepEqual(Object.keys(plan.picks),['Any','Warm','Cool','Rain']);assert(plan.picks.Any.length<=4&&plan.picks.Any.every(x=>x.length===2));assert.equal(run('plannedDay'),null)
+ // Names from friends are untrusted text.
+ run("friendList=[{id:'1',name:'<img src=x onerror=alert(1)>',wear:{day:localDay(),id:\"1');alert(1)//\",name:'<b>x</b>',brand:''},taste:[['nrose',1]]}];friendsJoined=true")
+ for(const html of [run('friendRows()'),run('friendsStrip()')])assert(!/<img src=x|<b>x/.test(html))
+ assert(!run('friendsStrip()').includes('alert(1)'),'a bad id never reaches a button')
+ run('friendList=null')
+ console.log('Check-ins, drops, levels, reminder lists and friend names passed')
+}

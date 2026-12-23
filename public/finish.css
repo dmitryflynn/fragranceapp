@@ -505,3 +505,43 @@ html body .knownScent .bottle img{position:absolute;inset:7px;width:calc(100% - 
 html body .signal .chip{text-transform:none}
 /* Give the brand row room under the photo, a little more than it has below. */
 html body .detail .portrait+.houseLink{margin-top:20px}
+
+/* ---------- Habits, recap and friends ---------- */
+dialog.sheet{width:min(94vw,455px);max-width:94vw;border-radius:29px;padding:18px 20px 22px;overflow:auto;box-sizing:border-box}
+.sheet>.row{margin:0 0 8px}.sheet h2{margin:0}
+.sheet .wide{margin-top:12px}.sheet h3{margin:18px 0 4px}.sheet p{margin:6px 0 12px;line-height:1.5}
+.sheet input[readonly]{width:100%;box-sizing:border-box;font-size:15px}
+.sheetScent .bottle{height:210px;border-radius:20px;margin-bottom:14px}
+.checkin{display:block}
+.checkinScent{display:flex;align-items:center;gap:14px;width:100%;text-align:left}
+.checkinScent .bottle{width:58px;height:66px;flex:none;border-radius:14px;margin:0}
+.checkinScent small,.dropCard small{display:block;opacity:.75}
+.checkinScent strong,.dropCard strong{font-size:1.08rem}
+.checkin .responses{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.checkin .responses button{min-height:46px;border-radius:23px;justify-content:center;padding:6px}
+.dropCard button{display:flex;align-items:center;gap:14px;width:100%;text-align:left}
+.dropCard button>span:nth-child(2){flex:1}.dropNext{display:block;opacity:.75;font-size:.9rem}
+.dropBottles{display:flex;flex:none}
+.dropBottles .bottle{width:50px;height:58px;margin:0 0 0 -20px;border-radius:13px;box-shadow:0 0 0 2px var(--surface)}
+.dropBottles .bottle:first-child{margin-left:0}
+.noseCard .row{margin:0}.noseCard .row span{opacity:.75}
+.noseBar{height:10px;border-radius:6px;background:var(--rule);overflow:hidden;margin:12px 0}
+.noseBar i{display:block;height:100%;border-radius:6px;background:#5897c6}
+.noseInsight{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-top:1px solid var(--rule)}
+.noseInsight strong{text-align:right;text-transform:capitalize}
+.noseCard .chip.wide{margin-top:12px}
+.friendsStrip button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;text-align:left}
+.friendsStrip span{flex:1;opacity:.85}
+.friendRow button{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:12px 0;border-bottom:1px solid var(--rule)}
+.friendRow span:nth-child(2){flex:1;min-width:0}.friendRow small{display:block;opacity:.75;overflow-wrap:anywhere}
+.friendMark{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--tint);font-weight:650}
+.friendsPage .link{margin-top:18px}.friendCode{margin-top:28px}.friendCode .chip{margin-top:10px}
+.friendCodeText{text-align:center;letter-spacing:.08em;font-weight:600}
+.matchScore strong{font-size:2.6rem;letter-spacing:-.04em}
+.recapImage{display:block;width:min(100%,280px);margin:4px auto 6px;border-radius:20px}
+.sheet a.wide{display:flex;justify-content:center;text-decoration:none;box-sizing:border-box}
+
+.checkin .responses button{background:var(--control);border:1px solid var(--control-line);text-align:center}
+.sheet .chip,.friendsPage .chip{text-transform:none}
+.friendRow small{text-transform:none;letter-spacing:normal;font-size:.9rem}
+.gapLink{display:flex;align-items:center;justify-content:space-between;width:100%;gap:12px}

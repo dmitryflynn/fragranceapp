@@ -1,18 +1,32 @@
 
 let storeSort='Recent',storeQuery='',rotationIndex=0
 const dollars=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n)
+// Reminders ask "what if it is cool tomorrow?" by setting this for one call.
+let plannedDay=null
+// Sum of nightly answers per scent, newest first in weight. An answer given in the
+// same kind of weather says more about a day like this one.
+function wearMoods(weather=''){
+ const out=new Map(),today=Date.parse(localDay())
+ for(const w of state.wears||[]){
+  if(!w.feel)continue
+  const age=Math.max(0,(today-Date.parse(w.day))/86400000)
+  out.set(w.id,(out.get(w.id)||0)+w.feel*Math.pow(.5,age/120)*(weather&&w.weather===weather?1.6:1))
+ }
+ return out
+}
 function rotationOptions(today=localDay()){
  const intensity=typeof projectionTaste==='function'?projectionTaste():new Map()
  const vote=id=>state.feedback?.[id]?.seasons?.[currentSeason()]
  const last=new Map()
  for(const x of state.wears)if(!last.has(x.id)||last.get(x.id)<x.day)last.set(x.id,x.day)
+ const moods=wearMoods(plannedDay?.weather||(state.context?.date===localDay()?state.context.weather:''))
  return state.Shelf.filter(id=>map[id]&&!excludedByTaste(map[id],state)&&state.inventory[id]?.left!==0&&vote(id)!==-1&&(vote(id)===1||(state['rating'+id]||3)>=3))
  .map(id=>{
  const date=last.get(id),days=date?Math.round((Date.parse(today)-Date.parse(date))/86400000):null
  const match=map[id][7].filter(v=>state.prefs.includes(v))
  const ctx=typeof contextBonus==="function"?contextBonus(map[id],intensity):{boost:0,explanation:""}
  const reason=days===0?'Worn today':days===null?'No wears logged':days===1?'Worn yesterday':`Last worn ${days} days ago`
- return {id,reason:[reason,...new Set([...(ctx.explanation?ctx.explanation.split(' · '):[]),...match])].slice(0,3).join(' · '),days,points:ctx.boost+(days===null?10:10*(1-Math.exp(-days/10)))+Math.min(2,match.length)*2+4*((state['rating'+id]||3)-3)}
+ return {id,reason:[reason,...new Set([...(ctx.explanation?ctx.explanation.split(' · '):[]),...match])].slice(0,3).join(' · '),days,points:ctx.boost+Math.max(-12,Math.min(8,4*(moods.get(id)||0)))+(days===null?10:10*(1-Math.exp(-days/10)))+Math.min(2,match.length)*2+4*((state['rating'+id]||3)-3)}
  }).sort((a,b)=>Number(a.days===0)-Number(b.days===0)||b.points-a.points)
 }
 function rotationCard(){

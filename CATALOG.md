@@ -66,6 +66,10 @@ Photos are listed in one index per account, limited to 300 photos and 200 MB. Re
 
 Rate limits are counted per running instance, so they slow abuse and are not a strict quota.
 
+## Reminders and friends
+
+See HABITS.md for reminders, check-ins, the Friday drop, levels, recaps and friends, including the security rules and how to debug them.
+
 ## Invitation signup and device storage
 
 The first account in `KOLONE_ACCOUNTS` is the owner. The owner opens Settings, then Invite friends (`/invites`), types a name and shares the link. No Vercel change or redeploy is needed. Invited people are stored in private storage as `guest-` accounts, and only a hash of each code is kept. New link replaces a lost code and keeps the collection. Remove ends access. Configured codes still work for the owner and as a fallback.

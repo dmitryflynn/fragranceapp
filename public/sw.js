@@ -1,7 +1,7 @@
 self.addEventListener("install",e=>e.waitUntil(self.skipWaiting()))
 const version='kolone-__BUILD__'
 const offlineName='kolone.catalog.v1',indexPath='/data/index.json'
-const shell=['/app.js','/frequency.js','/model.js','/stock.js','/vault.js','/intelligence.js','/experience.js','/search.js','/dock.js','/gsap.min.js','/photos.js','/cutout.js','/identity.js','/note-images.js','/ingredients.js','/collector.js','/brand-marks.js','/marks.js','/studio.js','/rotation.js','/detail.js','/dm.woff2','/news.woff2','/mobile.css','/brand.css','/collector.css','/studio.css','/detail.css','/finish.css','/icon.svg','/icon.png','/app.webmanifest']
+const shell=['/app.js','/frequency.js','/model.js','/stock.js','/vault.js','/intelligence.js','/experience.js','/search.js','/dock.js','/gsap.min.js','/photos.js','/cutout.js','/identity.js','/note-images.js','/ingredients.js','/collector.js','/brand-marks.js','/marks.js','/studio.js','/rotation.js','/habits.js','/recap.js','/friends.js','/detail.js','/dm.woff2','/news.woff2','/mobile.css','/brand.css','/collector.css','/studio.css','/detail.css','/finish.css','/icon.svg','/icon.png','/app.webmanifest']
 self.oninstall=e=>e.waitUntil(caches.open(version).then(c=>c.addAll(shell)))
 self.onactivate=e=>e.waitUntil((async()=>{
  const offline=await caches.open(offlineName)
@@ -14,6 +14,25 @@ self.onactivate=e=>e.waitUntil((async()=>{
  }
  await self.clients.claim()
 })())
+// A reminder from our server. The text comes from the encrypted message, and the
+// address is limited to this site, so a bad message cannot open anything else.
+self.addEventListener('push',e=>{
+ let m={}
+ try{m=e.data.json()}catch{}
+ e.waitUntil(self.registration.showNotification(String(m.title||'KOLONE').slice(0,120),{body:String(m.body||'').slice(0,240),tag:String(m.tag||'kolone'),icon:'/icon.png',badge:'/icon.png',data:{url:m.url}}))
+})
+self.addEventListener('notificationclick',e=>{
+ e.notification.close()
+ let url=new URL('/',location.origin)
+ try{const to=new URL(e.notification.data?.url||'/',location.origin);if(to.origin===location.origin)url=to}catch{}
+ e.waitUntil((async()=>{
+  // Reuse an open window. Two would fight over the same saved collection.
+  const [open]=await self.clients.matchAll({type:'window',includeUncontrolled:true})
+  if(!open)return self.clients.openWindow(url.href)
+  await open.focus()
+  open.postMessage({kolone:'open',url:url.href})
+ })())
+})
 self.onfetch=e=>{
  const url=new URL(e.request.url)
  if(url.origin!==location.origin||e.request.method!=='GET')return

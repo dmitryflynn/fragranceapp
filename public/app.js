@@ -56,7 +56,7 @@ async function openItem(id){
  if(ticket!==pending)return
  trail.push([detail,scrollY,detailSection]);detailSection='Scent';detail=id;render();main.focus({preventScroll:true});scrollTo(0,0);enter()
 }
-function back(){if(page==='Settings'&&!detail)return returnProfile();pending++;let [id,y,section='Scent']=trail.pop()||['',0];detailSection=section;detail=id;if(!id&&['Discover','Add'].includes(page))offset=y;render();scrollTo(0,y);enter()}
+function back(){if(['Settings','Friends'].includes(page)&&!detail)return returnProfile();pending++;let [id,y,section='Scent']=trail.pop()||['',0];detailSection=section;detail=id;if(!id&&['Discover','Add'].includes(page))offset=y;render();scrollTo(0,y);enter()}
 function preview(r,why=''){
  const id=r[8],owned=state.Shelf.includes(id)
  const meta=[r[9],r[2]].filter(Boolean).join(' · ')
@@ -220,15 +220,15 @@ function settingsPage(){return `<div class="panel settingsPage"><h1 tabindex=-1>
 function custom(){return `<form class=panel onsubmit="create(event)"><h2>Custom fragrance</h2>${['Fragrance name','Brand','Year','Top notes','Heart notes','Base notes','Perfumer','Accords, separated by commas'].map((v,i)=>`<input aria-label="${v}" placeholder="${v}" maxlength=140 ${i<2?'required pattern=".*\\S.*"':''}>`).join('')}<select name=audience aria-label=Gender><option value="">Gender unspecified</option><option>unisex</option><option>men</option><option>women</option></select><button class="pill wide">Add to shelf</button></form>`}
 function create(e){e.preventDefault();let r=Array.from(e.target.querySelectorAll('input'),x=>x.value.trim());r[7]=r[7].toLowerCase().split(',').map(x=>x.trim()).filter(Boolean);r.push(String(Date.now()),e.target.audience.value);register(r);state.custom.unshift(r);state.Shelf.unshift(r[8]);save('Added to Shelf');go('Shelf')}
 function render(){serial++;clearTimeout(searchTimer);
-$('#tools').innerHTML=!detail&&page==='Profile'?`<button class="circle find" id=profileSettings aria-label="Settings" onclick="openSettings()"><svg width=23 height=23 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden=true><path d="M10 2h4l.6 2.5 2 .9L19 4l2.5 3.8-1.9 1.9.3 2.4 2.1 1.5-1.6 4.1-2.7-.3-1.7 1.5-.2 2.6h-7.6L8 19l-1.7-1.6-2.7.3L2 13.6l2.1-1.5.3-2.4-1.9-1.9L5 4l2.4 1.4 2-.9Z"/><circle cx=12 cy=12 r=3.6 /></svg></button>`:!detail&&page==='Settings'?`<button class="circle return" aria-label="Back to profile" onclick="back()">${icon('back')}</button>`:(detail?`<button class="circle return" aria-label="Back" onclick="back()">${icon('back')}</button>`:'')+(detail||!['Discover','Add'].includes(page)?`<button class="circle find" aria-label="Search fragrances" onclick="go('Discover');document.querySelector('.finder input').focus()">${icon('search')}</button>`:'')
-window.dock(page==="Settings"?"Profile":page==="Samples"?"Shelf":page,icon,go,openAddMenu);document.querySelector("body > .save")?.remove()
+$('#tools').innerHTML=!detail&&page==='Profile'?`<button class="circle find" id=profileSettings aria-label="Settings" onclick="openSettings()"><svg width=23 height=23 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden=true><path d="M10 2h4l.6 2.5 2 .9L19 4l2.5 3.8-1.9 1.9.3 2.4 2.1 1.5-1.6 4.1-2.7-.3-1.7 1.5-.2 2.6h-7.6L8 19l-1.7-1.6-2.7.3L2 13.6l2.1-1.5.3-2.4-1.9-1.9L5 4l2.4 1.4 2-.9Z"/><circle cx=12 cy=12 r=3.6 /></svg></button>`:!detail&&['Settings','Friends'].includes(page)?`<button class="circle return" aria-label="Back to profile" onclick="back()">${icon('back')}</button>`:(detail?`<button class="circle return" aria-label="Back" onclick="back()">${icon('back')}</button>`:'')+(detail||!['Discover','Add'].includes(page)?`<button class="circle find" aria-label="Search fragrances" onclick="go('Discover');document.querySelector('.finder input').focus()">${icon('search')}</button>`:'')
+window.dock(page==="Settings"||page==="Friends"?"Profile":page==="Samples"?"Shelf":page,icon,go,openAddMenu);document.querySelector("body > .save")?.remove()
 document.body.dataset.page=detail?'detail':page;let shelf=page==='Shelf'
 if(detail.startsWith('house:')){showHouse(detail.slice(6));return}
-main.innerHTML=detail?details():page==='Home'?home():page==='Profile'?profile():page==='Settings'?settingsPage():page==='Custom'?custom():shelf||page==='Wishlist'||page==='Samples'?collection():browse()
+main.innerHTML=detail?details():page==='Home'?home():page==='Profile'?profile():page==='Settings'?settingsPage():page==='Friends'?friendsPage():page==='Custom'?custom():shelf||page==='Wishlist'||page==='Samples'?collection():browse()
 if($("#results"))results()
  if(detail?detailSection==='Explore':page!=='Home')related()
-if(detail||!['Home','Settings'].includes(page))main.insertAdjacentHTML('beforeend',brandNotice())
-decorateAccords();tuneRail();ratingRows();if(!detail&&page==='Settings')checkOffline()
+if(detail||!['Home','Settings','Friends'].includes(page))main.insertAdjacentHTML('beforeend',brandNotice())
+decorateAccords();tuneRail();ratingRows();if(!detail&&page==='Settings'){checkOffline();checkReminders()}if(!detail&&page==='Friends')loadFriends(true)
  if(!detail&&page==='Home')planDaily().catch(()=>issue('Daily picks')).finally(()=>{
   if(!detail&&page==='Home'&&!dailyPending)related()
  })
@@ -248,7 +248,8 @@ async function start(){
  try{const cached=JSON.parse(local.get('daily'));if(cached?.version===discoveryVersion&&cached.day===Date.parse(localDay())/86400000&&cached.selected?.length){cached.selected.forEach(register);dailySet=availablePicks(cached.selected.map(r=>r[8]))}}catch{}
  render();main.removeAttribute('aria-busy')
  local.put('launchMs',String(Math.round(performance.now())))
- syncVault();firstVisit()
+ syncVault();if(!arrive())firstVisit()
+ startHabits()
  for(let n=0;n<missing.length;n+=6)await Promise.allSettled(missing.slice(n,n+6).map(loadRow))
  if(missing.length&&!detail&&['Home','Shelf','Samples','Wishlist'].includes(page))render()
  if(missing.some(i=>!map[i]))message('Some bottles are offline. Your shelf is intact.')

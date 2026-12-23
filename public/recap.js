@@ -1,0 +1,73 @@
+// The monthly recap card. It is drawn on this device and never uploaded. It uses
+// colors made from accords instead of bottle photos or logos, because people will
+// post it publicly and those images belong to other companies.
+const recapTypes=[
+ [/\boud\b|leather|tobacco|smoky|animalic/,'Night Owl',['#3b2417','#a4572b','#d9a066']],
+ [/vanilla|sweet|caramel|cacao|honey|almond|coconut/,'Sweet Tooth',['#5b3422','#e0a878','#f7dfc1']],
+ [/amber|warm spicy|cinnamon|balsamic/,'Golden Hour',['#5a2a12','#d9822b','#f6c667']],
+ [/citrus|tropical/,'Sun Chaser',['#e8a317','#f7d64a','#fff0b3']],
+ [/aquatic|marine|ozonic|salty/,'Ocean Soul',['#0b3a5b','#2f8fc4','#a9e0f2']],
+ [/floral|rose|tuberose|iris|violet/,'Garden Party',['#7a2f55','#e58fb1','#fbd9e4']],
+ [/fruity|cherry/,'Fruit Stand',['#7d1f3a','#e8596b','#ffc0a1']],
+ [/woody|patchouli|earthy|mossy|conifer/,'Forest Walker',['#23382b','#5f8a5a','#c9b98a']],
+ [/green|aromatic|fresh|lavender|herbal|soapy/,'Fresh Air',['#1f5a4a','#6fbf9c','#d8f3e2']],
+ [/powdery|musky/,'Soft Focus',['#5d5470','#b9aecb','#ece6f2']]
+]
+// This month once there are three wears to talk about, otherwise the last one.
+function recapData(now=new Date()){
+ const pick=date=>{
+  const key=localDay(date).slice(0,7),wears=state.wears.filter(w=>w.day.startsWith(key))
+  return {wears,month:date.toLocaleString('en',{month:'long',year:'numeric'})}
+ }
+ const current=pick(now),last=pick(new Date(now.getFullYear(),now.getMonth()-1,1))
+ const {wears,month}=current.wears.length>=3?current:last
+ if(wears.length<3)return null
+ const top=ranking(wears.map(w=>w.id))[0],row=map[top[0]]||[wears.find(w=>w.id===top[0]).name,'']
+ const accords=ranking(wears.flatMap(w=>map[w.id]?.[7].slice(0,3)||[])).slice(0,3).map(x=>x[0])
+ const [,type,colors]=recapTypes.find(([rx])=>rx.test(accords[0]||''))||recapTypes[8]
+ return {month,type,colors,accords,top:row[0],house:row[1],times:top[1],wears:wears.length,scents:new Set(wears.map(w=>w.id)).size,loved:wears.filter(w=>w.feel===1).length}
+}
+const recapButton=()=>recapData()?`<button class="chip wide" onclick="openRecap()">Share my month</button>`:''
+async function drawRecap(d){
+ await document.fonts?.ready
+ const c=document.createElement('canvas'),g=c.getContext('2d');c.width=1080;c.height=1920
+ g.fillStyle='#0b1016';g.fillRect(0,0,1080,1920)
+ // Three soft lights stand for the top accords.
+ for(const [i,[x,y,r]] of [[250,560,620],[900,840,560],[420,1240,640]].entries()){
+  const light=g.createRadialGradient(x,y,0,x,y,r);light.addColorStop(0,d.colors[i]+'e6');light.addColorStop(1,d.colors[i]+'00')
+  g.fillStyle=light;g.fillRect(0,0,1080,1920)
+ }
+ const shade=g.createLinearGradient(0,900,0,1920);shade.addColorStop(0,'#0b101600');shade.addColorStop(.75,'#0b1016f2')
+ g.fillStyle=shade;g.fillRect(0,900,1080,1020)
+ const font=(size,weight=500)=>{g.font=weight+' '+size+'px DM, system-ui, sans-serif'}
+ // Shrink long names until they fit on the card.
+ const line=(text,x,y,size,weight=600,color='#fff')=>{font(size,weight);while(g.measureText(text).width>990-x&&size>30)font(size-=4,weight);g.fillStyle=color;g.fillText(text,x,y)}
+ const logo=document.querySelector('header .logo')
+ if(logo){
+  g.save();g.translate(90,150);g.scale(1.05,1.05);g.strokeStyle=g.fillStyle='#fff';g.lineWidth=8
+  for(const p of logo.querySelectorAll('path')){const path=new Path2D(p.getAttribute('d'));p.getAttribute('fill')==='currentColor'?g.fill(path):g.stroke(path)}
+  g.beginPath();g.roundRect(173,21,39,35,11);g.stroke();g.restore()
+ }
+ const quiet='#ffffffb8'
+ line(d.month,90,330,44,500,quiet)
+ line('My scent type',90,1060,54,500,quiet);line(d.type,90,1190,132,650)
+ line('Most worn',90,1330,40,500,quiet);line(d.top,90,1410,76,650);line([d.house,d.times+(d.times===1?' wear':' wears')].filter(Boolean).join(' · '),90,1470,40,500,quiet)
+ const stats=[[d.wears,'wears'],[d.scents,d.scents===1?'scent':'scents'],...d.loved?[[d.loved,'loved']]:[]]
+ stats.forEach(([n,text],i)=>{line(String(n),90+i*300,1650,92,650);line(text,90+i*300,1700,38,500,quiet)})
+ line(d.accords.join('  ·  '),90,1810,40,500,quiet)
+ return c
+}
+async function openRecap(){
+ const data=recapData();if(!data)return
+ try{
+  const canvas=await drawRecap(data),blob=await new Promise(r=>canvas.toBlob(r,'image/png'))
+  const file=new File([blob],'KOLONE '+data.month+'.png',{type:'image/png'}),url=URL.createObjectURL(blob)
+  const d=sheet(data.month,`<img class=recapImage alt="${esc(data.month+'. '+data.type+'. Most worn '+data.top)}"><button class="pill wide">Share</button><a class="chip wide">Save image</a>`)
+  d.querySelector('img').src=url
+  const link=d.querySelector('a');link.href=url;link.download=file.name
+  const share=d.querySelector('.pill')
+  if(!navigator.canShare?.({files:[file]}))share.remove()
+  else share.onclick=()=>navigator.share({files:[file]}).catch(e=>{if(e.name!=='AbortError')message('Could not share. Save the image instead.')})
+  d.addEventListener('close',()=>URL.revokeObjectURL(url))
+ }catch{issue('Recap');message('Could not make your card')}
+}

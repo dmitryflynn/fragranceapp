@@ -188,9 +188,9 @@ async function route(req,env,ctx){
  if(path==='/client-session.js'){
   const id=await scopeFor(req,env)
   if(!id)return fail(401)
-  return new Response('globalThis.koloneSession='+JSON.stringify({id,gateway:trustGateway,owner:!!env.OWNER}),{headers:{'Content-Type':'application/javascript','Cache-Control':'private, no-store','Cross-Origin-Resource-Policy':'same-origin'}})
+  return new Response('globalThis.koloneSession='+JSON.stringify({id,gateway:trustGateway,owner:!!env.OWNER,pushKey:env.PUSH_KEY||''}),{headers:{'Content-Type':'application/javascript','Cache-Control':'private, no-store','Cross-Origin-Resource-Policy':'same-origin'}})
  }
- if(path==='/api/vault'||path.startsWith('/bottle/')){
+ if(['/api/vault','/api/reminders','/api/friends'].includes(path)||path.startsWith('/bottle/')){
   const tag=req.headers.get('X-Kolone-Account')
   if((tag||env.REQUIRE_SCOPE&&req.method!=='GET')&&(!tag||tag!==await scopeFor(req,env)))return fail(403)
  }
@@ -201,6 +201,8 @@ async function route(req,env,ctx){
  if(ingredient&&req.method==='GET'&&ingredients.has(Number(ingredient[1])))return supplier(req,env,ctx,'ingredient/'+ingredient[1]+'.jpg','https://fimgs.net/mdimg/sastojci/t.'+ingredient[1]+'.jpg',350000,'ingredient')
  if(path==='/api/vault')return vault(req,env)
  if(path==='/api/catalog')return lookup(req,env)
+ if(path==='/api/reminders')return reminders(req,env)
+ if(path==='/api/friends')return friends(req,env)
  if(path==='/account')return accountPage(req,env)
  let m=path.match(/^\/bottle\/(\d{1,14})\/(128|384|768|1536)$/)
  if(m&&(valid.has(m[1])||m[1].length===13))return bottle(req,env,ctx,m[1],m[2])
@@ -208,6 +210,18 @@ async function route(req,env,ctx){
  if(!Object.hasOwn(files,path))return fail()
  if(!['GET','HEAD'].includes(req.method))return fail(405)
  return asset(req,env,path)
+}
+// For the server around this worker only. None of these are reachable by request.
+export const internal={
+ // What the hourly job may read and change.
+ reminderStore:bucket=>({
+  people:async()=>(await parsed(await bucket.get(REMINDERS)))?.people||{},
+  allowed:pushHost,
+  drop:endpoints=>dropSubscriptions(bucket,(name,x)=>endpoints.has(x.endpoint))
+ }),
+ // Signing out stops reminders on that device, or on all of them.
+ signedOut:(bucket,who,session)=>dropSubscriptions(bucket,(name,x)=>name===who&&(!session||x.session===session)),
+ forget:forgetPerson
 }
 export default {async fetch(req,env,ctx){
  try{return await route(req,env,ctx)}
