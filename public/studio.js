@@ -164,7 +164,7 @@ function brandDirectory(){
  const all=data.out.filter(([name])=>norm(name).includes(key))
  const follows=state.houses||[]
  all.sort(([a],[b])=>Number(follows.includes(b))-Number(follows.includes(a))||Number(norm(b).startsWith(key))-Number(norm(a).startsWith(key))||a.localeCompare(b))
- list.innerHTML=`<small>${all.length.toLocaleString()} ${all.length===1?"brand":"brands"}</small>`+all.slice(0,n).map(([name,count])=>`<button class=branditem><i>${wordmark(name,true)||esc(name[0])}</i><span>${esc(name)}</span><em>${follows.includes(name)?'Following · ':''}${count}</em>${icon('right',16)}</button>`).join('')+(all.length>n?'<button class="chip wide">Show more</button>':'')
+ list.innerHTML=`<small>${all.length.toLocaleString()} ${all.length===1?"brand":"brands"}</small>`+all.slice(0,n).map(([name,count])=>`<button class=branditem><i>${wordmark(name,true)}</i><span>${esc(name)}</span><em>${follows.includes(name)?'Following · ':''}${count}</em>${icon('right',16)}</button>`).join('')+(all.length>n?'<button class="chip wide">Show more</button>':'')
  list.querySelectorAll('.branditem').forEach((button,i)=>button.onclick=()=>{d.close();visitHouse(all[i][0])})
  const more=list.querySelector('.wide')
  if(more)more.onclick=()=>draw(n+40)

@@ -249,14 +249,28 @@ const brandNotice=()=>`<footer class=brandNotice><details><summary>Not affiliate
 const externalMarks={"Sean John": "https://www.perfumenz.co.nz/cdn/shop/files/Sean_John_99ca2f15-d6ea-4114-b5ef-c6d510837384_528x.png?v=1732484344", "Anne Klein": "https://www.perfumenz.co.nz/cdn/shop/files/Anne_Klein_528x.png?v=1732482672", "Borouj": "https://www.perfumenz.co.nz/cdn/shop/files/Borouj_528x.png?v=1732483429", "Jay Z": "https://www.perfumenz.co.nz/cdn/shop/files/Jay_Z_528x.png?v=1732486147", "Jean-Louis Scherrer": "https://www.perfumenz.co.nz/cdn/shop/files/Jean_Louis_Scherrer_528x.png?v=1732486167", "Jessica Simpson": "https://www.perfumenz.co.nz/cdn/shop/files/Jessica_Simpson_528x.png?v=1732486263", "Justin Bieber": "https://www.perfumenz.co.nz/cdn/shop/files/Justin_Bieber_528x.png?v=1732486465", "Katy Perry": "https://www.perfumenz.co.nz/cdn/shop/files/Katy_Perry_528x.png?v=1732486748", "Kim Kardashian": "https://www.perfumenz.co.nz/cdn/shop/files/Kim_Kardashian_528x.png?v=1732486876", "Mariah Carey": "https://www.perfumenz.co.nz/cdn/shop/files/Mariah_Carey_528x.png?v=1732487475", "Max Factor": "https://www.perfumenz.co.nz/cdn/shop/files/Max_Factor_528x.png?v=1732487553", "Michael Buble": "https://www.perfumenz.co.nz/cdn/shop/files/Michael_Buble_528x.png?v=1732487716", "Michael Jordan": "https://www.perfumenz.co.nz/cdn/shop/files/Michael_Jordan_528x.png?v=1732487741", "Missoni": "https://www.perfumenz.co.nz/cdn/shop/files/Missoni_528x.png?v=1732487812", "One Direction": "https://www.perfumenz.co.nz/cdn/shop/files/One_Direction_528x.png?v=1732483456", "Orientica": "https://www.perfumenz.co.nz/cdn/shop/files/Orientica_528x.png?v=1732483472", "Original Penguin": "https://www.perfumenz.co.nz/cdn/shop/files/Original_Penguin_528x.png?v=1732483514", "Orlov Paris": "https://www.perfumenz.co.nz/cdn/shop/files/Orlov_Paris_528x.png?v=1732483532", "Ormonde Jayne": "https://www.perfumenz.co.nz/cdn/shop/files/Ormonde_Jayne_528x.png?v=1732483545", "Orto Parisi": "https://www.perfumenz.co.nz/cdn/shop/files/Orto_Parisi_528x.png?v=1732483569", "Pino Silvestre": "https://www.perfumenz.co.nz/cdn/shop/files/Pino_Silvestre_528x.png?v=1732483856", "Rihanna": "https://www.perfumenz.co.nz/cdn/shop/files/Rihanna_528x.png?v=1732484098", "Royal Copenhagen": "https://www.perfumenz.co.nz/cdn/shop/files/Royal_Copenhagen_528x.png?v=1732484206", "Sofia Vergara": "https://www.perfumenz.co.nz/cdn/shop/files/Sofia_Vergara_528x.png?v=1732484446", "Taylor Swift": "https://www.perfumenz.co.nz/cdn/shop/files/Taylor_Swift_528x.png?v=1732485467", "Van Cleef Arpels": "https://www.perfumenz.co.nz/cdn/shop/files/Van_Cleef_Arpels_528x.png?v=1732485733", "Vera Wang": "https://www.perfumenz.co.nz/cdn/shop/files/Vera_Wang_528x.png?v=1732485767", "Vertus": "https://www.perfumenz.co.nz/cdn/shop/files/Vertus_528x.png?v=1732485797", "Viktor Rolf": "https://www.perfumenz.co.nz/cdn/shop/files/Viktor_Rolf_528x.png?v=1732485822", "Vilhelm Parfumerie": "https://www.perfumenz.co.nz/cdn/shop/files/Vilhelm_Parfumerie_528x.png?v=1732485840", "Vince Camuto": "https://www.perfumenz.co.nz/cdn/shop/files/Vince_Camuto_528x.png?v=1732485929", "Yardley": "https://www.perfumenz.co.nz/cdn/shop/files/Yardley_528x.png?v=1732486007", "Yves De Sistelle": "https://www.perfumenz.co.nz/cdn/shop/files/Yves_De_Sistelle_528x.png?v=1732486025", "Zadig Voltaire": "https://www.perfumenz.co.nz/cdn/shop/files/Zadig_Voltaire_1_528x.png?v=1732486363"}
 function markSource(name){
  if(Object.hasOwn(houseMarks,name))return 'marks/'+houseMarks[name]
- return Object.hasOwn(externalMarks,name)?externalMarks[name]:''
+ if(Object.hasOwn(externalMarks,name))return externalMarks[name]
+ return Object.hasOwn(catalogMarks,name)?'https://fimgs.net/mdimg/dizajneri/m.'+catalogMarks[name][0]+'.jpg':''
+}
+// Catalog marks sit on paper of uneven size. Trim it with the measured shape and position of the artwork.
+function markTrim(name){
+ if(Object.hasOwn(houseMarks,name)||Object.hasOwn(externalMarks,name)||!Object.hasOwn(catalogMarks,name))return ''
+ const [,shape,x=50,y=50]=catalogMarks[name]
+ return ` data-trim style="aspect-ratio:${shape};object-position:${x}% ${y}%"`
+}
+// Two letters at most, skipping words that many houses share.
+function initials(name){
+ const words=name.split(/[\s&+.\-/]+/).filter(w=>/[\p{L}\p{N}]/u.test(w))
+ const own=words.filter(w=>!/^(the|de|di|du|la|le|les|by|and|et|parfums?|perfumes?|fragrances?|profumi)$/i.test(w))
+ return (own.length?own:words).slice(0,2).map(w=>[...w][0].toUpperCase()).join('')||name.slice(0,1)
 }
 function wordmark(name,mini=false){
  const file=markSource(name)
- if(mini&&!compactSource(name))return esc(name[0])
+ const letters=mini?'<b class=initial '+(compactSource(name)?'hidden ':'')+'aria-hidden=true>'+esc(initials(name))+'</b>':''
+ if(mini&&!compactSource(name))return letters
  if(!file)return mini?'':esc(name)
  const monogram=['Louis Vuitton','Lattafa Perfumes','Maison Alhambra','Guess','Dolce Gabbana'].includes(name)
- return `<img class="houseMark" referrerpolicy=no-referrer src="${esc(file)}" alt="${mini?'':esc(name)}" loading="${mini?'lazy':'eager'}" onerror="this.hidden=true;if(this.nextElementSibling)this.nextElementSibling.hidden=false">${mini?'<b class=initial hidden aria-hidden=true>'+esc(name[0])+'</b>':'<span class=markText '+(monogram?'':'hidden')+'>'+esc(name)+'</span>'}`
+ return `<img class="houseMark"${markTrim(name)} referrerpolicy=no-referrer src="${esc(file)}" alt="${mini?'':esc(name)}" loading="${mini?'lazy':'eager'}" onerror="this.hidden=true;if(this.nextElementSibling)this.nextElementSibling.hidden=false">${mini?letters:'<span class=markText '+(monogram?'':'hidden')+'>'+esc(name)+'</span>'}`
 }
 function normalizeCollection(user){
  for(const key of ['lovedNotes','avoidedNotes'])if(user[key])user[key]=[...new Set(user[key].map(canonicalNote))]
@@ -284,10 +298,12 @@ const titleGroups={
 const titleStyle=new Map(Object.entries(titleGroups).flatMap(([style,names])=>names.map(name=>[name,style])))
 // Padded artwork is illegible in a compact slot. Use a readable brand label.
 function compactSource(name){return name==='Sean John'?'':markSource(name)}
+// Tall catalog marks turn into specks on one line of text, so the name stands in or beside them.
+function tallMark(name){return !!markTrim(name)&&catalogMarks[name][1]<1.7}
 function brandRef(name,mode='compact',meta=''){
  const file=compactSource(name)
- const showName=!file||mode==='inline'||(mode!=='display'&&compactEmblems.has(houseMarks[name]))||['Louis Vuitton','Maison Alhambra','Lattafa Perfumes','Dolce Gabbana'].includes(name)
- const logo=file?`<img class=refLogo alt="${showName?'':esc(name)}" referrerpolicy=no-referrer src="${esc(file)}" decoding="async" loading="${mode==='display'?'eager':'lazy'}" onerror="this.hidden=true;this.nextElementSibling.hidden=false">`:''
+ const showName=!file||mode==='inline'||(mode!=='display'&&tallMark(name))||(mode!=='display'&&compactEmblems.has(houseMarks[name]))||['Louis Vuitton','Maison Alhambra','Lattafa Perfumes','Dolce Gabbana'].includes(name)
+ const logo=file?`<img class=refLogo${markTrim(name)} alt="${showName?'':esc(name)}" referrerpolicy=no-referrer src="${esc(file)}" decoding="async" loading="${mode==='display'?'eager':'lazy'}" onerror="this.hidden=true;this.nextElementSibling.hidden=false">`:''
  return `<span class="brandRef ${mode}">${logo}<span class=refText ${showName?'':'hidden'}>${esc(name)}</span>${meta?`<small>${esc(meta)}</small>`:''}</span>`
 }
 function scentTitle(name,brand,tag='h3'){
@@ -303,8 +319,8 @@ const compactEmblems=new Set(["acquadiparma.webp","adidas.webp","agentprovocateu
 
 // A fixed slot keeps the brand artwork out of the title's line box.
 function cardMark(name){
- const file=compactSource(name)
+ const file=tallMark(name)?'':compactSource(name)
  const label=esc(name)
- const image=file?`<img referrerpolicy=no-referrer src="${esc(file)}" alt="${label}" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false">`:''
+ const image=file?`<img${markTrim(name)} referrerpolicy=no-referrer src="${esc(file)}" alt="${label}" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false">`:''
  return `<span class=cardMark>${image}<span class=markFallback ${file?'hidden':''}>${label}</span></span>`
 }

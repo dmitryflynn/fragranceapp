@@ -55,7 +55,7 @@ assert.equal(JSON.parse(fs.readFileSync('public/app.webmanifest')).name,'KOLONE'
 assert(fs.readFileSync('public/index.html','utf8').includes('KOLONE home'))
 console.log('KOLONE rotation, inventory and branding checks passed')
 const brandCtx=vm.createContext({esc:String})
-vm.runInContext(fs.readFileSync('public/marks.js','utf8'),brandCtx)
+vm.runInContext(fs.readFileSync('public/brand-marks.js','utf8')+'\n'+fs.readFileSync('public/marks.js','utf8'),brandCtx)
 const brandFiles=vm.runInContext('houseMarks',brandCtx)
 const brandNames=new Set(items.map(row=>words[row[2]]))
 const sources=JSON.parse(fs.readFileSync('mark-sources.json'))
@@ -83,6 +83,15 @@ const remoteMarks=vm.runInContext('externalMarks',brandCtx)
 for(const [name,url] of Object.entries(remoteMarks)){
  assert(brandNames.has(name)&&url.startsWith('https://')&&brandCtx.wordmark(name).includes(url))
 }
+const catalogMarks=vm.runInContext('catalogMarks',brandCtx)
+for(const [name,[id,shape,x=50,y=50]] of Object.entries(catalogMarks)){
+ assert(Number.isInteger(id)&&id>0&&shape>.1&&shape<40&&x>=0&&x<=100&&y>=0&&y<=100,name)
+ assert(!Object.hasOwn(brandFiles,name)&&brandCtx.markSource(name)==='https://fimgs.net/mdimg/dizajneri/m.'+id+'.jpg',name)
+}
+assert(brandCtx.wordmark('Fragonard',true).includes('data-trim')&&brandCtx.brandRef('Fragonard').includes('data-trim'))
+assert(brandCtx.wordmark('My Custom House',true).includes('>MC<'))
+assert.equal(brandCtx.initials('The Harmonist'),'H')
+console.log('Catalog marks and initials passed:',Object.keys(catalogMarks).length)
 const titleMap=vm.runInContext('titleStyle',brandCtx)
 for(const name of titleMap.keys())assert(brandNames.has(name),name)
 for(const [id,title,house] of items){
@@ -91,14 +100,14 @@ for(const [id,title,house] of items){
   assert(html.includes(title)&&html.includes(name))
   assert(html.includes('data-type="'+(titleMap.get(name)||'modern')+'"'))
   if(file)assert(html.includes('marks/'+file))
-  else if(!remoteMarks[name])assert(!html.includes('<img'))
+  else if(!remoteMarks[name]&&!catalogMarks[name])assert(!html.includes('<img'))
  }
 }
 console.log('Checked all catalog titles, logo mappings and fallback labels in three layouts')
 for(const name of brandNames){
  const slot=brandCtx.cardMark(name)
  assert(slot.includes('class=cardMark')&&slot.includes(name))
- assert.equal(slot.includes('<img'),!!brandCtx.compactSource(name))
+ assert.equal(slot.includes('<img'),!!brandCtx.compactSource(name)&&!brandCtx.tallMark(name))
  if(brandFiles[name])assert(slot.includes('class=markFallback hidden'))
 }
 console.log('Checked compact card artwork and fallback labels for all houses')

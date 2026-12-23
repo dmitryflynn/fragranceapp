@@ -439,3 +439,19 @@ html[data-theme=Dark] .seasonGallery .seasonGrid [data-level=Best]{background:#b
 .seasonWhy dd{margin:0;color:var(--quiet,#617380);min-width:0;overflow-wrap:anywhere}
 .seasonWhy dd:first-letter{text-transform:uppercase}
 html[data-theme=Dark] .seasonGallery p:not(.seasonLead){color:var(--quiet)}
+
+/* Brand directory */
+html[data-theme=Dark] .compare .row{background:#151b22}
+.directory{display:flex;flex-direction:column;padding-top:0!important}
+.directory:not([open]){display:none}
+.directory>.row{top:0;padding:14px 0 10px;flex:none}
+.branditem i{width:76px;height:48px;flex:none}
+.branditem i .houseMark{width:72px;height:38px}
+.branditem i .initial{display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--rule);border-radius:50%;font:560 16px News,Georgia,serif;letter-spacing:.02em;color:var(--text,#24384a)}
+.branditem i .initial[hidden]{display:none}
+/* Trimmed catalog marks size themselves inside each slot. */
+img[data-trim]{object-fit:cover!important}
+.houseMark[data-trim]{width:auto;height:auto;max-width:min(66%,219px);max-height:78px}
+.branditem i .houseMark[data-trim]{width:auto;height:auto;max-width:72px;max-height:38px}
+.cardMark img[data-trim]{inset:0 0 auto auto;width:auto;height:auto;max-width:100%;max-height:100%}
+.tileImage .cardMark img[data-trim]{inset:0 auto auto 0}
