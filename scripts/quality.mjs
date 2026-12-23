@@ -344,6 +344,17 @@ const violet=swatch(...whites,[155,159,213],[100,105,167],[220,220,222],...white
 assert(violet.hue>=220&&violet.hue<=260)
 assert.equal(swatch([189,68,68],[196,70,70]).hue,0)
 assert.equal(ctx.bottleTone([255,0,0,0],1),null)
+{
+ // A dark bottle with a white label on white paper: the paper clears, the label and glass stay.
+ const w=60,h=80,px=new Uint8ClampedArray(w*h*4).fill(255)
+ const paint=(x0,x1,y0,y1,v)=>{for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)px.fill(v,(y*w+x)*4,(y*w+x)*4+3)}
+ paint(15,45,10,70,40);paint(22,38,30,50,255);paint(3,5,3,5,90)
+ assert.equal(ctx.clearBackdrop(px,w,h),true)
+ const alpha=(x,y)=>px[(y*w+x)*4+3]
+ assert.deepEqual([alpha(0,0),alpha(10,40),alpha(30,40),alpha(20,20),alpha(15,40),alpha(3,3)],[0,0,255,255,255,0])
+ const room=new Uint8ClampedArray(w*h*4).fill(120),before=room.slice()
+ assert.equal(ctx.clearBackdrop(room,w,h),false);assert.deepEqual(room,before)
+}
 run("state.Shelf=[];state.Wishlist=[];state.Samples=[]")
 for(const section of ['Shelf','Wishlist','Samples']){
  const html=run("page='"+section+"';collection()")

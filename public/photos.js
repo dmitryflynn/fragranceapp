@@ -85,10 +85,80 @@ function bottleTone(pixels,width){
  const hue=10*votes.indexOf(peak)
  return {hue,saturation:Math.round(Math.min(78,43+peak/visible*1.8))}
 }
+// Clear the white studio backdrop that touches the frame. White inside a bottle or label stays.
+// Returns false, leaving the pixels alone, when the photo has no plain white backdrop.
+function clearBackdrop(pixels,width,height){
+ const size=width*height,outside=new Uint8Array(size),queue=new Int32Array(size)
+ const low=i=>Math.min(pixels[i*4],pixels[i*4+1],pixels[i*4+2])
+ let end=0
+ const add=(i,white)=>{if(!outside[i]&&low(i)>=white){outside[i]=1;queue[end++]=i}}
+ const spread=(i,white)=>{
+  const x=i%width
+  if(x)add(i-1,white)
+  if(x<width-1)add(i+1,white)
+  if(i>=width)add(i-width,white)
+  if(i<size-width)add(i+width,white)
+ }
+ for(let x=0;x<width;x++){add(x,252);add(size-1-x,252)}
+ for(let y=0;y<height;y++){add(y*width,252);add(y*width+width-1,252)}
+ if(end<(width+height)*1.3)return false
+ for(let n=0;n<end;n++)spread(queue[n],252)
+ // JPEG grain leaves near-white specks beside the bottle. Go only a few pixels, so clear glass isn't hollowed out.
+ for(let step=0,from=0;step<6;step++){const to=end;for(let n=from;n<to;n++)spread(queue[n],244);from=to}
+ // Then drop marks too small to be part of the bottle.
+ const seen=outside.slice()
+ for(let first=0;first<size;first++)if(!seen[first]){
+  const group=[first];seen[first]=1
+  for(let n=0;n<group.length;n++){
+   const i=group[n],x=i%width
+   for(const j of [x?i-1:-1,x<width-1?i+1:-1,i-width,i+width])if(j>=0&&j<size&&!seen[j]){seen[j]=1;group.push(j)}
+  }
+  if(group.length<size*.004)for(const i of group){outside[i]=1;queue[end++]=i}
+ }
+ if(end>size*.985)return false
+ // Edge pixels mix bottle and paper. Compare each with the bottle just inside it and remove the paper.
+ let ring=queue.slice(0,end)
+ const depth=new Uint8Array(size),rim=[]
+ for(let level=1;level<=2;level++){
+  const next=[]
+  for(const i of ring){
+   const x=i%width
+   for(const j of [x?i-1:-1,x<width-1?i+1:-1,i-width,i+width])if(j>=0&&j<size&&!outside[j]&&!depth[j]){depth[j]=level;next.push(j)}
+  }
+  rim.push(...next);ring=next
+ }
+ const mixed=rim.map(i=>{
+  const x=i%width,y=i/width|0
+  let dark=low(i)
+  for(let b=Math.max(0,y-2);b<=Math.min(height-1,y+2);b++)for(let a=Math.max(0,x-2);a<=Math.min(width-1,x+2);a++)if(!outside[b*width+a])dark=Math.min(dark,low(b*width+a))
+  return Math.min(1,(255-low(i))/Math.max(1,255-dark))
+ })
+ rim.forEach((i,n)=>{
+  const alpha=mixed[n]
+  for(let c=0;c<3;c++)pixels[i*4+c]=Math.max(0,Math.min(255,255-(255-pixels[i*4+c])/Math.max(.05,alpha)))
+  pixels[i*4+3]=Math.round(alpha*255)
+ })
+ for(let n=0;n<end;n++)pixels[queue[n]*4+3]=0
+ return true
+}
+function cutBottle(img,art){
+ try{
+  const canvas=document.createElement('canvas'),width=canvas.width=img.naturalWidth,height=canvas.height=img.naturalHeight
+  const context=canvas.getContext('2d',{willReadFrequently:true})
+  context.drawImage(img,0,0)
+  const image=context.getImageData(0,0,width,height)
+  if(!clearBackdrop(image.data,width,height))return
+  context.putImageData(image,0,0)
+  canvas.setAttribute('aria-hidden','true')
+  art.querySelector('canvas')?.remove()
+  art.append(canvas);art.classList.add('cut')
+ }catch{/* Photos whose pixels can't be read keep the light panel. */}
+}
 function revealBottle(img){
  const art=img.parentElement
  if(!art)return
  art.classList.add('ready')
+ if(img.closest('.house'))cutBottle(img,art)
  const surface=img.closest('.campaign,.portrait,.tileImage')
  if(!surface)return
  // Keep cross-origin fallback images visible even when their pixels aren't readable.

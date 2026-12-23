@@ -419,3 +419,9 @@ html body main .fitHint{font-size:13px;line-height:1.5;margin-top:14px}
 .inlineScent .refText,.card .brandRef .refText{font-size:12px;letter-spacing:0}
 .house .househead h1:not(:has(img)){font:520 clamp(30px,9vw,42px)/1.08 News,Georgia,serif;letter-spacing:-.025em}
 html[data-theme=Dark] body main .house .analysis{padding:18px;border-radius:22px}
+
+/* Dark house pages show the bottle alone. The photo stays in place, unseen, for its alt text. */
+.house .art.bottle canvas{display:none}
+html[data-theme=Dark] .house .art.bottle.cut{background:transparent;border-color:transparent}
+html[data-theme=Dark] .house .art.bottle.cut img{opacity:0}
+html[data-theme=Dark] .house .art.bottle.cut canvas{display:block;position:absolute;inset:6%;width:88%;height:88%;object-fit:contain}
