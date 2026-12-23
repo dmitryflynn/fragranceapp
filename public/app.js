@@ -106,7 +106,7 @@ function details(){
  ${fitCard(r)}${studio(r)}${inventoryControls()}${testPanel(detail)}${accordChart(r)}${seasonGallery(when)}
   <h2>Fragrance notes</h2>${pyramid(r)}
  <h2>My impressions</h2><div class="personal" role=group aria-label="My rating">${[1,2,3,4,5].map(v=>`<button aria-label="${v} ${v===1?'star':'stars'}" aria-pressed="${(state['rating'+detail]||0)===v}" class="${state['rating'+detail]>=v?'lit':''}" onclick="rate(${v})">★</button>`).join('')}<span class=muted>${state['rating'+detail]?state['rating'+detail]+' / 5':'Rate this scent'}</span></div><div id=tuneRating>${feedbackPanel(detail)}</div><textarea aria-label="My impressions" placeholder="How did it wear on your skin?" rows=3 onchange="state['note'+detail]=this.value;save('Notes saved')">${esc(state['note'+detail]||'')}</textarea>
- <h2>Similar fragrances</h2><p class=muted>Matched by shared notes and accords. Unusual matches carry more weight.</p><div id=matches></div></div>`
+ <h2>Similar fragrances</h2><p class=muted>Matched by shared notes and accords. Unusual matches carry more weight.</p><div id=matches></div>${whereToGet(r)}</div>`
 }
 function toggle(k,id){
  const has=state[k].includes(id)

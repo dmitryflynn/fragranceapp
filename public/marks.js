@@ -248,9 +248,10 @@ function markSource(name){
 }
 function wordmark(name,mini=false){
  const file=markSource(name)
+ if(mini&&!compactSource(name))return esc(name[0])
  if(!file)return mini?'':esc(name)
  const monogram=['Louis Vuitton','Lattafa Perfumes','Maison Alhambra','Guess','Dolce Gabbana'].includes(name)
- return `<img class="houseMark" referrerpolicy=no-referrer src="${esc(file)}" alt="${mini?'':esc(name)}" loading="${mini?'lazy':'eager'}" onerror="this.hidden=true;if(this.nextElementSibling)this.nextElementSibling.hidden=false">${mini?'':'<span class=markText '+(monogram?'':'hidden')+'>'+esc(name)+'</span>'}`
+ return `<img class="houseMark" referrerpolicy=no-referrer src="${esc(file)}" alt="${mini?'':esc(name)}" loading="${mini?'lazy':'eager'}" onerror="this.hidden=true;if(this.nextElementSibling)this.nextElementSibling.hidden=false">${mini?'<b class=initial hidden aria-hidden=true>'+esc(name[0])+'</b>':'<span class=markText '+(monogram?'':'hidden')+'>'+esc(name)+'</span>'}`
 }
 function normalizeCollection(user){
  const owned=new Set(user.Shelf)
@@ -274,8 +275,10 @@ const titleGroups={
  label:['Le Labo','Maison Martin Margiela','Escentric Molecules','Comme Des Garcons']
 }
 const titleStyle=new Map(Object.entries(titleGroups).flatMap(([style,names])=>names.map(name=>[name,style])))
+// Padded artwork is illegible in a compact slot. Use a readable brand label.
+function compactSource(name){return name==='Sean John'?'':markSource(name)}
 function brandRef(name,mode='compact',meta=''){
- const file=markSource(name)
+ const file=compactSource(name)
  const showName=!file||mode==='inline'||(mode!=='display'&&compactEmblems.has(houseMarks[name]))||['Louis Vuitton','Maison Alhambra','Lattafa Perfumes','Dolce Gabbana'].includes(name)
  const logo=file?`<img class=refLogo alt="${showName?'':esc(name)}" referrerpolicy=no-referrer src="${esc(file)}" decoding="async" loading="${mode==='display'?'eager':'lazy'}" onerror="this.hidden=true;this.nextElementSibling.hidden=false">`:''
  return `<span class="brandRef ${mode}">${logo}<span class=refText ${showName?'':'hidden'}>${esc(name)}</span>${meta?`<small>${esc(meta)}</small>`:''}</span>`
@@ -293,7 +296,7 @@ const compactEmblems=new Set(["acquadiparma.webp","adidas.webp","agentprovocateu
 
 // A fixed slot keeps the brand artwork out of the title's line box.
 function cardMark(name){
- const file=markSource(name)
+ const file=compactSource(name)
  const label=esc(name)
  const image=file?`<img referrerpolicy=no-referrer src="${esc(file)}" alt="${label}" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false">`:''
  return `<span class=cardMark>${image}<span class=markFallback ${file?'hidden':''}>${label}</span></span>`

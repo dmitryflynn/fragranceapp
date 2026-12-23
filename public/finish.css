@@ -194,4 +194,29 @@ html[data-theme=Dark] .personalpage section.analysis{background:transparent!impo
 .ingredient span[hidden],.lens span[hidden]{display:none!important}
 .lens .notePhoto{width:90px;height:90px;display:block;margin:12px auto}
 .analysis a{color:inherit;text-decoration:underline}
-html[data-theme=Dark] .tileImage .cardMark img[src^="https:"],.cardMark img[src^="https:"]{filter:url(#clearPaper);mix-blend-mode:normal}
+/* The bottle photo surface stays light in both themes. */
+html .bottleTile .tileImage .cardMark .markFallback{color:#102131!important}
+html[data-theme=Dark] .branditem :is(i,em),html[data-theme=Dark] .brandRef small{color:var(--quiet)}
+html[data-theme=Dark] .branditem{border-color:var(--rule)}
+.branditem i .initial{font:600 18px DM,system-ui,sans-serif}
+.branditem i .initial[hidden]{display:none}
+html .brandRef .refLogo[hidden],html .cardMark img[hidden]{display:none}
+html .brandRef .refLogo,.houseMark,.cardMark img{mix-blend-mode:normal}
+.sourcing{--divider:#cbd9e2;--hint:#435c6b;overflow-wrap:anywhere;padding-bottom:22px}
+html[data-theme=Dark] .sourcing{--divider:#3c4d59;--hint:var(--quiet)}
+.detail .sourcing p,.sourcing small{font:450 14px/1.45 DM,system-ui,sans-serif;color:var(--hint);margin:0 0 10px}
+.sourcing a,.shopCompare{display:flex;align-items:center;justify-content:space-between;gap:12px;color:inherit;font-weight:620;text-decoration:none;text-align:left;padding:13px 0;border-bottom:1px solid var(--divider);width:100%}
+.sourcing a svg{transform:rotate(-45deg)}
+.sourcing svg{flex:none}
+.sourcing :is(a,button) small{display:block;margin:2px 0 0}
+.sourcing .shopCompare{background:var(--surface,#ecf5fb);border:1px solid var(--divider);border-radius:18px;margin:12px 0;padding:14px}
+.sourcing summary{font-weight:600;padding:16px 0;cursor:pointer}
+.costGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.costGrid fieldset{min-width:0;border:0;margin:0;padding:0}
+.costGrid legend,.costResult{font-weight:650;padding:0}
+.costGrid label,.costGrid output{display:block;font-size:14px;margin-top:10px}
+.panel .costGrid input{display:block;box-sizing:border-box;width:100%;min-width:0;min-height:46px;margin-top:5px;border:1px solid #8296a2;border-radius:12px;font-size:16px;padding:10px;color:inherit}
+.costResult{margin-top:12px}
+.sourcing :is(a,summary,input):focus-visible{outline:2px solid currentColor;outline-offset:2px}
+html[data-theme=Dark] .panel .costGrid input{border-color:#8296a2!important}
+.sourcing :is(a,button) small{letter-spacing:normal}

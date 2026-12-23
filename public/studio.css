@@ -155,10 +155,10 @@ body .list.scentRow h3.fragrance-name[data-type]{margin:7px 0 0;font-size:18px;l
 .wear button:first-child{min-width:0}
 
 /* Convert the white paper in monochrome assets to alpha before compositing on iOS. */
-:is(.refLogo,.cardMark img,.houseMark)[src$=".webp"]{filter:url(#clearPaper);mix-blend-mode:normal;background:transparent}
+:is(.refLogo,.cardMark img,.houseMark){filter:url(#clearPaper);mix-blend-mode:normal;background:transparent}
 .followedHouse{background:transparent;border:none}
 
-.tileImage .cardMark{mix-blend-mode:multiply}
+.tileImage .cardMark{mix-blend-mode:normal}
 nav button[aria-label=Add] span:only-child{position:relative;clip-path:none}
 dialog.addMenu{margin:auto auto calc(94px + var(--safe));width:min(93%,456px);max-height:calc(100dvh - 110px - var(--safe));background:#fbfdff;box-shadow:0 14px 44px #14345026;padding:12px 20px 10px}
 dialog.addMenu::backdrop{background:#10263838;backdrop-filter:none}

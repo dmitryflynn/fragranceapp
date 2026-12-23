@@ -28,3 +28,41 @@ function shelfSpotlight(r){
  ${other?`<button onclick="compareTo('${closest}')">${bottleImage(closest,other)}<span><small>${overlapPercent(r)}% note overlap · ${overlap.length} shared</small>${scentTitle(other[0],other[1])}${brandRef(other[1])}</span>${icon('right',18)}</button>`:''}</section>`
 }
 
+
+function whereToGet(r){
+ const [title,brand]=r
+ const query=encodeURIComponent((title.toLowerCase().startsWith(brand.toLowerCase()+' ')?title:brand+' '+title).trim().replace(/[\uD800-\uDFFF]/gu,'�'))
+ const owned=state.Shelf.includes(r[8])
+ const {closest,overlap,valid}=shelfCheck(r)
+ const compare=!owned&&closest&&overlap.length>=3&&overlap.length>=valid*.5
+ const stores=[
+  ['Scent Split','Samples & decants','https://www.scentsplit.com/search?q='],
+  ['Sephora','Travel & full sizes','https://www.sephora.com/search?keyword='],
+  ['Nordstrom','Full bottles','https://www.nordstrom.com/sr?keyword=']
+ ]
+ if(owned||state.Samples.includes(r[8]))stores.push(stores.shift())
+ return `<section class=sourcing aria-labelledby=whereHeading>
+ <div class=detailHeading><h2 id=whereHeading>Where to get</h2><small>US</small></div>
+ ${compare?`<button class=shopCompare onclick="compareTo('${closest}')"><span>Compare with ${esc(map[closest][0])}<small>Already on your shelf · ${overlap.length} shared notes</small></span>${icon('right',18)}</button>`:''}
+ <p>Search for ${esc(brand)} · ${esc(title)}. Check the concentration and availability at each store.</p>
+ ${stores.map(([name,type,url])=>`<a href="${url}${query}" target="_blank" rel="noopener noreferrer" aria-label="Search ${name} for ${esc(title)} in a new tab"><span>${name}<small>${type}</small></span>${icon('right',19)}</a>`).join('')}
+ <details><summary>Compare price per mL</summary>
+ <p>Enter two prices for the same concentration, including shipping.</p>
+ <div class=costGrid oninput="updateValue(this)">${['A','B'].map(k=>`<fieldset><legend>Option ${k}</legend>${['Price ($)','Size (mL)'].map(t=>`<label>${t}<input inputmode=decimal autocomplete=off maxlength=10 placeholder="0" aria-label="Option ${k} ${t}"></label>`).join('')}<output></output></fieldset>`).join('')}</div>
+ <div class=costResult role=status aria-live=polite></div></details></section>`
+}
+function unitCost(price,size){
+ const values=[price,size].map(x=>/^\d*([.,]\d+)?$/.test(x.trim())?Number(x.trim().replace(',','.')):NaN)
+ return values.every(x=>Number.isFinite(x)&&x>0)?values[0]/values[1]:null
+}
+function updateValue(grid){
+ const costs=Array.from(grid.querySelectorAll('fieldset'),field=>{
+  const fields=Array.from(field.querySelectorAll('input'),i=>i.value)
+  const cost=unitCost(...fields)
+  field.querySelector('output').textContent=cost?(cost<.01?'Under $0.01':'$'+cost.toFixed(2))+' / mL':fields.every(Boolean)?'Use positive numbers':''
+  return cost
+ })
+ const [a,b]=costs
+ const diff=Math.round(100*Math.abs(a-b)/Math.max(a,b))
+ grid.nextElementSibling.textContent=!a||!b?'':!diff?'Within 1% per mL':`Option ${a<b?'A':'B'} costs ${diff===100?'over 99':diff}% less per mL.`
+}

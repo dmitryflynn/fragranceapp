@@ -98,7 +98,7 @@ console.log('Checked all catalog titles, logo mappings and fallback labels in th
 for(const name of brandNames){
  const slot=brandCtx.cardMark(name)
  assert(slot.includes('class=cardMark')&&slot.includes(name))
- assert.equal(slot.includes('<img'),!!(brandFiles[name]||remoteMarks[name]))
+ assert.equal(slot.includes('<img'),!!brandCtx.compactSource(name))
  if(brandFiles[name])assert(slot.includes('class=markFallback hidden'))
 }
 console.log('Checked compact card artwork and fallback labels for all houses')
