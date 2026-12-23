@@ -12,6 +12,7 @@ export function readAccounts(text=''){
  for(const item of text.split(',').map(v=>v.trim()).filter(Boolean)){
   const [name,hash]=item.split(':')
   if(!/^[a-z0-9_-]{1,40}$/.test(name)||!/^[0-9a-f]{64}$/.test(hash||''))throw Error('KOLONE_ACCOUNTS is malformed')
+  if(name.startsWith('guest-'))throw Error('Names starting with guest- are reserved for invites')
   out.set(name,hash)
  }
  return out
@@ -33,6 +34,10 @@ export function issue(name,{secret,accounts},session,now=Date.now()){
  return cookie+'='+body+'.'+sign(body,secret,accounts.get(name))+'; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age='+LIFE/1000
 }
 export const clear=cookie+'=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0'
+// Who a cookie says it is, before any check. Only use it to decide where to look.
+export function claimed(header){
+ try{return JSON.parse(Buffer.from((header||'').split(/;\s*/).find(v=>v.startsWith(cookie+'=')).slice(cookie.length+1).split('.')[0],'base64url')).u}catch{return null}
+}
 export function verify(header,{secret,accounts},now=Date.now()){
  const token=(header||'').split(/;\s*/).find(v=>v.startsWith(cookie+'='))?.slice(cookie.length+1)
  const [body,mac,extra]=(token||'').split('.')
