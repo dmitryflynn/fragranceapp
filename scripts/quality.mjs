@@ -262,9 +262,34 @@ for(const bad of ['','0','-1','1e2','5 ml'])assert.equal(ctx.unitCost('100',bad)
 const sourcing=run('details()')
 assert(sourcing.indexOf('Where to get')>sourcing.indexOf('Similar fragrances'))
 assert.equal((sourcing.match(/rel="noopener noreferrer"/g)||[]).length>=3,true)
+const shop=(title,brand)=>{ctx.__shop=[title,brand];return run('shopName(__shop)')}
+for(const [title,brand,want] of [['J Adore','Dior',"Dior J'Adore"],['Terre D Hermes','Hermes',"Terre D'Hermes"],['La Nuit De L Homme','Yves Saint Laurent',"Yves Saint Laurent La Nuit De L'Homme"],['Halfeti','Penhaligon S',"Penhaligon's Halfeti"],['Dior Homme Intense 2011','Dior','Dior Homme Intense'],['D G Anthology','Dolce Gabbana','Dolce Gabbana D G Anthology'],['1881','Cerruti','Cerruti 1881'],['Bal d’Afrique','Byredo','Byredo Bal d’Afrique']])assert.equal(shop(title,brand),want)
+assert(sourcing.includes('google.com/search?udm=28'))
+assert(run('brandNotice()').includes('not affiliated with, sponsored by or endorsed by'))
 assert(run("wordmark('Chanel',true).includes('class=initial hidden')"))
 assert(!run("cardMark('Sean John').includes('<img')"))
 console.log('Logo fallback, retailer links and unit price checks passed')
+assert(['oud','agarwood (oud)'].every(n=>run('noteArt('+JSON.stringify(n)+')').includes('botanicals/oud.webp'))&&run("noteArt('haitian vetiver')").includes('botanicals/vetiver.webp'))
+assert(fs.existsSync('public/botanicals/oud.webp')&&fs.existsSync('public/botanicals/vetiver.webp'))
+{
+ // The breakdown must explain the number, to the point.
+ const kept=run('JSON.stringify(state)')
+ run("Object.assign(state,{lovedNotes:['vanilla'],avoidedNotes:['oud'],prefs:['sweet'],avoid:['powdery'],Shelf:['430'],rating430:5,rating9828:2,rating472:4})")
+ let checked=0
+ for(const id of run('Object.keys(map)')){
+  ctx.__id=id
+  const m=run('fit(map[__id])')
+  if(!m)continue
+  const total=Object.values(m.parts).reduce((n,p)=>n+p.points,0)+(m.projectionPoints||0)
+  assert(Math.abs(50+total-m.raw)<1e-9)
+  const card=run('fitCard(map[__id])'),points=[...card.matchAll(/<span class="(?:down)?">([+−]?)(\d+)<\/span><\/li>/g)].reduce((n,x)=>n+(x[1]==='−'?-1:1)*x[2],0)
+  if(!/Capped at/.test(card))assert.equal(50+points,m.score,id)
+  checked++
+ }
+ assert(checked>10)
+ run('state='+kept)
+}
+console.log('Drawn notes and scent fit breakdown passed')
 run("state.wears=[];state.Shelf=['9828']")
 const emptyReport=run("monthlyReport()")
 assert(emptyReport.includes('Log today’s scent')&&!emptyReport.includes('Last month ·'))
@@ -319,6 +344,17 @@ const violet=swatch(...whites,[155,159,213],[100,105,167],[220,220,222],...white
 assert(violet.hue>=220&&violet.hue<=260)
 assert.equal(swatch([189,68,68],[196,70,70]).hue,0)
 assert.equal(ctx.bottleTone([255,0,0,0],1),null)
+{
+ // A dark bottle with a white label on white paper: the paper clears, the label and glass stay.
+ const w=60,h=80,px=new Uint8ClampedArray(w*h*4).fill(255)
+ const paint=(x0,x1,y0,y1,v)=>{for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)px.fill(v,(y*w+x)*4,(y*w+x)*4+3)}
+ paint(15,45,10,70,40);paint(22,38,30,50,255);paint(3,5,3,5,90)
+ assert.equal(ctx.clearBackdrop(px,w,h),true)
+ const alpha=(x,y)=>px[(y*w+x)*4+3]
+ assert.deepEqual([alpha(0,0),alpha(10,40),alpha(30,40),alpha(20,20),alpha(15,40),alpha(3,3)],[0,0,255,255,255,0])
+ const room=new Uint8ClampedArray(w*h*4).fill(120),before=room.slice()
+ assert.equal(ctx.clearBackdrop(room,w,h),false);assert.deepEqual(room,before)
+}
 run("state.Shelf=[];state.Wishlist=[];state.Samples=[]")
 for(const section of ['Shelf','Wishlist','Samples']){
  const html=run("page='"+section+"';collection()")

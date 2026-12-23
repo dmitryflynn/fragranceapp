@@ -27,14 +27,14 @@ function personalPage(){
  <div data-section=Taste ${profileSection==='Taste'?'':'hidden'}>${dna()}
  ${bottles.length===1?`<section class=analysis><h2>Scent signature</h2><p>Accords in ${inlineScent(bottles[0])}</p><div class="chips wrap">${top.map(([a])=>`<button class=chip onclick="followNote(this.textContent,true)">${esc(a)}</button>`).join('')}</div></section>`:top.length?`<section class=analysis><h2>Scent signature</h2><p>Share of your ${bottles.length} bottles with each accord.</p>
  ${top.map(([a,n])=>`<button class=bar onclick="followNote(this.firstElementChild.textContent,true)"><span>${esc(a)}</span><i><b style="width:${100*n/bottles.length}%"></b></i><strong>${Math.round(n/bottles.length*100)}%</strong></button>`).join('')}</section>`:''}
- <section class=analysis><div class=row><h2>${favorites.length?(bottles.length===1?'On your shelf':'Most collected notes'):'Explore notes'}</h2></div><p>${favorites.length?'Tap a note to explore more fragrances with it.':'Tap an ingredient to find fragrances that use it.'}</p>
+ <section class=analysis><div class=row><h2>${favorites.length?(bottles.length===1?'On your shelf':'Most collected notes'):'Explore notes'}</h2></div>
  <div class=ingredients>${(favorites.length?favorites.map(x=>x[0]):['bergamot','jasmine','sandalwood','vanilla']).map(noteTile).join('')}</div></section>
  <section class=analysis><div class=row><h2>Preferences</h2><button class=link onclick="editCollector()">Edit ${icon('right',16)}</button></div>
  ${prefs.length?`<div class="chips wrap">${prefs.map(f=>`<button class=chip onclick="followNote(this.textContent,true)">${esc(f)}</button>`).join('')}</div>`:'<button class="wide pill" onclick="editCollector()">Choose your accords</button>'}</section>
  </div><div data-section=Activity ${profileSection==='Activity'?'':'hidden'}>${journal()}
  <section class=analysis id=rated><h2>My ratings</h2><div id=ratingRows>${rated.length?'Loading…':'<p>Rate a fragrance to see it here.</p><button class=link onclick="go(\'Discover\')">Explore fragrances →</button>'}</div></section>
  </div><dialog id=settings aria-labelledby=profileTitle><form onsubmit="saveCollector(event)"><div class=row><h2 id=profileTitle>Edit profile</h2><button type=button class=close onclick="this.closest('dialog').close()">Cancel</button></div><label>Display name<input name=display maxlength=40 placeholder="Your name" value="${esc(state.name)}"></label>
- <h3>Favorite accords</h3><p>Choose the scents you want to see on Home.</p><div class=familyGrid>${families.map(f=>familyTile(f,prefs.includes(f))).join('')}</div>
+ <h3>Favorite accords</h3><div class=familyGrid>${families.map(f=>familyTile(f,prefs.includes(f))).join('')}</div>
  <label>Accords to avoid, separated by commas<input name=avoid maxlength=250 value="${esc((state.avoid||[]).join(', '))}"></label><button class="pill wide">Save changes</button></form></dialog>`
 }
 function editCollector(){

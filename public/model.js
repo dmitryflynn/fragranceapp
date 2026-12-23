@@ -1,10 +1,20 @@
 function notesOf(r){return [...new Set(r.slice(3,6).flatMap(v=>v.toLowerCase().split(',').map(n=>n.trim())).filter(n=>n&&n!=='unknown'))]}
 const seasons=['Spring','Summer','Fall','Winter']
-function seasonOf(r){
+const seasonCues=[/floral|rose|jasmine|green|violet|\btea\b|iris|peony|lily|lavender/,/citrus|bergamot|orange|lemon|aquatic|marine|fresh$|mint|grapefruit|lime/,/woody|wood|patchouli|spicy|vetiver|cedar|leather|\bfig\b|earthy|tobacco/,/amber|vanilla|\boud\b|sweet|cinnamon|tonka|resin|incense|balsamic|caramel|cacao/]
+// Main accords count three times as much as a single note.
+function seasonScores(r){
  const profile=[...r[7],...distinctNotes(r)]
- const cues=[/floral|rose|jasmine|green|violet|\btea\b|iris|peony|lily|lavender/,/citrus|bergamot|orange|lemon|aquatic|marine|fresh$|mint|grapefruit|lime/,/woody|wood|patchouli|spicy|vetiver|cedar|leather|\bfig\b|earthy|tobacco/,/amber|vanilla|\boud\b|sweet|cinnamon|tonka|resin|incense|balsamic|caramel|cacao/]
- const scores=cues.map((rx,i)=>[seasons[i],profile.reduce((s,v,j)=>s+(rx.test(v)?(j<r[7].length?3:1):0),0)])
- return scores.sort((a,b)=>b[1]-a[1]).filter(x=>x[1]>0&&x[1]>=scores[0][1]*.55).slice(0,2).map(x=>x[0])
+ return seasonCues.map((rx,i)=>[seasons[i],profile.reduce((s,v,j)=>s+(rx.test(v)?(j<r[7].length?3:1):0),0)]).sort((a,b)=>b[1]-a[1])
+}
+function seasonOf(r){
+ const scores=seasonScores(r)
+ return scores.filter(x=>x[1]>0&&x[1]>=scores[0][1]*.55).slice(0,2).map(x=>x[0])
+}
+// Accords come first, then notes that don't just repeat one.
+function seasonReasons(r,name){
+ const rx=seasonCues[seasons.indexOf(name)],out=[]
+ for(const v of [...r[7],...distinctNotes(r)])if(rx.test(v)&&!out.some(o=>v.includes(o)||o.includes(v)))out.push(v)
+ return out.slice(0,3)
 }
 
 // Bulgarian rose is still rose. Each variant also counts toward its plain note.
@@ -127,6 +137,16 @@ function evaluateFit(vector,profile,explain=false){
   result.positive=names(1);result.negative=names(-1)
   if(up&&high>.08)result.positive.unshift(up)
   if(down&&low<-.08)result.negative.unshift(down)
+  // The parts add up to value-50, before the limits at either end.
+  const chosen=sign=>[...new Set(why.filter(x=>x[2]&&x[1]*sign>0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).map(x=>x[0].slice(1)))].slice(0,4)
+  const learned=sign=>[...new Set(why.filter(x=>!x[2]&&x[1]*sign>0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).map(x=>x[0].slice(1)))].filter((n,i,all)=>!all.some(o=>noteKin(o)===n)).slice(0,4)
+  result.raw=raw
+  result.parts={
+   learned:{points:support*(32*positive-38*negative)/mass,plus:learned(1),minus:learned(-1)},
+   similar:{points:support*(24*Math.max(0,best-worst)-27*Math.max(0,worst-best))},
+   blends:{points:support*18*(high+low),plus:high>.08?[up]:[],minus:low<-.08?[down]:[]},
+   chosen:{points:support*(21*Math.min(1,liked)-(blocked?20+24*Math.min(1,blocked):0)-60*less),plus:chosen(1),minus:chosen(-1)}
+  }
   result.confidence=profile.support<2||!reliable?'Early estimate':profile.support>=6&&reliable>=4?'Strong evidence':'Some evidence'
  }
  return result

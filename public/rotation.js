@@ -29,7 +29,7 @@ function updateRotation(){ $('#rotation').outerHTML=rotationCard() }
 function inventoryControls(){
  const owned=state.Shelf.includes(detail),sample=state.Samples.includes(detail),b=state.inventory[detail]||{}
  const count=state.wears.filter(x=>x.id===detail).length
- if(!owned)return `<div id=inventory><button class=houseLink onclick="toggle('Samples',detail)">${sample?'Tracking sample ✓ · Remove':'+ Track sample'}</button>${sample?`<p class=muted>${count} ${count===1?'wear':'wears'} logged · ${count?'How did it wear? Add your impressions below.':'Try a wear before adding a bottle.'}</p>`:''}</div>`
+ if(!owned)return `<div id=inventory><button class=houseLink onclick="toggle('Samples',detail)">${sample?'Tracking sample ✓ · Remove':'+ Track sample'}</button>${sample?`<p class=muted>${count} ${count===1?'wear':'wears'} logged</p>`:''}</div>`
  const summary=[b.size?b.size+' ml':'',b.left!=null?b.left+'% left':'',b.cost!=null?dollars(b.cost):'',count?count+(count===1?' wear':' wears'):''].filter(Boolean)
  return `<section id=inventory><button class=houseLink onclick="$('#bottleForm').showModal()">My bottle · ${summary.length?'Edit':'Add details'} ${icon('right',16)}</button><p class=muted>${esc([...summary,bottleSummary(detail)].filter(Boolean).join(' · '))}</p>
  <dialog id=bottleForm><form onsubmit="saveBottle(event)"><div class=row><h2>My bottle</h2><button type=button class=circle aria-label="Cancel" onclick="$('#bottleForm').close()">×</button></div>

@@ -31,11 +31,14 @@ function retryIngredient(img){
  if(img.nextElementSibling)img.nextElementSibling.hidden=false
  img.remove()
 }
+// Drawn for KOLONE, because the supplier photos of these two are hard to recognize.
+const drawnNotes=[[/\b(oud|agarwood)\b/,'oud'],[/\bvet[iy]ver\b/,'vetiver']]
 function noteArt(label,size=30){
+ const drawn=drawnNotes.find(([rx])=>rx.test(label))?.[1]
  const imageKey=Object.hasOwn(pictureAliases,label)?pictureAliases[label]:label
  const localPhoto=typeof photoNames!=='undefined'&&photoNames.has(label)
  const id=typeof noteImages!=='undefined'&&Object.hasOwn(noteImages,imageKey)&&noteImages[imageKey]
- const src=localPhoto?'botanicals/'+label+'.webp':Number.isInteger(id)?'/ingredient/'+id:''
+ const src=drawn?'botanicals/'+drawn+'.webp':localPhoto?'botanicals/'+label+'.webp':Number.isInteger(id)?'/ingredient/'+id:''
  if(!src)return noteSymbol(label,size)
  return `<img loading=lazy decoding=async referrerpolicy=no-referrer class=notePhoto src="${src}" alt="" onerror="retryIngredient(this)"><span hidden aria-hidden=true>${noteSymbol(label,size)}</span>`
 }

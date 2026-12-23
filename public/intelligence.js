@@ -116,20 +116,57 @@ function fit(r){
   const projection=knownProjection(r[8])
   const signal=projection&&projectionTaste(r[8]).get(projection)
   if(signal){
-   result.score=Math.round(result.value=Math.max(2,Math.min(result.blocked?39:98,result.value+8*Math.tanh(signal))))
+   result.projectionPoints=8*Math.tanh(signal);result.raw=result.value+result.projectionPoints
+   result.score=Math.round(result.value=Math.max(2,Math.min(result.blocked?39:98,result.raw)))
    result[signal>0?'positive':'negative'].push(projection+' projection')
   }
  }
  return result
 }
+// The rated scents that pull this estimate up or down the most.
+function closestRated(r){
+ const vector=scentVector(r[7],notesOf(r),state.feedback?.[r[8]]?.loud)
+ const found={liked:null,disliked:null}
+ for(const id of ratedIds()){
+  const stars=state['rating'+id],other=map[id]
+  if(!other||id===r[8]||!stars||stars===3)continue
+  const key=stars>3?'liked':'disliked',match=scentSimilarity(vector,scentVector(other[7],notesOf(other),state.feedback?.[id]?.loud))
+  if(match>=.2&&match>(found[key]?.match||0))found[key]={r:other,stars,match}
+ }
+ return found
+}
+function fitRows(r,match){
+ const {parts}=match,rows=[],list=a=>esc(a.join(', '))
+ const add=(title,points,text)=>{if(Math.abs(points)>=.5)rows.push({title,points,text})}
+ add('Your chosen notes',parts.chosen.points,[parts.chosen.plus.length&&'You love '+list(parts.chosen.plus),parts.chosen.minus.length&&'You avoid '+list(parts.chosen.minus)].filter(Boolean).join('. '))
+ add('What you usually rate well or poorly',parts.learned.points,[parts.learned.plus.length&&'Tends to suit you: '+list(parts.learned.plus),parts.learned.minus.length&&'Tends not to: '+list(parts.learned.minus)].filter(Boolean).join('. '))
+ const near=closestRated(r),name=x=>esc(x.r[0])+' ('+x.stars+(x.stars===1?' star':' stars')+')'
+ add('Scents like it',parts.similar.points,[near.liked&&'Shares a profile with '+name(near.liked),near.disliked&&'Also close to '+name(near.disliked)].filter(Boolean).join('. ')||'Compared with scents you own, wish for or have worn')
+ add('Notes together',parts.blends.points,[parts.blends.plus.length&&list(parts.blends.plus)+' works for you',parts.blends.minus.length&&list(parts.blends.minus)+' usually does not'].filter(Boolean).join('. '))
+ if(match.projectionPoints)add('Strength',match.projectionPoints,'Based on how far you like a scent to project')
+ return rows
+}
 function fitCard(r){
  const match=fit(r)
- if(!match)return `<div class="signal fitExplain"><strong>Build your scent fit</strong><p>Rate other scents or tap a note below to tell KOLONE what you like.</p></div>`
- return `<details class="signal fitExplain"><summary><strong>${match.score}/100</strong> Scent fit <small>${match.confidence}</small></summary>
- ${match.positive.length?`<p><b>In your favor</b> ${esc(match.positive.join(' · '))}</p>`:''}
- ${match.negative.length?`<p><b>${match.blocked?'On your avoid list':'Less your style'}</b> ${esc(match.negative.join(' · '))}</p>`:''}
- ${match.season?'<p>Includes your '+esc(match.season)+' feedback.</p>':''}
- <p>Ratings of similar scents, recurring blends and notes you singled out shape this estimate. A single rating gives only a weak clue about each ingredient.</p></details>`
+ if(!match)return `<div class="signal fitExplain"><strong>Build your scent fit</strong><p>Rate a few scents you know, or tap a note below to love or avoid it.</p></div>`
+ const score=match.score,rated=ratedIds().length
+ const verdict=match.blocked?'Contains something you avoid':score>=75?'A strong match for you':score>=60?'A good match for you':score>=45?'Could go either way':'Probably not your style'
+ const rows=fitRows(r,match)
+ // Whole points should add up to the score people see.
+ const shown=rows.map(x=>Math.round(x.points)),limited=match.raw<(match.blocked?-Infinity:2)||match.raw>(match.blocked?39:98)
+ const gap=score-50-shown.reduce((a,b)=>a+b,0)
+ if(rows.length&&!limited&&gap){
+  const largest=rows.reduce((best,x,i)=>Math.abs(x.points)>Math.abs(rows[best].points)?i:best,0)
+  shown[largest]+=gap
+ }
+ const signed=n=>n>0?'+'+n:n<0?'−'+Math.abs(n):'0'
+ return `<details class="signal fitExplain"><summary><span class=fitScore><strong>${score}</strong><small>/100</small></span><span class=fitVerdict>${verdict}<small>Scent fit · ${match.confidence.toLowerCase()}</small></span></summary>
+ <div class=fitScale role=img aria-label="Scent fit ${score} out of 100, where 50 is neutral"><i style="left:${Math.min(50,score)}%;width:${Math.abs(score-50)}%" class="${score<50?'down':''}"></i><b></b></div>
+ <div class=fitEnds aria-hidden=true><span>Not for you</span><span>Neutral</span><span>Love it</span></div>
+ <p class=fitLead>Every scent starts at 50</p>
+ <ul class=fitRows>${rows.map((x,i)=>`<li><div><strong>${x.title}</strong>${x.text?`<p>${x.text}.</p>`:''}</div><span class="${shown[i]<0?'down':''}">${signed(shown[i])}</span></li>`).join('')||'<li><div><p>Nothing here strongly matches or clashes with your taste yet.</p></div></li>'}</ul>
+ ${match.blocked?'<p>Capped at 39 because it has something you avoid.</p>':limited?'<p>Capped at '+score+'.</p>':''}
+ ${rated<6&&match.confidence!=='Strong evidence'?'<p class=fitHint>Rate about six scents for a steadier score</p>':''}</details>`
 }
 
 function contextKeys(){
@@ -317,7 +354,7 @@ function monthlyReport(){
  ${current!=='—'?`<div class=monthLead>${familyArt(current)}<div>Most worn accord<strong>${esc(current)}</strong></div></div>`:!recent.length?`<p>${state.Shelf.length?'Log a wear to see which accords you reach for most.':'Your first wear starts your monthly scent diary.'}</p>`:''}
  ${prev.length?`<p>Last month · ${prev.length} ${prev.length===1?'wear':'wears'}${previous!=='—'?' · '+esc(previous):''}</p>`:''}
  ${start}</div>
- ${state.Shelf.length&&gap.length?`<button class=gapLink onclick="go('Discover');season='${gap[0]}';render()"><span>Explore ${gap[0]} scents<small>Fill a seasonal gap on your shelf</small></span>${icon('right',18)}</button>`:''}
+ ${state.Shelf.length&&gap.length?`<button class=gapLink onclick="go('Discover');season='${gap[0]}';render()"><span>Explore ${gap[0]} scents</span>${icon('right',18)}</button>`:''}
  ${idle.length?`<details><summary>Unworn in 30 days · ${idle.length}</summary>${idle.map(x=>preview(map[x.id],x.reason)).join('')}</details>`:''}
  ${tests.length?`<details><summary>Wear tests · ${tests.length}</summary>${tests.map(id=>preview(map[id],state.trials[id].stage)).join('')}</details>`:''}</section>`
 }
@@ -327,11 +364,10 @@ function dna(){
  const picks=weights.filter(x=>x[1]>0&&(!named.has(x[0].slice(1))||state.lovedNotes?.includes(x[0].slice(1)))).slice(0,Math.max(4,state.lovedNotes?.length||0))
  const avoid=weights.filter(x=>x[1]<0&&!state.avoidedNotes?.includes(x[0].slice(1))).reverse().slice(0,3)
  return `<section class=analysis><div class=row><h2>Scent DNA</h2><button class=link onclick="editCollector()">Tune</button></div>
-
- <p>${picks.length?'Notes your ratings, shelf and wear history favor':'Choose favorite accords or rate a few scents to build your profile.'}</p>
+ ${picks.length?'':'<p>Choose favorite accords or rate a few scents to build your profile.</p>'}
  <div class=ingredients>${picks.map(([k])=>noteTile(k.slice(1))).join('')}</div>
  ${avoid.length?'<p>Lower rated · '+esc(avoid.map(([k])=>k.slice(1)).join(', '))+'</p>':''}
- ${state.avoidedNotes?.length?`<p>Excluded from picks · tap to change</p><div class=ingredients>${state.avoidedNotes.map(noteTile).join('')}</div>`:''}
+ ${state.avoidedNotes?.length?`<p>Excluded from picks</p><div class=ingredients>${state.avoidedNotes.map(noteTile).join('')}</div>`:''}
  ${state.avoid?.length?'<p>Show less · '+esc(state.avoid.join(', '))+'</p>':''}</section>`
 }
 
@@ -344,14 +380,11 @@ function feedbackPanel(id,expand=false){
  const chips=(key,items)=>items.map((n,i)=>`<button type=button aria-pressed="${!!f[key]?.includes(n)}" onclick="toggleSignal(this,'${key}',${i})">${key==='reasons'?'':noteArt(n,17)}${esc(n)}</button>`).join('')
  return `<details class="signal impressions" ${expand?'open':''}><summary>Refine my recommendations</summary>
  ${stars===3?'':`<h3>${disliked?'What didn’t work?':'What did you like?'}</h3>
- <p>Optional · only for this scent. Choose any that apply.</p>
  <div class=responses role=group aria-label="Reasons for rating">${chips('reasons',['Blend','Sweetness','Intensity'])}${chips('notes',notes)}</div>
  <div id=projectionFeedback ${f.reasons?.includes('Intensity')?'':'hidden'}>
- <label class=seasonPref>How far did it project?<select onchange="state.feedback[detail].projection=this.value;saveSignal()"><option value="">Unsure</option>${['Intimate','Moderate','Strong'].map(p=>`<option ${knownProjection(id)===p?'selected':''}>${p}</option>`).join('')}</select></label>
- <p>Intensity affects scents with known projection. It won’t count against individual notes.</p></div>`}
- ${notes.length?`<h3>Which notes stood out?</h3><p>Choose the strongest notes. With Blend selected, pick two or more to identify the combination.</p><div class=responses role=group aria-label="Prominent notes">${chips('loud',notes)}</div>`:''}
+ <label class=seasonPref>How far did it project?<select onchange="state.feedback[detail].projection=this.value;saveSignal()"><option value="">Unsure</option>${['Intimate','Moderate','Strong'].map(p=>`<option ${knownProjection(id)===p?'selected':''}>${p}</option>`).join('')}</select></label></div>`}
+ ${notes.length?`<h3>Which notes stood out?</h3><p>With Blend selected, pick two or more.</p><div class=responses role=group aria-label="Prominent notes">${chips('loud',notes)}</div>`:''}
  <h3>How does it wear by season?</h3>
- <p>Season choices override your overall rating for similar picks during that season.</p>
  <div class=seasonVotes>${seasons.map((name,i)=>`<label>${name}<select onchange="seasonSignal(${i},Number(this.value))">${[[0,'No opinion'],[1,'Love it'],[-1,'Skip it']].map(([v,label])=>`<option value="${v}" ${(f.seasons?.[name]||0)===v?'selected':''}>${label}</option>`).join('')}</select></label>`).join('')}</div>
  <button class=link onclick="clearSignals()">Clear feedback for this scent</button></details>`
 }

@@ -110,6 +110,12 @@ const chart=detailUI.accordChart(leMale)
 assert.equal((chart.match(/class=accordLine/g)||[]).length,5)
 assert(chart.indexOf('aromatic')<chart.indexOf('warm spicy'))
 assert.equal((detailUI.seasonGallery(detailUI.seasonOf(leMale)).match(/class="ideal"/g)||[]).length,2)
+{
+ const shown=detailUI.seasonGallery(detailUI.seasonOf(leMale),leMale)
+ assert.match(shown,/Best in fall( and winter|, also good in winter)/)
+ assert.equal((shown.match(/<b>(Best|Good)<\/b>/g)||[]).length,2)
+ for(const s of detailUI.seasonOf(leMale))assert(detailUI.seasonReasons(leMale,s).length)
+}
 assert.equal(detailUI.accordChart([,,,,,,,[]]),'')
 assert(!detailUI.seasonGallery([]).includes('class="ideal"'))
 assert(!fs.readFileSync('public/mobile.css','utf8').includes('.detail .compact{'))

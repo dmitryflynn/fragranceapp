@@ -5,7 +5,7 @@ function accordChart(r){
  const art=familyArt(name)
  return `<button class=accordLine style="--length:${100-62*i/Math.max(1,rows.length-1)}%" onclick="followNote(map[detail][7][${i}],true)">${art}<span>${esc(name)}</span><i class=track><i></i></i>${icon('right',15)}</button>`
  }).join('')
- return `<section class=accordChart><div class=detailHeading><h2>Main accords</h2><small>Ranked</small></div>${bars}</section>`
+ return `<section class=accordChart><div class=detailHeading><h2>Main accords</h2></div>${bars}</section>`
 }
 const seasonPaths=[
  'M12 22v-9M12 18Q3 18 3 9q9 0 9 9Zm0-5Q12 3 21 3q0 10-9 10Z',
@@ -13,10 +13,15 @@ const seasonPaths=[
  'M3 21 16 8M6 18C1 6 13 7 20 3c1 10-3 19-14 15ZM10 14h5m-3-2V8',
  'M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M3 10l4-1-1-4m12 14-1-4 4-1M3 14l4 1-1 4M18 5l-1 4 4 1'
 ]
-function seasonGallery(when){
- return `<section class=seasonGallery><div class=detailHeading><h2>When to wear</h2><small>${when.join(' · ')}</small></div>
- <div class=seasonGrid>${seasons.map((s,i)=>`<div class="${when.includes(s)?'ideal':''}"><svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${seasonPaths[i]}"/></svg>${s}</div>`).join('')}</div>
- ${when.length?'':'<p>Not enough scent data to suggest a season</p>'}</section>`
+function seasonGallery(when,r){
+ const [first,second]=when
+ const scores=r?new Map(seasonScores(r)):null,tied=second&&scores?.get(first)===scores?.get(second)
+ const level=s=>s===first||tied&&s===second?'Best':s===second?'Good':''
+ const headline=!first?'':tied?`Best in ${first.toLowerCase()} and ${second.toLowerCase()}`:`Best in ${first.toLowerCase()}${second?`, also good in ${second.toLowerCase()}`:''}`
+ const why=r?when.map(s=>[s,seasonReasons(r,s)]).filter(x=>x[1].length):[]
+ return `<section class=seasonGallery><h2>When to wear</h2>${first?`<p class=seasonLead>${headline}</p>`:''}
+ <div class=seasonGrid role=list>${seasons.map((s,i)=>`<div role=listitem class="${when.includes(s)?'ideal':''}" data-level="${level(s)}"><svg width="25" height="25" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${seasonPaths[i]}"/></svg><span>${s}</span>${level(s)?`<b>${level(s)}</b>`:''}</div>`).join('')}</div>
+ ${why.length?`<dl class=seasonWhy>${why.map(([s,v])=>`<div><dt>${s}</dt><dd>${v.map(esc).join(', ')}</dd></div>`).join('')}</dl>`:''}${first?'':'<p>Not enough scent data to suggest a season</p>'}</section>`
 }
 function shelfSpotlight(r){
  const {closest,newNotes,valid,overlap}=shelfCheck(r)
@@ -29,25 +34,28 @@ function shelfSpotlight(r){
 }
 
 
+// The catalog lost its apostrophes. Put them back so stores recognize the name.
+function shopName([title,brand]){
+ const fix=v=>v.replace(/\b([DLJ]) (?=[aeiouhy\u00c0-\u024f])/gi,"$1'").replace(/(\p{L}) S\b/gu,"$1's")
+ const name=fix(title).replace(/ (19|20)\d\d$/,''),house=fix(brand)
+ return (name.toLowerCase().includes(house.toLowerCase())?name:house+' '+name).trim().replace(/[\uD800-\uDFFF]/gu,'\uFFFD')
+}
 function whereToGet(r){
- const [title,brand]=r
- const query=encodeURIComponent((title.toLowerCase().startsWith(brand.toLowerCase()+' ')?title:brand+' '+title).trim().replace(/[\uD800-\uDFFF]/gu,'�'))
+ const name=shopName(r)
  const owned=state.Shelf.includes(r[8])
  const {closest,overlap,valid}=shelfCheck(r)
  const compare=!owned&&closest&&overlap.length>=3&&overlap.length>=valid*.5
  const stores=[
-  ['Scent Split','Samples & decants','https://www.scentsplit.com/search?q='],
-  ['Sephora','Travel & full sizes','https://www.sephora.com/search?keyword='],
-  ['Nordstrom','Full bottles','https://www.nordstrom.com/sr?keyword=']
+  ['Compare prices','Google Shopping · many stores','https://www.google.com/search?udm=28&q=',name+' fragrance'],
+  ['Samples & decants','Google Shopping · try before a bottle','https://www.google.com/search?udm=28&q=',name+' sample decant'],
+  ['FragranceX','Full bottles','https://www.fragrancex.com/search/search_results?stext=',name.replace(/\bJ'(\p{L})/gu,(_,c)=>'J'+c.toLowerCase())]
  ]
- if(owned||state.Samples.includes(r[8]))stores.push(stores.shift())
+ if(owned||state.Samples.includes(r[8]))stores.push(...stores.splice(1,1))
  return `<section class=sourcing aria-labelledby=whereHeading>
- <div class=detailHeading><h2 id=whereHeading>Where to get</h2><small>US</small></div>
+ <div class=detailHeading><h2 id=whereHeading>Where to get</h2></div>
  ${compare?`<button class=shopCompare onclick="compareTo('${closest}')"><span>Compare with ${esc(map[closest][0])}<small>Already on your shelf · ${overlap.length} shared notes</small></span>${icon('right',18)}</button>`:''}
- <p>Search for ${esc(brand)} · ${esc(title)}. Check the concentration and availability at each store.</p>
- ${stores.map(([name,type,url])=>`<a href="${url}${query}" target="_blank" rel="noopener noreferrer" aria-label="Search ${name} for ${esc(title)} in a new tab"><span>${name}<small>${type}</small></span>${icon('right',19)}</a>`).join('')}
+ ${stores.map(([label,type,url,query])=>`<a href="${url}${encodeURIComponent(query)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(label)}: search for ${esc(name)} in a new tab"><span>${esc(label)}<small>${type}</small></span>${icon('right',19)}</a>`).join('')}
  <details><summary>Compare price per mL</summary>
- <p>Enter two prices for the same concentration, including shipping.</p>
  <div class=costGrid oninput="updateValue(this)">${['A','B'].map(k=>`<fieldset><legend>Option ${k}</legend>${['Price ($)','Size (mL)'].map(t=>`<label>${t}<input inputmode=decimal autocomplete=off maxlength=10 placeholder="0" aria-label="Option ${k} ${t}"></label>`).join('')}<output></output></fieldset>`).join('')}</div>
  <div class=costResult role=status aria-live=polite></div></details></section>`
 }
