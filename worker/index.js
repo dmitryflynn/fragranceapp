@@ -153,7 +153,7 @@ async function supplier(req,env,ctx,key,url,max,origin){
    if(r.status===404)remember(key,{until:Date.now()+600000})
    return fail()
   }
-  const bytes=await bounded(r.body,max),type=bytes&&imageType(bytes)
+  const bytes=await bounded(r.body,max),type=bytes&&(imageType(bytes)||(origin==='brand'&&[137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v)?'image/png':null))
   if(!type)return fail()
   const policy=r.headers.get('cache-control')||''
   const ttl=Math.min(86400,Number(policy.match(/max-age=(\d+)/i)?.[1]||0))
@@ -194,6 +194,9 @@ async function route(req,env,ctx){
   const tag=req.headers.get('X-Kolone-Account')
   if((tag||env.REQUIRE_SCOPE&&req.method!=='GET')&&(!tag||tag!==await scopeFor(req,env)))return fail(403)
  }
+ if(req.method==='GET'&&storeArt.has(path))return supplier(req,env,ctx,'store/'+encodeURIComponent(storeArt.get(path)),storeArt.get(path),600000,'brand')
+ const mark=path.match(/^\/brand-art\/([1-9]\d{0,7})$/)
+ if(mark&&req.method==='GET'&&brandArt.has(Number(mark[1])))return supplier(req,env,ctx,'brand-art/'+mark[1]+'.jpg','https://fimgs.net/mdimg/dizajneri/m.'+mark[1]+'.jpg',350000,'brand')
  const ingredient=path.match(/^\/ingredient\/([1-9]\d{0,7})$/)
  if(ingredient&&req.method==='GET'&&ingredients.has(Number(ingredient[1])))return supplier(req,env,ctx,'ingredient/'+ingredient[1]+'.jpg','https://fimgs.net/mdimg/sastojci/t.'+ingredient[1]+'.jpg',350000,'ingredient')
  if(path==='/api/vault')return vault(req,env)

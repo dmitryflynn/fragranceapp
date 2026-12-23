@@ -115,6 +115,7 @@ const pairsOf=(x,max)=>Array.isArray(x)?x.filter(v=>Array.isArray(v)&&typeof v[0
 const catalogRow=r=>Array.isArray(r)&&r.length>=10&&r.length<=20&&r.slice(0,7).every(v=>typeof v==='string'&&v.length<=4000)&&Array.isArray(r[7])&&r[7].every(v=>typeof v==='string')&&typeof r[8]==='string'&&(r[12]==null||Array.isArray(r[12])&&r[12].every(v=>typeof v==='string'))
 function cleanTaste(t){
  return {
+  stages:pairsOf(t.stages,500).filter(([k,v])=>k.length<=205&&Math.abs(v)<=1),direct:Number.isInteger(t.direct)?t.direct:0,
   weights:pairsOf(t.weights,5000),counts:pairsOf(t.counts,5000),loves:texts(t.loves,500),avoids:texts(t.avoids,500),
   examples:Array.isArray(t.examples)?t.examples.filter(x=>Array.isArray(x)&&Number.isFinite(x[0])&&Array.isArray(x[1])&&Array.isArray(x[2])).slice(0,16).map(x=>[x[0],texts(x[1],60),texts(x[2],120),texts(x[3],120),texts(x[4],60)]):[],
   pairs:Array.isArray(t.pairs)?t.pairs.filter(x=>Array.isArray(x)&&typeof x[0]==='string'&&typeof x[1]==='string'&&Number.isFinite(x[2])).slice(0,180):[],
@@ -136,13 +137,18 @@ function catalogQuery(m){
  if(m.mode==='house')return typeof m.house==='string'&&m.house?{...out,house:m.house}:null
  if(m.mode==='brands')return out
  if(m.exclude!=null&&!Array.isArray(m.exclude))return null
+ out.hidden=texts(m.hidden,300)
  out.exclude=(m.exclude||[]).filter(v=>typeof v==='string')
- if(m.mode==='similar')return Array.isArray(m.seed)&&catalogRow(m.seed[0])?{...out,seed:[m.seed[0]]}:null
+ if(m.mode==='similar')return Array.isArray(m.seed)&&catalogRow(m.seed[0])?{...out,seed:[m.seed[0]],taste:cleanTaste(m.taste||{})}:null
  if(m.taste!=null&&!obj(m.taste))return null
  out.taste=cleanTaste(m.taste||m)
  if(m.mode==='daily'){
   if(!Number.isFinite(m.day))return null
   out.day=m.day
+  out.recent=texts(m.recent,28)
+  out.seen=texts(m.seen,120)
+  out.shelf=texts(m.shelf,150)
+  out.context=texts(m.context,12)
  }
  return out
 }

@@ -71,10 +71,10 @@ function preview(r,why=''){
 function related(){
  let host=$('#matches');if(!host)return
  let mode=detail?'similar':'taste',ids=[...new Set([...state.Shelf,...state.Wishlist,...state.Samples])]
- const seed=detail?[map[detail]]:[],taste=detail?null:tasteProfile()
- if(!detail&&!taste.weights.length&&!taste.loves.length&&!taste.examples.length){host.innerHTML='<button class="chip wide" onclick="go(\'Profile\');editCollector()">Choose your scent preferences</button>';return}
+ const seed=detail?[map[detail]]:[],taste=detail?{avoids:[...(state.avoidedNotes||[]).map(v=>'n'+canonicalNote(v)),...(state.avoid||[]).map(v=>'a'+v)]}:tasteProfile()
+ if(!detail&&!taste.weights.length&&!taste.loves.length&&!taste.examples.length&&!taste.stages.length){host.innerHTML='<button class="chip wide" onclick="go(\'Profile\');editCollector()">Choose your scent preferences</button>';return}
  host.innerHTML='<div class=skeleton aria-label="Finding matches" role=status></div>'
- ask({mode,seed,taste,exclude:detail?[detail]:[...ids,...(deck||[]),...dailySet,...excludedPicks()]},d=>{
+ ask({mode,seed,taste,hidden:historyList('hiddenPicks'),exclude:detail?[detail]:[...ids,...(deck||[]),...dailySet,...excludedPicks()]},d=>{
  if(d.error){host.innerHTML='<button class=chip onclick="related()">Retry matches</button>';return}
  host.innerHTML=d.out.length?d.out.map(x=>preview(x.r,(detail?'Shared · ':x.score+'/100 · ')+[...new Set(x.shared)].slice(0,3).join(' · '))).join(''):'<p>No close matches yet.</p>'
  })
@@ -124,7 +124,7 @@ function details(){
  ${studio(r)}
  <div class="profileTabs fragranceTabs" role=group aria-label="Fragrance sections">${['Scent','My log','Explore'].map(t=>`<button aria-pressed="${detailSection===t}" onclick="switchDetail(this)">${t}</button>`).join('')}</div>
  <section data-scent-panel="Scent" ${detailSection==='Scent'?'':'hidden'}>
- ${fitCard(r)}${accordChart(r)}
+ ${fitCard(r)}${discoveryContext(r)}${accordChart(r)}
  <h2>Fragrance notes</h2>${pyramid(r)}${seasonGallery(when,r)}
  <details class=signal><summary>About this fragrance</summary>${r[6]?'<p>By '+esc(r[6])+'</p>':''}
  <div class=facts>${facts.map(([a,b])=>'<div><small>'+a+'</small>'+esc(b)+'</div>').join('')}</div>
@@ -179,7 +179,7 @@ function card(id,list=false){
 }
 function home(){
 const profile=makeProfile(tasteProfile())
-const score=r=>evaluateFit(scentVector(r[7],notesOf(r)),profile)?.score??50
+const score=r=>evaluateFit(scentVector(r[7],notesOf(r)),profile,false,stageNotes(r))?.score??50
 const turn=Math.floor(Date.parse(localDay())/86400000)%4
  const fallback=featured.slice(turn).concat(featured.slice(0,turn)).sort((a,b)=>score(map[b])-score(map[a]))
  const order=availablePicks(deck?.length?deck:dailySet)
@@ -245,7 +245,7 @@ async function start(){
  const rows=[["Silver Mountain Water","Creed","1995","bergamot, mandarin orange","green tea, black currant","musk, sandalwood, petitgrain, galbanum","Olivier Creed, Pierre Bourdon",["citrus","green","fruity","musky","woody"],"472","unisex","4.18","7538"],["Bal d’Afrique","Byredo","2009","amalfi lemon, tagetes, black currant, bergamot, african orange flower","violet, cyclamen, jasmine","vetiver, musk, amber, virginia cedar","Jérôme Epinette",["aromatic","citrus","woody","floral","fresh spicy"],"6458","unisex","4.14","11988"],["Philosykos","Diptyque","1996","fig leaf, fig","green notes, coconut","fig tree, woody notes, cedar","Olivia Giacobetti",["green","woody","sweet","fresh","fruity"],"3865","unisex","4.17","8334"],["Baccarat Rouge 540","Maison Francis Kurkdjian","2015","saffron, jasmine","amberwood, ambergris","fir resin, cedar","Francis Kurkdjian",["woody","amber","warm spicy","fresh spicy","aromatic"],"33519","unisex","3.86","20435"]]
  ;[...rows,...state.custom,...Object.values(state.saved||{}).filter(Boolean)].forEach(register)
  let missing=[...new Set([...state.Shelf,...state.Wishlist,...state.Samples])].filter(i=>!map[i])
- try{const cached=JSON.parse(local.get('daily'));if(cached?.day===Date.parse(localDay())/86400000&&cached.selected?.length){cached.selected.forEach(register);dailySet=availablePicks(cached.selected.map(r=>r[8]))}}catch{}
+ try{const cached=JSON.parse(local.get('daily'));if(cached?.version===discoveryVersion&&cached.day===Date.parse(localDay())/86400000&&cached.selected?.length){cached.selected.forEach(register);dailySet=availablePicks(cached.selected.map(r=>r[8]))}}catch{}
  render();main.removeAttribute('aria-busy')
  local.put('launchMs',String(Math.round(performance.now())))
  syncVault();firstVisit()

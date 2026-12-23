@@ -141,18 +141,42 @@ function clearBackdrop(pixels,width,height){
  for(let n=0;n<end;n++)pixels[queue[n]*4+3]=0
  return true
 }
+// One bitmap in flight keeps memory bounded on long brand pages.
+let cutWorker,cutQueue=Promise.resolve(),cutUnavailable=false
 function cutBottle(img,art){
- try{
-  const canvas=document.createElement('canvas'),width=canvas.width=img.naturalWidth,height=canvas.height=img.naturalHeight
-  const context=canvas.getContext('2d',{willReadFrequently:true})
-  context.drawImage(img,0,0)
-  const image=context.getImageData(0,0,width,height)
-  if(!clearBackdrop(image.data,width,height))return
-  context.putImageData(image,0,0)
-  canvas.setAttribute('aria-hidden','true')
-  art.querySelector('canvas')?.remove()
-  art.append(canvas);art.classList.add('cut')
- }catch{/* Photos whose pixels can't be read keep the light panel. */}
+ if(!globalThis.Worker||!globalThis.OffscreenCanvas||!globalThis.createImageBitmap)return
+ const src=img.currentSrc
+ const current=()=>img.isConnected&&img.parentElement===art&&img.currentSrc===src
+ cutQueue=cutQueue.then(async()=>{
+  if(cutUnavailable||!current())return
+  const scale=Math.min(1,512/Math.max(img.naturalWidth,img.naturalHeight))
+  const bitmap=await createImageBitmap(img,{resizeWidth:Math.max(1,Math.round(img.naturalWidth*scale)),resizeHeight:Math.max(1,Math.round(img.naturalHeight*scale))})
+  try{
+   if(!current())return
+   const result=await new Promise((resolve,reject)=>{
+    const worker=cutWorker??=new Worker('/cutout.js')
+    const finish=value=>{clearTimeout(timer);resolve(value)}
+    const timer=setTimeout(()=>worker.onerror(),10000)
+    worker.onerror=worker.onmessageerror=()=>{
+     cutUnavailable=true
+     worker.terminate()
+     finish(null)
+    }
+    worker.onmessage=e=>finish(e.data)
+    try{worker.postMessage(bitmap,[bitmap])}catch(error){clearTimeout(timer);reject(error)}
+   })
+   if(!result)return
+   try{
+    if(!current())return
+    const canvas=document.createElement('canvas')
+    canvas.width=result.width;canvas.height=result.height
+    canvas.getContext('2d').drawImage(result,0,0)
+    canvas.setAttribute('aria-hidden','true')
+    art.querySelector('canvas')?.remove()
+    art.append(canvas);art.classList.add('cut')
+   }finally{result.close()}
+  }finally{bitmap.close()}
+ }).catch(()=>{/* Keep the original photo for cross-origin or unsupported images. */})
 }
 function revealBottle(img){
  const art=img.parentElement

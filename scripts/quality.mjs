@@ -167,6 +167,7 @@ state={Shelf:[],Wishlist:[],Samples:[],custom:[],prefs:[],inventory:{},wears:[],
 for(const [i,n] of ['amber','lily','mint','lily','amber'].entries())register(['Test','Test','','pineapple, coffee, '+n,'','','',[],String(i+1),''])
 `)
 const neutral=run("fit(map[3])")
+assert.match(run("dna()"),/Mixed reactions/)
 assert(Math.abs(neutral.score-50)<=2)
 assert(!neutral.negative.length)
 assert.equal(run("fit(map[4]).positive.join()"),"lily")
@@ -349,7 +350,18 @@ assert.equal(ctx.bottleTone([255,0,0,0],1),null)
  const w=60,h=80,px=new Uint8ClampedArray(w*h*4).fill(255)
  const paint=(x0,x1,y0,y1,v)=>{for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)px.fill(v,(y*w+x)*4,(y*w+x)*4+3)}
  paint(15,45,10,70,40);paint(22,38,30,50,255);paint(3,5,3,5,90)
+ // Run the worker entry point with a canvas stand-in and verify bitmap ownership.
+ let closed=false,reply
+ const pixels=px.slice()
+ const surface={drawImage(){},getImageData(){return {data:pixels}},putImageData(){}}
+ const sandbox=vm.createContext({self:{},importScripts:file=>vm.runInContext(src(file),sandbox),
+  OffscreenCanvas:class{getContext(){return surface}transferToImageBitmap(){return pixels}},
+  postMessage:output=>{reply=output}})
+ vm.runInContext(src('cutout.js'),sandbox)
+ sandbox.self.onmessage({data:{width:w,height:h,close(){closed=true}}})
+ assert(closed&&reply===pixels)
  assert.equal(ctx.clearBackdrop(px,w,h),true)
+ assert.deepEqual(pixels,px)
  const alpha=(x,y)=>px[(y*w+x)*4+3]
  assert.deepEqual([alpha(0,0),alpha(10,40),alpha(30,40),alpha(20,20),alpha(15,40),alpha(3,3)],[0,0,255,255,255,0])
  const room=new Uint8ClampedArray(w*h*4).fill(120),before=room.slice()
@@ -362,3 +374,57 @@ for(const section of ['Shelf','Wishlist','Samples']){
  assert(!html.includes('190 106'))
 }
 console.log('Photo-driven color, neutral fallback and empty collection views passed')
+
+{
+ const vector=ctx.scentVector(['sweet'],['vanilla'])
+ for(const key of ['loves','avoids']){
+  const explicit=ctx.evaluateFit(vector,ctx.makeProfile({[key]:['asweet','nvanilla'],support:2}),true)
+  assert.equal(explicit.parts.learned.points,0)
+  assert(Math.abs(explicit.parts.chosen.points+50-explicit.raw)<1e-8)
+ }
+ const examples=[[.25,['sweet'],['vanilla'],[],'weak'],[1,['sweet'],['vanilla'],[],'strong'],[-.6,['sweet'],['vanilla'],[],'negative']]
+ const match=ctx.evaluateFit(vector,ctx.makeProfile({examples,support:3}),true)
+ assert.equal(match.parts.similar.bestId,'strong')
+ assert.equal(match.parts.similar.worstId,'negative')
+ console.log('Explicit preferences and weighted comparison attribution passed')
+}
+
+// Shelf ownership alone can contribute, even without a single rating.
+{
+ const saved=run('JSON.stringify(state)')
+ run("map.testShelf=['Test','House','','lily','','','',['floral'],'testShelf'];state={Shelf:['testShelf'],Samples:[],Wishlist:[],wears:[],prefs:[],feedback:{},fitSeason:'Winter'}")
+ const card=run("fitCard([...map.testShelf.slice(0,8),'unrated'])")
+ assert(card.includes('Patterns in your activity')&&!card.includes('usually rate'))
+ run('delete map.testShelf;state='+saved)
+}
+
+// Stages are independent of overall stars and never turn into global note bans.
+{
+ const saved=run('JSON.stringify(state)')
+ run(`state={Shelf:[],Samples:[],Wishlist:[],name:'',prefs:[],wears:[],custom:[],inventory:{},rating90:2,feedback:{90:{stages:{0:1,2:-1}}}}
+ register(['Trial','Test','','lemon','jasmine','vanilla','',[], '90',''])
+ register(['Same','Test','','lemon','jasmine','vanilla','',[], '91',''])
+ register(['Swap','Test','','vanilla','jasmine','lemon','',[], '92',''])`)
+ assert(run('validState(state)'))
+ assert(!run("validState({...state,feedback:{90:{stages:{3:1}}}})"))
+ assert.match(run('feedbackPanel("90")'),/How did it develop/)
+ assert.equal(run('fit(map[90])'),null)
+ assert.equal(run('fit(map[92])'),null)
+ assert(run('fit(map[91]).parts.development.notes.length===2'))
+ assert.equal(run('tasteProfile().weights.length'),0)
+ const result=await query({mode:'taste',taste:run('tasteProfile()')})
+ assert.equal(result.out.length,6)
+ for(const {r,score} of result.out){
+  ctx.register(recordFor(r[8]))
+  assert.equal(run('fit(map['+r[8]+']).score'),score)
+ }
+ const without=await query({mode:'taste',taste:run('tasteProfile()'),hidden:[result.out[0].r[8]]})
+ assert(!without.out.some(x=>x.r[8]===result.out[0].r[8]))
+ run(`local.put('views',JSON.stringify([{day:10,id:'90',lead:true},{day:11,id:'91',lead:true},{day:3,id:'92',lead:true}]))
+ local.put('hiddenPicks','["90"]')`)
+ assert.equal(run('viewSignals(11).recent.join()'),'90')
+ assert.equal(run("availablePicks(['90','91']).join()"),'91')
+ run("local.put('hiddenPicks','[]');local.put('views','[]')")
+ run('state='+saved)
+ console.log('Stage direction, held-out fit, hidden picks and history windows passed')
+}
