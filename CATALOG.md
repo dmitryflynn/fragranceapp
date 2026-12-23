@@ -56,4 +56,6 @@ Vercel needs `KOLONE_SECRET`, at least 32 random characters, `KOLONE_ACCOUNTS`, 
 
 Online backups keep the copy from before each burst of edits and before any save that removes entries. The ten newest snapshots are kept, then one per older day, up to 30 and 12 MB. Collectors download backups, remove photos and delete online data at `/account`. After deletion, sync stays off until it is turned on again there.
 
-Photos are listed in one index per account, limited to 300 photos and 200 MB. Replacing or removing a photo deletes its old files. On Sites, files under `objects/` from before this change can be shared between accounts and are not deleted automatically. Rate limits are counted per running instance, so they slow abuse and are not a strict quota.
+Photos are listed in one index per account, limited to 300 photos and 200 MB. Replacing or removing a photo deletes its old files. On Sites, files under `objects/` from before this change can be shared between accounts and are not deleted automatically. Sessions last 90 days after the last visit. Signing out ends that session on the server, and `/account` can end every session. A copied cookie may still load app files for up to a minute on another instance, but not collections. Add any new outside image host to `vercel/policy.mjs`.
+
+Rate limits are counted per running instance, so they slow abuse and are not a strict quota.

@@ -35,7 +35,7 @@ async function accountPage(req,env){
  }
  if(req.method!=='GET')return fail(405)
  const stored=await parsed(await bucket.get(keys.current))
- const signOut=trustGateway?'':'<h2>Session</h2><form method=post action=/logout><button>Sign out on this device</button></form>'
+ const signOut=trustGateway?'':'<h2>Session</h2><form method=post action=/logout><button>Sign out on this device</button></form><p>Lost a device, or signed in on one that is not yours?</p><form method=post action=/logout><input type=hidden name=scope value=all><button>Sign out everywhere</button></form><p>Signing out does not remove the collection saved in that browser.</p>'
  if(stored?.schema==='kolone-deleted')return serverPage('Your data','<p>Your online collection, backups and photos were deleted. Online backup is off. Data saved on your devices was not touched.</p><form method=post><input type=hidden name=action value=resume><button>Turn online backup on again</button></form>'+signOut+'<p><a href=/>Back to KOLONE</a></p>')
  const {entries}=await readHistory(bucket,who)
  const current=stored?.schema==='kolone-v2'?stored.current:stored

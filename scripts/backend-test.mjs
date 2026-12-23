@@ -140,10 +140,48 @@ const swapped=Buffer.from(Buffer.from(body,'base64url').toString().replace('ann'
 assert.equal((await visit('/api/vault',{headers:{cookie:'__Host-kolone='+swapped+'.'+mac}})).status,401)
 const changed=createApp({worker,bucket,secret,accounts:'ann:'+hashCode('ann',newCode())})
 assert.equal((await visit('/api/vault',{headers:{cookie}},changed)).status,401,'new code ends old sessions')
+assert.match((await visit('/',{headers:{cookie}})).headers.get('content-security-policy'),/connect-src 'self'/)
+// Signing out ends the session itself, along with renewed copies of it.
+const enter=async()=>(await login(code)).headers.get('set-cookie').split(';')[0]
+const reach=async(c,path='/api/vault',target=app)=>(await visit(path,{headers:{cookie:c}},target)).status
+const leave=(c,scope='',origin=O)=>visit('/logout',{method:'POST',headers:{cookie:c,origin},body:'scope='+scope})
+const phone=await enter(),laptop=await enter()
 minutes(8*24*60)
-assert((await visit('/',{headers:{cookie}})).headers.get('set-cookie'),'active sessions renew')
-minutes(401*24*60)
-assert.equal((await visit('/api/vault',{headers:{cookie}})).status,401)
+const renewedPhone=(await visit('/',{headers:{cookie:phone}})).headers.get('set-cookie').split(';')[0]
+assert.notEqual(renewedPhone,phone)
+assert.equal((await leave(phone,'','https://evil.test')).status,403)
+assert.equal(await reach(phone),200)
+assert.equal((await leave(phone)).status,303)
+for(const c of [phone,renewedPhone])assert.equal(await reach(c),401)
+assert.equal(await reach(laptop),200,'other devices stay signed in')
+const elsewhere=createApp({worker,bucket,secret,accounts})
+assert.equal(await reach(laptop,'/app.js',elsewhere),200)
+await leave(laptop,'all')
+for(const c of [cookie,laptop])assert.equal(await reach(c,'/api/vault',elsewhere),401)
+minutes(2)
+assert.equal(await reach(laptop,'/app.js',elsewhere),401)
+minutes(1)
+const back=await enter()
+assert.equal(await reach(back),200,'signing in again works')
+// Cookies from before this change still work, and can be ended.
+const oldBody=Buffer.from(JSON.stringify({u:'ann',i:Date.now()})).toString('base64url')
+const oldMac=(await import('node:crypto')).createHmac('sha256',secret+':'+hashCode('ann',code)).update(oldBody).digest('base64url')
+const older='__Host-kolone='+oldBody+'.'+oldMac
+assert.equal(await reach(older),200)
+await leave(older)
+assert.equal(await reach(older),401)
+const down=createApp({worker,bucket:{get(){throw Error('down')}},secret,accounts})
+assert.equal(await reach(back,'/api/vault',down),500,'unknown state is refused')
+minutes(20)
+let busy=0
+for(let i=0;i<70;i++)busy+=(await visit('/login',{method:'POST',headers:{origin:O,'x-real-ip':'9.9.9.'+i},body:'code='+newCode()})).status===429
+assert.equal(busy,10,'hashing is capped across visitors')
+minutes(20)
+let spread
+for(let i=0;i<25;i++)spread=(await visit('/login',{method:'POST',headers:{origin:O,'x-real-ip':'2001:db8:1:2:'+i+'::1'},body:'code=x'})).status
+assert.equal(spread,429)
+minutes(91*24*60)
+assert.equal((await visit('/api/vault',{headers:{cookie:back}})).status,401)
 let stopped
 for(let i=0;i<25;i++)stopped=(await login('WRONG')).status
 assert.equal(stopped,429)
