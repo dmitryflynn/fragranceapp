@@ -310,3 +310,19 @@ await run('syncVault()')
 assert.equal(run("local.get('cloud')"),'off')
 assert(!run("local.get('revision')"))
 console.log('Shelf exclusions, incomplete feedback, stale daily response and backup deletion passed')
+
+// White studio borders, black caps and chrome highlights must not win a hue vote.
+const swatch=(...colors)=>ctx.bottleTone(colors.flatMap(rgb=>[...rgb,255]),colors.length)
+const whites=Array(12).fill([255,255,255])
+assert.equal(swatch(...whites,[32,32,32],[200,202,201]),null)
+const violet=swatch(...whites,[155,159,213],[100,105,167],[220,220,222],...whites)
+assert(violet.hue>=220&&violet.hue<=260)
+assert.equal(swatch([189,68,68],[196,70,70]).hue,0)
+assert.equal(ctx.bottleTone([255,0,0,0],1),null)
+run("state.Shelf=[];state.Wishlist=[];state.Samples=[]")
+for(const section of ['Shelf','Wishlist','Samples']){
+ const html=run("page='"+section+"';collection()")
+ assert.equal((html.match(/catalog=1/g)||[]).length,3)
+ assert(!html.includes('190 106'))
+}
+console.log('Photo-driven color, neutral fallback and empty collection views passed')

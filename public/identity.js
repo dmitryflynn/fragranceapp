@@ -1,5 +1,3 @@
-const moods=['#dceafa','#faeed9','#ebf0de','#f9e4da']
-const notes=['Bergamot · Green tea · Musk','Bergamot · Violet · Vetiver','Fig leaf · Coconut · Cedar','Saffron · Jasmine · Amberwood']
 const accordPaths={
  woody:'M12 2 5 11h3l-5 7h18l-5-7h3L12 2Zm0 16v4',
  citrus:'M2 7a10 10 0 0 0 20 0H2Zm3 0a7 7 0 0 0 14 0M12 7v7m0-7-5 5m5-5 5 5',
@@ -28,8 +26,8 @@ let deck=null,slide=0,touchX,touchY
 function cover(order){
  if(!order.length)return `${rotationCard()}<section class="signal noPick"><h2>Discover something new</h2><button class="pill wide" onclick="go('Discover')">Explore the catalog</button></section><div id=matches></div>`
  slide%=order.length
- const id=order[slide],r=map[id],n=featured.includes(id)?featured.indexOf(id):Number(id)%moods.length,match=fit(r)
- return `<section class="campaign c${n}" aria-label="Featured fragrances" style="--wash:${moods[n]}">
+ const id=order[slide],r=map[id],match=fit(r)
+ return `<section class=campaign aria-label="Featured fragrances">
  <button class=poster aria-label="Open ${esc(r[0])}" onclick="openItem('${id}')">${bottleImage(id,r,true)}</button>
  <small class=pick>${icon('star',16)} ${match?match.score+'/100 scent fit':'Discover today'}</small>${state.Shelf.includes(id)?onShelf():''}
  <div class=caption><button class=heroBrand aria-label="Visit ${esc(r[1])}" onclick="visitHouse(map['${id}'][1])">${brandRef(r[1],'display')}</button>${scentTitle(r[0],r[1],'h1')}<p>${esc(notesOf(r).slice(0,3).join(' · ')||r[7].join(' · '))}</p>
@@ -62,8 +60,9 @@ function collection(){
  const owned=page==='Shelf',ids=state[page]
  return `<div class=collection><h1>${owned?(state.name?esc(state.name)+'’s shelf':'My shelf'):page==='Samples'?'My samples':'Wishlist'}</h1>
  <div class=segment>${['Shelf','Samples','Wishlist'].map(p=>`<button aria-pressed="${page===p}" onclick="go('${p}')">${p} <b>${state[p].length}</b></button>`).join('')}</div>
- ${ids.length?storeGrid():`<section class=bare><svg viewBox="0 0 190 106" width="178" fill="none" stroke="#63819b" stroke-width="1.4"><ellipse cx="95" cy="89" rx="90" ry="8" fill="#dbeafa" stroke="none"/><rect x="23" y="44" width="39" height="43" rx="7"/><path d="M35 44V34H50V44M33 62H52M33 67H52"/><rect x="69" y="27" width="53" height="61" rx="15" fill="#c9e5fb" stroke="#142a3b" stroke-width="3"/><path d="M83 12H108L103 22H88Z" fill="#142a3b" stroke="none"/><circle cx="95" cy="58" r="11" fill="#fff"/><path d="M144 49V39H158V49M130 75Q130 53 144 49H158Q172 53 172 75Q172 87 163 87H139Q130 87 130 75Z"/></svg>
- <h2>${owned?'Your first bottle':page==='Samples'?'Try before you buy':'Save a scent for later'}</h2><p>${owned?'Add a fragrance you own to start your collection.':page==='Samples'?'Open a fragrance and tap Track sample. Log wears before committing to a bottle.':'Tap the heart on a fragrance to keep it here.'}</p>
+ ${ids.length?storeGrid():`<section class=bare>
+ <div class=shelfStill aria-hidden=true>${['6458','170','611'].map(id=>`<img class=still${id} src="/bottle/${id}/384?catalog=1" alt="" decoding=async onerror="this.remove()">`).join('')}</div>
+ <h2>${owned?'Start your shelf':page==='Samples'?'Try before you buy':'Save a scent for later'}</h2><p>${owned?'Add your first bottle to track wears and get picks from your collection.':page==='Samples'?'Open a fragrance, then choose My log → Track sample. Log wears before committing to a bottle.':'Tap the heart on a fragrance to keep it here.'}</p>
  <button class=pill onclick="go('${owned?'Add':'Discover'}')">${owned?'Add a fragrance':'Explore fragrances'} ${icon('right',18)}</button></section>`}
  </div>`
 }

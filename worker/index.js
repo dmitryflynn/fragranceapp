@@ -171,7 +171,7 @@ async function bottle(req,env,ctx,id,size){
  if(req.method==='POST'||req.method==='DELETE')return savePhoto(req,env,id)
  if(req.method!=='GET')return fail(405)
  try{
-  const own=await ownerPhoto(req,env,id,size)
+  const own=!new URL(req.url).searchParams.has('catalog')&&await ownerPhoto(req,env,id,size)
   if(own)return own
  }catch{console.error('Owner photo read failed')}
  if(!valid.has(id))return fail()
