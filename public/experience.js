@@ -9,6 +9,7 @@ function settingsPanel(){
  <button type=button class=hapticRow role=switch aria-label="Haptics" aria-checked="${local.get('feedback')==='yes'}" onclick="toggleHaptics(this)"><span>Haptics</span><i aria-hidden=true></i></button></section>
  <section class=analysis><h2>Recommendations</h2>
  <label class=seasonPref>Season for recommendations<select onchange="useSeason(this.value)"><option value="">Automatic · ${calendarSeason()}</option>${seasons.map(n=>`<option ${state.fitSeason===n?'selected':''}>${n}</option>`).join('')}</select></label>
+ ${historyList('hiddenPicks').length?`<button class="chip wide" onclick="resetHidden()">Restore hidden picks (${historyList('hiddenPicks').length})</button>`:''}
  </section><section class=analysis><h2>Offline catalog</h2>
  <button id=offlineAction class="chip wide" onclick="prepareOffline(this)">Save catalog for offline search</button>
  <p><span id=offlineStatus role=status></span>Photos and details still need a connection.</p>

@@ -167,6 +167,7 @@ state={Shelf:[],Wishlist:[],Samples:[],custom:[],prefs:[],inventory:{},wears:[],
 for(const [i,n] of ['amber','lily','mint','lily','amber'].entries())register(['Test','Test','','pineapple, coffee, '+n,'','','',[],String(i+1),''])
 `)
 const neutral=run("fit(map[3])")
+assert.match(run("dna()"),/Mixed reactions/)
 assert(Math.abs(neutral.score-50)<=2)
 assert(!neutral.negative.length)
 assert.equal(run("fit(map[4]).positive.join()"),"lily")
@@ -395,4 +396,35 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  const card=run("fitCard([...map.testShelf.slice(0,8),'unrated'])")
  assert(card.includes('Patterns in your activity')&&!card.includes('usually rate'))
  run('delete map.testShelf;state='+saved)
+}
+
+// Stages are independent of overall stars and never turn into global note bans.
+{
+ const saved=run('JSON.stringify(state)')
+ run(`state={Shelf:[],Samples:[],Wishlist:[],name:'',prefs:[],wears:[],custom:[],inventory:{},rating90:2,feedback:{90:{stages:{0:1,2:-1}}}}
+ register(['Trial','Test','','lemon','jasmine','vanilla','',[], '90',''])
+ register(['Same','Test','','lemon','jasmine','vanilla','',[], '91',''])
+ register(['Swap','Test','','vanilla','jasmine','lemon','',[], '92',''])`)
+ assert(run('validState(state)'))
+ assert(!run("validState({...state,feedback:{90:{stages:{3:1}}}})"))
+ assert.match(run('feedbackPanel("90")'),/How did it develop/)
+ assert.equal(run('fit(map[90])'),null)
+ assert.equal(run('fit(map[92])'),null)
+ assert(run('fit(map[91]).parts.development.notes.length===2'))
+ assert.equal(run('tasteProfile().weights.length'),0)
+ const result=await query({mode:'taste',taste:run('tasteProfile()')})
+ assert.equal(result.out.length,6)
+ for(const {r,score} of result.out){
+  ctx.register(recordFor(r[8]))
+  assert.equal(run('fit(map['+r[8]+']).score'),score)
+ }
+ const without=await query({mode:'taste',taste:run('tasteProfile()'),hidden:[result.out[0].r[8]]})
+ assert(!without.out.some(x=>x.r[8]===result.out[0].r[8]))
+ run(`local.put('views',JSON.stringify([{day:10,id:'90',lead:true},{day:11,id:'91',lead:true},{day:3,id:'92',lead:true}]))
+ local.put('hiddenPicks','["90"]')`)
+ assert.equal(run('viewSignals(11).recent.join()'),'90')
+ assert.equal(run("availablePicks(['90','91']).join()"),'91')
+ run("local.put('hiddenPicks','[]');local.put('views','[]')")
+ run('state='+saved)
+ console.log('Stage direction, held-out fit, hidden picks and history windows passed')
 }

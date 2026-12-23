@@ -35,10 +35,17 @@ for(const row of index){
  const pick=prominence[row[0]]
  if(pick)row.push(row[6].filter(n=>pick.includes(words[n])))
 }
-fs.writeFileSync(dir+'/index.json',JSON.stringify([words,index]))
+const indexById=new Map(index.map(row=>[row[0],row]))
 for(let i=0;i<128;i++){
  const path=dir+'/'+i+'.json',shard=JSON.parse(fs.readFileSync(path))
- for(const [id,row] of Object.entries(shard))if(prominence[id])row[12]=prominence[id]
+ for(const [id,row] of Object.entries(shard)){
+  if(prominence[id])row[12]=prominence[id]
+  // One digit per ingredient. Multiple tiers can contain the same note.
+  const item=indexById.get(id)
+  const tiers=row.slice(3,6).map(v=>new Set(v.toLowerCase().split(',').map(n=>n.trim())))
+  item[9]=item[6].map(i=>tiers.reduce((mask,set,j)=>mask|(set.has(words[i])?1<<j:0),0)).join('')
+ }
  fs.writeFileSync(path,JSON.stringify(shard))
 }
+fs.writeFileSync(dir+'/index.json',JSON.stringify([words,index]))
 console.log('Prominence hints:',Object.keys(prominence).length)
