@@ -71,7 +71,7 @@ html[data-theme=Dark]{--icon:#a7bdce;color-scheme:dark;background:#0c1014;--text
  --chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 8 5 5 5-5' stroke='%23c4deed' stroke-width='1.7' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
  --control:#202a34;--control-line:#deefff21;--selected:#b9e2ff;--selected-ink:#12283b
 }
-html body main select,html body main :is(.filters,.sortbar,.conditions,.signal,.analysis,.house) select{
+html body :is(main,dialog) select,html body main :is(.filters,.sortbar,.conditions,.signal,.analysis,.house) select{
  -webkit-appearance:none;appearance:none;cursor:pointer;
  color:var(--text)!important;font:540 15px/1.3 DM,system-ui,sans-serif;letter-spacing:-.018em;
  background:var(--control) var(--chevron) no-repeat right 12px center/18px 18px!important;
@@ -84,7 +84,7 @@ html body main .sortbar{grid-template-columns:minmax(0,1fr) minmax(122px,39%);al
 html body main .sortbar input{margin:0;height:48px;border-radius:17px}
 html body main .conditions select{margin:0;background-color:var(--surface)!important}
 @supports (appearance:base-select){
- html body main select,html body main :is(.filters,.sortbar,.conditions,.signal,.analysis,.house) select,select::picker(select){appearance:base-select}
+ html body :is(main,dialog) select,html body main :is(.filters,.sortbar,.conditions,.signal,.analysis,.house) select,select::picker(select){appearance:base-select}
  select::picker-icon{display:none}
  select::picker(select){background:var(--surface);color:var(--text);border-radius:19px;border:1px solid var(--control-line);padding:5px;margin-block:6px;box-shadow:0 10px 38px #12283b24;min-width:150px;max-height:48dvh}
  select option{display:flex;align-items:center;gap:6px;padding:12px;font:520 15px DM,system-ui,sans-serif;border-radius:14px;min-height:44px}
@@ -117,7 +117,7 @@ html body main .card>.wishAction[aria-pressed=true]{color:#102d42!important;back
 html body main .card:has(>.wishAction)>button:first-child>.tileCopy{padding-right:0}
 body main .wishAction svg{stroke-width:1.75}
 body main .wishAction[aria-pressed=true] svg{fill:currentColor}
-html body main :is(select,summary,button):focus-visible{outline:2px solid #4a94c3;outline-offset:3px}
+html body :is(main,dialog) :is(select,summary,button):focus-visible{outline:2px solid #4a94c3;outline-offset:3px}
 @media(prefers-reduced-motion:no-preference){
  .wishAction[aria-pressed=true]:focus svg{animation:heartSet .25s ease-out}
  @keyframes heartSet{0%{transform:scale(.86)}55%{transform:scale(1.14)}100%{transform:scale(1)}}
@@ -313,6 +313,10 @@ body dialog.joinFlow[open]{padding:0;width:min(94vw,455px);max-width:94vw;border
 .joinBody p{line-height:1.5;margin:8px 0 18px}
 .joinBody label{display:block;margin:18px 0 4px;font-weight:600}
 .joinBody :is(input,select){display:block;width:100%;min-height:50px;margin-top:8px;font-size:16px;font-weight:400}
+/* Dialogs sit outside main, so match the name field to the picker here. */
+html body .joinFlow input{background:var(--control)!important;color:var(--text)!important;border:1px solid var(--control-line)!important;border-radius:17px;padding:12px 15px;font:540 16px/1.3 DM,system-ui,sans-serif;letter-spacing:-.018em;box-shadow:inset 0 1px 0 #ffffff14}
+html body .joinFlow input::placeholder{color:var(--text);opacity:.58}
+html body .joinFlow select{font-size:16px}
 .joinFlow footer{flex:none;display:flex;gap:10px;margin-top:3px}
 .joinFlow footer .pill{flex:1;justify-content:center}
 .joinReview{padding:18px 18px 1px;border-radius:19px;background:var(--tint)}
