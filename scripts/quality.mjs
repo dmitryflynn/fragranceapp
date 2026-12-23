@@ -387,3 +387,12 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  assert.equal(match.parts.similar.worstId,'negative')
  console.log('Explicit preferences and weighted comparison attribution passed')
 }
+
+// Shelf ownership alone can contribute, even without a single rating.
+{
+ const saved=run('JSON.stringify(state)')
+ run("map.testShelf=['Test','House','','lily','','','',['floral'],'testShelf'];state={Shelf:['testShelf'],Samples:[],Wishlist:[],wears:[],prefs:[],feedback:{},fitSeason:'Winter'}")
+ const card=run("fitCard([...map.testShelf.slice(0,8),'unrated'])")
+ assert(card.includes('Patterns in your activity')&&!card.includes('usually rate'))
+ run('delete map.testShelf;state='+saved)
+}

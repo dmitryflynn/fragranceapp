@@ -130,7 +130,7 @@ function fitRows(r,match){
  const {parts}=match,rows=[],list=a=>esc(a.join(', '))
  const add=(title,points,text)=>{if(Math.abs(points)>=.5)rows.push({title,points,text})}
  add('Your notes and accords',parts.chosen.points,[parts.chosen.plus.length&&'You love '+list(parts.chosen.plus),parts.chosen.minus.length&&'You avoid '+list(parts.chosen.minus)].filter(Boolean).join('. '))
- add('What you usually rate well or poorly',parts.learned.points,[parts.learned.plus.length&&'Tends to suit you: '+list(parts.learned.plus),parts.learned.minus.length&&'Tends not to: '+list(parts.learned.minus)].filter(Boolean).join('. '))
+ add('Patterns in your activity',parts.learned.points,[parts.learned.plus.length&&'Tends to suit you: '+list(parts.learned.plus),parts.learned.minus.length&&'Tends not to: '+list(parts.learned.minus)].filter(Boolean).join('. '))
  const {bestId,worstId}=parts.similar
  const reference=(id,label)=>id&&map[id]?label+esc(map[id][0])+' by '+esc(map[id][1]):''
  add('Scents like it',parts.similar.points,[reference(bestId,'Positive match with '),reference(worstId,'Negative match with ')].filter(Boolean).join('. '))
