@@ -3,6 +3,7 @@ import './frequency.mjs'
 import {createHash} from "node:crypto"
 import fs from 'node:fs'
 import {gzipSync} from 'node:zlib'
+import {appPolicy} from '../vercel/policy.mjs'
 let files={}
 function packed(type,bytes){return [type,gzipSync(bytes,{level:9}).toString('base64'),'"'+createHash('sha256').update(bytes).digest('hex').slice(0,20)+'"']}
 // Fail the build if the shared source moved, instead of shipping a broken backend.
@@ -17,7 +18,7 @@ for(let key of fs.readdirSync('public',{recursive:true})){
  if(!type)throw Error(key)
  files['/'+key]=packed(type,fs.readFileSync(path))
 }
-const version=createHash("sha256").update(JSON.stringify(files)).digest("hex").slice(0,16)
+const version=createHash("sha256").update(JSON.stringify(files)+appPolicy).digest("hex").slice(0,16)
 files["/sw.js"]=packed(files["/sw.js"][0],Buffer.from(swap(fs.readFileSync("public/sw.js","utf8"),"__BUILD__",version)))
 let ids=JSON.parse(fs.readFileSync('.compiled/data/index.json'))[1].map(x=>x[0])
 fs.mkdirSync('dist/server',{recursive:true})
