@@ -22,7 +22,7 @@ export function createApp({worker,bucket,secret,accounts}){
   const url=new URL(req.url),path=url.pathname,same=req.headers.get('origin')===url.origin
   if(path==='/api/health')return Response.json({signIn:!!auth,storage:!!bucket},{status:auth&&bucket?200:503,headers:{'Cache-Control':'no-store'}})
   // Without sign-in settings nothing is served.
-  if(!auth)return plain(503)
+  if(!auth)return new Response('KOLONE is locked until sign-in is set up.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}})
   if(path==='/login'){
    if(req.method==='GET')return loginPage()
    if(req.method!=='POST'||!same)return plain(403)
@@ -44,6 +44,8 @@ export function createApp({worker,bucket,secret,accounts}){
  return async req=>{
   let result
   try{result=await respond(req)}catch(e){console.error('Unhandled',e?.name,e?.message);result=plain(500)}
+  // Browsers can download a bodyless error, so page visits get readable text.
+  if(result.status>=400&&!result.headers.has('content-type')&&(req.headers.get('accept')||'').includes('text/html'))result=new Response('This page is unavailable. Error '+result.status+'.',{status:result.status,headers:{...Object.fromEntries(result.headers),'Content-Type':'text/plain; charset=utf-8'}})
   const out=new Response(result.body,result)
   for(const [k,v] of Object.entries(security))if(!out.headers.has(k))out.headers.set(k,v)
   return out
