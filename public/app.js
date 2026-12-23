@@ -100,6 +100,8 @@ function rate(n){
  const key='rating'+detail;changeRating(detail,n)
  $('#tuneRating').innerHTML=feedbackPanel(detail,state[key]<=2)
  save(state[key]?'Rating saved':'Rating cleared')
+ const fitHost=$('.fitExplain')
+ if(fitHost)fitHost.outerHTML=fitCard(map[detail])
  deck=null
  const buttons=document.querySelectorAll('.personal button')
  buttons.forEach((b,i)=>{b.classList.toggle('lit',i<state[key]);b.setAttribute('aria-pressed',i+1===state[key])})
@@ -148,6 +150,7 @@ function toggle(k,id){
  state.Wishlist=state.Wishlist.filter(x=>x!==id)
  if(state.trials?.[id])state.trials[id].stage='Sampled'
  }
+ invalidatePicks()
  const label={Shelf:'shelf',Wishlist:'wishlist',Samples:'samples'}[k]
  save((has?'Removed from ':'Added to ')+label)
  if(k==='Wishlist'&&page!=='Wishlist'){
@@ -179,7 +182,7 @@ const profile=makeProfile(tasteProfile())
 const score=r=>evaluateFit(scentVector(r[7],notesOf(r)),profile)?.score??50
 const turn=Math.floor(Date.parse(localDay())/86400000)%4
  const fallback=featured.slice(turn).concat(featured.slice(0,turn)).sort((a,b)=>score(map[b])-score(map[a]))
- const order=availablePicks(deck||dailySet)
+ const order=availablePicks(deck?.length?deck:dailySet)
  deck=order.length?order:availablePicks(fallback)
  return cover(deck)}
 const manual=()=>`<button class="chip wide" onclick="go('Custom')">+ Add a custom fragrance</button>`
@@ -209,8 +212,10 @@ decorateAccords();ratingRows();if(!detail&&page==='Settings')checkOffline()
 }
 async function start(){
  if(!sessionId){
+  main.removeAttribute('aria-busy')
   main.innerHTML='<section class=panel><h1>Reconnect to your shelf</h1><p>Connect to the internet to verify your account.</p><button class=pill onclick="location.reload()">Try again</button></section>'
   document.querySelector('nav')?.remove()
+  document.querySelector('header').inert=true
   return
  }
  try{

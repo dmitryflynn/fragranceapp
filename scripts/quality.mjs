@@ -288,3 +288,25 @@ assert(run("!hasNote(['rock rose','baie rose','rose geranium','rose hip'],['rose
 assert(run("!sameLine(lineOf(['Euphoria','H'],['rose','mint']),lineOf(['Euphoria EDT','H'],['coffee','iris']))"))
 assert(run("sameLine(lineOf(['Euphoria','H'],['rose','vetyver']),lineOf(['Euphoria EDT','H'],['vetiver','iris']))"))
 console.log('First-run photography, aliases, false families and distinct reformulations passed')
+
+// An explicit exclusion takes precedence over a favorable season or a thin shelf.
+run("state={Shelf:['472'],Samples:[],Wishlist:[],wears:[],custom:[],inventory:{},name:'Test',prefs:[],avoidedNotes:['bergamot'],feedback:{472:{seasons:{Winter:1}}},fitSeason:'Winter'}")
+assert.equal(run("rotationOptions().length"),0)
+run("state.avoidedNotes=[];state.avoid=['citrus']")
+assert.equal(run("rotationOptions().length"),0)
+run("state.avoid=[];state.feedback[472]={projection:'Strong',reasons:['Intensity']}")
+assert.doesNotThrow(()=>run("projectionTaste()"))
+assert.equal(run("rotationOptions().length"),1)
+run("state.feedback={};detail='';page='Home';dailyKey='';dailySet=[];dailyPending='';let settleOld;requestCatalog=()=>new Promise(resolve=>settleOld=resolve)")
+const pendingDaily=run('planDaily()')
+run("invalidatePicks();settleOld({out:['6458']})")
+await pendingDaily
+assert.equal(run("dailySet.length"),0)
+ctx.document.getElementById=()=>null
+ctx.AbortSignal=AbortSignal
+run("local.put('cloud','on');local.put('revision','old');unsaved=false;cloudCopy=null")
+ctx.fetch=async()=>({status:410})
+await run('syncVault()')
+assert.equal(run("local.get('cloud')"),'off')
+assert(!run("local.get('revision')"))
+console.log('Shelf exclusions, incomplete feedback, stale daily response and backup deletion passed')

@@ -60,6 +60,12 @@ function statusLabel(v){
   if(cloudCopy)conflict.querySelector('p').textContent=versionSummary()
  }
 }
+function stopDeletedSync(){
+ syncEpoch++;cloudCopy=null
+ local.put('cloud','off');local.put('revision','')
+ statusLabel('Online data deleted · resume backup in Account before enabling sync')
+ if(document.getElementById('toggleBackup'))render()
+}
 async function syncVault(){
  if(syncBusy||local.get('cloud')!=='on'||cloudCopy)return
  if(staleTab()||unsaved)return statusLabel('Sync paused · export local edits before refreshing')
@@ -68,7 +74,8 @@ async function syncVault(){
  try{
  const endpoint='/api/vault'
  const read=await fetch(endpoint,{headers:scopeHeaders,cache:'no-store',signal:AbortSignal.timeout(12000)})
- if(read.status===410){local.put('cloud','off');return statusLabel('Online data deleted · sync off')}
+ if(epoch!==syncEpoch||local.get('cloud')!=='on')return
+ if(read.status===410)return stopDeletedSync()
  if([401,403].includes(read.status))return location.reload()
  if(!read.ok)throw Error()
  const remote=await read.json()
@@ -82,12 +89,22 @@ async function syncVault(){
   applyRecord(remote.record,remote.revision)
   return
  }
- if(!remote.record&&rev){return statusLabel('Online copy missing · sync paused')}
+ if(!remote.record&&rev){
+  local.put('cloud','off');local.put('revision','')
+  statusLabel('Online copy missing · enable sync again to create a backup')
+  if(document.getElementById('toggleBackup'))render()
+  return
+ }
+ if(!remote.record&&!lastLocal){
+  return statusLabel('Ready · waiting for your first save')
+ }
  if(!remote.record||local.get('dirty')==='1'){
   if(!validState(state))throw Error()
   let snapshot=JSON.stringify(state)
   const post=await fetch(endpoint,{method:'POST',headers:apiHeaders,body:JSON.stringify({revision:remote.revision,record:state}),signal:AbortSignal.timeout(15000)})
   if(epoch!==syncEpoch||staleTab()||unsaved)return
+  if(post.status===410)return stopDeletedSync()
+  if([401,403].includes(post.status))return location.reload()
   if(post.status===409){setTimeout(syncVault,1000);return}
   if(post.status===413)return statusLabel('Backup too large for sync · export your local copy')
   if(!post.ok)throw Error()
@@ -106,7 +123,7 @@ async function syncVault(){
 }
 function applyRecord(record,rev){
  if(staleTab())return staleWarning()
- syncEpoch++
+ syncEpoch++;cloudCopy=null
  if(!validState(record))throw Error()
  normalizeCollection(record)
  const previous=JSON.stringify(state)
@@ -164,7 +181,7 @@ function versionSummary(){
 }
 function vaultPanel(){
  return `<section class="analysis vault"><h2>Collection backup</h2><p id=syncState>${esc(cloudStatus)}</p><p>Sync your shelf, ratings and journal through your signed-in account. Photo uploads stay separate.</p>
- <button class="chip wide" onclick="toggleCloud()">${local.get('cloud')==='on'?'Turn off sync':'Enable automatic sync'}</button>
+ <button class="chip wide" id=toggleBackup onclick="toggleCloud()">${local.get('cloud')==='on'?'Turn off sync':'Enable automatic sync'}</button>
  ${local.get('cloud')==='on'?'<button class="chip wide" onclick="downloadPrior()">Download previous online save</button><p>After your next sync, one previous collection is retained for recovery. Import the downloaded file to restore it.</p>':''}
  <div id=chooseVersion ${cloudCopy?'':'hidden'}><p>${versionSummary()}</p><button class="chip wide" onclick="chooseVersion(true)">Use online collection</button><button class="chip wide" onclick="chooseVersion(false)">Keep this device’s collection</button></div>
  <div class=duo><button class=chip onclick="exportCollection()">Export</button><button class=chip onclick="document.getElementById('restoreFile').click()">Import</button></div>
@@ -222,13 +239,15 @@ async function firstVisit(){
    }
   }
  }catch{}
- if(!lastLocal&&!staleTab()&&page==='Home'&&!detail&&!local.get('welcomed'))buildProfile()
+ if(!lastLocal&&!staleTab()&&page==='Home'&&!detail&&!local.get('welcomed')&&!local.get('offered'))buildProfile()
 }
 async function verifyCurrentAccount(){
  if(!sessionId||document.hidden)return
  try{
   const r=await fetch('/client-session.js',{cache:'no-store'})
-  if(r.status===401||r.ok&&!(await r.text()).includes(sessionId))location.reload()
+  if(r.status===401||r.status===403||r.redirected||r.ok&&!(await r.text()).includes(sessionId)){
+   syncEpoch++;document.body.replaceChildren();location.replace('/')
+  }
  }catch{}
 }
 document.addEventListener('visibilitychange',verifyCurrentAccount)

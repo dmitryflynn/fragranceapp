@@ -49,6 +49,13 @@ async function archive(bucket,who,snapshot){
  }
  return false
 }
+function removedEntries(old,next){
+ for(const key of ['Shelf','Samples','Wishlist','lovedNotes','avoidedNotes','prefs','avoid','houses']){
+  const remaining=new Set(next[key])
+  if(old[key]?.some(id=>!remaining.has(id)))return true
+ }
+ return false
+}
 async function vault(req,env){
  const who=account(req,env),bucket=env.BUCKET
  if(!who||!bucket)return fail(401)
@@ -88,7 +95,7 @@ async function vault(req,env){
  let archived=wrapped&&stored.archived||0
  // Snapshot the outgoing copy before each burst of edits, and always before
  // a save that removes something. If that fails, refuse the save.
- if(current&&(now-archived>ARCHIVE_GAP||collectionSize(body.record)<collectionSize(current)||['Shelf','Samples','Wishlist'].some(k=>current[k].some(id=>!body.record[k].includes(id))))){
+ if(current&&(now-archived>ARCHIVE_GAP||collectionSize(body.record)<collectionSize(current)||removedEntries(current,body.record))){
   if(!await archive(bucket,who,{saved:wrapped&&stored.saved||now-1,record:current}))return fail(503)
   archived=now
  }

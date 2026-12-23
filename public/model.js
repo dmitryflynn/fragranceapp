@@ -1,7 +1,7 @@
 function notesOf(r){return [...new Set(r.slice(3,6).flatMap(v=>v.toLowerCase().split(',').map(n=>n.trim())).filter(n=>n&&n!=='unknown'))]}
 const seasons=['Spring','Summer','Fall','Winter']
 function seasonOf(r){
- const profile=[...r[7],...notesOf(r)]
+ const profile=[...r[7],...distinctNotes(r)]
  const cues=[/floral|rose|jasmine|green|violet|\btea\b|iris|peony|lily|lavender/,/citrus|bergamot|orange|lemon|aquatic|marine|fresh$|mint|grapefruit|lime/,/woody|wood|patchouli|spicy|vetiver|cedar|leather|\bfig\b|earthy|tobacco/,/amber|vanilla|\boud\b|sweet|cinnamon|tonka|resin|incense|balsamic|caramel|cacao/]
  const scores=cues.map((rx,i)=>[seasons[i],profile.reduce((s,v,j)=>s+(rx.test(v)?(j<r[7].length?3:1):0),0)])
  return scores.sort((a,b)=>b[1]-a[1]).filter(x=>x[1]>0&&x[1]>=scores[0][1]*.55).slice(0,2).map(x=>x[0])
@@ -11,6 +11,10 @@ function seasonOf(r){
 const kinFamilies=['rose','vetiver','patchouli','musk','jasmine','lavender','cedar','sandalwood','vanilla','amber','oud','bergamot','iris','leather','violet','tobacco','cardamom','lemon','grapefruit','coffee','incense'].map(n=>[n,new RegExp('\\b'+n+'\\b')])
 const noteSpellings={vetyver:'vetiver',agarwood:'oud',tonka:'tonka bean','lily of the valley':'lily-of-the-valley',orris:'iris','orris root':'iris'}
 const canonicalNote=n=>Object.hasOwn(noteSpellings,n)?noteSpellings[n]:n
+function distinctNotes(r){return [...new Set(notesOf(r).map(canonicalNote))]}
+function excludedByTaste(r,user){
+ return leadsWith(r[7],user.avoid)||hasNote(notesOf(r),user.avoidedNotes)
+}
 const featureKey=k=>k.startsWith('n')?'n'+canonicalNote(k.slice(1)):k
 const unrelatedRose=/^(baie rose|rock rose|rose geranium|rose hip|rose hips|rose pepper|rose wood|rose leaf)$/
 const kinCache=new Map()

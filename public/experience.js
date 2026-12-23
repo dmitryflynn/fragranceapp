@@ -44,7 +44,7 @@ document.addEventListener('touchstart',e=>{
 },{passive:true})
 document.addEventListener('touchend',e=>{
  const t=e.changedTouches[0]
- if(gesture&&(detail||page==='Settings')&&t.clientX-gesture.x>90&&Math.abs(t.clientY-gesture.y)<45)back()
+ if(!document.querySelector('dialog[open]')&&gesture&&(detail||page==='Settings')&&t.clientX-gesture.x>90&&Math.abs(t.clientY-gesture.y)<45)back()
  gesture=null
 },{passive:true})
 document.addEventListener('touchcancel',()=>gesture=null)
@@ -182,7 +182,10 @@ function buildProfile(){
   }
   form.querySelector('h2').focus()
  }
- dialog.onclose=()=>{local.put('offered','yes');dialog.remove()}
+ dialog.onclose=()=>{
+  local.put('offered','yes');dialog.remove()
+  if(!detail&&page==='Home'&&dailySet.length&&!slide&&scrollY<30){deck=null;advance(0)}
+ }
  document.body.append(dialog);paint();dialog.showModal()
  // Start warming the small photo set while the collector enters a name.
  const sources=new Set([...families.map(familyArt),...starterNotes.map(n=>noteArt(n))].map(html=>html.match(/src="([^"]+)"/)?.[1]).filter(Boolean))

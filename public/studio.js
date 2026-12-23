@@ -57,11 +57,12 @@ function localDay(d=new Date()){
  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
 }
 function logWear(id=detail){
+ invalidatePicks()
  const a=state.wears??=[],day=localDay(),i=a.findIndex(x=>x.id===id&&x.day===day)
  if(i>=0)a.splice(i,1)
  else a.unshift({id,day,name:map[id][0],brand:map[id][1]})
  save(i>=0?'Wear removed':'Wear saved to profile')
- if(detail){$("#studio").outerHTML=studio(map[detail]);$('#inventory').outerHTML=inventoryControls()}else if(page==="Profile"){render();document.querySelector(".monthCard")?.focus({preventScroll:true})}else {rotationIndex=Math.max(0,rotationOptions().findIndex(x=>x.id===id));updateRotation()}
+ if(detail){$("#studio").outerHTML=studio(map[detail]);$('#inventory').outerHTML=inventoryControls()}else if(page==="Profile"){render();document.querySelector(".monthCard")?.focus({preventScroll:true})}else {rotationIndex=Math.max(0,rotationOptions().findIndex(x=>x.id===id));updateRotation();planDaily().catch(()=>issue('Daily picks'))}
 }
 function journal(){
  const log=state.wears||[]
@@ -70,16 +71,16 @@ function journal(){
  return ` <section class=analysis><h2>Wear diary</h2>${log.length?`<p>${log.length} ${log.length===1?'wear':'wears'} · ${new Set(log.map(x=>x.id)).size} distinct scents</p>${top[1]>1?`<p>Most worn · ${inlineScent([log.find(x=>x.id===top[0]).name,log.find(x=>x.id===top[0]).brand])} (${top[1]})</p>`:''}${log.slice(0,3).map(line).join('')}${log.length>3?`<details><summary>Earlier wears</summary>${log.slice(3).map((x,i)=>line(x,i+3)).join('')}</details>`:''}`:'<p>Tap “Wear today” on a fragrance to start your diary.</p>'}</section>`
 }
 function eraseWear(i){
- if(confirm('Remove this wear from your diary?')){state.wears.splice(i,1);save('Wear removed');render()}
+ if(confirm('Remove this wear from your diary?')){state.wears.splice(i,1);invalidatePicks();save('Wear removed');render()}
 }
 
 
 function shelfCheck(r){
- const notes=notesOf(r),seen=new Set()
+ const notes=distinctNotes(r),seen=new Set()
  let closest,score=0,overlap=[]
  const shelf=state.Shelf.filter(id=>id!==r[8]&&map[id])
  for(const id of shelf){
- const other=notesOf(map[id])
+ const other=distinctNotes(map[id])
  other.forEach(v=>seen.add(v))
  const both=notes.filter(v=>other.includes(v))
  const weight=both.length/(other.length+notes.length-both.length||1)
@@ -110,7 +111,7 @@ async function compareTo(id){
  let b
  try{b=await loadRow(id)}catch{return message('Could not load fragrance')}
  if(ticket!==pending)return
- const rows=[map[first],b],notes=rows.map(notesOf),shared=notes[0].filter(n=>notes[1].includes(n)),known=notes.every(a=>a.length)
+ const rows=[map[first],b],notes=rows.map(distinctNotes),shared=notes[0].filter(n=>notes[1].includes(n)),known=notes.every(a=>a.length)
  const pair=(label,fn)=>`<div class=pair><small>${label}</small><div class=duo>${rows.map((r,i)=>`<div>${esc(fn(r,i)||'—')}</div>`).join('')}</div></div>`
  const d=document.createElement('dialog')
  d.className='compare';d.setAttribute('aria-label','Compare fragrances')

@@ -6,11 +6,11 @@ function availablePicks(ids){
  const blocked=excludedPicks()
  const lines=[...blocked].filter(id=>map[id]).map(id=>lineOf(map[id]))
  return ids.filter(id=>{
-  if(!map[id]||blocked.has(id))return false
+  if(!map[id]||blocked.has(id)||excludedByTaste(map[id],state))return false
   const line=lineOf(map[id])
   if(lines.some(other=>sameLine(other,line)))return false
   lines.push(line)
-  return !leadsWith(map[id][7],state.avoid)&&!hasNote(notesOf(map[id]),state.avoidedNotes)
+  return true
  })
 }
 function calendarSeason(){return seasons[Math.floor(((new Date().getMonth()+10)%12)/3)]}
@@ -180,7 +180,13 @@ async function requestCatalog(payload){
  return await result.json()
  }catch{return offlineLookup(payload)}
 }
-let dailyKey='',dailySet=[],dailyPending=''
+let dailyKey='',dailySet=[],dailyPending='',pickGeneration=0
+function invalidatePicks(){
+ pickGeneration++
+ dailyPending='';dailyKey='';dailySet=[]
+ if(detail||page!=='Home'){deck=null;slide=0}
+ local.put('daily','null')
+}
 async function planDaily(){
  const taste=tasteProfile()
  const exclude=[...excludedPicks()]
@@ -188,11 +194,12 @@ async function planDaily(){
  if(key===dailyKey&&dailySet.length){dailyPending="";return}
  if(key===dailyPending)return
  dailyPending=key
+ const generation=++pickGeneration
  try{
  const d=await requestCatalog({mode:'daily',day,taste,exclude,custom:[]})
- if(!d.out?.length||key!==dailyPending)return
+ if(!d.out?.length||generation!==pickGeneration||key!==dailyPending)return
  const records=await Promise.allSettled(d.out.map(loadRow))
- if(key!==dailyPending)return
+ if(generation!==pickGeneration||key!==dailyPending)return
  const selected=availablePicks(records.filter(x=>x.status==='fulfilled').map(x=>x.value[8])).map(id=>map[id])
  if(!selected.length)return
  dailySet=selected.map(r=>r[8]);dailyKey=key
@@ -200,7 +207,7 @@ async function planDaily(){
  if(!detail&&page==='Home'&&!slide&&scrollY<30&&!document.querySelector('dialog[open]')){
   deck=null;advance(0)
  }
- }finally{if(dailyPending===key)dailyPending=''}
+ }finally{if(generation===pickGeneration&&dailyPending===key)dailyPending=''}
 }
 function knownProjection(id){return state.feedback?.[id]?.projection||state.trials?.[id]?.projection}
 function projectionTaste(except=''){
@@ -210,14 +217,14 @@ function projectionTaste(except=''){
   const projection=knownProjection(id)
   if(!projection)continue
   const stars=state['rating'+id]
-  const vote=stars?Math.sign(stars-3):state.trials[id].stage==='Passed'?-1:0
+  const vote=stars?Math.sign(stars-3):state.trials?.[id]?.stage==='Passed'?-1:0
   result.set(projection,(result.get(projection)||0)+vote)
  }
  return result
 }
 function contextBonus(r,intensity=projectionTaste()){
  const matches=contextKeys().filter(v=>r[7].some(a=>a.includes(v)))
- const conflict=leadsWith(r[7],state.avoid)||hasNote(notesOf(r),state.avoidedNotes)
+ const conflict=excludedByTaste(r,state)
  const projection=knownProjection(r[8])
  const strength=intensity.get(projection)||0
  const preferred=state.feedback?.[r[8]]?.seasons?.[currentSeason()]
@@ -237,7 +244,7 @@ function bottleSummary(id){
 function overlapPercent(r){
  const s=shelfCheck(r)
  if(!s.closest)return null
- return Math.round(100*s.overlap.length/(notesOf(map[s.closest]).length+notesOf(r).length-s.overlap.length))
+ return Math.round(100*s.overlap.length/(distinctNotes(map[s.closest]).length+distinctNotes(r).length-s.overlap.length))
 }
 function compareInsights(rows,pair){
  const a=rows.map(r=>fit(r)),common=seasonOf(rows[0]).filter(v=>seasonOf(rows[1]).includes(v))
@@ -269,6 +276,7 @@ function recordTrial(e){
  save('Wear test saved');render()
 }
 function commitTrial(detail,d){
+ invalidatePicks()
  if(state.trials?.[detail]?.stage==='Passed'&&d.stage!=='Passed'&&!state['rating'+detail])delete state.feedback?.[detail]
  ;(state.trials??={})[detail]=d
  if(state.feedback?.[detail]&&d.projection)delete state.feedback[detail].projection
@@ -348,7 +356,7 @@ function feedbackPanel(id,expand=false){
  <button class=link onclick="clearSignals()">Clear feedback for this scent</button></details>`
 }
 function saveSignal(){
- dailyPending='';dailyKey='';deck=null
+ invalidatePicks()
  save('Feedback saved')
  const card=$('.fitExplain')
  if(card)card.outerHTML=fitCard(map[detail])
@@ -381,10 +389,10 @@ function changeRating(id,n){
   delete state.feedback[id].notes
   delete state.feedback[id].reasons
  }
- dailyPending='';dailyKey=''
+ invalidatePicks()
 }
 function useSeason(value){
- state.fitSeason=value;dailyPending='';dailyKey='';deck=null
+ state.fitSeason=value;invalidatePicks()
  save('Using '+currentSeason()+' preferences')
  render()
 }

@@ -50,6 +50,9 @@ async function preparePhoto(file){
  chunks.push(header.buffer,blob);canvas.width=1
  }
  const r=await fetch('/bottle/'+id+'/1536',{method:'POST',headers:{...scopeHeaders,'X-Accord':'photo'},body:new Blob(chunks)})
+ if(r.status===410){button.textContent='Resume backup in Account to upload';return}
+ if(r.status===413){button.textContent='Photo limit reached · manage in Account';return}
+ if([401,403].includes(r.status)){button.textContent='Reopen KOLONE to verify your account';return}
  if(!r.ok||!(await r.json()).saved)throw Error()
  revisions[id]=Date.now();dialog.close()
  if(detail===id)render()

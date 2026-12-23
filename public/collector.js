@@ -13,7 +13,7 @@ function viewSection(section){
 function personalPage(){
  const bottles=state.Shelf.map(i=>map[i]).filter(Boolean)
  const top=ranking(bottles.flatMap(r=>r[7])).slice(0,5)
- const favorites=ranking(bottles.flatMap(notesOf)).slice(0,4)
+ const favorites=ranking(bottles.flatMap(distinctNotes)).slice(0,4)
  const rated=ratedIds()
  const prefs=state.prefs
  return `<section class=collector>
@@ -39,6 +39,8 @@ function personalPage(){
 }
 function editCollector(){
  const d=$('#settings')
+ d.querySelector('form').reset()
+ for(const b of d.querySelectorAll('.joinFamily'))b.setAttribute('aria-pressed',String(state.prefs.includes(b.dataset.label)))
  for(const b of d.querySelectorAll('.joinFamily'))b.onclick=()=>b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'))
  d.showModal()
 }
