@@ -1,2 +1,4 @@
 /dist/
 /.compiled/
+/.vercel/
+node_modules/

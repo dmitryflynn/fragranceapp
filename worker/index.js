@@ -1,7 +1,7 @@
 const fail=(status=404)=>new Response(null,{status,headers:{'Cache-Control':'no-store'}})
-const remote=id=>'https://fimgs.net/mdimg/perfume-thumbs/375x500.'+id+'.jpg'
 const photo=(data,type,origin,age=3600)=>new Response(data,{headers:{'Content-Type':type,'Cache-Control':'private, max-age='+age,'X-Content-Type-Options':'nosniff','X-Photo-Source':origin}})
 const imageType=b=>b[0]===255&&b[1]===216&&b[2]===255?'image/jpeg':String.fromCharCode(...b.slice(0,4))==='RIFF'&&String.fromCharCode(...b.slice(8,12))==='WEBP'?'image/webp':null
+const PHOTO_LIMIT=300,PHOTO_BYTES=200000000
 async function bounded(body,max){
  if(!body)return null
  let reader=body.getReader(),parts=[],total=0
@@ -14,88 +14,201 @@ async function bounded(body,max){
  }
  return new Uint8Array(await new Blob(parts).arrayBuffer())
 }
-async function bottle(req,env,ctx,id,size){
- const bucket=env.BUCKET,ref=account(req)?'accounts/'+encodeURIComponent(account(req))+'/refs/'+id+'.json':null
- if(req.method==='POST'){
- if(req.headers.get('origin')!==new URL(req.url).origin||req.headers.get('x-accord')!=='photo')return fail(403)
- if(!ref)return fail(401)
+
+// One index per account lists its photos. It is the source for reads, limits and deletion.
+const photoIndexes=new Map()
+const photoIndexKey=who=>'accounts/'+encodeURIComponent(who)+'/photos.json'
+async function photoIndex(env,who,fresh=false){
+ const hit=photoIndexes.get(who)
+ if(!fresh&&hit&&hit.until>Date.now())return hit
+ const object=await env.BUCKET.get(photoIndexKey(who))
+ // A damaged index must stop writes, or the next save would drop every photo.
+ const value=object?await object.json():{photos:{}}
+ const entry={etag:object?.etag,photos:value.photos||{},until:Date.now()+30000}
+ if(photoIndexes.size>500)photoIndexes.clear()
+ photoIndexes.set(who,entry)
+ return entry
+}
+async function changePhotos(env,who,edit){
+ for(let attempt=0;attempt<5;attempt++){
+  const {etag,photos}=await photoIndex(env,who,true)
+  const next={...photos}
+  if(edit(next)===false)return false
+  const saved=await env.BUCKET.put(photoIndexKey(who),JSON.stringify({photos:next}),{onlyIf:etag?{etagMatches:etag}:{etagDoesNotMatch:'*'}})
+  photoIndexes.delete(who)
+  if(saved)return photos
+ }
+ return null
+}
+const photoKeys=p=>p?Object.values(p.variants).map(v=>v.key):[]
+async function discard(env,keys){
+ if(keys.length)try{await env.BUCKET.delete(keys)}catch{console.error('Unused photo cleanup failed')}
+}
+async function removePhoto(env,who,id){
+ const before=await changePhotos(env,who,photos=>photos[id]?void delete photos[id]:false)
+ if(before)await discard(env,photoKeys(before[id]))
+ if(trustGateway)await discard(env,['accounts/'+encodeURIComponent(who)+'/refs/'+id+'.json'])
+}
+async function removeAllPhotos(env,who){
+ const {photos}=await photoIndex(env,who,true)
+ const keys=Object.values(photos).flatMap(photoKeys)
+ for(let i=0;i<keys.length;i+=500)await env.BUCKET.delete(keys.slice(i,i+500))
+ await env.BUCKET.delete([photoIndexKey(who)])
+ photoIndexes.delete(who)
+ // References written before the index existed.
+ if(trustGateway&&env.BUCKET.list){
+  let page
+  do{
+   page=await env.BUCKET.list({prefix:'accounts/'+encodeURIComponent(who)+'/refs/',cursor:page?.cursor})
+   if(page.objects.length)await env.BUCKET.delete(page.objects.map(x=>x.key))
+  }while(page.truncated)
+ }
+}
+async function savePhoto(req,env,id){
+ const who=account(req,env),bucket=env.BUCKET
+ if(!sameOrigin(req)||req.headers.get('x-accord')!=='photo')return fail(403)
+ if(!who)return fail(401)
  if(!bucket)return fail(503)
+ if(limited('photo:'+who,20))return slowDown()
+ if(req.method==='DELETE'){await removePhoto(env,who,id);return reply({removed:true})}
  const data=await bounded(req.body,4200000)
  if(!data)return fail(413)
- let offset=0,keys={}
+ let offset=0
+ const parts=[]
  for(const w of ['128','384','768','1536']){
  if(offset+4>data.length)return fail(400)
  const len=new DataView(data.buffer).getUint32(offset);offset+=4
  const bytes=data.subarray(offset,offset+len);offset+=len
- let type=imageType(bytes)
+ const type=imageType(bytes)
  if(!type||len<32||len!==bytes.length)return fail(415)
- keys[w]={bytes,type}
+ parts.push({w,bytes,type})
  }
  if(offset!==data.length)return fail(400)
- const variants={}
- for(const [w,{bytes,type}] of Object.entries(keys)){
- const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('')
- const key='objects/'+hash
- if(!await bucket.head(key))await bucket.put(key,bytes,{httpMetadata:{contentType:type}})
- variants[w]=key
+ const fits=photos=>{
+  const others=Object.entries(photos).filter(([k])=>k!==id)
+  return others.length<PHOTO_LIMIT&&others.reduce((n,[,p])=>n+p.bytes,data.length)<=PHOTO_BYTES
  }
- await bucket.put(ref,JSON.stringify({id,source:'owner',date:Date.now(),variants}))
- return Response.json({saved:true})
- }
- if(req.method!=='GET')return fail(405)
+ if(!fits((await photoIndex(env,who,true)).photos))return fail(413)
+ // A new folder per upload, so readers never see a half replaced set.
+ const folder='accounts/'+encodeURIComponent(who)+'/photos/'+id+'/'+crypto.randomUUID()+'/'
+ const record={bytes:data.length,date:Date.now(),variants:Object.fromEntries(parts.map(({w,type})=>[w,{key:folder+w,type}]))}
+ let before=null
  try{
- const pointer=ref&&await bucket?.get(ref)
- if(pointer){
- const meta=await pointer.json(),obj=await bucket.get(meta.variants[size])
- if(obj)return photo(obj.body,obj.httpMetadata.contentType,'owner',0)
+  await Promise.all(parts.map(({w,bytes,type})=>bucket.put(folder+w,bytes,{httpMetadata:{contentType:type}})))
+  before=await changePhotos(env,who,photos=>fits(photos)?void(photos[id]=record):false)
+ }finally{
+  if(!before)await discard(env,photoKeys(record))
  }
+ if(!before)return fail(before===false?413:503)
+ await discard(env,photoKeys(before[id]))
+ return reply({saved:true})
+}
+async function ownerPhoto(req,env,id,size){
+ const who=account(req,env)
+ if(!who||!env.BUCKET)return null
+ const fresh=Number(new URL(req.url).searchParams.get('v'))>0
+ const found=(await photoIndex(env,who,fresh)).photos[id]?.variants[size]
+ if(found){
+  const etag='"'+found.key.split('/').slice(-2).join('-')+'"',headers={ETag:etag,'Cache-Control':'private, no-cache','X-Content-Type-Options':'nosniff','X-Photo-Source':'owner'}
+  if(req.headers.get('if-none-match')===etag)return new Response(null,{status:304,headers})
+  const object=await env.BUCKET.get(found.key)
+  if(object)return new Response(object.body,{headers:{...headers,'Content-Type':found.type}})
+ }
+ if(!trustGateway)return null
+ const pointer=await env.BUCKET.get('accounts/'+encodeURIComponent(who)+'/refs/'+id+'.json')
+ if(!pointer)return null
+ const object=await env.BUCKET.get((await pointer.json()).variants[size])
+ return object?photo(object.body,object.httpMetadata.contentType,'owner',0):null
+}
+
+// Supplier images stay in memory, and in R2 on Sites, for as long as the supplier allows.
+const previews=new Map()
+let previewBytes=0
+function remember(key,value){
+ forget(key)
+ previews.set(key,value);previewBytes+=value.bytes?.length||0
+ for(const old of previews.keys()){
+  if(previewBytes<=32000000&&previews.size<=2000)break
+  forget(old)
+ }
+}
+function forget(key){
+ const old=previews.get(key)
+ if(old){previewBytes-=old.bytes?.length||0;previews.delete(key)}
+}
+async function supplier(req,env,ctx,key,url,max,origin){
+ const left=until=>Math.max(0,Math.floor((until-Date.now())/1000))
+ const hit=previews.get(key)
+ if(hit&&hit.until>Date.now())return hit.bytes?photo(hit.bytes,hit.type,origin,left(hit.until)):fail()
+ const store=trustGateway?env.BUCKET:null
+ try{
+  const cached=await store?.get(key),until=Number(cached?.customMetadata?.until)
+  if(until>Date.now())return photo(cached.body,cached.httpMetadata?.contentType||'image/jpeg',origin,left(until))
  }catch{}
- if(!valid.has(id))return fail()
- const cacheKey='preview/'+id+'.jpg'
+ if(limited('supplier:'+(account(req,env)||'site'),600))return slowDown()
  try{
- let cached=await bucket?.get(cacheKey)
- if(cached&&Date.now()<Number(cached.customMetadata.until))return photo(cached.body,'image/jpeg','catalog')
- let r=await fetch(remote(id),{redirect:'error',signal:AbortSignal.timeout(6500)})
- if(!r.ok)return fail()
- let bytes=await bounded(r.body,600000)
- if(!bytes||imageType(bytes)!=='image/jpeg')return fail()
- const policy=r.headers.get('cache-control')||''
- const ttl=Math.min(86400,Number(policy.match(/max-age=(\d+)/i)?.[1]||0))
- if(bucket&&ttl&&!/private|no-store|no-cache/i.test(policy))ctx.waitUntil(bucket.put(cacheKey,bytes,{customMetadata:{source:remote(id),until:String(Date.now()+ttl*1000)}}).catch(()=>{}))
- return photo(bytes,'image/jpeg','catalog',ttl)
+  const r=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(6500)})
+  if(!r.ok){
+   if(r.status===404)remember(key,{until:Date.now()+600000})
+   return fail()
+  }
+  const bytes=await bounded(r.body,max),type=bytes&&imageType(bytes)
+  if(!type)return fail()
+  const policy=r.headers.get('cache-control')||''
+  const ttl=Math.min(86400,Number(policy.match(/max-age=(\d+)/i)?.[1]||0))
+  const response=photo(bytes,type,origin,ttl)
+  if(/private|no-store|no-cache/i.test(policy))response.headers.set('Cache-Control','no-store')
+  else if(ttl){
+   const until=Date.now()+ttl*1000
+   remember(key,{bytes,type,until})
+   if(store)ctx.waitUntil(store.put(key,bytes,{httpMetadata:{contentType:type},customMetadata:{source:url,until:String(until)}}).catch(()=>{}))
+  }
+  return response
  }catch{return fail(502)}
 }
-export default {async fetch(req,env,ctx){
+async function bottle(req,env,ctx,id,size){
+ if(req.method==='POST'||req.method==='DELETE')return savePhoto(req,env,id)
+ if(req.method!=='GET')return fail(405)
+ try{
+  const own=await ownerPhoto(req,env,id,size)
+  if(own)return own
+ }catch{console.error('Owner photo read failed')}
+ if(!valid.has(id))return fail()
+ return supplier(req,env,ctx,'preview/'+id+'.jpg','https://fimgs.net/mdimg/perfume-thumbs/375x500.'+id+'.jpg',600000,'catalog')
+}
+async function route(req,env,ctx){
  let path=new URL(req.url).pathname
  const ingredient=path.match(/^\/ingredient\/([1-9]\d{0,7})$/)
- if(ingredient&&req.method==='GET'&&ingredients.has(Number(ingredient[1]))){
-  try{
-   const upstream=await fetch('https://fimgs.net/mdimg/sastojci/t.'+ingredient[1]+'.jpg',{redirect:'error',signal:AbortSignal.timeout(10000)})
-   if(!upstream.ok)return fail()
-   const bytes=await bounded(upstream.body,350000),type=bytes&&imageType(bytes)
-   if(!type)return fail()
-   const policy=upstream.headers.get('cache-control')||''
-   const response=photo(bytes,type,'ingredient',Math.min(86400,Number(policy.match(/max-age=(\d+)/i)?.[1]||0)))
-   if(/no-store|private|no-cache/i.test(policy))response.headers.set('Cache-Control','no-store')
-   return response
-  }catch{return fail(502)}
- }
+ if(ingredient&&req.method==='GET'&&ingredients.has(Number(ingredient[1])))return supplier(req,env,ctx,'ingredient/'+ingredient[1]+'.jpg','https://fimgs.net/mdimg/sastojci/t.'+ingredient[1]+'.jpg',350000,'ingredient')
  if(path==='/api/vault')return vault(req,env)
- if(path==='/api/catalog')return lookup(req)
+ if(path==='/api/catalog')return lookup(req,env)
+ if(path==='/account')return accountPage(req,env)
  let m=path.match(/^\/bottle\/(\d{1,14})\/(128|384|768|1536)$/)
  if(m&&(valid.has(m[1])||m[1].length===13))return bottle(req,env,ctx,m[1],m[2])
  if(path==='/')path='/index.html'
  if(!Object.hasOwn(files,path))return fail()
- return asset(path)
+ if(!['GET','HEAD'].includes(req.method))return fail(405)
+ return asset(req,env,path)
+}
+export default {async fetch(req,env,ctx){
+ try{return await route(req,env,ctx)}
+ catch(e){
+  // Log the kind and place only. Never log collections or account names.
+  console.error('Request failed',new URL(req.url).pathname.split('/')[1],e?.name,e?.message)
+  return fail(500)
+ }
 }}
 function decodeBytes(encoded){
  const raw=atob(encoded),bytes=new Uint8Array(raw.length)
  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
  return bytes
 }
-function asset(path){
- const [type,encoded]=files[path]
+function asset(req,env,path){
+ const [type,encoded,etag]=files[path]
+ const headers={'Content-Type':type,'Cache-Control':path.startsWith('/data/')?'private,max-age=3600':'no-cache',ETag:etag,'X-Content-Type-Options':'nosniff'}
+ if((req?.headers.get('if-none-match')||'').replace(/^W\//,'')===etag)return new Response(null,{status:304,headers})
  const compressed=typeof Uint8Array.fromBase64==='function'?Uint8Array.fromBase64(encoded):decodeBytes(encoded)
+ if(env?.PRECOMPRESSED&&/\bgzip\b/.test(req.headers.get('accept-encoding')||''))return new Response(compressed,{headers:{...headers,'Content-Encoding':'gzip',Vary:'Accept-Encoding'}})
  const body=new Response(compressed).body.pipeThrough(new DecompressionStream('gzip'))
- return new Response(body,{headers:{'Content-Type':type,'Cache-Control':path.startsWith('/data/')?'private,max-age=3600':'no-cache'}})
+ return new Response(body,{headers})
 }

@@ -4,10 +4,11 @@ import {update} from './catalog-update.mjs'
 const dir='.compiled/data'
 fs.mkdirSync(dir,{recursive:true})
 fs.cpSync('public/data',dir,{recursive:true})
-const records=fs.readdirSync('catalog').filter(f=>/^extra-\d+\.b64$/.test(f)).sort().flatMap(file=>
+const supplement=fs.readdirSync('catalog').filter(f=>/^extra-\d+\.b64$/.test(f)).sort().flatMap(file=>
  JSON.parse(gunzipSync(Buffer.from(fs.readFileSync('catalog/'+file,'utf8'),'base64'))))
 const original=new Set(JSON.parse(fs.readFileSync(dir+'/index.json'))[1].map(r=>r[0]))
-if(records.some(r=>original.has(r[8])))throw Error('Supplement would overwrite a saved catalog ID')
+// A row in public/data wins, so catalog-update.mjs can correct a supplemental scent.
+const records=supplement.filter(r=>!original.has(r[8]))
 const result=update(dir,{source:'ledecanteur September 2026',rightsReference:'catalog/README.md',records},true)
 console.log('Compiled',result.total,'fragrances including',records.length,'supplemental records')
 // Older snapshots split a few multi-name ingredients at commas or periods.
