@@ -158,7 +158,7 @@ function buildProfile(){
   dialog.innerHTML=`<form><div class=row><small>Step ${step+1} of 4</small><button type=button class=link data-exit>Later</button></div>
   <div class=joinSteps aria-hidden=true>${titles.map((_,i)=>`<i class="${i<=step?'done':''}"></i>`).join('')}</div>
   <div class=joinBody><h2 tabindex=-1 id=joinTitle>${titles[step]}</h2>${pages[step]}</div>
-  <footer>${step?'<button type=button class=chip data-back>Back</button>':''}<button class=pill>${step===3?'Save my profile':'Continue'} ${icon('right',17)}</button></footer></form>`
+  <footer>${step?`<button type=button class=circle data-back aria-label=Back>${icon('back')}</button>`:''}<button class=pill>${step===3?'Save my profile':'Continue'} ${icon('right',17)}</button></footer></form>`
   const form=dialog.querySelector('form')
   form.querySelector('[data-exit]').onclick=()=>dialog.close()
   const back=form.querySelector('[data-back]')

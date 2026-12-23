@@ -5,7 +5,7 @@ body{font-family:DM,sans-serif;width:min(100%,510px);min-height:100dvh;margin:au
 header,main{width:91%}header{height:72px;padding-top:env(safe-area-inset-top);box-sizing:content-box}.logo{width:132px}.actions{gap:8px}
 button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .19s,background-color .2s}button:hover{opacity:1}button:active{transform:scale(.96)}
 main{padding-bottom:calc(122px + var(--safe))}
-.circle,.heart,.hero>.eyebrow,nav>div,.chip:not(.active),input,textarea,#toast{box-shadow:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);background:#ffffffa6;border:1px solid #ffffffa6}
+.circle,.heart,.hero>.eyebrow,.chip:not(.active),input,textarea,#toast{box-shadow:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);background:#ffffffa6;border:1px solid #ffffffa6}
 .circle,.heart,.card .heart,.hero .heart{width:42px;height:42px}.circle svg,.heart svg{width:21px}.heart[aria-pressed=true]{color:#ad3456;background:#fff1f5dc}
 .hero{isolation:isolate;border-radius:30px;box-shadow:0 10px 28px #173e5f19;background:#dcebf8;display:block}
 .hero .photo{height:clamp(235px,68vw,340px);width:100%;background-size:cover;position:relative;mask-image:none;background-position:center 32%}
@@ -17,9 +17,6 @@ nav{background:none;backdrop-filter:none;border:0;padding:0 0 calc(12px + var(--
 nav>div{pointer-events:auto;position:relative;isolation:isolate;gap:0;width:min(94%,480px);padding:6px;border-radius:50px;background:#f8fcffe0;box-shadow:var(--glass),0 9px 35px #0f2c4330}
 nav button,nav button[aria-label=Add]{color:#485667;max-width:none;height:56px;background:none;border-radius:40px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;position:relative;font-size:11px;font-weight:520;letter-spacing:0;min-width:0}
 nav button span{position:relative;z-index:20;line-height:1.1}nav button.on{color:#0d3d60;font-weight:690}nav button[aria-label=Add] span:first-of-type{background:#13212e;color:white;border-radius:50%;padding:4px}nav button[aria-label=Add] span:last-child{position:absolute;clip-path:inset(50%)}
-[data-glass-highlight]{position:absolute;inset:0;background:#d9ecfc;border-radius:99px;box-shadow:inset 0 1px 2px #94b5d168,inset 0 -1px 2px white}
-[data-glass-moving] [data-glass-highlight]{opacity:0}
-[data-glass-traveling] .on{color:#485667}
 #toast{color:#101e29;bottom:calc(100px + var(--safe));border-radius:30px}
 .panel:where(:not(.house)) .art:not(.list .art){width:100%;height:clamp(220px,70vw,340px);border-radius:26px;object-fit:contain}.panel>button:first-child{min-height:44px}
 .panel .save{position:sticky;bottom:calc(99px + var(--safe));z-index:3}
