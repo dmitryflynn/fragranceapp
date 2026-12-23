@@ -425,3 +425,18 @@ html[data-theme=Dark] body main .house .analysis{padding:18px;border-radius:22px
 html[data-theme=Dark] .house .art.bottle.cut{background:transparent;border-color:transparent}
 html[data-theme=Dark] .house .art.bottle.cut img{opacity:0}
 html[data-theme=Dark] .house .art.bottle.cut canvas{display:block;position:absolute;inset:6%;width:88%;height:88%;object-fit:contain}
+
+/* Seasons: the picks are filled and labelled, the others step back. */
+.detail .seasonGallery .seasonLead{font-size:16px;font-weight:560;color:var(--text,#132536);margin:-4px 0 14px;letter-spacing:-.01em}
+.seasonGallery .seasonGrid{gap:8px}
+.seasonGallery .seasonGrid>div{align-content:start;gap:7px;padding:15px 2px 12px;min-height:102px;border:1px solid var(--rule);border-radius:18px;font-size:14px}
+.seasonGallery .seasonGrid .ideal{background:var(--tint);border-color:transparent}
+.seasonGallery .seasonGrid [data-level=Best]{background:#132536;color:#fff}
+.seasonGallery .seasonGrid b{font-size:12px;font-weight:600}
+html[data-theme=Dark] .seasonGallery .seasonGrid [data-level=Best]{background:#bfe3ff;color:#0f2130!important}
+.seasonWhy{margin:16px 0 0}
+.seasonWhy div{display:flex;gap:12px;font-size:14px;line-height:1.45;margin-top:6px}
+.seasonWhy dt{flex:0 0 62px;font-weight:620}
+.seasonWhy dd{margin:0;color:var(--quiet,#617380);min-width:0;overflow-wrap:anywhere}
+.seasonWhy dd:first-letter{text-transform:uppercase}
+html[data-theme=Dark] .seasonGallery p:not(.seasonLead){color:var(--quiet)}
