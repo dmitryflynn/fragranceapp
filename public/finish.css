@@ -545,3 +545,10 @@ dialog.sheet{width:min(94vw,455px);max-width:94vw;border-radius:29px;padding:18p
 .sheet .chip,.friendsPage .chip{text-transform:none}
 .friendRow small{text-transform:none;letter-spacing:normal;font-size:.9rem}
 .gapLink{display:flex;align-items:center;justify-content:space-between;width:100%;gap:12px}
+
+/* --safe (mobile.css) is the space kept clear of the iPhone home bar. The dock
+   already floats 12px up, so only the part of that area it would touch is added. */
+.campaign .skipPick{display:grid;place-items:center;text-align:center;padding:0 12px}
+/* Overlap by a hair. A photo that ends on a part pixel left a pale line here. */
+html[data-theme=Dark] .campaign .caption{margin-top:-2px;position:relative;background:var(--ink-wash,var(--surface))}
+.invitation .circle,.sheet [data-close]{font-size:22px;line-height:1}
