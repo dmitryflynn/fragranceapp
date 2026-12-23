@@ -40,7 +40,9 @@ const storePaths=Object.entries(storeMarks).map(([name,url])=>{
  if(!url.startsWith('https://www.perfumenz.co.nz/cdn/shop/'))throw Error('Unexpected artwork host')
  return ['/brand-art/store/'+encodeURIComponent(name),url]
 })
-const backend=['const storeArt=new Map('+JSON.stringify(storePaths)+')','const brandArt=new Set('+JSON.stringify([...new Set(brandIds)])+')','const ingredients=new Set('+JSON.stringify([...new Set(ingredientIds)])+')',search,validation,read('worker/sync.js'),read('worker/account.js'),read('worker/index.js')].join('\n')
+const known=new Set(ids),approved=JSON.parse(read('library/photos.json'))
+for(const [id,[from,url]] of Object.entries(approved.photos))if(!known.has(id)||!approved.sources[from]?.terms||!url.startsWith('https://')||/fimgs|fragrantica/i.test(url))throw Error('Bad approved photo for '+id)
+const backend=['const approvedPhotos=new Map('+JSON.stringify(Object.entries(approved.photos).map(([id,[,url]])=>[id,url]))+')','const storeArt=new Map('+JSON.stringify(storePaths)+')','const brandArt=new Set('+JSON.stringify([...new Set(brandIds)])+')','const ingredients=new Set('+JSON.stringify([...new Set(ingredientIds)])+')',search,validation,read('worker/sync.js'),read('worker/account.js'),read('worker/index.js')].join('\n')
 const bundle=gateway=>'const trustGateway='+gateway+',files='+JSON.stringify(files)+';const valid=new Set('+JSON.stringify(ids)+');\n'+backend
 // Only the Sites build runs behind a gateway that sets the identity header.
 fs.writeFileSync('dist/server/index.js',bundle(true))

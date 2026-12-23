@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import {join} from 'node:path'
 import {pathToFileURL} from 'node:url'
+import {borrowedImages} from '../library/settings.mjs'
 // Numbers below this came with the borrowed records. KOLONE's own records start here.
 export const ownIds=10_000_000
 const fields=new Set(['id','name','house','year','for','top','heart','base','accords','by','from','checked','proof'])
@@ -93,11 +94,13 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   for(const d of add(JSON.parse(fs.readFileSync(file,'utf8'))))console.log('Added',label(d),'as',d.id)
  }else if(command==='report')console.log(report(load()))
  else if(command==='launch'){
-  const {borrowedImages}=await import('../library/settings.mjs'),r=report(load()),left=r.fragrances-r.clearedForPaidUse
+  const r=report(load()),left=r.fragrances-r.clearedForPaidUse
   if(left)console.log(left+' of '+r.fragrances+' records came from sources that do not allow paid use')
+  const photos=Object.keys(JSON.parse(fs.readFileSync('library/photos.json')).photos).length
+  console.log(photos+' of '+r.fragrances+' fragrances have a photo cleared for use')
   if(borrowedImages)console.log('Photos and brand marks are still borrowed from other sites (library/settings.mjs)')
   if(fs.existsSync('public/marks'))console.log('Brand marks in public/marks belong to the brands. Get advice or permission before relying on them')
-  if(left||borrowedImages)process.exitCode=1
+  if(left||borrowedImages||photos<r.fragrances)process.exitCode=1
   else console.log('Library and photos are clear')
  }else{console.log('Use: npm run library -- report | launch | add new.json');process.exitCode=1}
 }

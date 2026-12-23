@@ -138,7 +138,7 @@ function forget(key){
  if(old){previewBytes-=old.bytes?.length||0;previews.delete(key)}
 }
 async function supplier(req,env,ctx,key,url,max,origin){
- if(!borrowedImages)return fail()
+ if(!borrowedImages&&origin!=='approved')return fail()
  const left=until=>Math.max(0,Math.floor((until-Date.now())/1000))
  const hit=previews.get(key)
  if(hit&&hit.until>Date.now())return hit.bytes?photo(hit.bytes,hit.type,origin,left(hit.until)):fail()
@@ -154,7 +154,7 @@ async function supplier(req,env,ctx,key,url,max,origin){
    if(r.status===404)remember(key,{until:Date.now()+600000})
    return fail()
   }
-  const bytes=await bounded(r.body,max),type=bytes&&(imageType(bytes)||(origin==='brand'&&[137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v)?'image/png':null))
+  const bytes=await bounded(r.body,max),type=bytes&&(imageType(bytes)||(['brand','approved'].includes(origin)&&[137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v)?'image/png':null))
   if(!type)return fail()
   const policy=r.headers.get('cache-control')||''
   const ttl=Math.min(86400,Number(policy.match(/max-age=(\d+)/i)?.[1]||0))
@@ -175,6 +175,11 @@ async function bottle(req,env,ctx,id,size){
   const own=!new URL(req.url).searchParams.has('catalog')&&await ownerPhoto(req,env,id,size)
   if(own)return own
  }catch{console.error('Owner photo read failed')}
+ // A photo we have permission to use comes before a borrowed one.
+ if(approvedPhotos.has(id)){
+  const photo=await supplier(req,env,ctx,'approved/'+id,approvedPhotos.get(id),2000000,'approved')
+  if(photo.ok)return photo
+ }
  // Records KOLONE added itself start at 10,000,000 and have no supplier photo.
  if(!valid.has(id)||id.length>7)return fail()
  return supplier(req,env,ctx,'preview/'+id+'.jpg','https://fimgs.net/mdimg/perfume-thumbs/375x500.'+id+'.jpg',600000,'catalog')

@@ -2,22 +2,7 @@ const revisions={}
 function bottleImage(id,row,hero=false){
  const w=detail===id?768:page==='Discover'||page==='Add'?128:384
  const alt=esc(row[1]+' '+row[0])
- return `<div class="art bottle"><img src="/bottle/${id}/${w}?v=${revisions[id]||0}" data-id="${id}" data-house="${esc(row[1])}" data-accords="${esc((row[7]||[]).slice(0,3).join())}" decoding="async" loading="${hero||w===768?'eager':'lazy'}" fetchpriority="${hero?'high':'auto'}" alt="${alt}" referrerpolicy="no-referrer" onerror="retryPhoto(this)" onload="revealBottle(this)"><b aria-hidden="true">${esc(row[1].slice(0,1))}</b></div>`
-}
-// KOLONE's own drawing for scents without a photo. The house picks the shape, the lead accord the tint.
-const accordTints={woody:'#b98a5e',citrus:'#f0c64a',floral:'#eaa9bf',sweet:'#e3a066',fresh:'#9fd0dc',amber:'#d58a3c',aromatic:'#8fb3a0',green:'#93bd74',vanilla:'#ecd3a0',leather:'#8a5a42',musky:'#cfc4d6',fruity:'#e88a7a',powdery:'#d8c3dd',aquatic:'#79b4d6',oud:'#7a5146',rose:'#e08aa0',spicy:'#cc7146',smoky:'#8b8a90'}
-const bottleShapes=[
- ['M22 44h56q6 0 6 6v56q0 6-6 6H22q-6 0-6-6V50q0-6 6-6Z','M36 14h28v22H36Z'],
- ['M32 36h36q5 0 5 5v66q0 5-5 5H32q-5 0-5-5V41q0-5 5-5Z','M39 10h22v18H39Z'],
- ['M50 42a35 35 0 1 1 0 70 35 35 0 1 1 0-70Z','M41 16h18v18H41Z'],
- ['M40 38h20q3 8 14 13 7 3 7 11v43q0 7-7 7H26q-7 0-7-7V62q0-8 7-11 11-5 14-13Z','M41 12h18q3 0 3 3v14H38V15q0-3 3-3Z'],
- ['M26 42h48l8 64q1 6-6 6H24q-7 0-6-6Z','M50 8a13 13 0 1 1 0 26 13 13 0 1 1 0-26Z']
-]
-function drawnBottle(name,accords){
- const lead=accords.map(a=>Object.keys(accordTints).find(k=>a.includes(k))).find(Boolean)
- const tint=accordTints[lead]||'#b9c7d3',house=[...name].reduce((n,c)=>(n*33+c.codePointAt(0))%99991,7)
- const [glass,cap]=bottleShapes[house%bottleShapes.length],key='b'+Math.random().toString(36).slice(2,9)
- return `<svg class=drawnBottle viewBox="0 0 100 120" aria-hidden="true"><defs><clipPath id="${key}"><path d="${glass}"/></clipPath><linearGradient id="${key}g"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".25" stop-color="#fff" stop-opacity=".08"/><stop offset=".8" stop-color="#000" stop-opacity=".03"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient></defs><path d="M44 28h12v18H44Z" fill="#c9d0d6"/><path d="${cap}" fill="#27323c"/><path d="${cap}" fill="url(#${key}g)"/><g clip-path="url(#${key})"><path d="M0 0h100v120H0Z" fill="#eef3f6"/><path d="M0 57h100v63H0Z" fill="${tint}"/><path d="M0 57h100v2H0Z" fill="#fff" opacity=".5"/><path d="M0 0h100v120H0Z" fill="url(#${key}g)"/></g><path d="M35 72h30v20H35Z" fill="#fff" opacity=".92"/><path d="M41 79h18M44 85h12" stroke="#27323c" stroke-width="1.4"/></svg>`
+ return `<div class="art bottle"><img src="/bottle/${id}/${w}?v=${revisions[id]||0}" data-id="${id}" decoding="async" loading="${hero||w===768?'eager':'lazy'}" fetchpriority="${hero?'high':'auto'}" alt="${alt}" referrerpolicy="no-referrer" onerror="retryPhoto(this)" onload="revealBottle(this)"><b aria-hidden="true">${esc(row[1].slice(0,1))}</b></div>`
 }
 function retryPhoto(img){
  let id=img.dataset.id
@@ -27,9 +12,7 @@ function retryPhoto(img){
  img.src='https://fimgs.net/mdimg/perfume/'+(tries?'m.':'375x500.')+id+'.jpg'
  return
  }
- const art=img.parentElement
- art.classList.add('missing')
- art.insertAdjacentHTML('beforeend',drawnBottle(img.dataset.house||'',(img.dataset.accords||'').split(',')))
+ img.parentElement.classList.add('missing')
  img.remove()
 }
 function photoControls(){

@@ -72,7 +72,13 @@ try{
  assert.throws(()=>add([{name:'Other',house:'Test House',...facts,proof:['https://www.fragrantica.com/x']}],dir),/another fragrance database/)
  assert(problem({...fresh,rating:4},before.sources).includes('rating'))
 }finally{fs.rmSync(dir,{recursive:true})}
-for(const [house,accords] of [['Creed',['citrus']],['Le Labo',['smoky','woody']],['',['']]])assert(/^<svg class=drawnBottle[\s\S]*<\/svg>$/.test(run('drawnBottle('+JSON.stringify(house)+','+JSON.stringify(accords)+')')))
+{
+ const {parse,match}=await import('./photos.mjs')
+ const feed=parse('Product Name,Brand,Image URL\n"Aventus Cologne by Creed, 3.3 oz Eau De Parfum Spray",Creed,https://x.test/a.jpg\nCreed Aventus Eau De Parfum Spray 3.3 oz,Creed,https://x.test/right.jpg\nBlack Orchid Perfume by Tom Ford,Tom Ford,https://x.test/orchid.jpg\nCreed Aventus Gift Set,Creed,https://x.test/set.jpg\nLight Blue,Unknown House,https://x.test/b.jpg\n')
+ const {records}=load(),found=match(feed,records),id=(name,house)=>records.find(d=>d.name===name&&d.house===house).id
+ // "Aventus Cologne" is also its own release, so that title is ambiguous.
+ assert.deepEqual([...found].map(([k,v])=>[k,v.url]),[[id('Aventus','Creed'),'https://x.test/right.jpg'],[id('Black Orchid','Tom Ford'),'https://x.test/orchid.jpg']])
+}
 console.log('Library additions, ownership, proof and stable ids passed')
 const memory=new Map([['accord1',JSON.stringify({...run('state'),name:'Previous device owner'})],['kolone.other.accord1',JSON.stringify({...run('state'),name:'Another collector'})]])
 ctx.localStorage={getItem:k=>memory.get(k)||null,setItem:(k,v)=>memory.set(k,v)}

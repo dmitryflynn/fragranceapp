@@ -28,6 +28,16 @@ assert(!html.includes('Loading the fragrance library'))
 console.log('Browser script compatibility and embedded Home records passed')
 const originalFetch=globalThis.fetch
 try{
+ // An approved photo is used first, and a borrowed one only if it fails.
+ const text=fs.readFileSync('dist/server/index.js','utf8'),slot='const approvedPhotos=new Map('
+ const from=text.indexOf(slot),to=text.indexOf(')\n',from),asked=[]
+ assert(from>0&&to>from)
+ const patched=(await import('data:text/javascript;base64,'+Buffer.from(text.slice(0,from)+slot+'[["9828","https://store.test/a.jpg"],["472","https://store.test/gone.jpg"]]'+text.slice(to)).toString('base64'))).default
+ globalThis.fetch=async url=>{asked.push(String(url));return String(url).includes('gone')?new Response('',{status:404}):new Response(jpg,{headers:{'Cache-Control':'no-store'}})}
+ const ask=id=>patched.fetch(new Request(url+'/bottle/'+id+'/384'),{BUCKET:memoryBucket()},{waitUntil(){}})
+ assert.equal((await ask('9828')).status,200)
+ assert.equal((await ask('472')).status,200)
+ assert.deepEqual(asked,['https://store.test/a.jpg','https://store.test/gone.jpg','https://fimgs.net/mdimg/perfume-thumbs/375x500.472.jpg'])
  globalThis.fetch=async url=>{
   assert.equal(String(url),'https://fimgs.net/mdimg/sastojci/t.179.jpg')
   return new Response(jpg,{headers:{'Cache-Control':'no-store'}})
