@@ -38,11 +38,11 @@ main,button,input,select,textarea{touch-action:manipulation}
 @media(prefers-reduced-motion:no-preference){.skeleton{animation:breathe 1s ease-in-out infinite alternate}@keyframes breathe{to{opacity:.38}}dialog[open]:not(.addMenu){animation:showAdd .2s ease-out}}
 html[data-theme=Dark]{--icon:#a7bdce;color-scheme:dark;background:#0c1014;--text:#f3f7fa;--quiet:#b3c2cf;--paper:#151b22;--sky:#293e50;--line:#ffffff1f}
 [data-theme=Dark] body{--tint:#1d2b37;--surface:#151b22;--rule:#ffffff20;background:#0c1014;color:var(--text)}
-[data-theme=Dark] :is(.analysis,.signal,.collector,.insight,.segment,:where(#rotation),.shelfSpotlight,dialog,.personal,.sortbar,.firstPaint>div,.firstPaint b,.firstPaint i,.househead,.coverphoto,.compare,.facts,.bar,.pair){background:var(--surface)!important;color:var(--text)!important;border-color:var(--rule)}
+[data-theme=Dark] :is(.analysis,.signal,.collector,.insight,:where(#rotation),.shelfSpotlight,dialog,.personal,.sortbar,.firstPaint>div,.firstPaint b,.firstPaint i,.househead,.coverphoto,.compare,.facts,.bar,.pair){background:var(--surface)!important;color:var(--text)!important;border-color:var(--rule)}
 [data-theme=Dark] :is(h1,h2,h3,button,summary,.brandRef,.refText,.fragrance-name,.ledger,.houseLink,.ingredient,.link,.accordLine,.seasonGrid .ideal,.detailHeading small,.seasonGrid>div,.tier small,.eyebrow,label,.facts strong,.fact){color:var(--text)!important}
 [data-theme=Dark] :is(p,small,.muted,.rowMeta,.personal span,.accordLine svg,.analysis p,.wear,.bar strong){color:var(--quiet)!important}
-[data-theme=Dark] :is(.chip,.circle,.wishAction,.heart,.segment button,input,textarea,.addMenu,.monogram){background:var(--control)!important;color:var(--text)!important;border-color:#ffffff17!important;box-shadow:none}
-[data-theme=Dark] :is(.pill,.chip.active,.segment button[aria-pressed=true],.segment button.active,.onShelf){background:#b9e2ff!important;color:#102438!important}
+[data-theme=Dark] :is(.chip,.circle,.wishAction,.heart,input,textarea,.addMenu,.monogram){background:var(--control)!important;color:var(--text)!important;border-color:#ffffff17!important;box-shadow:none}
+[data-theme=Dark] :is(.pill,.chip.active,.onShelf){background:#b9e2ff!important;color:#102438!important}
 [data-theme=Dark] nav>div{background:#15212bf2;box-shadow:0 4px 28px #0006;border:1px solid #ffffff20}
 [data-theme=Dark] nav button.on,[data-theme=Dark] nav button.on span{color:#0f2438!important}
 [data-theme=Dark] nav button[aria-label=Add] span:first-of-type{background:#eff7fd;color:#132536}
@@ -154,7 +154,6 @@ html[data-theme=Dark] .editorialTile .cardMark{mix-blend-mode:normal}
 html[data-theme=Dark] :is(.rowMeta,.editorialTile) .markFallback{color:var(--text)}
 html[data-theme=Dark] .coverphoto h1{text-shadow:none}
 html[data-theme=Dark] .collector .pencil{background:var(--selected);color:var(--selected-ink)!important;box-shadow:none}
-html[data-theme=Dark] .segment button b{color:inherit}
 html[data-theme=Dark] :is(.ingredient svg,.addMenu>button svg:last-child,.shelfSpotlight svg,.lens>svg,.scentRow>svg){color:var(--icon);opacity:1}
 html[data-theme=Dark] .steps i{background:#8095a7}
 html[data-theme=Dark] .steps [aria-pressed=true] i{background:var(--selected)}
@@ -165,7 +164,7 @@ html[data-theme=Dark] .finder{background:#0c1014}
 html[data-theme=Dark] :is(.finder,dialog) :is(input,textarea){border:1px solid #839bb0!important}
 html[data-theme=Dark] .chip[aria-pressed=true]{background:var(--selected)!important;color:var(--selected-ink)!important}
 html[data-theme=Dark] :focus-visible{outline:2px solid #a9dbff;outline-offset:2px}
-html body :is(.circle,.link,.personal button,.phototools button,.close,.steps button,.segment button){min-height:44px;min-width:44px}
+html body :is(.circle,.link,.personal button,.phototools button,.close,.steps button){min-height:44px;min-width:44px}
 html body .analysis input[type=checkbox]{min-height:0;width:24px;height:24px;accent-color:#5586ab}
 html body .analysis label:has(input[type=checkbox]){display:flex;align-items:center;gap:10px;min-height:44px}
 html body .steps{height:44px}
@@ -182,11 +181,9 @@ html body main .analysis .row{flex-wrap:wrap}
 html body main .analysis .row>button{min-width:44px}
 html body main .fitExplain small{max-width:100%}
 html body main .ingredient span{overflow-wrap:anywhere}
-html body .segment button{overflow-wrap:anywhere}
 @media(max-width:360px){
  html body main .filters,html body main .conditions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
  html body main .filters select{width:100%}
- html body .segment button{font-size:13px}
 }
 html body main button.bar,html body main .signal:not([open]) summary{min-height:44px}
 html body main :is(.heroBrand,.houseLink,.brandRef.display){min-width:44px}
@@ -357,13 +354,12 @@ html[data-theme=Dark] body .noteVotes button[aria-pressed=true]{background:#ccea
  background:radial-gradient(ellipse at 50% 64%,#fff 12%,#f2f1fb 48%,#d6e6f6);
  box-shadow:inset 0 0 0 1px #36476409
 }
-.shelfStill:before{content:'';position:absolute;inset:auto 0 0;height:27%;background:linear-gradient(#ffffff9e,#c4ccdc5c);border-top:1px solid #fffc}
+/* No floor line. These photos are blended, so an edge behind them shows through. */
 .shelfStill:after{content:'';position:absolute;left:12%;right:12%;bottom:20px;height:12px;border-radius:50%;background:#1e273b38;filter:blur(6px)}
 .shelfStill img{position:relative;height:76%;width:32%;max-width:136px;object-fit:contain;object-position:center bottom;mix-blend-mode:multiply}
 .shelfStill .still170{height:94%;margin-inline:-6%;transform:translateY(6px)}
 .shelfStill:empty{display:none}
 html[data-theme=Dark] .shelfStill{background:radial-gradient(ellipse at 50% 60%,#fdfdff 0%,#e2e3f2 38%,#8596ac 78%,#48566a)}
-html[data-theme=Dark] .shelfStill:before{background:linear-gradient(#ffffff50,#0b162640);border-color:#ffffff6e}
 html body main :is(.tileImage,.portrait) .art.bottle{background:radial-gradient(ellipse at 50% 37%,#fff 4%,var(--wash,#e8f1f8) 85%)}
 html[data-theme=Dark] body main :is(.tileImage,.portrait) .art.bottle{background:radial-gradient(ellipse at 50% 42%,#f7f9fb,var(--halo,#b6c6d4) 90%)}
 
@@ -545,3 +541,14 @@ dialog.sheet{width:min(94vw,455px);max-width:94vw;border-radius:29px;padding:18p
 .sheet .chip,.friendsPage .chip{text-transform:none}
 .friendRow small{text-transform:none;letter-spacing:normal;font-size:.9rem}
 .gapLink{display:flex;align-items:center;justify-content:space-between;width:100%;gap:12px}
+
+/* --safe (mobile.css) is the space kept clear of the iPhone home bar. The dock
+   already floats 12px up, so only the part of that area it would touch is added. */
+.campaign .skipPick{display:grid;place-items:center;text-align:center;padding:0 12px}
+/* Overlap by a hair. A photo that ends on a part pixel left a pale line here. */
+html[data-theme=Dark] .campaign .caption{margin-top:-2px;position:relative;background:var(--ink-wash,var(--surface))}
+.invitation .circle,.sheet [data-close]{font-size:22px;line-height:1}
+
+.shelfTabs{margin:16px 0 22px}
+.shelfTabs button{padding:6px;overflow-wrap:anywhere}
+.shelfTabs b{font-weight:500;opacity:.7;margin-left:4px}

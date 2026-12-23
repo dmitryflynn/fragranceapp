@@ -1,5 +1,5 @@
 @font-face{font-family:DM;src:url(dm.woff2);font-weight:100 1000;font-display:swap}
-:root{--glass:inset 0 1px 1px #fffe,inset 0 -1px 1px #ffffff90,0 4px 18px #1e446115,0 1px 3px #36577311;--blur:blur(21px) saturate(155%);--safe:env(safe-area-inset-bottom,0px)}
+:root{--glass:inset 0 1px 1px #fffe,inset 0 -1px 1px #ffffff90,0 4px 18px #1e446115,0 1px 3px #36577311;--blur:blur(21px) saturate(155%);--safe:max(0px,env(safe-area-inset-bottom,0px) - 28px)}
 html{background:#eaf2f8;scroll-padding-bottom:130px}
 body{font-family:DM,sans-serif;width:min(100%,510px);min-height:100dvh;margin:auto;background:radial-gradient(ellipse at 4% 0%,#dcedfb,transparent 320px),linear-gradient(165deg,#f9fcff,white 64%,#edf7ff);box-shadow:0 0 80px #27446012;overflow-x:clip;letter-spacing:-.025em}
 header,main{width:91%}header{height:72px;padding-top:env(safe-area-inset-top);box-sizing:content-box}.logo{width:132px}.actions{gap:8px}
