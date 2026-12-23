@@ -10,8 +10,9 @@ async function init(){
  const [w,items]=await res.json(),word=i=>w[i]
  // Reuse dictionary strings and discard compact rows as they are expanded.
  for(let i=0;i<items.length;i++){
-  const [id,name,b,y,g,a,n,p,h]=items[i]
+  const [id,name,b,y,g,a,n,p,h,mask]=items[i]
   items[i]=entry([name,w[b],y,'','','','',a.map(word),id,g,'','',h?.map(word)||[]],n.map(word),w[p])
+  items[i].mask=mask
  }
  rows=items
 }
@@ -39,6 +40,11 @@ function vectors(){
  return table={rows,keys,starts,ids:ids.slice(0,n),values:values.slice(0,n),accords}
 }
 // The same arithmetic as evaluateFit, over the flat table. Tests hold the two together.
+function catalogStages(x){
+ if(!x.mask)return
+ if(!x.tiers)x.tiers=[1,2,4].map(bit=>[...new Set(x.notes.filter((n,j)=>Number(x.mask[j])&bit).map(canonicalNote))])
+ return x.tiers
+}
 function fastFit(profile){
  const {keys,starts,ids,values,accords}=vectors(),size=keys.size
  const opinion=new Float64Array(size),flags=new Uint8Array(size),links=new Array(size),here=new Float64Array(size)
@@ -85,11 +91,12 @@ function fastFit(profile){
    dot=Math.min(1,dot)*weight
    if(good){if(dot>best)best=dot}else if(dot>worst)worst=dot
   }
-  if(!hits&&!high&&!low&&!best&&!worst)return 0
+  const stage=profile.stages.size?stageEffect(catalogStages(rows[i]),profile):0
+  if(!stage&&!hits&&!high&&!low&&!best&&!worst)return 0
   const gain=32*positive/mass+24*Math.max(0,best-worst)+18*high+21*Math.min(1,liked)
   const loss=38*negative/mass+27*Math.max(0,worst-best)-18*low+60*less
-  const support=Math.min(1,.42+.14*Math.log1p(Math.min(profile.support,hits+1))+.07*Math.min(reliable,4)+(liked||less?.22:0))
-  return Math.max(2,Math.min(98,50+(gain-loss)*support))
+  const support=evidenceScale(hits,liked,negative,best,worst,high,low)*Math.min(1,.42+.14*Math.log1p(Math.min(profile.support,hits+1))+.07*Math.min(reliable,4)+(liked||less?.22:0))
+  return Math.max(2,Math.min(98,50+(gain-loss)*support+stage))
  }
 }
 function recommendations(m){
@@ -97,10 +104,17 @@ function recommendations(m){
  const source=similar?m.seed[0]:null
  const profile=makeProfile(m.taste||m)
  const skip=new Set(m.exclude),leaders=[],owned=new Map()
+ const recent=new Set(m.recent),seen=new Set(m.seen),shelf=new Set(m.shelf),collection=[]
+ const context=m.context||[]
+ const hidden=new Set(m.hidden)
+ const stageReady=profile.stages.size>0
  const own=(r,notes)=>{const line=lineOf(r,notes);owned.has(line.house)?owned.get(line.house).push(line):owned.set(line.house,[line])}
- for(const x of rows)if(skip.has(x.r[8]))own(x.r,x.notes)
+ for(const x of rows){
+  if(skip.has(x.r[8]))own(x.r,x.notes)
+  if(shelf.has(x.r[8]))collection.push(scentVector(x.r[7],x.notes))
+ }
  if(source)own(source)
- const enough=profile.pairs.size||profile.neighbors.length||profile.loves.size||profile.evidence.size||profile.avoids.size
+ const enough=stageReady||profile.pairs.size||profile.neighbors.length||profile.loves.size||profile.evidence.size||profile.avoids.size
  const {starts,ids,values,keys}=vectors(),fit=!similar&&enough?fastFit(profile):null
  let target,dense
  if(similar){
@@ -109,12 +123,12 @@ function recommendations(m){
  }
  for(let i=0;i<rows.length;i++){
   const x=rows[i],id=x.r[8]
-  if(starts[i]===starts[i+1]||skip.has(id))continue
-  let quality
+  if(starts[i]===starts[i+1]||skip.has(id)||hidden.has(id))continue
+  let quality,base=50
   if(similar){
    quality=0
    for(let j=starts[i];j<starts[i+1];j++)quality+=values[j]*dense[ids[j]]
-   if(!quality)continue
+   if(!quality||profile.avoids.size&&(hasNote(x.notes,avoidedNotes(profile))||leadsWith(x.r[7],avoidedAccords(profile))))continue
    quality=100*Math.min(1,quality)
   }else{
    const value=fit?fit(i):0
@@ -125,7 +139,9 @@ function recommendations(m){
    noise=Math.imul(noise^(noise>>>16),0x45d9f3b)
    noise=Math.imul(noise^(noise>>>16),0x45d9f3b)>>>0
    quality=(value||50)+(daily?noise/4294967296*(value?Math.max(4,8-profile.support):5):0)
-   if(!value)quality+=2/(1+i/1200)
+   base=value||50
+   // Reward informative listings on a cold start, never their order in the index.
+   if(!value)quality+=Math.min(1,x.notes.length/5)*.6+Math.min(1,x.r[7].length/3)*.4
   }
   if(leaders.length===100&&quality<=leaders[99].quality)continue
   const line=lineOf(x.r,x.notes)
@@ -136,27 +152,45 @@ function recommendations(m){
    shared=[...new Set([...x.r[7].map(a=>'a'+a),...x.notes.map(n=>'n'+canonicalNote(n))].filter(k=>target.has(k)).sort((a,b)=>target.get(b)*v.get(b)-target.get(a)*v.get(a)).map(k=>k.slice(1)))]
    if(shared.length<2)continue
   }
-  leaders.push({x,quality,shared,line,penalty:0})
+  leaders.push({x,quality,base,shared,line,penalty:0})
   leaders.sort((a,b)=>b.quality-a.quality)
   if(leaders.length>100)leaders.pop()
  }
  for(const c of leaders)c.v=scentVector(c.x.r[7],c.x.notes)
+ if(daily){
+  for(const c of leaders){
+   const r=c.x.r,id=r[8]
+   c.context=Math.min(2,context.filter(k=>r[7].some(a=>a.includes(k))).length)
+   c.overlap=0
+   for(const v of collection)c.overlap=Math.max(c.overlap,scentSimilarity(c.v,v))
+   c.repeat=recent.has(id)?7:seen.has(id)?2:0
+  }
+ }
  const out=[]
+ const targetFit=leaders[0]?.base
  while(leaders.length&&out.length<(daily?4:6)){
+  // Ranking changes presentation only. A fresh lead must stay close to the original.
+  const slot=out.length
+  const rank=c=>{
+   if(!daily)return c.quality-c.penalty
+   if(!slot&&c.base<targetFit-2)return -Infinity
+   const adjusted=c.quality-c.penalty-c.repeat
+   if(!slot)return adjusted+c.context*.75
+   if(slot===1)return adjusted+.6*(c.base-c.quality)
+   if(slot===2)return adjusted+1.5*c.context-10*c.overlap
+   return adjusted-6*c.overlap-c.penalty*.5
+  }
   let best=0
-  for(let i=1;i<leaders.length;i++)if(leaders[i].quality-leaders[i].penalty>leaders[best].quality-leaders[best].penalty)best=i
-  // Reserve one discovery slot. Rotate among strong, diverse alternatives,
-  // leaving the hero and next two picks tightly ranked.
-  if(daily&&out.length===3){
-   const rank=c=>c.quality-c.penalty
-   const pool=leaders.filter(c=>rank(c)>=rank(leaders[best])-10).sort((a,b)=>rank(b)-rank(a)).slice(0,32)
-   best=leaders.indexOf(pool[Math.abs(m.day||0)%pool.length])
+  for(let i=1;i<leaders.length;i++)if(rank(leaders[i])>rank(leaders[best]))best=i
+  if(daily&&slot===3){
+   const pool=leaders.filter(c=>rank(c)>=rank(leaders[best])-7).sort((a,b)=>rank(b)-rank(a)).slice(0,32)
+   best=leaders.indexOf(pool[Math.abs(Math.trunc(m.day||0))%pool.length])
   }
   const chosen=leaders.splice(best,1)[0],r=chosen.x.r
   if(daily)out.push(r[8])
   else{
-   const match=similar?null:evaluateFit(chosen.v,profile,true)
-   out.push({r,score:match?.score,shared:chosen.shared||match.positive})
+   const match=similar?null:evaluateFit(chosen.v,profile,true,stageReady?catalogStages(chosen.x):undefined)
+   out.push({r,score:match?.score,shared:chosen.shared||(match.positive.length?match.positive:match.parts.development.notes)})
   }
   for(let i=leaders.length-1;i>=0;i--){
    const candidate=leaders[i]

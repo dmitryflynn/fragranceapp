@@ -12,7 +12,7 @@ function rotationOptions(today=localDay()){
  const match=map[id][7].filter(v=>state.prefs.includes(v))
  const ctx=typeof contextBonus==="function"?contextBonus(map[id],intensity):{boost:0,explanation:""}
  const reason=days===0?'Worn today':days===null?'No wears logged':days===1?'Worn yesterday':`Last worn ${days} days ago`
- return {id,reason:reason+(ctx.explanation?" · "+ctx.explanation:"")+(match.length?' · '+match.slice(0,2).join(' + '):''),days,points:ctx.boost+(days===null?32:Math.min(days,30))+Math.min(2,match.length)*2+((state['rating'+id]||3)-3)}
+ return {id,reason:[reason,...new Set([...(ctx.explanation?ctx.explanation.split(' · '):[]),...match])].slice(0,3).join(' · '),days,points:ctx.boost+(days===null?10:10*(1-Math.exp(-days/10)))+Math.min(2,match.length)*2+4*((state['rating'+id]||3)-3)}
  }).sort((a,b)=>Number(a.days===0)-Number(b.days===0)||b.points-a.points)
 }
 function rotationCard(){
