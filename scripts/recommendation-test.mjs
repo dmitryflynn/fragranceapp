@@ -60,3 +60,18 @@ const [words,items]=JSON.parse(index)
 const stripped=start(JSON.stringify([words,items.map(r=>r.slice(0,8))]))
 for(const m of [{mode:'taste',taste},{mode:'daily',day:20801,taste}])assert.equal(JSON.stringify((await ask(m,stripped)).map(x=>x.r?.[8]??x)),JSON.stringify((await ask(m)).map(x=>x.r?.[8]??x)))
 console.log('Fast score parity, note families, accord weighting, reissues, daily variety and vote independence passed')
+
+// A stage-aware query must produce the same fit as the detailed evaluator.
+const staged={...taste,stages:[['0:bergamot',.6],['1:rose',-.5],['2:musk',.75]]}
+c.staged=staged
+const stageDrift=vm.runInContext(`(()=>{
+ const profile=makeProfile(staged),fast=fastFit(profile)
+ let drift=0
+ for(const [i,x] of rows.entries()){
+  const full=evaluateFit(scentVector(x.r[7],x.notes),profile,false,catalogStages(x))
+  drift=Math.max(drift,Math.abs((full&&!full.blocked?full.value:0)-fast(i)))
+ }
+ return drift
+})()`,c)
+assert(stageDrift<.001)
+console.log('Stage-aware score parity passed')

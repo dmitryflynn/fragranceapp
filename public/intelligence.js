@@ -1,12 +1,62 @@
+// Device-local, account-scoped presentation history. Never turn a skip into a dislike.
+function historyList(key){
+ try{
+  const values=JSON.parse(local.get(key))
+  if(Array.isArray(values))return values.filter(v=>typeof v==='string'&&/^\d{1,14}$/.test(v)).slice(0,300)
+ }catch{}
+ return []
+}
+function recentViews(day){
+ try{
+  const rows=JSON.parse(local.get('views'))
+  if(Array.isArray(rows))return rows.filter(v=>v&&/^\d{1,14}$/.test(v.id)&&Number.isInteger(v.day)&&v.day<=day&&v.day>day-30).slice(0,120)
+ }catch{}
+ return []
+}
+function viewSignals(day){
+ const past=recentViews(day).filter(v=>v.day<day)
+ return {recent:past.filter(v=>v.lead&&day-v.day<=7).map(v=>v.id).slice(0,28),seen:past.map(v=>v.id)}
+}
+let pickObserver
+function watchPick(id,lead){
+ if(typeof IntersectionObserver==='undefined')return
+ requestAnimationFrame(()=>{
+  const el=document.querySelector('.campaign')
+  if(!el||deck?.[slide]!==id)return
+  pickObserver?.disconnect()
+  const observer=pickObserver=new IntersectionObserver(([entry])=>{
+   if(!el.isConnected){observer.disconnect();return}
+   if(!entry.isIntersecting||document.hidden||document.querySelector('dialog[open]'))return
+   observer.disconnect()
+   const day=Date.parse(localDay())/86400000
+   const rows=recentViews(day)
+   const old=rows.find(v=>v.id===id&&v.day===day)
+   if(old)old.lead||=lead
+   else rows.unshift({day,id,lead})
+   local.put('views',JSON.stringify(rows.slice(0,120)))
+  })
+  observer.observe(el)
+ })
+}
+function hidePick(id){
+ const ids=[id,...historyList('hiddenPicks').filter(v=>v!==id)].slice(0,300)
+ if(!local.put('hiddenPicks',JSON.stringify(ids)))return message('Device storage unavailable')
+ deck=null;slide=0;invalidatePicks();render()
+ message('Hidden from picks. Restore in Settings.')
+}
+function resetHidden(){
+ if(!local.put('hiddenPicks','[]'))return message('Device storage unavailable')
+ invalidatePicks();render();message('Hidden picks restored')
+}
 function excludedPicks(){
  return new Set([...state.Shelf,...state.Samples,...state.Wishlist,...ratedIds(),...state.wears.map(w=>w.id),
   ...Object.keys(state.trials||{}).filter(id=>state.trials[id].stage==='Passed')])
 }
 function availablePicks(ids){
- const blocked=excludedPicks()
+ const blocked=excludedPicks(),hidden=new Set(historyList('hiddenPicks'))
  const lines=[...blocked].filter(id=>map[id]).map(id=>lineOf(map[id]))
  return ids.filter(id=>{
-  if(!map[id]||blocked.has(id)||excludedByTaste(map[id],state))return false
+  if(!map[id]||hidden.has(id)||blocked.has(id)||excludedByTaste(map[id],state))return false
   const line=lineOf(map[id])
   if(lines.some(other=>sameLine(other,line)))return false
   lines.push(line)
@@ -17,7 +67,9 @@ function calendarSeason(){return seasons[Math.floor(((new Date().getMonth()+10)%
 function currentSeason(){
  return state.fitSeason||calendarSeason()
 }
-function tasteProfile(except='',seasonName=currentSeason()){
+function tasteProfile(except='',seasonName=currentSeason(),mixedNotes){
+ const stageVotes=new Map()
+ let directCount=0
  const plus=new Map(),minus=new Map(),examples=[],comparisons=[],pairs=new Map(),counts=new Map()
  const wears=new Map(),today=Date.parse(localDay())
  for(const w of state.wears){
@@ -37,11 +89,27 @@ function tasteProfile(except='',seasonName=currentSeason()){
   if(stage==='Passed'&&!stars)weight=-.90
   else if(weight>=0)weight=Math.min(1,weight+recent)
   if(vote){weight=vote;seasonal=true}
+  if(f.stages){
+   const tiers=stageNotes(r)
+   let observed=false
+   for(const [index,notes] of tiers.entries()){
+    const sign=f.stages[index]
+    if(!sign||!notes.length)continue
+    observed=true
+    for(const n of notes){
+     const k=index+':'+n,[sum,count]=stageVotes.get(k)||[0,0]
+     stageVotes.set(k,[sum+sign,count+1])
+    }
+   }
+   // A stage-specific review should not make an entire pyramid negative.
+   if(observed&&!vote&&!f.notes?.length&&!f.reasons?.length){directCount++;support++;continue}
+  }
   if(!weight)continue
   const notes=notesOf(r),loud=f.loud||[],selected=vote?[]:(f.notes||[]).map(canonicalNote),reasons=vote?[]:f.reasons||[]
   const targeted=selected.length||reasons.length
   const vector=scentVector(r[7],notes,loud)
   const direct=vote||stars&&stars!==3||stage==='Passed'
+  if(direct)directCount++
   support+=Math.abs(weight)
   const target=weight>0?plus:minus
   // Specific explanations replace broad inference. Intensity alone says
@@ -83,9 +151,10 @@ function tasteProfile(except='',seasonName=currentSeason()){
    if(!near.vector.has(key))contrast.set(key,(contrast.get(key)||0)+item.weight*similarity*v)
   }
  }
- const weights=[],opinions=new Map()
+ const weights=[],opinions=new Map(),conflicts=[]
  for(const key of new Set([...plus.keys(),...minus.keys()])){
   const p=plus.get(key)||0,n=minus.get(key)||0
+  if(key.startsWith('n')&&Math.min(p,n)>.12&&!loves.includes(key)&&!avoids.includes(key))conflicts.push([key.slice(1),Math.min(p,n)])
   const value=Math.tanh((p-n+.85*(contrast.get(key)||0))/(p+n+1.35))
   if(Math.abs(value)>.04){weights.push([key,value]);opinions.set(key,value)}
  }
@@ -98,19 +167,22 @@ function tasteProfile(except='',seasonName=currentSeason()){
   if(Math.abs(residual)>.07)learned.push([a,b,Math.max(-1,Math.min(1,residual))])
  }
  examples.sort((a,b)=>Math.abs(b[0])-Math.abs(a[0]))
- return {weights,loves,avoids,support,season:seasonal?seasonName:'',counts:[...counts].filter(x=>x[1]>=2),
+ const stages=[...stageVotes].map(([k,[sum,count]])=>[k,sum/(count+.75)]).filter(x=>x[1]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,500)
+ // Keep conflicts local so collectors can resolve them without sharing extra data.
+ if(mixedNotes)mixedNotes.push(...conflicts.sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0]))
+ return {weights,loves,avoids,support,stages,direct:directCount,season:seasonal?seasonName:'',counts:[...counts].filter(x=>x[1]>=2),
   pairs:learned.sort((a,b)=>Math.abs(b[2])-Math.abs(a[2])).slice(0,180),
   examples:[...examples.filter(x=>x[0]>0).slice(0,8),...examples.filter(x=>x[0]<0).slice(0,8)]}
 }
-function tasteWeights(except=''){
- const data=tasteProfile(except),values=new Map(data.weights)
+function tasteWeights(except='',mixedNotes){
+ const data=tasteProfile(except,currentSeason(),mixedNotes),values=new Map(data.weights)
  for(const k of data.loves)values.set(k,1)
  for(const k of data.avoids)values.set(k,-1)
  return values
 }
 function fit(r){
  const data=tasteProfile(r[8])
- const result=evaluateFit(scentVector(r[7],notesOf(r),state.feedback?.[r[8]]?.loud),makeProfile(data),true)
+ const result=evaluateFit(scentVector(r[7],notesOf(r),state.feedback?.[r[8]]?.loud),makeProfile(data),true,stageNotes(r))
  if(result){
   result.season=data.season
   const projection=knownProjection(r[8])
@@ -134,6 +206,7 @@ function fitRows(r,match){
  const {bestId,worstId}=parts.similar
  const reference=(id,label)=>id&&map[id]?label+esc(map[id][0])+' by '+esc(map[id][1]):''
  add('Scents like it',parts.similar.points,[reference(bestId,'Positive match with '),reference(worstId,'Negative match with ')].filter(Boolean).join('. '))
+ if(parts.development)add('How it develops',parts.development.points,parts.development.notes.slice(0,3).map(esc).join(', '))
  add('Notes together',parts.blends.points,[parts.blends.plus.length&&list(parts.blends.plus)+' works for you',parts.blends.minus.length&&list(parts.blends.minus)+' usually does not'].filter(Boolean).join('. '))
  if(parts.limit)add('Score limit',parts.limit.points,'Applied before adjusting for strength')
  if(match.projectionPoints)add('Strength',match.projectionPoints,'Based on how far you like a scent to project')
@@ -176,6 +249,7 @@ function contextPicker(){
 function setContext(k,v){
  state.context={...(state.context?.date===localDay()?state.context:{}),date:localDay(),[k]:v}
  save('Today’s pick updated');rotationIndex=0;updateRotation()
+ planDaily().catch(()=>issue('Daily picks'))
 }
 // Reuse one search index when the network is unavailable.
 let offlineWorker,requestId=0
@@ -220,20 +294,23 @@ function invalidatePicks(){
 async function planDaily(){
  const taste=tasteProfile()
  const exclude=[...excludedPicks()]
- const day=Date.parse(localDay())/86400000,key=JSON.stringify([day,taste,exclude])
+ const day=Date.parse(localDay())/86400000
+ const seasonal={Spring:'floral',Summer:'citrus',Fall:'woody',Winter:'amber'}
+ const hidden=historyList('hiddenPicks'),context=[...new Set([...contextKeys(),seasonal[currentSeason()]])],shelf=state.Shelf.slice(0,150)
+ const key=JSON.stringify([discoveryVersion,day,taste,exclude,hidden,context,shelf])
  if(key===dailyKey&&dailySet.length){dailyPending="";return}
  if(key===dailyPending)return
  dailyPending=key
  const generation=++pickGeneration
  try{
- const d=await requestCatalog({mode:'daily',day,taste,exclude,custom:[]})
+ const d=await requestCatalog({mode:'daily',day,taste,exclude,custom:[],hidden,context,shelf,...viewSignals(day)})
  if(!d.out?.length||generation!==pickGeneration||key!==dailyPending)return
  const records=await Promise.allSettled(d.out.map(loadRow))
  if(generation!==pickGeneration||key!==dailyPending)return
  const selected=availablePicks(records.filter(x=>x.status==='fulfilled').map(x=>x.value[8])).map(id=>map[id])
  if(!selected.length)return
  dailySet=selected.map(r=>r[8]);dailyKey=key
- local.put('daily',JSON.stringify({day,selected}))
+ local.put('daily',JSON.stringify({day,selected,version:discoveryVersion}))
  if(!detail&&page==='Home'&&!slide&&scrollY<30&&!document.querySelector('dialog[open]')){
   deck=null;advance(0)
  }
@@ -253,7 +330,7 @@ function projectionTaste(except=''){
  return result
 }
 function contextBonus(r,intensity=projectionTaste()){
- const matches=contextKeys().filter(v=>r[7].some(a=>a.includes(v)))
+ const matches=[...new Set(contextKeys().filter(v=>r[7].some(a=>a.includes(v))))]
  const conflict=excludedByTaste(r,state)
  const projection=knownProjection(r[8])
  const strength=intensity.get(projection)||0
@@ -352,14 +429,16 @@ function monthlyReport(){
  ${tests.length?`<details><summary>Wear tests · ${tests.length}</summary>${tests.map(id=>preview(map[id],state.trials[id].stage)).join('')}</details>`:''}</section>`
 }
 function dna(){
- const weights=[...tasteWeights()].filter(([k])=>k.startsWith('n')).sort((a,b)=>b[1]-a[1])
+ const mixedNotes=[]
+ const weights=[...tasteWeights('',mixedNotes)].filter(([k])=>k.startsWith('n')).sort((a,b)=>b[1]-a[1])
  const named=new Set(weights.filter(x=>x[1]>0).slice(0,12).map(x=>noteKin(x[0].slice(1))))
- const picks=weights.filter(x=>x[1]>0&&(!named.has(x[0].slice(1))||state.lovedNotes?.includes(x[0].slice(1)))).slice(0,Math.max(4,state.lovedNotes?.length||0))
- const avoid=weights.filter(x=>x[1]<0&&!state.avoidedNotes?.includes(x[0].slice(1))).reverse().slice(0,3)
+ const picks=weights.filter(x=>x[1]>0&&!mixedNotes.includes(x[0].slice(1))&&(!named.has(x[0].slice(1))||state.lovedNotes?.includes(x[0].slice(1)))).slice(0,Math.max(4,state.lovedNotes?.length||0))
+ const avoid=weights.filter(x=>x[1]<0&&!mixedNotes.includes(x[0].slice(1))&&!state.avoidedNotes?.includes(x[0].slice(1))).reverse().slice(0,3)
  return `<section class=analysis><div class=row><h2>Scent DNA</h2><button class=link onclick="editCollector()">Tune</button></div>
  ${picks.length?'':'<p>Choose favorite accords or rate a few scents to build your profile.</p>'}
  <div class=ingredients>${picks.map(([k])=>noteTile(k.slice(1))).join('')}</div>
- ${avoid.length?'<p>Lower rated · '+esc(avoid.map(([k])=>k.slice(1)).join(', '))+'</p>':''}
+ ${avoid.length?'<p>Less often a match</p><div class=ingredients>'+avoid.map(([k])=>noteTile(k.slice(1))).join('')+'</div>':''}
+ ${mixedNotes.length?'<p>Mixed reactions</p><p>These appear in scents you liked and disliked. Tap a note to set a preference, or leave it open.</p><div class=ingredients>'+mixedNotes.map(noteTile).join('')+'</div>':''}
  ${state.avoidedNotes?.length?`<p>Excluded from picks</p><div class=ingredients>${state.avoidedNotes.map(noteTile).join('')}</div>`:''}
  ${state.avoid?.length?'<p>Show less · '+esc(state.avoid.join(', '))+'</p>':''}</section>`
 }
@@ -367,19 +446,33 @@ function dna(){
 // These observations describe one bottle. They never change global exclusions.
 function feedbackPanel(id,expand=false){
  const stars=state['rating'+id],passed=state.trials?.[id]?.stage==='Passed'
- if(!stars&&!passed)return ''
+ if(!stars&&!passed&&!state.Samples.includes(id))return ''
  const f=state.feedback?.[id]||{},notes=notesOf(map[id])
  const disliked=stars?stars<3:passed
  const chips=(key,items)=>items.map((n,i)=>`<button type=button aria-pressed="${!!f[key]?.includes(n)}" onclick="toggleSignal(this,'${key}',${i})">${key==='reasons'?'':noteArt(n,17)}${esc(n)}</button>`).join('')
  return `<details class="signal impressions" ${expand?'open':''}><summary>Refine my recommendations</summary>
- ${stars===3?'':`<h3>${disliked?'What didn’t work?':'What did you like?'}</h3>
+ ${stars===3||(!stars&&!passed)?'':`<h3>${disliked?'What didn’t work?':'What did you like?'}</h3>
  <div class=responses role=group aria-label="Reasons for rating">${chips('reasons',['Blend','Sweetness','Intensity'])}${chips('notes',notes)}</div>
  <div id=projectionFeedback ${f.reasons?.includes('Intensity')?'':'hidden'}>
  <label class=seasonPref>How far did it project?<select onchange="state.feedback[detail].projection=this.value;saveSignal()"><option value="">Unsure</option>${['Intimate','Moderate','Strong'].map(p=>`<option ${knownProjection(id)===p?'selected':''}>${p}</option>`).join('')}</select></label></div>`}
  ${notes.length?`<h3>Which notes stood out?</h3><p>With Blend selected, pick two or more.</p><div class=responses role=group aria-label="Prominent notes">${chips('loud',notes)}</div>`:''}
+ ${stageControls(id)}
  <h3>How does it wear by season?</h3>
  <div class=seasonVotes>${seasons.map((name,i)=>`<label>${name}<select onchange="seasonSignal(${i},Number(this.value))">${[[0,'No opinion'],[1,'Love it'],[-1,'Skip it']].map(([v,label])=>`<option value="${v}" ${(f.seasons?.[name]||0)===v?'selected':''}>${label}</option>`).join('')}</select></label>`).join('')}</div>
  <button class=link onclick="clearSignals()">Clear feedback for this scent</button></details>`
+}
+function stageControls(id){
+ const tiers=stageNotes(map[id])
+ if(tiers.filter(a=>a.length).length<2)return ''
+ const selected=state.feedback?.[id]?.stages||{}
+ return '<h3>How did it develop?</h3><p>Rate each part separately, even if your overall rating is different.</p><div class=stageVotes>'+tiers.map((notes,i)=>notes.length?`<div><strong>${wearStages[i]}</strong><small>${notes.slice(0,3).map(esc).join(' · ')}</small><div class=responses role=group aria-label="${wearStages[i]}">${[[1,'Liked'],[-1,'Disliked']].map(([v,label])=>`<button type=button aria-pressed="${selected[i]===v}" onclick="voteStage(this,${i},${v})">${label}</button>`).join('')}</div></div>`:'').join('')+'</div>'
+}
+function voteStage(button,i,v){
+ const f=((state.feedback??={})[detail]??={})
+ const votes=f.stages??={}
+ if(votes[i]===v)delete votes[i];else votes[i]=v
+ for(const b of button.parentElement.children)b.setAttribute('aria-pressed',String(b===button&&votes[i]===v))
+ saveSignal()
 }
 function saveSignal(){
  invalidatePicks()
@@ -421,4 +514,16 @@ function useSeason(value){
  state.fitSeason=value;invalidatePicks()
  save('Using '+currentSeason()+' preferences')
  render()
+}
+
+function discoveryContext(r){
+ const shelf=shelfCheck(r)
+ const ctx=state.context?.date===localDay()?state.context:null
+ const factors=ctx?contextKeys().slice(3):[]
+ const shared=[...new Set(factors.filter(v=>r[7].some(a=>a.includes(v))))]
+ if(!shelf.valid&&!factors.length)return ''
+ const overlap=shelf.closest?Math.round(100*shelf.overlap.length/(distinctNotes(map[shelf.closest]).length+distinctNotes(r).length-shelf.overlap.length)):0
+ return `<details class="signal discoveryContext"><summary>How it fits your day &amp; shelf</summary>
+ ${shelf.valid?`<h3>Collection fit</h3><p>${shelf.closest?overlap+'% note overlap with '+esc(map[shelf.closest][0]):'No shared notes with your shelf'}.</p>${shelf.newNotes.length?'<p>New to your shelf · '+shelf.newNotes.slice(0,3).map(esc).join(', ')+'</p>':''}`:''}
+ ${factors.length?`<h3>Occasion fit</h3><p>${shared.length?'Matches today’s preferences for '+shared.map(esc).join(', '):'No clear match for today’s weather or occasion'}.</p>`:''}</details>`
 }

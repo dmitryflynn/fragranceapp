@@ -75,6 +75,27 @@ function scentSimilarity(a,b){
  for(const [k,v] of a)dot+=v*(b.get(k)||0)
  return Math.min(1,dot)
 }
+const discoveryVersion=2
+const wearStages=['Opening','Heart','Drydown']
+function stageNotes(r){
+ return r.slice(3,6).map(v=>[...new Set(v.toLowerCase().split(',').map(n=>canonicalNote(n.trim())).filter(n=>n&&n!=='unknown'))])
+}
+// Learn only from explicit observations. Missing stages contribute nothing.
+function stageEffect(tiers,profile,why){
+ if(!profile.stages?.size||!tiers)return 0
+ let sum=0
+ tiers.forEach((notes,i)=>{
+  let effect=0
+  for(const note of notes){
+   const weight=profile.stages.get(i+':'+note)
+   if(!weight)continue
+   effect+=weight
+   if(why)why.push((weight>0?'Liked ':'Disliked ')+note+' in the '+wearStages[i].toLowerCase())
+  }
+  sum+=[.25,.35,.40][i]*Math.tanh(effect/Math.sqrt(notes.length||1))
+ })
+ return 20*sum
+}
 function makeProfile(data){
  const evidence=new Map((data.weights||[]).map(([k,v])=>[featureKey(k),v]))
  const loves=new Set((data.loves||[]).map(featureKey)),avoids=new Set((data.avoids||[]).map(featureKey))
@@ -86,9 +107,17 @@ function makeProfile(data){
   if(!pairs.has(a))pairs.set(a,[])
   pairs.get(a).push([b,w])
  }
- return {evidence,loves,avoids,neighbors,pairs,counts:new Map((data.counts||[]).map(([k,v])=>[featureKey(k),v])),support:data.support||0,season:data.season}
+ return {evidence,loves,avoids,neighbors,pairs,stages:new Map(data.stages||[]),direct:data.direct||0,counts:new Map((data.counts||[]).map(([k,v])=>[featureKey(k),v])),support:data.support||0,season:data.season}
 }
-function evaluateFit(vector,profile,explain=false){
+// A single listed note can consume the entire note budget. Limit its leverage
+// when no other evidence supports it, without weakening hard exclusions.
+function evidenceScale(hits,liked,negative,best,worst,high,low){
+ if(hits!==1||high||low)return 1
+ if(liked&&!negative&&!best&&!worst)return Math.min(1,.41/liked)
+ return 1
+}
+function evaluateFit(vector,profile,explain=false,tiers){
+ const stageWhy=explain?[]:null,stage=stageEffect(tiers,profile,stageWhy)
  let mass=0,positive=0,negative=0,best=0,worst=0,hitCount=0,liked=0,blocked=0,less=0,rank=0
  let explicit=0,bestId,worstId
  const why=explain?[]:null
@@ -119,7 +148,7 @@ function evaluateFit(vector,profile,explain=false){
   if(avoid)accord&&place>=LEADING?less+=importance:blocked+=importance
   if(explain&&(Math.abs(opinion)>=.1||love||avoid))why.push([key,opinion*importance,avoid||love])
  }
- if(!mass||(!hitCount&&!high&&!low&&!profile.neighbors.length))return null
+ if(!mass||(!stage&&!hitCount&&!high&&!low&&!profile.neighbors.length))return null
  for(const [weight,reference,id] of profile.neighbors){
   const proximity=scentSimilarity(reference,vector)*Math.min(1,Math.abs(weight))
   if(weight>0&&proximity>best){best=proximity;bestId=id}
@@ -127,11 +156,11 @@ function evaluateFit(vector,profile,explain=false){
  }
  // Blend overlap with favorite examples and collective evidence. Do not let
  // repeated wears or a long list of weak signals swamp explicit dislikes.
- if(!hitCount&&!high&&!low&&!best&&!worst)return null
+ if(!stage&&!hitCount&&!high&&!low&&!best&&!worst)return null
  const gain=32*positive/mass+24*Math.max(0,best-worst)+18*high+21*Math.min(1,liked)
  const loss=38*negative/mass+27*Math.max(0,worst-best)-18*low+(blocked?20+24*Math.min(1,blocked):0)+60*less
- const support=Math.min(1,.42+.14*Math.log1p(Math.min(profile.support,hitCount+1))+.07*Math.min(reliable,4)+((liked||blocked||less) ? .22 : 0))
- const raw=50+(gain-loss)*support
+ const support=evidenceScale(hitCount,liked,negative,best,worst,high,low)*Math.min(1,.42+.14*Math.log1p(Math.min(profile.support,hitCount+1))+.07*Math.min(reliable,4)+((liked||blocked||less) ? .22 : 0))
+ const raw=50+(gain-loss)*support+stage
  const value=Math.max(2,Math.min(blocked?39:98,raw))
  const result={value,score:Math.round(value),blocked:blocked>0}
  if(explain){
@@ -144,12 +173,13 @@ function evaluateFit(vector,profile,explain=false){
   const learned=sign=>[...new Set(why.filter(x=>!x[2]&&x[1]*sign>0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).map(x=>x[0].slice(1)))].filter((n,i,all)=>!all.some(o=>noteKin(o)===n)).slice(0,4)
   result.raw=raw
   result.parts={
+   development:{points:stage,notes:stageWhy},
    learned:{points:support*(32*positive-38*negative-explicit)/mass,plus:learned(1),minus:learned(-1)},
    similar:{bestId,worstId,points:support*(24*Math.max(0,best-worst)-27*Math.max(0,worst-best))},
    blends:{points:support*18*(high+low),plus:high>.08?[up]:[],minus:low<-.08?[down]:[]},
    chosen:{points:support*(explicit/mass+21*Math.min(1,liked)-(blocked?20+24*Math.min(1,blocked):0)-60*less),plus:chosen(1),minus:chosen(-1)}
   }
-  result.confidence=profile.support<2||!reliable?'Early estimate':profile.support>=6&&reliable>=4?'Strong evidence':'Some evidence'
+  result.confidence=profile.support<2||!reliable?'Early estimate':profile.direct>=6&&reliable>=4&&Math.min(best,worst)<.45?'Strong evidence':'Some evidence'
  }
  return result
 }
