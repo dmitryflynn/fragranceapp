@@ -53,10 +53,6 @@ nav button.on{color:#132c41}
 .detail .facts{padding:17px 0}
 .detail .facts small,.detail .layer small{margin-bottom:8px;letter-spacing:1.5px}
 .detail .layer{border-color:var(--line)}
-.segment{display:flex;border-radius:30px;background:#eaf3fa;padding:4px;margin-bottom:22px}
-.segment button{flex:1;text-align:center;border-radius:30px;min-height:43px;font-size:15px}
-.segment b{color:#5b758a;font-weight:500;margin-left:4px}
-.segment [aria-pressed=true]{background:white;box-shadow:0 1px 5px #1f425117}
 .bare{text-align:center;margin-top:28px;padding:0 0 24px;color:var(--text)}
 .bare h2{margin:22px 0 8px}.bare p{max-width:250px;margin:0 auto 23px;font-size:15px}
 .bottles{gap:24px 15px}.collection .card .art{border-radius:18px 18px 6px 6px;border-bottom:4px solid #dbeaf4;box-shadow:0 5px 8px -5px #4e6f8859}

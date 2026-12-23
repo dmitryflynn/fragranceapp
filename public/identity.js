@@ -62,11 +62,11 @@ document.addEventListener('touchend',e=>{
 },{passive:true})
 function collection(){
  const owned=page==='Shelf',ids=state[page]
- return `<div class=collection><h1>${owned?(state.name?esc(state.name)+'’s shelf':'My shelf'):page==='Samples'?'My samples':'Wishlist'}</h1>
- <div class=segment>${['Shelf','Samples','Wishlist'].map(p=>`<button aria-pressed="${page===p}" onclick="go('${p}')">${p} <b>${state[p].length}</b></button>`).join('')}</div>
+ return `<div class=collection><h1>${page}</h1>
+ <div class="profileTabs shelfTabs" role=group aria-label="Your collection">${['Shelf','Samples','Wishlist'].map(p=>`<button aria-pressed="${page===p}" onclick="go('${p}')">${p}${state[p].length?` <b>${state[p].length}</b>`:''}</button>`).join('')}</div>
  ${ids.length?storeGrid():`<section class=bare>
  <div class=shelfStill aria-hidden=true>${['6458','170','611'].map(id=>`<img class=still${id} src="/bottle/${id}/384?catalog=1" alt="" decoding=async onerror="this.remove()">`).join('')}</div>
- <h2>${owned?'Start your shelf':page==='Samples'?'Try before you buy':'Save a scent for later'}</h2><p>${owned?'Add your first bottle to track wears and get picks from your collection.':page==='Samples'?'Open a fragrance, then choose My log → Track sample. Log wears before committing to a bottle.':'Tap the heart on a fragrance to keep it here.'}</p>
+ <h2>${owned?'Start your shelf':page==='Samples'?'Try before you buy':'Save a scent for later'}</h2><p>${owned?'Add your first bottle to track wears and get picks from your collection.':page==='Samples'?'Open a fragrance, tap My log, then Track sample. Log wears before committing to a bottle.':'Tap the heart on a fragrance to keep it here.'}</p>
  <button class=pill onclick="go('${owned?'Add':'Discover'}')">${owned?'Add a fragrance':'Explore fragrances'} ${icon('right',18)}</button></section>`}
  </div>`
 }
