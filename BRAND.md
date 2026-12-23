@@ -2,7 +2,7 @@
 
 Use the original geometric wordmark with its bottle-shaped O, centered in the header with contextual back and search controls. Keep the cap separate from the body. The stand-alone icon uses obsidian on pale sky or white with a sky-blue cap on obsidian.
 
-Use the Home subheading style for all fragrance names across the app, with sizes adapted to each layout. Only house pages may use house-specific typography, including Newsreader. Use DM Sans for screen headings, numbers, monograms, controls and descriptions, and tracked uppercase DM Sans for house names. Keep primary actions solid ink. Reserve translucent glass for the dock and image controls.
+Use the Home subheading style for all fragrance names across the app, with sizes adapted to each layout. Only house pages may use house-specific typography, including Newsreader. Use DM Sans for screen headings, numbers, monograms, controls and descriptions, and tracked uppercase DM Sans for house names. Keep primary actions solid ink. Reserve translucent glass for image controls. Keep the dock solid so it stays fast.
 
 The palette starts with ink #101C28, muted ink #4D6478, paper #F8FBFD and sky #DEF0FF. Background-free line icons accompany accord names. Use neutral progress bars. Never rely on color alone.
 

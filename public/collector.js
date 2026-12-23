@@ -32,7 +32,7 @@ function personalPage(){
  <section class=analysis><div class=row><h2>Preferences</h2><button class=link onclick="editCollector()">Edit ${icon('right',16)}</button></div>
  ${prefs.length?`<div class="chips wrap">${prefs.map(f=>`<button class=chip onclick="followNote(this.textContent,true)">${esc(f)}</button>`).join('')}</div>`:'<button class="wide pill" onclick="editCollector()">Choose your accords</button>'}</section>
  </div><div data-section=Activity ${profileSection==='Activity'?'':'hidden'}>${journal()}
- <section class=analysis id=rated><h2>My ratings</h2><div id=ratingRows>${rated.length?'Loading…':'<p>Rate a fragrance to see it here.</p><button class=link onclick="go(\'Discover\')">Explore fragrances →</button>'}</div></section>
+ <section class=analysis id=rated><h2>My ratings</h2><div id=ratingRows>${rated.length?'Loading…':'<p>Rate a fragrance to see it here.</p><button class=link onclick="go(\'Discover\')">Explore fragrances '+icon('right',18)+'</button>'}</div></section>
  </div><dialog id=settings aria-labelledby=profileTitle><form onsubmit="saveCollector(event)"><div class=row><h2 id=profileTitle>Edit profile</h2><button type=button class=close onclick="this.closest('dialog').close()">Cancel</button></div><label>Display name<input name=display maxlength=40 placeholder="Your name" value="${esc(state.name)}"></label>
  <h3>Favorite accords</h3><div class=familyGrid>${families.map(f=>familyTile(f,prefs.includes(f))).join('')}</div>
  <label>Accords to avoid, separated by commas<input name=avoid maxlength=250 value="${esc((state.avoid||[]).join(', '))}"></label><button class="pill wide">Save changes</button></form></dialog>`
