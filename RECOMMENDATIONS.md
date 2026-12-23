@@ -12,7 +12,7 @@ Run `npm ci`, then `npm test` to compile the catalog and verify the server, brow
 
 ## Daily discovery
 
-Home reranks a shortlist of 100 candidates. It uses time, season, weather, occasion, recent appearances and the first 150 shelf IDs. Catalog position is excluded. The lead must stay within two fit points of the initial top candidate. A penalty for viewed leads within seven days is soft. The remaining positions favor familiarity, shelf variety and exploration. These policies never change the displayed Scent Fit.
+Home reranks two shortlists of 100 candidates, one of scents that are easy to find and one of everything else, and alternates between them. It uses time, season, weather, occasion, recent appearances and the first 150 shelf IDs. Catalog position is excluded. Leads viewed within seven days are left out unless nothing else fits. See FREE_PLAN.md. The remaining positions favor familiarity, shelf variety and exploration. These policies never change the displayed Scent Fit.
 
 Views stay scoped to the current account on this device. Only featured cards count. The engine uses at most 120 entries from the last 30 days and ignores today's views during reranking. Hide suppresses up to 300 IDs on this device. Settings restores hidden picks without changing ratings. Only IDs needed for filtering and presentation are sent alongside the normal catalog request. No impression timestamps or review text go to the ranking service.
 

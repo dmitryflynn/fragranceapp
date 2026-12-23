@@ -198,6 +198,13 @@ function fit(r){
  }
  return result
 }
+// Scores stay hidden until there is enough to go on. A pass counts as a rating.
+function ratingsLeft(){
+ const passed=Object.keys(state.trials||{}).filter(id=>state.trials[id].stage==='Passed'&&!state['rating'+id])
+ return Math.max(0,steadyRatings-ratedIds().length-passed.length)
+}
+const learning=()=>ratingsLeft()>0
+const scoreText=n=>learning()?'Still learning':n+'/100'
 function fitRows(r,match){
  const {parts}=match,rows=[],list=a=>esc(a.join(', '))
  const add=(title,points,text)=>{if(Math.abs(points)>=.5)rows.push({title,points,text})}
@@ -208,14 +215,22 @@ function fitRows(r,match){
  add('Scents like it',parts.similar.points,[reference(bestId,'Positive match with '),reference(worstId,'Negative match with ')].filter(Boolean).join('. '))
  if(parts.development)add('How it develops',parts.development.points,parts.development.notes.slice(0,3).map(esc).join(', '))
  add('Notes together',parts.blends.points,[parts.blends.plus.length&&list(parts.blends.plus)+' works for you',parts.blends.minus.length&&list(parts.blends.minus)+' usually does not'].filter(Boolean).join('. '))
+ add('Average scent',parts.average.points,parts.average.points<0?'Most scents would earn some of these points with you, so they are taken off':'Most scents would lose some points with you, so they are given back')
  if(parts.limit)add('Score limit',parts.limit.points,'Applied before adjusting for strength')
  if(match.projectionPoints)add('Strength',match.projectionPoints,'Based on how far you like a scent to project')
  return rows
 }
 function fitCard(r){
  const match=fit(r)
- if(!match)return `<div class="signal fitExplain"><strong>Build your scent fit</strong><p>Rate a few scents you know, or tap a note below to love or avoid it.</p></div>`
- const score=match.score,rated=ratedIds().length
+ if(!match)return `<div class="signal fitExplain"><strong>Build your scent fit</strong><p>Tap a note below to love or avoid it.</p><button class=chip onclick="rateKnown()">Rate scents you know ${icon('right',17)}</button></div>`
+ const score=match.score,left=ratingsLeft()
+ // Before the score is steady, say what looks right or wrong without a number.
+ if(left){
+  const likes=match.positive.slice(0,3),dislikes=match.negative.slice(0,3)
+  return `<div class="signal fitExplain fitLearning"><strong>Still learning your taste</strong>
+  ${match.blocked?'<p>Contains something you avoid.</p>':''}${likes.length?'<p>Looks right: '+esc(likes.join(', '))+'</p>':''}${dislikes.length&&!match.blocked?'<p>Might not suit you: '+esc(dislikes.join(', '))+'</p>':''}
+  <button class=chip onclick="rateKnown()">Rate ${left} more to see your score ${icon('right',17)}</button></div>`
+ }
  const verdict=match.blocked?'Contains something you avoid':score>=75?'A strong match for you':score>=60?'A good match for you':score>=45?'Could go either way':'Probably not your style'
  const rows=fitRows(r,match)
  // Whole points should add up to the score people see.
@@ -232,7 +247,7 @@ function fitCard(r){
  <p class=fitLead>Every scent starts at 50</p>
  <ul class=fitRows>${rows.map((x,i)=>`<li><div><strong>${x.title}</strong>${x.text?`<p>${x.text}.</p>`:''}</div><span class="${shown[i]<0?'down':''}">${signed(shown[i])}</span></li>`).join('')||'<li><div><p>Nothing here strongly matches or clashes with your taste yet.</p></div></li>'}</ul>
  ${limited?'<p>Capped at '+score+(match.blocked&&score===39?' because it has something you avoid':'')+'.</p>':''}
- ${rated<6&&match.confidence!=='Strong evidence'?'<p class=fitHint>Rate about six scents for a steadier score</p>':''}</details>`
+</details>`
 }
 
 function contextKeys(){
@@ -329,16 +344,54 @@ function projectionTaste(except=''){
  }
  return result
 }
+// How well each season's character suits the day. Values run from -1 to 1.
+const weatherFit={
+ Warm:{Summer:1,Spring:.5,Fall:-.6,Winter:-1},
+ Cool:{Winter:1,Fall:.7,Spring:-.4,Summer:-1},
+ Rain:{Fall:1,Spring:.4,Winter:.2,Summer:-.7}
+}
+const oppositeSeason={Spring:'Fall',Summer:'Winter',Fall:'Spring',Winter:'Summer'}
+// Accords that help or hurt for an occasion. Work favors quiet and clean.
+const occasionFit={
+ Work:[/fresh$|citrus|musky|powdery|soapy|aromatic|iris|\btea\b/,/sweet|\boud\b|animalic|tobacco|smoky|caramel|leather/],
+ Casual:[/citrus|green|fruity|aquatic|marine|fresh$|coconut/,/\boud\b|smoky|animalic|incense/],
+ Evening:[/amber|vanilla|sweet|warm spicy|leather|\boud\b|tobacco|rum|cacao|coffee/,/citrus|aquatic|marine|green|ozonic/],
+ Formal:[/woody|iris|leather|aromatic|powdery|earthy|white floral/,/fruity|sweet|aquatic|coconut|caramel/]
+}
+// Points for wearing a scent today, with the reasons people see.
+function dayFit(r){
+ const ctx=state.context?.date===localDay()?state.context:{},reasons=[]
+ const scores=seasonScores(r),total=scores.reduce((n,x)=>n+x[1],0)
+ let points=0
+ if(total){
+  // Real weather beats the calendar, which only nudges.
+  const now=currentSeason(),target=weatherFit[ctx.weather]
+  const suits=scores.reduce((n,[name,v])=>n+v/total*(target?target[name]:name===now?1:name===oppositeSeason[now]?-1:0),0)
+  points+=(target?30:12)*suits
+  if(suits>.2)reasons.push(target?'Suits '+{Warm:'warm weather',Cool:'cool weather',Rain:'a rainy day'}[ctx.weather]:'Suits '+now.toLowerCase())
+ }
+ const chosen=occasionFit[ctx.occasion]
+ const [good,bad]=chosen||occasionFit[new Date().getHours()>=18?'Evening':'Casual']
+ // The first accords describe a scent best, so they count most.
+ let match=0,mass=0
+ r[7].forEach((a,i)=>{const w=1/(1+.5*i);mass+=w;match+=good.test(a)?w:bad.test(a)?-w:0})
+ if(mass)match/=mass
+ points+=(chosen?20:5)*match
+ if(chosen&&match>.2)reasons.push({Work:'Easy to wear at work',Casual:'Good for a casual day',Evening:'Made for evening',Formal:'Dresses up well'}[ctx.occasion])
+ // A loud scent is a poor desk neighbor.
+ if(ctx.occasion==='Work'&&knownProjection(r[8])==='Strong')points-=8
+ return {points,reasons}
+}
 function contextBonus(r,intensity=projectionTaste()){
- const matches=[...new Set(contextKeys().filter(v=>r[7].some(a=>a.includes(v))))]
- const conflict=excludedByTaste(r,state)
+ if(excludedByTaste(r,state))return {boost:-100,explanation:'Contains an avoided note or accord'}
+ const day=dayFit(r),matches=[...day.reasons]
  const projection=knownProjection(r[8])
  const strength=intensity.get(projection)||0
  const preferred=state.feedback?.[r[8]]?.seasons?.[currentSeason()]
- if(preferred===1)matches.push(currentSeason()+' favorite')
+ if(preferred===1)matches.unshift(currentSeason()+' favorite')
  if(strength)matches.push(projection+' projection'+(strength<0?' · less preferred':''))
- const boost=10*Math.tanh(strength)+(preferred===1?12:0)+matches.filter(m=>!m.includes(' ')).length*5+(state.prefs.some(a=>r[7].includes(a))?4:0)+(notesOf(r).some(n=>state.lovedNotes?.includes(n))?5:0)
- return {boost:conflict?-100:boost,explanation:conflict?'Contains an avoided note or accord':[...new Set(matches)].slice(0,2).join(' · ')}
+ const boost=day.points+10*Math.tanh(strength)+(preferred===1?12:0)+(state.prefs.some(a=>r[7].includes(a))?4:0)+(notesOf(r).some(n=>state.lovedNotes?.includes(n))?5:0)
+ return {boost,explanation:[...new Set(matches)].slice(0,2).join(' · ')}
 }
 function bottleStats(id){
  const b=state.inventory[id]||{},count=state.wears.filter(x=>x.id===id).length
@@ -355,9 +408,9 @@ function overlapPercent(r){
 }
 function compareInsights(rows,pair){
  const a=rows.map(r=>fit(r)),common=seasonOf(rows[0]).filter(v=>seasonOf(rows[1]).includes(v))
- const pick=a.every(Boolean)&&a[0].score!==a[1].score?rows[Number(a[1].score>a[0].score)]:null
+ const pick=!learning()&&a.every(Boolean)&&a[0].score!==a[1].score?rows[Number(a[1].score>a[0].score)]:null
  return `${pick?`<p class=signal>Closer to your taste · <strong>${esc(pick[0])}</strong></p>`:''}
- ${pair('Scent fit',(r,i)=>a[i]?a[i].score+'/100':'Unrated')}
+ ${pair('Scent fit',(r,i)=>a[i]?scoreText(a[i].score):'Unrated')}
  ${pair('Closest shelf overlap',r=>overlapPercent(r)==null?'—':overlapPercent(r)+'%')}
  ${pair('Paid per ml',r=>{const n=bottleStats(r[8]).perMl;return n==null?'—':dollars(n)})}
  ${pair('Wear test',r=>{const t=state.trials?.[r[8]];return [t?.hours?t.hours+' h':'',t?.projection].filter(Boolean).join(' · ')})}
@@ -518,12 +571,12 @@ function useSeason(value){
 
 function discoveryContext(r){
  const shelf=shelfCheck(r)
- const ctx=state.context?.date===localDay()?state.context:null
- const factors=ctx?contextKeys().slice(3):[]
- const shared=[...new Set(factors.filter(v=>r[7].some(a=>a.includes(v))))]
- if(!shelf.valid&&!factors.length)return ''
+ const ctx=state.context?.date===localDay()?state.context:{}
+ // Speak about the day only once someone has said what it is like.
+ const asked=!!(weatherFit[ctx.weather]||occasionFit[ctx.occasion]),reasons=asked?dayFit(r).reasons:[]
+ if(!shelf.valid&&!asked)return ''
  const overlap=shelf.closest?Math.round(100*shelf.overlap.length/(distinctNotes(map[shelf.closest]).length+distinctNotes(r).length-shelf.overlap.length)):0
  return `<details class="signal discoveryContext"><summary>How it fits your day &amp; shelf</summary>
  ${shelf.valid?`<h3>Collection fit</h3><p>${shelf.closest?overlap+'% note overlap with '+esc(map[shelf.closest][0]):'No shared notes with your shelf'}.</p>${shelf.newNotes.length?'<p>New to your shelf · '+shelf.newNotes.slice(0,3).map(esc).join(', ')+'</p>':''}`:''}
- ${factors.length?`<h3>Occasion fit</h3><p>${shared.length?'Matches today’s preferences for '+shared.map(esc).join(', '):'No clear match for today’s weather or occasion'}.</p>`:''}</details>`
+ ${asked?`<h3>Today</h3><p>${reasons.length?reasons.join('. '):'Not the best fit for today’s weather or occasion'}.</p>`:''}</details>`
 }

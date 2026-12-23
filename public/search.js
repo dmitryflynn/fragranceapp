@@ -96,7 +96,7 @@ function fastFit(profile){
   const gain=32*positive/mass+24*Math.max(0,best-worst)+18*high+21*Math.min(1,liked)
   const loss=38*negative/mass+27*Math.max(0,worst-best)-18*low+60*less
   const support=evidenceScale(hits,liked,negative,best,worst,high,low)*Math.min(1,.42+.14*Math.log1p(Math.min(profile.support,hits+1))+.07*Math.min(reliable,4)+(liked||less?.22:0))
-  return Math.max(2,Math.min(98,50+(gain-loss)*support+stage-profile.typical))
+  return Math.max(2,Math.min(98,50+curve(((gain-loss)*support+stage-profile.shift)*profile.scale)))
  }
 }
 // Picks come from two shortlists. `shops` holds scents people can realistically
@@ -104,7 +104,7 @@ function fastFit(profile){
 // them, so a page always mixes something to go and smell with something new.
 const shortlist=100
 // An easy-to-find scent must stay this close to the best alternative.
-const mixMargin=10
+const mixMargin=10,similarMargin=25
 function offer(list,candidate){
  list.push(candidate)
  list.sort((a,b)=>b.quality-a.quality)
@@ -141,7 +141,7 @@ function recommendations(m){
   if(similar){
    quality=0
    for(let j=starts[i];j<starts[i+1];j++)quality+=values[j]*dense[ids[j]]
-   if(!quality||profile.avoids.size&&(hasNote(x.notes,avoidedNotes(profile))||leadsWith(x.r[7],avoidedAccords(profile))))continue
+   if(!quality&&!compared.has(id)||profile.avoids.size&&(hasNote(x.notes,avoidedNotes(profile))||leadsWith(x.r[7],avoidedAccords(profile))))continue
    quality=100*Math.min(1,quality)
    // Known comparisons lead. A shared audience breaks near ties.
    if(compared.has(id))quality+=200
@@ -159,7 +159,7 @@ function recommendations(m){
    // Reward informative listings on a cold start, never their order in the index.
    if(!value)quality+=Math.min(1,x.notes.length/5)*.6+Math.min(1,x.r[7].length/3)*.4
    // Lean toward well-known scents. Undated records and short runs are hard to try.
-   if(ease===2)quality+=2
+   if(ease===2)quality+=4
    else if(!ease&&(!Number(x.r[2])||shortRun.test(x.r[0])))quality-=4
   }
   const list=ease?shops:finds
@@ -206,7 +206,7 @@ function recommendations(m){
   // Similar shows the closest match on even slots and a findable one on odd slots.
   // Daily and taste picks alternate, findable first.
   let list
-  if(similar)list=shopRank>=findRank||slot%2&&shopRank>=findRank-mixMargin?shops:finds
+  if(similar)list=shopRank>=findRank||slot%2&&shopRank>=findRank-similarMargin?shops:finds
   else list=slot%2?(findRank>=shopRank-mixMargin?finds:shops):(shopRank>=findRank-mixMargin?shops:finds)
   let best=list===shops?shop:find
   if(daily&&slot===3){

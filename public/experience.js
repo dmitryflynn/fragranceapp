@@ -1,5 +1,5 @@
 function welcome(){
- if(local.get('welcomed')||state.name||state.Shelf.length||state.prefs.length)return ''
+ if(local.get('welcomed')||state.name||state.Shelf.length||state.prefs.length)return knownPrompt()
  return `<div class="signal invitation"><button onclick="buildProfile()"><strong>Find your scent profile</strong><br>Choose the accords you love ${icon('right',15)}</button><button class=circle aria-label="Dismiss" onclick="local.put('welcomed','yes');this.parentElement.remove()">×</button></div>`
 }
 function settingsPanel(){
@@ -118,6 +118,90 @@ function noteLens(label){
  };d.showModal()
 }
 
+// People who already set up can still answer the same five questions from Home.
+function knownPrompt(){
+ const left=ratingsLeft()
+ if(!left||local.get('knownLater'))return ''
+ return `<div class="signal invitation"><button onclick="rateKnown()"><strong>Rate scents you know</strong><br>${left} more to unlock your scores ${icon('right',15)}</button><button class=circle aria-label="Dismiss" onclick="local.put('knownLater','yes');this.parentElement.remove()">×</button></div>`
+}
+// The three answers are ordinary star ratings, so everything else already
+// understands them and people can fine-tune one later on its page.
+const knownAnswers=[[5,'Love'],[4,'Like'],[2,'Not for me']]
+const answerFor=stars=>stars===5?5:stars===4?4:stars&&stars<3?2:0
+// A picker of well-known bottles plus search. `votes` maps id to stars and is only
+// a draft. Nothing is saved until saveKnown().
+function knownPicker(host,votes,changed){
+ host.innerHTML=`<input type=search placeholder="Search any fragrance" aria-label="Search fragrances to rate"><p class=knownCount role=status></p><div class=knownGrid></div>`
+ const search=host.querySelector('input'),grid=host.querySelector('.knownGrid'),count=host.querySelector('.knownCount')
+ let timer,asked=0
+ const total=()=>[...votes.values()].filter(Boolean).length
+ const tally=()=>{const left=steadyRatings-total();count.textContent=left>0?`Rate ${left} more if you can. Skip any you have not smelled.`:`${total()} rated. Add more or continue.`}
+ const tile=([id,name,house])=>{
+  const row=map[id]||[name,house]
+  return `<div class="joinNote knownScent" role=group aria-label="${esc(row[0])} by ${esc(row[1])}">${bottleImage(id,row)}<strong>${esc(row[0])}</strong><small>${esc(row[1])}</small>
+  <div class=noteVotes>${knownAnswers.map(([stars,label])=>`<button type=button data-id="${id}" data-stars=${stars} aria-label="${label} ${esc(row[0])}" aria-pressed="${votes.get(id)===stars}">${label}</button>`).join('')}</div></div>`
+ }
+ const draw=list=>{grid.innerHTML=list.map(tile).join('')||'<p>No matches. Try a shorter name.</p>'}
+ // Rated scents found through search stay visible above the usual list.
+ const usual=()=>{
+  const known=new Set(familiarScents.map(x=>x[0]))
+  return [...[...votes].filter(([id,v])=>v&&!known.has(id)&&map[id]).map(([id])=>[id]),...familiarScents]
+ }
+ grid.onclick=e=>{
+  const b=e.target.closest('[data-stars]');if(!b)return
+  const {id}=b.dataset,stars=Number(b.dataset.stars)
+  votes.set(id,votes.get(id)===stars?0:stars)
+  for(const x of b.parentElement.children)x.setAttribute('aria-pressed',String(votes.get(id)===Number(x.dataset.stars)))
+  tally();changed?.()
+ }
+ // Enter should search, not submit the setup form.
+ search.onkeydown=e=>{if(e.key==='Enter')e.preventDefault()}
+ search.oninput=()=>{
+  clearTimeout(timer)
+  const q=search.value.trim(),mine=++asked
+  if(!q)return draw(usual())
+  timer=setTimeout(async()=>{
+   const d=await requestCatalog({mode:'search',q,start:0,custom:[]})
+   if(mine!==asked||!grid.isConnected)return
+   if(d.error){grid.innerHTML='<p>Search is unavailable. Try again.</p>';return}
+   const found=d.out.slice(0,12);found.forEach(register);draw(found.map(r=>[r[8]]))
+  },180)
+ }
+ draw(usual());tally()
+}
+const knownDraft=()=>new Map(ratedIds().map(id=>[id,answerFor(state['rating'+id])]))
+// Only answers that changed are written, so an exact 1 or 3 star rating survives.
+async function saveKnown(votes){
+ const before=knownDraft(),edits=[...votes].filter(([id,stars])=>stars!==(before.get(id)||0))
+ // Full records are needed to learn from a scent, so skip any that fail to load.
+ const rows=await Promise.allSettled(edits.map(([id])=>loadRow(id)))
+ let missed=0
+ edits.forEach(([id,stars],i)=>{
+  if(rows[i].status==='rejected'){missed++;return}
+  // Tapping the same star again clears it, which is what changeRating expects.
+  changeRating(id,stars||state['rating'+id])
+ })
+ return missed
+}
+function rateKnown(){
+ if(document.querySelector('dialog[open]'))return
+ const dialog=document.createElement('dialog'),votes=knownDraft()
+ dialog.className='joinFlow';dialog.setAttribute('aria-labelledby','knownTitle')
+ dialog.innerHTML=`<form><div class=row><h2 id=knownTitle tabindex=-1>Scents you know</h2><button type=button class=link data-exit>Cancel</button></div><div class=joinBody></div><footer><button class=pill>Save ratings</button></footer></form>`
+ knownPicker(dialog.querySelector('.joinBody'),votes)
+ dialog.querySelector('[data-exit]').onclick=()=>dialog.close()
+ dialog.querySelector('form').onsubmit=async e=>{
+  e.preventDefault()
+  if(staleTab()){dialog.close();return staleWarning()}
+  const button=dialog.querySelector('.pill');button.disabled=true
+  const missed=await saveKnown(votes)
+  dialog.close();deck=null;slide=0
+  save(missed?missed+' could not be saved. Try again.':'Ratings saved');render()
+ }
+ dialog.onclose=()=>dialog.remove()
+ document.body.append(dialog);dialog.showModal();dialog.querySelector('h2').focus()
+}
+
 // Keep the draft separate until the collector explicitly saves it.
 const starterNotes=['bergamot','jasmine','vetiver','vanilla','rose','oud','amber','coffee','pineapple','lily','musk','patchouli','sandalwood','lavender','leather','tobacco']
 function familyTile(f,selected){
@@ -134,7 +218,8 @@ function buildProfile(){
  dialog.className='joinFlow'
  dialog.setAttribute('aria-labelledby','joinTitle')
  const draft={name:state.name,prefs:new Set(state.prefs),lovedNotes:new Set((state.lovedNotes||[]).map(canonicalNote)),avoidedNotes:new Set((state.avoidedNotes||[]).map(canonicalNote)),fitSeason:state.fitSeason||''}
- const titles=['Welcome to KOLONE','What draws you in?','Fine-tune your picks','Your scent profile']
+ const votes=knownDraft()
+ const titles=['Welcome to KOLONE','What draws you in?','Scents you know','Fine-tune your picks']
  let step=0
  const toggle=(key,label)=>{
   const set=draft[key]
@@ -145,14 +230,13 @@ function buildProfile(){
   }
  }
  function paint(){
-  const row=(key,label)=>`<div><small>${label}</small><p>${draft[key].size?`<span class=chosenList>${[...draft[key]].map(n=>`<span>${key==='prefs'?familyArt(n):noteArt(n)}${esc(n)}</span>`).join('')}</span>`:'Open to anything'}</p></div>`
   const pages=[
    `<p>Choose a few favorites to personalize your first recommendations.</p>
    <label>Display name<input name=display autocomplete=nickname maxlength=40 required placeholder="Your name" value="${esc(draft.name)}"></label>
    <label>Season for recommendations<select name=season><option value="">Automatic · ${calendarSeason()}</option>${seasons.map(s=>`<option ${draft.fitSeason===s?'selected':''}>${s}</option>`).join('')}</select></label>`,
    `<div class=familyGrid>${families.map(f=>familyTile(f,draft.prefs.has(f))).join('')}</div>`,
-   `<p>Tap a photo to love a note. Choose Avoid to keep it out of daily picks.</p><div class=noteGrid>${starterNotes.map(n=>noteCard(n,draft)).join('')}</div>`,
-   `<div class=joinReview>${row('prefs','Favorite accords')}${row('lovedNotes','Notes to seek out')}${row('avoidedNotes','Notes to skip')}<small>Season</small><p>${draft.fitSeason||'Automatic'}</p></div>
+   '<div class=knownHost></div>',
+   `<p>Tap a photo to love a note. Choose Avoid to keep it out of daily picks.</p><div class=noteGrid>${starterNotes.map(n=>noteCard(n,draft)).join('')}</div>
    <p>Saved on this device. Enable backup in Settings to sync with your other devices.</p>`
   ]
   dialog.innerHTML=`<form><div class=row><small>Step ${step+1} of 4</small><button type=button class=link data-exit>Later</button></div>
@@ -168,7 +252,8 @@ function buildProfile(){
    toggle(b.dataset.choice,b.dataset.label)
    for(const el of buttons)el.setAttribute('aria-pressed',String(draft[el.dataset.choice].has(el.dataset.label)))
   }
-  form.onsubmit=e=>{
+  if(step===2)knownPicker(form.querySelector('.knownHost'),votes)
+  form.onsubmit=async e=>{
    e.preventDefault()
    if(!step){
     draft.name=form.elements.display.value.trim()
@@ -178,8 +263,10 @@ function buildProfile(){
    if(step<3){step++;paint();return}
    if(staleTab()){dialog.close();return staleWarning()}
    Object.assign(state,{name:draft.name,fitSeason:draft.fitSeason,prefs:[...draft.prefs],avoid:(state.avoid||[]).filter(v=>!draft.prefs.has(v)),lovedNotes:[...draft.lovedNotes],avoidedNotes:[...draft.avoidedNotes]})
+   form.querySelector('.pill').disabled=true
+   const missed=await saveKnown(votes)
    local.put('daily','null');dailySet=[];dailyKey='';dailyPending='';deck=null;slide=0
-   dialog.close();save('Profile saved');if(!unsaved)local.put('welcomed','yes')
+   dialog.close();save(missed?'Profile saved. '+missed+' ratings could not be saved.':'Profile saved');if(!unsaved)local.put('welcomed','yes')
    render()
   }
   form.querySelector('h2').focus()

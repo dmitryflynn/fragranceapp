@@ -11,7 +11,7 @@ for(const row of items)for(const [prefix,col] of [['a',5],['n',6]]){
 // Very rare materials receive the same capped weight. Keep the phone payload small.
 const common=Object.fromEntries([...frequency].filter(([,count])=>count>=items.length*.004))
 // A yardstick for scores: every fourth scent on our own list of well-known ones.
-// See typicalPoints in model.js. Ids missing from the catalog are skipped.
+// See yardstick in model.js. Ids missing from the catalog are skipped.
 const staples=vm.runInNewContext(fs.readFileSync('public/stock.js','utf8')+';[...familiarScents,...stapleScents].map(x=>x[0])')
 const byId=new Map(items.map(row=>[row[0],row]))
 const panel=staples.filter((id,i)=>i%4===0&&byId.has(id)).map(id=>[byId.get(id)[5].map(i=>words[i]),byId.get(id)[6].map(i=>words[i])])

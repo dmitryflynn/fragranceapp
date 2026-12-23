@@ -1,7 +1,7 @@
 const fs=require('fs'),assert=require('assert'),vm=require('vm')
 const read=k=>JSON.parse(fs.readFileSync((k.startsWith('data/')?'.compiled/':'public/')+k))
 const shards=Array.from({length:128},(_,i)=>read('data/'+i+'.json'))
-const model=fs.readFileSync('public/frequency.js','utf8')+'\n'+fs.readFileSync('public/model.js','utf8')
+const model=fs.readFileSync('public/frequency.js','utf8')+'\n'+fs.readFileSync('public/model.js','utf8')+'\n'+fs.readFileSync('public/stock.js','utf8')
 let response
 const ctx={importScripts(){},fetch:async k=>({json:async()=>read(k)}),postMessage:d=>response=d}
 vm.createContext(ctx);vm.runInContext(model+'\n'+fs.readFileSync('public/search.js','utf8'),ctx)

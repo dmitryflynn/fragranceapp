@@ -76,7 +76,7 @@ function related(){
  host.innerHTML='<div class=skeleton aria-label="Finding matches" role=status></div>'
  ask({mode,seed,taste,hidden:historyList('hiddenPicks'),exclude:detail?[detail]:[...ids,...(deck||[]),...dailySet,...excludedPicks()]},d=>{
  if(d.error){host.innerHTML='<button class=chip onclick="related()">Retry matches</button>';return}
- host.innerHTML=d.out.length?d.out.map(x=>preview(x.r,(detail?'Shared · ':x.score+'/100 · ')+[...new Set(x.shared)].slice(0,3).join(' · '))).join(''):'<p>No close matches yet.</p>'
+ host.innerHTML=d.out.length?d.out.map(x=>preview(x.r,(!detail?learning()?'':x.score+'/100 · ':comparedWith(detail).includes(x.r[8])?'Often compared · ':'Shared · ')+[...new Set(x.shared)].slice(0,3).join(' · '))).join(''):'<p>No close matches yet.</p>'
  })
 }
 function results(){

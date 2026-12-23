@@ -75,7 +75,7 @@ function scentSimilarity(a,b){
  for(const [k,v] of a)dot+=v*(b.get(k)||0)
  return Math.min(1,dot)
 }
-const discoveryVersion=2
+const discoveryVersion=3
 const wearStages=['Opening','Heart','Drydown']
 function stageNotes(r){
  return r.slice(3,6).map(v=>[...new Set(v.toLowerCase().split(',').map(n=>canonicalNote(n.trim())).filter(n=>n&&n!=='unknown'))])
@@ -97,16 +97,22 @@ function stageEffect(tiers,profile,why){
  return 20*sum
 }
 // Common notes such as bergamot and musk used to lift nearly every scent above
-// 50. The build ships about 60 well-known scents as a yardstick. Whatever the
-// middle one would earn with this person is subtracted from every score, so 50
-// means "average for you" and half of familiar scents land on either side.
+// 50. The build ships about 60 well-known scents as a yardstick, and each person's
+// scores are measured against what those would earn.
+//  shift: what the middle scent earns. Taken off, so 50 means average for you.
+//  scale: stretches narrow results so a clear favorite reads as one. Capped, so
+//         thin evidence cannot look like certainty.
+const maxGain=48
+// Eases off toward either end, so 95 and up stays rare.
+const curve=x=>maxGain*Math.tanh(x/maxGain)
 let panelVectors
-function typicalPoints(profile){
+function yardstick(profile){
  panelVectors??=(scentCounts.panel||[]).map(([accords,notes])=>scentVector(accords,notes))
- if(!panelVectors.length)return 0
+ if(!panelVectors.length)return {shift:0,scale:1}
  // Scents with nothing in common earn no points, and still count as average.
- const points=panelVectors.map(v=>(evaluateFit(v,profile)?.raw??50)-50).sort((a,b)=>a-b)
- return points[points.length>>1]
+ const points=panelVectors.map(v=>evaluateFit(v,profile)?.points||0),middle=list=>list.sort((a,b)=>a-b)[list.length>>1]
+ const shift=middle(points),spread=middle(points.map(x=>Math.abs(x-shift)))
+ return {shift,scale:spread?Math.max(1,Math.min(2.2,10/spread)):1}
 }
 // Below this many ratings the app says "Still learning" instead of a number.
 const steadyRatings=5
@@ -121,8 +127,8 @@ function makeProfile(data){
   if(!pairs.has(a))pairs.set(a,[])
   pairs.get(a).push([b,w])
  }
- const profile={typical:0,evidence,loves,avoids,neighbors,pairs,stages:new Map(data.stages||[]),direct:data.direct||0,counts:new Map((data.counts||[]).map(([k,v])=>[featureKey(k),v])),support:data.support||0,season:data.season}
- profile.typical=typicalPoints(profile)
+ const profile={shift:0,scale:1,evidence,loves,avoids,neighbors,pairs,stages:new Map(data.stages||[]),direct:data.direct||0,counts:new Map((data.counts||[]).map(([k,v])=>[featureKey(k),v])),support:data.support||0,season:data.season}
+ Object.assign(profile,yardstick(profile))
  return profile
 }
 // A single listed note can consume the entire note budget. Limit its leverage
@@ -176,9 +182,9 @@ function evaluateFit(vector,profile,explain=false,tiers){
  const gain=32*positive/mass+24*Math.max(0,best-worst)+18*high+21*Math.min(1,liked)
  const loss=38*negative/mass+27*Math.max(0,worst-best)-18*low+(blocked?20+24*Math.min(1,blocked):0)+60*less
  const support=evidenceScale(hitCount,liked,negative,best,worst,high,low)*Math.min(1,.42+.14*Math.log1p(Math.min(profile.support,hitCount+1))+.07*Math.min(reliable,4)+((liked||blocked||less) ? .22 : 0))
- const raw=50+(gain-loss)*support+stage-profile.typical
+ const points=(gain-loss)*support+stage,wide=(points-profile.shift)*profile.scale,raw=50+curve(wide)
  const value=Math.max(2,Math.min(blocked?39:98,raw))
- const result={value,raw,score:Math.round(value),blocked:blocked>0}
+ const result={value,raw,points,score:Math.round(value),blocked:blocked>0}
  if(explain){
   const names=sign=>[...new Set(why.filter(x=>x[1]*sign>0).sort((a,b)=>Number(b[2])-Number(a[2])||Math.abs(b[1])-Math.abs(a[1])).map(x=>x[0].slice(1)))].filter((n,i,all)=>!all.some(o=>noteKin(o)===n)).slice(0,3)
   result.positive=names(1);result.negative=names(-1)
@@ -188,13 +194,16 @@ function evaluateFit(vector,profile,explain=false,tiers){
   const chosen=sign=>[...new Set(why.filter(x=>x[2]&&x[1]*sign>0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).map(x=>x[0].slice(1)))].slice(0,4)
   const learned=sign=>[...new Set(why.filter(x=>!x[2]&&x[1]*sign>0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).map(x=>x[0].slice(1)))].filter((n,i,all)=>!all.some(o=>noteKin(o)===n)).slice(0,4)
   result.parts={
-   typical:{points:-profile.typical},
+   average:{points:-profile.shift},
    development:{points:stage,notes:stageWhy},
    learned:{points:support*(32*positive-38*negative-explicit)/mass,plus:learned(1),minus:learned(-1)},
    similar:{bestId,worstId,points:support*(24*Math.max(0,best-worst)-27*Math.max(0,worst-best))},
    blends:{points:support*18*(high+low),plus:high>.08?[up]:[],minus:low<-.08?[down]:[]},
    chosen:{points:support*(explicit/mass+21*Math.min(1,liked)-(blocked?20+24*Math.min(1,blocked):0)-60*less),plus:chosen(1),minus:chosen(-1)}
   }
+  // Shrink every part alike, so they still add up to the score people see.
+  const share=wide?(raw-50)/wide*profile.scale:1
+  for(const part of Object.values(result.parts))part.points*=share
   result.confidence=profile.support<2||!reliable?'Early estimate':profile.direct>=6&&reliable>=4&&Math.min(best,worst)<.45?'Strong evidence':'Some evidence'
  }
  return result

@@ -273,9 +273,21 @@ console.log('Logo fallback, retailer links and unit price checks passed')
 assert(['oud','agarwood (oud)'].every(n=>run('noteArt('+JSON.stringify(n)+')').includes('botanicals/oud.webp'))&&run("noteArt('haitian vetiver')").includes('botanicals/vetiver.webp'))
 assert(fs.existsSync('public/botanicals/oud.webp')&&fs.existsSync('public/botanicals/vetiver.webp'))
 {
+ // Weather and occasion move What to Wear in the direction people expect.
+ const kept=run('JSON.stringify(state)')
+ const lead=(ctxValue)=>{ctx.__day=ctxValue;return run("(()=>{state.context={date:localDay(),...__day};const f=a=>dayFit(['x','y',2020,'','','','',a,'1']).points;return f(['citrus','aquatic','fresh'])-f(['amber','vanilla','warm spicy'])})()")}
+ assert(lead({weather:'Warm'})>20&&lead({weather:'Cool'})<-20)
+ assert(lead({occasion:'Work'})>10&&lead({occasion:'Evening'})<-10)
+ ctx.__saved=kept;run('state=JSON.parse(__saved)')
+}
+{
  // The breakdown must explain the number, to the point.
  const kept=run('JSON.stringify(state)')
  run("Object.assign(state,{lovedNotes:['vanilla'],avoidedNotes:['oud'],prefs:['sweet'],avoid:['powdery'],Shelf:['430'],rating430:5,rating9828:2,rating472:4})")
+ // No number until five ratings, then the full breakdown.
+ assert(!/\/100/.test(run("fitCard(map['6458'])"))&&run('ratingsLeft()')===2&&run("fitCard(map['6458'])").includes('Rate 2 more'))
+ run("Object.assign(state,{rating33519:4,rating3865:2})")
+ assert.equal(run('ratingsLeft()'),0)
  let checked=0
  for(const id of run('Object.keys(map)')){
   ctx.__id=id
@@ -392,7 +404,7 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
 // Shelf ownership alone can contribute, even without a single rating.
 {
  const saved=run('JSON.stringify(state)')
- run("map.testShelf=['Test','House','','lily','','','',['floral'],'testShelf'];state={Shelf:['testShelf'],Samples:[],Wishlist:[],wears:[],prefs:[],feedback:{},fitSeason:'Winter'}")
+ run("map.testShelf=['Test','House','','lily','','','',['floral'],'testShelf'];state={Shelf:['testShelf'],Samples:[],Wishlist:[],wears:[],prefs:[],feedback:{},fitSeason:'Winter',rating9001:3,rating9002:3,rating9003:3,rating9004:3,rating9005:3}")
  const card=run("fitCard([...map.testShelf.slice(0,8),'unrated'])")
  assert(card.includes('Patterns in your activity')&&!card.includes('usually rate'))
  run('delete map.testShelf;state='+saved)
