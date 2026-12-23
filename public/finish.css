@@ -367,3 +367,55 @@ html[data-theme=Dark] .shelfStill{background:radial-gradient(ellipse at 50% 60%,
 html[data-theme=Dark] .shelfStill:before{background:linear-gradient(#ffffff50,#0b162640);border-color:#ffffff6e}
 html body main :is(.tileImage,.portrait) .art.bottle{background:radial-gradient(ellipse at 50% 37%,#fff 4%,var(--wash,#e8f1f8) 85%)}
 html[data-theme=Dark] body main :is(.tileImage,.portrait) .art.bottle{background:radial-gradient(ellipse at 50% 42%,#f7f9fb,var(--halo,#b6c6d4) 90%)}
+
+/* Quiet, but present on every page that names a house. */
+.brandNotice{max-width:660px;margin:34px auto 0;color:#4c6475;font:450 13px/1.5 DM,system-ui,sans-serif}
+html[data-theme=Dark] .brandNotice{color:#a9bac7}
+html body .brandNotice summary{min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center;font:inherit;color:inherit!important;cursor:pointer;text-decoration:underline;text-decoration-color:#6d8ba055;text-underline-offset:3px}
+.brandNotice p{margin:8px 0;color:inherit;font:inherit}
+.directory .brandNotice{margin-top:14px}
+.detail .sourcing .shopNote{margin:12px 0 2px;font-size:13px}
+
+/* Filters scroll inside the page margins and fade where more is waiting. */
+.chips .chip{gap:8px}
+.chips .chip .notePhoto{margin-right:0}
+.chips.filterRail{margin:10px 0;padding:4px 0 8px;scroll-snap-type:none;scroll-behavior:auto;-webkit-overflow-scrolling:touch;overflow-y:hidden;
+ -webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--before,0px),#000 calc(100% - var(--after,0px)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--before,0px),#000 calc(100% - var(--after,0px)),transparent)}
+.filterRail .chip{flex:none;padding-inline:13px 16px}
+
+/* Scent fit, broken into the parts that made the number. */
+html body main .fitExplain summary{gap:14px;min-height:56px}
+html body main .fitExplain summary:after{margin-left:auto}
+.fitScore{display:flex;align-items:baseline;flex:none;font-variant-numeric:tabular-nums}
+html body main .fitExplain .fitScore strong{font-size:31px;font-weight:620;letter-spacing:-.05em}
+html body main .fitExplain .fitScore small{margin-left:1px;font-size:13px}
+.fitVerdict{font-weight:600;line-height:1.25;min-width:0}
+html body main .fitExplain .fitVerdict small{display:block;margin-top:3px}
+.fitScale{position:relative;height:8px;border-radius:8px;background:var(--control);box-shadow:inset 0 0 0 1px var(--control-line);margin:12px 0 7px;overflow:hidden}
+.fitScale i{position:absolute;inset-block:0;background:#3f86b8}
+.fitScale i.down{background:#b9694c}
+.fitScale b{position:absolute;left:calc(50% - 1px);inset-block:0;width:2px;margin:0!important;background:var(--text)}
+html[data-theme=Dark] .fitScale i{background:#8fcbf2}
+html[data-theme=Dark] .fitScale i.down{background:#eda084}
+.fitEnds{display:grid;grid-template-columns:1fr 1fr 1fr;font:500 12px/1.3 DM,system-ui,sans-serif;color:var(--quiet)}
+.fitEnds span:nth-child(2){text-align:center}.fitEnds span:last-child{text-align:right}
+body main .fitExplain .fitLead{margin:18px 0 2px;font-weight:600;color:var(--text)}
+.fitRows{list-style:none;margin:0;padding:0}
+.fitRows li{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:12px 0;border-bottom:1px solid var(--rule)}
+.fitRows li>div{min-width:0;overflow-wrap:anywhere}
+html body main .fitRows strong{font-size:15px;font-weight:600}
+html body main .fitRows p{margin:3px 0 0;font-size:14px;line-height:1.45}
+.fitRows li>span{flex:none;font:650 16px/1.4 DM,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#1d628f}
+.fitRows li>span.down{color:#9c4526}
+html[data-theme=Dark] .fitRows li>span{color:#a5d8f8}
+html[data-theme=Dark] .fitRows li>span.down{color:#f3ac92}
+html body main .fitHint{font-size:13px;line-height:1.5;margin-top:14px}
+
+/* Houses without artwork share one considered style, not an imitation of their logo. */
+.cardMark .markFallback{font:560 13px/1.02 News,Georgia,serif;letter-spacing:-.005em}
+.tileImage .cardMark .markFallback{font-size:12px}
+.brandRef .refText{font:560 13px/1.3 News,Georgia,serif;letter-spacing:.005em;text-transform:none}
+.brandRef.display .refText{font-size:17px;letter-spacing:-.005em}
+.inlineScent .refText,.card .brandRef .refText{font-size:12px;letter-spacing:0}
+.house .househead h1:not(:has(img)){font:520 clamp(30px,9vw,42px)/1.08 News,Georgia,serif;letter-spacing:-.025em}
+html[data-theme=Dark] body main .house .analysis{padding:18px;border-radius:22px}

@@ -116,20 +116,58 @@ function fit(r){
   const projection=knownProjection(r[8])
   const signal=projection&&projectionTaste(r[8]).get(projection)
   if(signal){
-   result.score=Math.round(result.value=Math.max(2,Math.min(result.blocked?39:98,result.value+8*Math.tanh(signal))))
+   result.projectionPoints=8*Math.tanh(signal);result.raw=result.value+result.projectionPoints
+   result.score=Math.round(result.value=Math.max(2,Math.min(result.blocked?39:98,result.raw)))
    result[signal>0?'positive':'negative'].push(projection+' projection')
   }
  }
  return result
 }
+// The rated scents that pull this estimate up or down the most.
+function closestRated(r){
+ const vector=scentVector(r[7],notesOf(r),state.feedback?.[r[8]]?.loud)
+ const found={liked:null,disliked:null}
+ for(const id of ratedIds()){
+  const stars=state['rating'+id],other=map[id]
+  if(!other||id===r[8]||!stars||stars===3)continue
+  const key=stars>3?'liked':'disliked',match=scentSimilarity(vector,scentVector(other[7],notesOf(other),state.feedback?.[id]?.loud))
+  if(match>=.2&&match>(found[key]?.match||0))found[key]={r:other,stars,match}
+ }
+ return found
+}
+function fitRows(r,match){
+ const {parts}=match,rows=[],list=a=>esc(a.join(', '))
+ const add=(title,points,text)=>{if(Math.abs(points)>=.5)rows.push({title,points,text})}
+ add('Your chosen notes',parts.chosen.points,[parts.chosen.plus.length&&'You love '+list(parts.chosen.plus),parts.chosen.minus.length&&'You avoid '+list(parts.chosen.minus)].filter(Boolean).join('. '))
+ add('What you usually rate well or poorly',parts.learned.points,[parts.learned.plus.length&&'Tends to suit you: '+list(parts.learned.plus),parts.learned.minus.length&&'Tends not to: '+list(parts.learned.minus)].filter(Boolean).join('. '))
+ const near=closestRated(r),name=x=>esc(x.r[0])+' ('+x.stars+(x.stars===1?' star':' stars')+')'
+ add('Scents like it',parts.similar.points,[near.liked&&'Shares a profile with '+name(near.liked),near.disliked&&'Also close to '+name(near.disliked)].filter(Boolean).join('. ')||'Compared with scents you own, wish for or have worn')
+ add('Notes together',parts.blends.points,[parts.blends.plus.length&&list(parts.blends.plus)+' works for you',parts.blends.minus.length&&list(parts.blends.minus)+' usually does not'].filter(Boolean).join('. '))
+ if(match.projectionPoints)add('Strength',match.projectionPoints,'Based on how far you like a scent to project')
+ return rows
+}
 function fitCard(r){
  const match=fit(r)
- if(!match)return `<div class="signal fitExplain"><strong>Build your scent fit</strong><p>Rate other scents or tap a note below to tell KOLONE what you like.</p></div>`
- return `<details class="signal fitExplain"><summary><strong>${match.score}/100</strong> Scent fit <small>${match.confidence}</small></summary>
- ${match.positive.length?`<p><b>In your favor</b> ${esc(match.positive.join(' · '))}</p>`:''}
- ${match.negative.length?`<p><b>${match.blocked?'On your avoid list':'Less your style'}</b> ${esc(match.negative.join(' · '))}</p>`:''}
- ${match.season?'<p>Includes your '+esc(match.season)+' feedback.</p>':''}
- <p>Ratings of similar scents, recurring blends and notes you singled out shape this estimate. A single rating gives only a weak clue about each ingredient.</p></details>`
+ if(!match)return `<div class="signal fitExplain"><strong>Build your scent fit</strong><p>Rate a few scents you know, or tap a note below to love or avoid it. KOLONE then estimates how well this one suits you.</p></div>`
+ const score=match.score,rated=ratedIds().length
+ const verdict=match.blocked?'Contains something you avoid':score>=75?'A strong match for you':score>=60?'A good match for you':score>=45?'Could go either way':'Probably not your style'
+ const rows=fitRows(r,match)
+ // Whole points should add up to the score people see.
+ const shown=rows.map(x=>Math.round(x.points)),limited=match.raw<(match.blocked?-Infinity:2)||match.raw>(match.blocked?39:98)
+ const gap=score-50-shown.reduce((a,b)=>a+b,0)
+ if(rows.length&&!limited&&gap){
+  const largest=rows.reduce((best,x,i)=>Math.abs(x.points)>Math.abs(rows[best].points)?i:best,0)
+  shown[largest]+=gap
+ }
+ const signed=n=>n>0?'+'+n:n<0?'−'+Math.abs(n):'0'
+ return `<details class="signal fitExplain"><summary><span class=fitScore><strong>${score}</strong><small>/100</small></span><span class=fitVerdict>${verdict}<small>Scent fit · ${match.confidence.toLowerCase()}</small></span></summary>
+ <div class=fitScale role=img aria-label="Scent fit ${score} out of 100, where 50 is neutral"><i style="left:${Math.min(50,score)}%;width:${Math.abs(score-50)}%" class="${score<50?'down':''}"></i><b></b></div>
+ <div class=fitEnds aria-hidden=true><span>Not for you</span><span>Neutral</span><span>Love it</span></div>
+ <p class=fitLead>Every scent starts at 50. This is what moved it.</p>
+ <ul class=fitRows>${rows.map((x,i)=>`<li><div><strong>${x.title}</strong>${x.text?`<p>${x.text}.</p>`:''}</div><span class="${shown[i]<0?'down':''}">${signed(shown[i])}</span></li>`).join('')||'<li><div><p>Nothing here strongly matches or clashes with your taste yet.</p></div></li>'}</ul>
+ ${match.blocked?'<p>A scent with a note you avoid can score 39 at most, and it stays out of your picks.</p>':limited?'<p>Scores stop at 2 and 98, because no estimate is certain.</p>':''}
+ ${match.season?'<p>Uses your '+esc(match.season)+' feedback.</p>':''}
+ <p class=fitHint>${rated<6&&match.confidence!=='Strong evidence'?`Based on ${rated} rated ${rated===1?'scent':'scents'}. Rating about six gives a steadier estimate.`:`Based on ${rated} rated ${rated===1?'scent':'scents'}, plus the notes, shelf and wears you’ve logged.`} Notes only hint at how something smells, so trust your nose over the number.</p></details>`
 }
 
 function contextKeys(){

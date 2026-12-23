@@ -12,7 +12,7 @@ function followHouse(){
  $('#follow').textContent=a.includes(name)?'Following':'Follow';$('#follow').setAttribute('aria-pressed',a.includes(name))
 }
 function showHouse(name){
- main.innerHTML=`<div class="panel house"><section class=househead><h1 aria-label="${esc(name)}">${wordmark(name)}</h1><button id=follow aria-pressed="${!!state.houses?.includes(name)}" class=pill onclick="followHouse()">${state.houses?.includes(name)?'Following':'Follow'}</button></section><div id=houseBody>Opening catalog…</div></div>`
+ main.innerHTML=`<div class="panel house"><section class=househead><h1 aria-label="${esc(name)}">${wordmark(name)}</h1><button id=follow aria-pressed="${!!state.houses?.includes(name)}" class=pill onclick="followHouse()">${state.houses?.includes(name)?'Following':'Follow'}</button></section><div id=houseBody>Opening catalog…</div></div>${brandNotice()}`
  ask({mode:'house',house:name},d=>{
  const el=$('#houseBody')
  if(d.error){el.innerHTML='<button class=chip onclick="render()">Retry catalog</button>';return}
@@ -152,7 +152,7 @@ function brandDirectory(){
  const d=document.createElement('dialog')
  d.className='compare directory'
  d.setAttribute('aria-label','Brands')
- d.innerHTML=`<div class=row><h2 id=brandsTitle>Brands</h2><button class=circle aria-label="Close brands" onclick="this.closest('dialog').close()">×</button></div><input type=search placeholder="Search brands" aria-label="Search brands"><div id=directoryList>Loading brands…</div>`
+ d.innerHTML=`<div class=row><h2 id=brandsTitle>Brands</h2><button class=circle aria-label="Close brands" onclick="this.closest('dialog').close()">×</button></div><input type=search placeholder="Search brands" aria-label="Search brands"><div id=directoryList>Loading brands…</div>${brandNotice()}`
  d.setAttribute('aria-labelledby','brandsTitle');document.body.append(d);d.showModal()
  const search=d.querySelector('input'),list=d.querySelector('#directoryList')
  d.onclose=()=>{d.remove();if(!detail&&page==='Discover'&&$('#results')?.querySelector('.skeleton'))results()}

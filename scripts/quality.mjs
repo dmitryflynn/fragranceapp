@@ -262,9 +262,34 @@ for(const bad of ['','0','-1','1e2','5 ml'])assert.equal(ctx.unitCost('100',bad)
 const sourcing=run('details()')
 assert(sourcing.indexOf('Where to get')>sourcing.indexOf('Similar fragrances'))
 assert.equal((sourcing.match(/rel="noopener noreferrer"/g)||[]).length>=3,true)
+const shop=(title,brand)=>{ctx.__shop=[title,brand];return run('shopName(__shop)')}
+for(const [title,brand,want] of [['J Adore','Dior',"Dior J'Adore"],['Terre D Hermes','Hermes',"Terre D'Hermes"],['La Nuit De L Homme','Yves Saint Laurent',"Yves Saint Laurent La Nuit De L'Homme"],['Halfeti','Penhaligon S',"Penhaligon's Halfeti"],['Dior Homme Intense 2011','Dior','Dior Homme Intense'],['D G Anthology','Dolce Gabbana','Dolce Gabbana D G Anthology'],['1881','Cerruti','Cerruti 1881'],['Bal d’Afrique','Byredo','Byredo Bal d’Afrique']])assert.equal(shop(title,brand),want)
+assert(sourcing.includes('google.com/search?udm=28')&&sourcing.includes('does not vet sellers'))
+assert(run('brandNotice()').includes('not affiliated with, sponsored by or endorsed by'))
 assert(run("wordmark('Chanel',true).includes('class=initial hidden')"))
 assert(!run("cardMark('Sean John').includes('<img')"))
 console.log('Logo fallback, retailer links and unit price checks passed')
+assert(['oud','agarwood (oud)'].every(n=>run('noteArt('+JSON.stringify(n)+')').includes('botanicals/oud.webp'))&&run("noteArt('haitian vetiver')").includes('botanicals/vetiver.webp'))
+assert(fs.existsSync('public/botanicals/oud.webp')&&fs.existsSync('public/botanicals/vetiver.webp'))
+{
+ // The breakdown must explain the number, to the point.
+ const kept=run('JSON.stringify(state)')
+ run("Object.assign(state,{lovedNotes:['vanilla'],avoidedNotes:['oud'],prefs:['sweet'],avoid:['powdery'],Shelf:['430'],rating430:5,rating9828:2,rating472:4})")
+ let checked=0
+ for(const id of run('Object.keys(map)')){
+  ctx.__id=id
+  const m=run('fit(map[__id])')
+  if(!m)continue
+  const total=Object.values(m.parts).reduce((n,p)=>n+p.points,0)+(m.projectionPoints||0)
+  assert(Math.abs(50+total-m.raw)<1e-9)
+  const card=run('fitCard(map[__id])'),points=[...card.matchAll(/<span class="(?:down)?">([+−]?)(\d+)<\/span><\/li>/g)].reduce((n,x)=>n+(x[1]==='−'?-1:1)*x[2],0)
+  if(!/score 39 at most|Scores stop/.test(card))assert.equal(50+points,m.score,id)
+  checked++
+ }
+ assert(checked>10)
+ run('state='+kept)
+}
+console.log('Drawn notes and scent fit breakdown passed')
 run("state.wears=[];state.Shelf=['9828']")
 const emptyReport=run("monthlyReport()")
 assert(emptyReport.includes('Log today’s scent')&&!emptyReport.includes('Last month ·'))

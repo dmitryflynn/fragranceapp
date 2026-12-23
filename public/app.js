@@ -184,15 +184,37 @@ const turn=Math.floor(Date.parse(localDay())/86400000)%4
  const fallback=featured.slice(turn).concat(featured.slice(0,turn)).sort((a,b)=>score(map[b])-score(map[a]))
  const order=availablePicks(deck?.length?deck:dailySet)
  deck=order.length?order:availablePicks(fallback)
- return cover(deck)}
+ return cover(deck)+brandNotice()}
 const manual=()=>`<button class="chip wide" onclick="go('Custom')">+ Add a custom fragrance</button>`
+// The rail stays inside the page. Its edges fade only where there is more to see.
+let railAt=0
+function tuneRail(){
+ const rail=$('.filterRail')
+ if(!rail)return
+ const update=()=>{
+  railAt=rail.scrollLeft
+  rail.style.setProperty('--before',Math.min(30,Math.max(0,railAt))+'px')
+  rail.style.setProperty('--after',Math.min(30,Math.max(0,rail.scrollWidth-rail.clientWidth-railAt-1))+'px')
+ }
+ rail.scrollLeft=railAt
+ const active=rail.querySelector('.active')
+ if(active){
+  const from=active.offsetLeft-rail.offsetLeft
+  if(from<rail.scrollLeft||from+active.offsetWidth>rail.scrollLeft+rail.clientWidth)rail.scrollLeft=from-(rail.clientWidth-active.offsetWidth)/2
+ }
+ rail.addEventListener('scroll',update,{passive:true})
+ rail.querySelectorAll('img').forEach(img=>img.addEventListener('load',update,{once:true}))
+ update()
+}
 function selectFamily(button){
+ const rail=button.parentNode
+ rail.scrollTo?.({left:button.offsetLeft-rail.offsetLeft-(rail.clientWidth-button.offsetWidth)/2,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
  for(const chip of button.parentNode.querySelectorAll('[data-family]')){
   chip.classList.toggle('active',chip===button)
   chip.setAttribute('aria-pressed',String(chip===button))
  }
 }
-function browse(){return `<div class=panel><div class=discoverTitle><h1>${compareId?'Choose a scent':page==='Add'?'Add to shelf':'Discover'}</h1>${page==='Discover'&&!compareId?'<button class=chip onclick="brandDirectory()">Brands →</button>':''}</div>${compareBanner()}<div class=finder>${icon("search",20)}<input type=search placeholder="Fragrance, brand or note" aria-label="Search" value="${esc(q)}" oninput="exactNote='';q=this.value;limit=30;results()"></div>${page==='Add'?manual():''}${filters()}<div class=chips>${['',...(family&&!families.includes(family)?[family]:[]),...families].map(f=>`<button class="chip ${family===f?'active':''}" aria-pressed="${family===f}" data-family="${esc(f)}" onclick="family=this.dataset.family;limit=30;selectFamily(this);results()">${esc(f||'All')}</button>`).join('')}</div><div id=presets></div><div id=results></div></div>`}
+function browse(){return `<div class=panel><div class=discoverTitle><h1>${compareId?'Choose a scent':page==='Add'?'Add to shelf':'Discover'}</h1>${page==='Discover'&&!compareId?'<button class=chip onclick="brandDirectory()">Brands →</button>':''}</div>${compareBanner()}<div class=finder>${icon("search",20)}<input type=search placeholder="Fragrance, brand or note" aria-label="Search" value="${esc(q)}" oninput="exactNote='';q=this.value;limit=30;results()"></div>${page==='Add'?manual():''}${filters()}<div class="chips filterRail">${['',...(family&&!families.includes(family)?[family]:[]),...families].map(f=>`<button class="chip ${family===f?'active':''}" aria-pressed="${family===f}" data-family="${esc(f)}" onclick="family=this.dataset.family;limit=30;selectFamily(this);results()">${esc(f||'All')}</button>`).join('')}</div><div id=presets></div><div id=results></div></div>`}
 function profile(){return `<div class="panel personalpage">${personalPage()}</div>`}
 function settingsPage(){return `<div class="panel settingsPage"><h1 tabindex=-1>Settings</h1><p><a class=link href="/account">Account, backups &amp; photos →</a></p>${legacyRecord()?'<button class="chip wide" onclick="claimDevice()">Recover earlier device collection</button>':''}<button class="chip wide" onclick="buildProfile()">Personalize my picks</button>${settingsPanel()}${vaultPanel()}<details class=edit><summary>Recommendations &amp; data</summary><p class=muted>Your shelf, wishlist and preferences shape recommendations. Higher ratings and recent wears strengthen a match. Low ratings and passed samples lower it. Tap a note to love or avoid it. Stored locally with optional private sync. Catalog based on the <a href="https://github.com/MartinCarossino/analisis-perfumes-fragrantica">Fragrantica dataset</a>. Catalog photos via Fragrantica. Botanical photographs from Wikimedia Commons under CC0. Line icons represent note families. Uploaded photos are stored in this private app.</p></details></div>`}
 function custom(){return `<form class=panel onsubmit="create(event)"><h2>Custom fragrance</h2>${['Fragrance name','Brand','Year','Top notes','Heart notes','Base notes','Perfumer','Accords, separated by commas'].map((v,i)=>`<input aria-label="${v}" placeholder="${v}" maxlength=140 ${i<2?'required pattern=".*\\S.*"':''}>`).join('')}<select name=audience aria-label=Gender><option value="">Gender unspecified</option><option>unisex</option><option>men</option><option>women</option></select><button class="pill wide">Add to shelf</button></form>`}
@@ -205,7 +227,8 @@ if(detail.startsWith('house:')){showHouse(detail.slice(6));return}
 main.innerHTML=detail?details():page==='Home'?home():page==='Profile'?profile():page==='Settings'?settingsPage():page==='Custom'?custom():shelf||page==='Wishlist'||page==='Samples'?collection():browse()
 if($("#results"))results()
  if(detail?detailSection==='Explore':page!=='Home')related()
-decorateAccords();ratingRows();if(!detail&&page==='Settings')checkOffline()
+if(detail||!['Home','Settings'].includes(page))main.insertAdjacentHTML('beforeend',brandNotice())
+decorateAccords();tuneRail();ratingRows();if(!detail&&page==='Settings')checkOffline()
  if(!detail&&page==='Home')planDaily().catch(()=>issue('Daily picks')).finally(()=>{
   if(!detail&&page==='Home'&&!dailyPending)related()
  })

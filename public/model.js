@@ -127,6 +127,16 @@ function evaluateFit(vector,profile,explain=false){
   result.positive=names(1);result.negative=names(-1)
   if(up&&high>.08)result.positive.unshift(up)
   if(down&&low<-.08)result.negative.unshift(down)
+  // The parts add up to value-50, before the limits at either end.
+  const chosen=sign=>[...new Set(why.filter(x=>x[2]&&x[1]*sign>0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).map(x=>x[0].slice(1)))].slice(0,4)
+  const learned=sign=>[...new Set(why.filter(x=>!x[2]&&x[1]*sign>0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).map(x=>x[0].slice(1)))].filter((n,i,all)=>!all.some(o=>noteKin(o)===n)).slice(0,4)
+  result.raw=raw
+  result.parts={
+   learned:{points:support*(32*positive-38*negative)/mass,plus:learned(1),minus:learned(-1)},
+   similar:{points:support*(24*Math.max(0,best-worst)-27*Math.max(0,worst-best))},
+   blends:{points:support*18*(high+low),plus:high>.08?[up]:[],minus:low<-.08?[down]:[]},
+   chosen:{points:support*(21*Math.min(1,liked)-(blocked?20+24*Math.min(1,blocked):0)-60*less),plus:chosen(1),minus:chosen(-1)}
+  }
   result.confidence=profile.support<2||!reliable?'Early estimate':profile.support>=6&&reliable>=4?'Strong evidence':'Some evidence'
  }
  return result

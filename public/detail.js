@@ -29,23 +29,29 @@ function shelfSpotlight(r){
 }
 
 
+// The catalog lost its apostrophes. Put them back so stores recognize the name.
+function shopName([title,brand]){
+ const fix=v=>v.replace(/\b([DLJ]) (?=[aeiouhy\u00c0-\u024f])/gi,"$1'").replace(/(\p{L}) S\b/gu,"$1's")
+ const name=fix(title).replace(/ (19|20)\d\d$/,''),house=fix(brand)
+ return (name.toLowerCase().includes(house.toLowerCase())?name:house+' '+name).trim().replace(/[\uD800-\uDFFF]/gu,'\uFFFD')
+}
 function whereToGet(r){
- const [title,brand]=r
- const query=encodeURIComponent((title.toLowerCase().startsWith(brand.toLowerCase()+' ')?title:brand+' '+title).trim().replace(/[\uD800-\uDFFF]/gu,'�'))
+ const name=shopName(r)
  const owned=state.Shelf.includes(r[8])
  const {closest,overlap,valid}=shelfCheck(r)
  const compare=!owned&&closest&&overlap.length>=3&&overlap.length>=valid*.5
  const stores=[
-  ['Scent Split','Samples & decants','https://www.scentsplit.com/search?q='],
-  ['Sephora','Travel & full sizes','https://www.sephora.com/search?keyword='],
-  ['Nordstrom','Full bottles','https://www.nordstrom.com/sr?keyword=']
+  ['Compare prices','Google Shopping · many stores','https://www.google.com/search?udm=28&q=',name+' fragrance'],
+  ['Samples & decants','Google Shopping · try before a bottle','https://www.google.com/search?udm=28&q=',name+' sample decant'],
+  ['FragranceX','Full bottles','https://www.fragrancex.com/search/search_results?stext=',name.replace(/\bJ'(\p{L})/gu,(_,c)=>'J'+c.toLowerCase())]
  ]
- if(owned||state.Samples.includes(r[8]))stores.push(stores.shift())
+ if(owned||state.Samples.includes(r[8]))stores.push(...stores.splice(1,1))
  return `<section class=sourcing aria-labelledby=whereHeading>
  <div class=detailHeading><h2 id=whereHeading>Where to get</h2><small>US</small></div>
  ${compare?`<button class=shopCompare onclick="compareTo('${closest}')"><span>Compare with ${esc(map[closest][0])}<small>Already on your shelf · ${overlap.length} shared notes</small></span>${icon('right',18)}</button>`:''}
- <p>Search for ${esc(brand)} · ${esc(title)}. Check the concentration and availability at each store.</p>
- ${stores.map(([name,type,url])=>`<a href="${url}${query}" target="_blank" rel="noopener noreferrer" aria-label="Search ${name} for ${esc(title)} in a new tab"><span>${name}<small>${type}</small></span>${icon('right',19)}</a>`).join('')}
+ <p>Each link searches for ${esc(name)}. Check the seller, size and concentration before you buy.</p>
+ ${stores.map(([label,type,url,query])=>`<a href="${url}${encodeURIComponent(query)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(label)}: search for ${esc(name)} in a new tab"><span>${esc(label)}<small>${type}</small></span>${icon('right',19)}</a>`).join('')}
+ <p class=shopNote>KOLONE does not sell fragrances, earns nothing from these links and does not vet sellers.</p>
  <details><summary>Compare price per mL</summary>
  <p>Enter two prices for the same concentration, including shipping.</p>
  <div class=costGrid oninput="updateValue(this)">${['A','B'].map(k=>`<fieldset><legend>Option ${k}</legend>${['Price ($)','Size (mL)'].map(t=>`<label>${t}<input inputmode=decimal autocomplete=off maxlength=10 placeholder="0" aria-label="Option ${k} ${t}"></label>`).join('')}<output></output></fieldset>`).join('')}</div>

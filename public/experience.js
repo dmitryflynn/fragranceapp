@@ -13,6 +13,7 @@ function settingsPanel(){
  <button id=offlineAction class="chip wide" onclick="prepareOffline(this)">Save catalog for offline search</button>
  <p><span id=offlineStatus role=status></span>Open KOLONE online to verify your account. Once open, saved search works offline. Photos and details may need a connection.</p>
  <details><summary>Catalog sources</summary><p>Private, noncommercial preview. Original catalog from Martin Carossino’s Fragrantica snapshot. Additional records and note identifiers adapted from <a href="https://www.kaggle.com/datasets/ledecanteur/fragrantica-perfumes" rel=noreferrer>ledecanteur’s September 2026 dataset</a> under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel=noreferrer>CC BY-NC-SA 4.0</a>. Names, tiers and accord lists normalized. Images remain with their respective owners.</p></details>
+ <details><summary>Brands &amp; trademarks</summary>${brandTerms}</details>
  <details><summary>Device diagnostics</summary><p>Home rendered in ${Number(local.get('launchMs'))} ms · ${navigator.onLine?'Online':'Offline'}</p>
  <p>${error?esc(error.kind)+' · '+new Date(error.time).toLocaleString():'No local errors recorded.'}</p>
  <p>Diagnostics stay on this device.</p></details></section>`
