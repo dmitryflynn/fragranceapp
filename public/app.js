@@ -185,7 +185,7 @@ function card(id,list=false,why=''){
 // question or offer, today's picks, and then friends and the Friday drop.
 function home(){
  const wear=rotationCard(),prompt=homePrompt()
- return `${wear}${wear?prompt:''}<div id=cover>${todaysCover()}</div>${wear?'':prompt}${friendsStrip()}${dropCard()}${brandNotice()}`
+ return `${wear}${wear?prompt:''}<div id=cover>${todaysCover()}</div>${wear?'':prompt}${friendsStrip()}${dropCard()}`
 }
 function todaysCover(){
 const profile=makeProfile(tasteProfile())
@@ -259,7 +259,6 @@ if(detail.startsWith('house:')){showHouse(detail.slice(6));return}
 main.innerHTML=detail?details():page==='Home'?home():page==='Profile'?profile():page==='Settings'?settingsPage():page==='Friends'?friendsPage():page==='Custom'?custom():shelf||page==='Wishlist'||page==='Samples'?collection():browse()
 if($("#results"))results()
  if(detail&&detailSection==='Explore')related()
-if(detail||!['Home','Settings','Friends'].includes(page))main.insertAdjacentHTML('beforeend',brandNotice())
 decorateAccords();tuneRail();ratingRows();if(!detail&&page==='Settings'){checkOffline();checkReminders()}if(!detail&&page==='Friends')loadFriends(true)
  if(!detail&&page==='Home')planDaily().catch(()=>issue('Daily picks'))
 }

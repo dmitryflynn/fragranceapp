@@ -558,6 +558,20 @@ html[data-theme=Dark] .campaign .caption{margin-top:-2px;position:relative;backg
 .ratedCard i{font-style:normal;opacity:.25}
 [data-theme=Dark] .ratedCard strong{color:#ffd88a}
 
+/* No label is smaller than 12px. Wide letter spacing shrinks to make room. */
+html body :is(small,.pick,.campaign .pick,.passport small,.coverphoto small,.detailHeading small,.shelfSpotlight small,.shelfSpotlight button small,.brandRef small,.wear small,.compare small,.facts small,.rowMeta small,.list.scentRow .rowMeta small){font-size:12px}
+html body :is(.coverphoto small,.card small,.list small,.facts small,.tier small,.detailHeading small,.shelfSpotlight small,.checkin small,.dropCard small,#rotation small){letter-spacing:.06em}
+html body .list.scentRow .rowMeta small{letter-spacing:.03em}
+html body nav button{font-size:12px;letter-spacing:-.01em}
+html body nav button span{font-size:12px}
+
+/* Rows that sit on the page have no box, so they have no corners to round */
+html[data-theme] body main :is(.personal,.sortbar,button.bar,.bar){background:none!important;box-shadow:none}
+
+/* Buttons use sentence case. Accords and notes are single labels, so they keep capitals. */
+html body .chip{text-transform:none}
+html body .chips .chip{text-transform:capitalize}
+
 /* Home: What to wear leads when there is a shelf */
 main>#rotation:first-child{margin-top:4px}
 #cover+.invitation,#cover+.checkin{margin-top:8px}

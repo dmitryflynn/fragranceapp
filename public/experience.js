@@ -35,7 +35,7 @@ function helpPanel(){
  <button id=offlineAction class="chip wide" onclick="prepareOffline(this)">Save catalog for offline search</button></details>
  <details><summary>Credits &amp; sources</summary><p>Private, noncommercial preview. Original catalog from Martin Carossino’s <a href="https://github.com/MartinCarossino/analisis-perfumes-fragrantica" rel=noreferrer>Fragrantica snapshot</a>. Additional records and note identifiers adapted from <a href="https://www.kaggle.com/datasets/ledecanteur/fragrantica-perfumes" rel=noreferrer>ledecanteur’s September 2026 dataset</a> under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel=noreferrer>CC BY-NC-SA 4.0</a>. Names, tiers and accord lists normalized. Catalog photos via Fragrantica. Botanical photographs from Wikimedia Commons under CC0. Images remain with their respective owners.</p></details>
  <details><summary>Brands &amp; trademarks</summary>${brandTerms}</details>
- ${recent?`<details><summary>Something not working?</summary><p>Last problem · ${esc(error.kind)}, ${new Date(error.time).toLocaleString()}</p><button class="chip wide" onclick="location.reload()">Reload KOLONE</button></details>`:''}`
+ ${recent?`<details><summary>Something not working?</summary><p>Last problem · ${esc(error.kind)}, ${dayLabel(localDay(new Date(error.time)))}</p><button class="chip wide" onclick="location.reload()">Reload KOLONE</button></details>`:''}`
 }
 function toggleHaptics(button){
  const on=button.getAttribute('aria-checked')!=='true'

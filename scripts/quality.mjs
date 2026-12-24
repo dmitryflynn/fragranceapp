@@ -534,3 +534,12 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  ctx.__saved=kept;ctx.__page=keep;run('state=JSON.parse(__saved);page=__page;deck=null;customName="";local.get=__local;local.put=__put')
  console.log('Home order, Discover landing, Settings groups and custom form passed')
 }
+
+{
+ // Days read like a person wrote them, and the trademark note stays on brand pages and in Settings.
+ const now=run('localDay()'),back=n=>new Date(Date.parse(now)-n*86400000).toISOString().slice(0,10)
+ ctx.__d=now;assert.equal(run('dayLabel(__d)'),'Today');ctx.__d=back(1);assert.equal(run('dayLabel(__d)'),'Yesterday')
+ assert.equal(run("dayLabel('2020-03-09')"),'Mar 9, 2020');assert.equal(run("dayLabel('nonsense')"),'')
+ assert(!run('home()').includes('brandNotice'));assert(run('settingsPage()').includes('Brands &amp; trademarks'))
+ console.log('Dates and trademark placement passed')
+}
