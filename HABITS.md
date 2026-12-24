@@ -113,4 +113,5 @@ plan. It suits hundreds of people. Past roughly a thousand, split it by hour.
 - `wearLine()` picks one true sentence from the diary. Nothing is estimated or stored.
 - `wearStory()` names the listed notes by stage. Stage times are typical, not measured, so the wording stays loose.
 - A wear now carries `at`, the time it was logged. Older wears have none, and Home shows their diary line instead.
+- The picture is one WebGL shader, `filmLight`. It relights the cut-out catalog photo and stops drawing after nine seconds. Without WebGL or a photo, the name and line still show.
 - No points, streaks or confetti. It should feel like a good journal, not a game.
