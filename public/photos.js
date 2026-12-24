@@ -182,8 +182,8 @@ function revealBottle(img){
  const art=img.parentElement
  if(!art)return
  art.classList.add('ready')
- if(img.closest('.house'))cutBottle(img,art)
- const surface=img.closest('.campaign,.portrait,.tileImage')
+ if(img.closest('.house,.moment'))cutBottle(img,art)
+ const surface=img.closest('.campaign,.portrait,.tileImage,.moment')
  if(!surface)return
  // Keep cross-origin fallback images visible even when their pixels aren't readable.
  try{

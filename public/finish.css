@@ -637,3 +637,52 @@ body[data-page=Custom] header .circle.return{left:0;right:auto}
 .list.scentRow .rowMeta{min-width:0}
 .list.scentRow .rowMeta>small{flex:none}
 .list.scentRow .cardMark.withName{flex:0 1 auto;min-width:0}
+
+/* The wear moment. The bottle's own color lights the room. */
+html body dialog.moment{box-sizing:border-box;width:100%;max-width:510px;height:100dvh;max-height:none;margin:0 auto;border:0;border-radius:0;padding:max(28px,env(safe-area-inset-top)) 28px max(24px,env(safe-area-inset-bottom));display:none;flex-direction:column;justify-content:center;text-align:center;overflow:auto;color:var(--text);
+ background:radial-gradient(95% 50% at 50% 32%,var(--halo,#d6e7f3),transparent 82%),#fbfcfd!important}
+html body dialog.moment[open]{display:flex}
+html[data-theme=Dark] body dialog.moment{background:radial-gradient(90% 52% at 50% 30%,color-mix(in srgb,var(--ink-wash,#1b2732),#fff 9%),transparent 82%),#0a0d11!important}
+.moment::backdrop{background:#0a0d1199}
+.momentStage{position:relative;flex:0 1 auto;margin:auto auto 0;height:min(40dvh,350px);min-height:150px;aspect-ratio:3/4;max-width:100%}
+.momentStage:after{content:'';position:absolute;left:14%;right:14%;bottom:-7px;height:15px;border-radius:50%;background:radial-gradient(closest-side,#10253845,transparent)}
+html[data-theme=Dark] .momentStage:after{background:radial-gradient(closest-side,#000c,transparent)}
+html body .momentStage .art.bottle{width:100%;height:100%;aspect-ratio:auto;margin:0;background:none!important;box-shadow:none;border-radius:0}
+html body .momentStage .art.bottle :is(img,canvas){position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;mix-blend-mode:normal;filter:none}
+/* The cut-out replaces the photo. If a photo can't be cut out, its white edges melt
+   into the light theme and become a soft card in the dark one. */
+html body .momentStage .art.bottle:has(canvas) img{visibility:hidden}
+html body .momentStage .art.bottle:not(:has(canvas)) img{mix-blend-mode:multiply}
+html[data-theme=Dark] body .momentStage .art.bottle:not(:has(canvas)) img{mix-blend-mode:normal;width:auto;max-width:100%;margin:auto;border-radius:22px}
+html body .momentStage .art.missing b{font:400 84px/1 News,Georgia,serif;color:var(--quiet)}
+.momentStage:has(.missing):after{display:none}
+.momentText{margin-top:34px}
+html body .momentText small{display:block;font:500 13px/1.3 DM,system-ui,sans-serif;color:var(--quiet);letter-spacing:.01em}
+html body .momentText h2{font:480 clamp(28px,8.6vw,38px)/1.08 News,Georgia,serif;letter-spacing:-.025em;margin:7px 0 12px;overflow-wrap:anywhere}
+html body .momentText p{font-size:16px;line-height:1.4;margin:0;color:var(--text)!important}
+.unfold{list-style:none;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:14px;margin:32px 0 0;padding:0;position:relative}
+.unfold:before{content:'';position:absolute;left:0;right:0;top:0;height:1px;background:var(--quiet);opacity:.35;transform-origin:left}
+.unfold li{padding-top:14px;text-align:left}
+html body .unfold small{display:block;font:500 12px/1.3 DM,system-ui,sans-serif;color:var(--quiet);letter-spacing:0;text-transform:none;margin-bottom:5px}
+.unfold span{display:block;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.unfold span:first-letter{text-transform:uppercase}
+.momentEnd{display:grid;justify-items:center;gap:4px;margin:auto 0 0;padding-top:28px}
+.momentEnd .pill{min-width:180px}
+.momentEnd .link{min-height:44px;padding:0 20px}
+.wearing .rotpick{margin-bottom:0}
+@media(max-height:640px){.momentStage{min-height:120px;height:34dvh}.momentText{margin-top:22px}.unfold{margin-top:20px;gap:10px}.unfold li{padding-top:10px}.momentEnd{padding-top:16px}html body dialog.moment{padding:20px 22px 12px}}
+@media(prefers-reduced-motion:no-preference){
+ html body dialog.moment[open]{animation:momentIn .5s ease-out}
+ .momentStage .art{animation:setDown 1.15s cubic-bezier(.16,1,.3,1) .08s both}
+ .momentStage:after{animation:shadeIn 1.15s cubic-bezier(.16,1,.3,1) .08s both}
+ .momentText small,.momentText h2,.momentText p,.unfold li,.momentEnd{animation:surface .8s ease-out both}
+ .momentText small{animation-delay:.6s}.momentText h2{animation-delay:.7s}.momentText p{animation-delay:.95s}
+ .unfold:before{animation:drawLine 1.5s cubic-bezier(.4,0,.2,1) 1.2s both}
+ .unfold li{animation-delay:1.3s}.unfold li:nth-child(2){animation-delay:1.65s}.unfold li:nth-child(3){animation-delay:2s}
+ .momentEnd{animation-delay:.95s}
+ @keyframes momentIn{from{opacity:0}}
+ @keyframes setDown{from{opacity:0;transform:translateY(-26px)}}
+ @keyframes shadeIn{from{opacity:0;transform:scaleX(1.5)}}
+ @keyframes surface{from{opacity:0;transform:translateY(7px)}}
+ @keyframes drawLine{from{transform:scaleX(0)}}
+}

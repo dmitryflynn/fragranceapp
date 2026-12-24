@@ -105,3 +105,12 @@ Device keys for all of this start with `kolone.<account id>.`: `reminders`,
 
 One stored object holds every reminder, which keeps storage reads low on the free
 plan. It suits hundreds of people. Past roughly a thousand, split it by hour.
+
+## The wear moment
+
+`public/moment.js` draws the full screen that follows "Wear today" and the "On you now" card on Home.
+
+- `wearLine()` picks one true sentence from the diary. Nothing is estimated or stored.
+- `wearStory()` names the listed notes by stage. Stage times are typical, not measured, so the wording stays loose.
+- A wear now carries `at`, the time it was logged. Older wears have none, and Home shows their diary line instead.
+- No points, streaks or confetti. It should feel like a good journal, not a game.
