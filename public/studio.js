@@ -53,6 +53,15 @@ function houseList(n=20){
  out.sort((a,b)=>sort===2?a[0].localeCompare(b[0]):(!+a[2]- !+b[2])||((+b[2]- +a[2])*(sort?-1:1)))
  $('#houseList').innerHTML=out.slice(0,n).map(r=>preview(r).replace('onclick="openItem','onclick="rememberHouse();openItem')).join('')+(out.length>n?`<button class="chip wide" onclick="houseList(${n+20})">Show more</button>`:out.length?'':'<p>No fragrances here yet.</p>')
 }
+// Every day shown to people goes through here: Today, Yesterday, Dec 1, or Dec 1, 2025.
+function dayLabel(day){
+ const now=localDay()
+ if(day===now)return 'Today'
+ if(day===new Date(Date.parse(now)-86400000).toISOString().slice(0,10))return 'Yesterday'
+ const date=new Date(day+'T12:00:00Z')
+ if(isNaN(date))return ''
+ return date.toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC',...(day.slice(0,4)===now.slice(0,4)?{}:{year:'numeric'})})
+}
 function localDay(d=new Date()){
  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
 }
@@ -68,7 +77,7 @@ function logWear(id=detail){
 function journal(){
  const log=state.wears||[]
  const top=ranking(log.map(x=>x.id))[0]
- const line=(x,i)=>`<div class=wear><button onclick="openItem('${x.id}')">${scentRef([x.name,x.brand],x.day)}</button><button aria-label="Remove wear" onclick="eraseWear(${i})">×</button></div>`
+ const line=(x,i)=>`<div class=wear><button onclick="openItem('${x.id}')">${scentRef([x.name,x.brand],dayLabel(x.day))}</button><button aria-label="Remove wear" onclick="eraseWear(${i})">×</button></div>`
  return ` <section class=analysis><h2>Wear diary</h2>${log.length?`<p>${log.length} ${log.length===1?'wear':'wears'} · ${new Set(log.map(x=>x.id)).size} distinct scents</p>${top[1]>1?`<p>Most worn · ${inlineScent([log.find(x=>x.id===top[0]).name,log.find(x=>x.id===top[0]).brand])} (${top[1]})</p>`:''}${log.slice(0,3).map(line).join('')}${log.length>3?`<details><summary>Earlier wears</summary>${log.slice(3).map((x,i)=>line(x,i+3)).join('')}</details>`:''}`:'<p>Tap “Wear today” on a fragrance to start your diary.</p>'}</section>`
 }
 function eraseWear(i){

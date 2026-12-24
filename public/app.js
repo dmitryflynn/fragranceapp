@@ -185,7 +185,7 @@ function card(id,list=false,why=''){
 // question or offer, today's picks, and then friends and the Friday drop.
 function home(){
  const wear=rotationCard(),prompt=homePrompt()
- return `${wear}${wear?prompt:''}<div id=cover>${todaysCover()}</div>${wear?'':prompt}${friendsStrip()}${dropCard()}${brandNotice()}`
+ return `${wear}${wear?prompt:''}<div id=cover>${todaysCover()}</div>${wear?'':prompt}${friendsStrip()}${dropCard()}`
 }
 function todaysCover(){
 const profile=makeProfile(tasteProfile())
@@ -259,7 +259,6 @@ if(detail.startsWith('house:')){showHouse(detail.slice(6));return}
 main.innerHTML=detail?details():page==='Home'?home():page==='Profile'?profile():page==='Settings'?settingsPage():page==='Friends'?friendsPage():page==='Custom'?custom():shelf||page==='Wishlist'||page==='Samples'?collection():browse()
 if($("#results"))results()
  if(detail&&detailSection==='Explore')related()
-if(detail||!['Home','Settings','Friends'].includes(page))main.insertAdjacentHTML('beforeend',brandNotice())
 decorateAccords();tuneRail();ratingRows();if(!detail&&page==='Settings'){checkOffline();checkReminders()}if(!detail&&page==='Friends')loadFriends(true)
  if(!detail&&page==='Home')planDaily().catch(()=>issue('Daily picks'))
 }
@@ -271,6 +270,8 @@ async function start(){
   document.querySelector('header').inert=true
   return
  }
+ // Before the first paint, so the app never flashes behind it.
+ const closed=requireInstall()
  try{
  const rows=[["Silver Mountain Water","Creed","1995","bergamot, mandarin orange","green tea, black currant","musk, sandalwood, petitgrain, galbanum","Olivier Creed, Pierre Bourdon",["citrus","green","fruity","musky","woody"],"472","unisex","4.18","7538"],["Bal d’Afrique","Byredo","2009","amalfi lemon, tagetes, black currant, bergamot, african orange flower","violet, cyclamen, jasmine","vetiver, musk, amber, virginia cedar","Jérôme Epinette",["aromatic","citrus","woody","floral","fresh spicy"],"6458","unisex","4.14","11988"],["Philosykos","Diptyque","1996","fig leaf, fig","green notes, coconut","fig tree, woody notes, cedar","Olivia Giacobetti",["green","woody","sweet","fresh","fruity"],"3865","unisex","4.17","8334"],["Baccarat Rouge 540","Maison Francis Kurkdjian","2015","saffron, jasmine","amberwood, ambergris","fir resin, cedar","Francis Kurkdjian",["woody","amber","warm spicy","fresh spicy","aromatic"],"33519","unisex","3.86","20435"]]
  ;[...rows,...state.custom,...Object.values(state.saved||{}).filter(Boolean)].forEach(register)
@@ -279,8 +280,11 @@ async function start(){
  render();main.removeAttribute('aria-busy')
  local.put('launchMs',String(Math.round(performance.now())))
  const notice=local.get('notice');if(notice){local.put('notice','');message(notice)}
- syncVault();if(!arrive())firstVisit()
- startHabits()
+ syncVault()
+ if(!closed){
+  if(!arrive())firstVisit()
+  startHabits()
+ }
  for(let n=0;n<missing.length;n+=6)await Promise.allSettled(missing.slice(n,n+6).map(loadRow))
  if(missing.length&&!detail&&['Home','Shelf','Samples','Wishlist'].includes(page))render()
  if(missing.some(i=>!map[i]))message('Some bottles are offline. Your shelf is intact.')

@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -128,6 +129,12 @@ const visit=(path,o={},target=app)=>target(new Request(O+path,{redirect:'manual'
 assert.equal((await visit('/')).headers.get('location'),'/login')
 for(const path of ['/app.js','/data/index.json','/data/0.json','/api/vault','/bottle/9828/128'])assert.equal((await visit(path,forged)).status,401)
 assert.equal((await visit('/app.webmanifest')).status,200)
+for(const path of ['/login','/signup']){
+ // The sign-in pages carry the Home Screen steps, and their policy allows exactly that script.
+ const r=await visit(path),html=await r.text(),policy=r.headers.get('content-security-policy'),script=html.match(/<script>([\s\S]*)<\/script>/)[1]
+ assert(html.includes('id=install hidden')&&html.includes('rel=manifest'))
+ assert(policy.includes("'sha256-"+createHash('sha256').update(script).digest('base64')+"'")&&policy.includes("manifest-src 'self'")&&!/script-src[^;]*unsafe-inline/.test(policy))
+}
 const login=(value,origin=O)=>visit('/login',{method:'POST',body:new URLSearchParams({code:value}),headers:{origin,'x-real-ip':'1.1.1.1'}})
 assert.equal((await login(code,'https://evil.test')).status,403)
 assert.equal((await login('WRONG')).status,401)

@@ -534,3 +534,24 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  ctx.__saved=kept;ctx.__page=keep;run('state=JSON.parse(__saved);page=__page;deck=null;customName="";local.get=__local;local.put=__put')
  console.log('Home order, Discover landing, Settings groups and custom form passed')
 }
+
+{
+ // Days read like a person wrote them, and the trademark note stays on brand pages and in Settings.
+ const now=run('localDay()'),back=n=>new Date(Date.parse(now)-n*86400000).toISOString().slice(0,10)
+ ctx.__d=now;assert.equal(run('dayLabel(__d)'),'Today');ctx.__d=back(1);assert.equal(run('dayLabel(__d)'),'Yesterday')
+ assert.equal(run("dayLabel('2020-03-09')"),'Mar 9, 2020');assert.equal(run("dayLabel('nonsense')"),'')
+ assert(!run('home()').includes('brandNotice'));assert(run('settingsPage()').includes('Brands &amp; trademarks'))
+ console.log('Dates and trademark placement passed')
+}
+
+{
+ // Phones in a browser tab are asked to add KOLONE. Home Screen, the iPhone app and computers are not.
+ const old=ctx.navigator,is=(ua,extra={},handlers)=>{ctx.navigator={userAgent:ua,maxTouchPoints:0,...extra};ctx.matchMedia=()=>({matches:false,addEventListener(){}});ctx.webkit=handlers;return run('inBrowserTab()')}
+ const iphone='Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) Safari/604.1',mac='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1'
+ assert.equal(is(iphone),true);assert.equal(is('Mozilla/5.0 (Linux; Android 16) Chrome/140'),true);assert.equal(is(mac,{maxTouchPoints:5}),true,'iPad')
+ assert.equal(is(iphone,{standalone:true}),false);assert.equal(is(mac),false);assert.equal(is('Mozilla/5.0 (Windows NT 10.0) Chrome/140'),false)
+ assert.equal(is(iphone,{},{messageHandlers:{feedback:{}}}),false)
+ assert.equal(run("friendInLink('https://x/#friend=ABCD-1234-EFGH-5678')"),'ABCD-1234-EFGH-5678');assert.equal(run("friendInLink('https://x/#friend=<img src=x>')"),'')
+ ctx.navigator=old;ctx.webkit=undefined
+ console.log('Home Screen requirement passed')
+}
