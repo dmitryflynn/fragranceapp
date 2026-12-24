@@ -125,7 +125,7 @@ function cleanTaste(t){
 function catalogQuery(m){
  const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)
  const optional=v=>v==null||typeof v==='string'&&v.length<=200
- if(!obj(m)||!['search','house','brands','taste','similar','daily','drop'].includes(m.mode))return null
+ if(!obj(m)||!['search','house','brands','taste','similar','daily','drop','trends'].includes(m.mode))return null
  if(m.custom!=null&&!(Array.isArray(m.custom)&&m.custom.length<=2000&&m.custom.every(catalogRow)))return null
  const out={mode:m.mode,seq:Number.isFinite(m.seq)?m.seq:undefined,custom:m.custom||[]}
  if(m.mode==='search'){
@@ -135,7 +135,7 @@ function catalogQuery(m){
   return {...out,q:m.q||'',exactNote:m.exactNote,gender:m.gender,family:m.family,season:m.season,skip:m.skip,start}
  }
  if(m.mode==='house')return typeof m.house==='string'&&m.house?{...out,house:m.house}:null
- if(m.mode==='brands')return out
+ if(m.mode==='brands'||m.mode==='trends')return out
  if(m.exclude!=null&&!Array.isArray(m.exclude))return null
  out.hidden=texts(m.hidden,300)
  out.exclude=(m.exclude||[]).filter(v=>typeof v==='string')

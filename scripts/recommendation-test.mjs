@@ -92,6 +92,10 @@ console.log('Stage-aware score parity passed')
  // An impossible filter still returns a repeat instead of an empty page.
  const only=await ask({mode:'daily',day:20810,taste:{}})
  assert(only.length===4)
+ // Rising notes are real notes, few and distinct, without the spelling differences between sources.
+ const trends=await ask({mode:'trends'})
+ assert(trends.length>=6&&trends.length<=12&&new Set(trends).size===trends.length)
+ assert(!trends.some(n=>['oud','cedarwood','mandarin','ylang ylang','frankincense'].includes(n)),trends.join())
  // Known comparisons lead Similar in both directions.
  const row=id=>vm.runInContext(`rows.find(x=>x.r[8]==='${id}').r`,c)
  assert((await ask({mode:'similar',seed:[row('9828')],exclude:['9828']})).some(x=>x.r[8]==='34696'))

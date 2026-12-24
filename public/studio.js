@@ -135,7 +135,7 @@ function refreshPresets(){
  if(!host||page!=='Discover')return
  const p=currentFilter(),list=state.presets||[]
  const i=list.findIndex(v=>JSON.stringify(v)===JSON.stringify(p))
- host.innerHTML=`<div class=presets>${Object.values(p).some(Boolean)?`<button class=chip onclick="saveFilter(${i})">${i<0?'+ Save search':'Remove saved search'}</button><button class=chip onclick="useFilter(-1)">Clear</button>`:''}${list.map((v,j)=>j===i?'':`<button class=chip onclick="useFilter(${j})">${icon('search',14)}${esc([v.q,v.gender,v.season,v.family].filter(Boolean).join(' · '))}</button>`).join('')}</div>`
+ host.innerHTML=`<div class=presets>${Object.values(p).some(Boolean)?`<button class=chip onclick="saveFilter(${i})">${i<0?'+ Save search':'Remove saved search'}</button>`:''}${onLanding()?'':'<button class=chip onclick="useFilter(-1)">Clear</button>'}${list.map((v,j)=>j===i?'':`<button class=chip onclick="useFilter(${j})">${icon('search',14)}${esc([v.q,v.gender,v.season,v.family].filter(Boolean).join(' · '))}</button>`).join('')}</div>`
 }
 function saveFilter(i){
  const a=state.presets??=[]
@@ -145,7 +145,7 @@ function saveFilter(i){
 }
 function useFilter(i){
  ({q,gender,season,family,exactNote}=state.presets?.[i]||{q:'',gender:'',season:'',family:'',exactNote:''})
- limit=30;render()
+ browseAll=false;limit=30;render()
 }
 
 

@@ -316,7 +316,7 @@ console.log('Monthly empty, same-day and note fallback checks passed')
 assert(!/offlineAction|Collection backup|Device diagnostics|seasonPref|Haptics/.test(run('profile()')))
 assert(run("['Overview','Taste','Activity'].every(k=>profile().includes('data-section='+k))"))
 assert.match(run('settingsPage()'),/role=switch aria-label="Haptics"/)
-assert.match(run('settingsPage()'),/Collection backup/)
+assert.match(run('settingsPage()'),/role=switch aria-label="Backup"/)
 assert.match(run('settingsPage()'),/seasonPref/)
 console.log('Profile sections and settings separation passed')
 assert(run("families.every(f=>familyTile(f,false).includes('<img'))"))
@@ -493,4 +493,44 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  assert(run('validState(combineCollections(__a,__b))'))
  ctx.__saved=kept;run('state=JSON.parse(__saved)')
  console.log('Own ratings, scent names, note families and combined shelves passed')
+}
+
+{
+ // Home order, one prompt at a time, the Discover landing, Settings groups and the custom form.
+ const kept=run('JSON.stringify(state)'),keep=run('page'),today=run('localDay()')
+ const store=new Map();ctx.__local=run('local.get'),ctx.__put=run('local.put')
+ run('local.get=k=>__store.has(k)?__store.get(k):null;local.put=(k,v)=>(__store.set(k,v),true)'.replaceAll('__store','(globalThis.__mem??=new Map())'))
+ const blank="state={Shelf:[],Samples:[],Wishlist:[],custom:[],inventory:{},prefs:[],name:'',feedback:{},wears:[]};page='Home';detail='';deck=null;"
+ run(blank)
+ const count=html=>(html.match(/class="signal (invitation|checkin)"/g)||[]).length
+ assert(!run('home()').includes('id=rotation'));assert.equal(count(run('home()')),1)
+ run("state.Shelf=['472'];state.name='T';deck=null")
+ const owned=run('home()')
+ assert(owned.indexOf('id=rotation')>=0&&owned.indexOf('id=rotation')<owned.indexOf('class=campaign'),'What to wear leads')
+ assert.equal(count(owned),1);assert.match(owned,/Rate scents you know/)
+ run("koloneSession.pushKey='k';state.wears=[{id:'472',day:dayBefore(localDay()),name:'a',brand:'b'}]")
+ assert.equal(count(run('home()')),1);assert.match(run('homePrompt()'),/id=checkin/)
+ run("state.wears[0].feel=1;local.put('knownLater','yes')");assert.match(run('homePrompt()'),/reminderPrompt/)
+ run("local.put('promptRest',localDay())");assert.equal(run('homePrompt()'),'','a closed offer rests until tomorrow')
+ run("delete koloneSession.pushKey")
+ // Discover
+ run("page='Discover';compareId='';q=family=gender=season=exactNote='';browseAll=false");assert(run('onLanding()'))
+ for(const change of ["q='oud'","family='woody'","season='Fall'","browseAll=true","compareId='472'"]){run(change);assert(!run('onLanding()'),change);run("q=family=season='';browseAll=false;compareId=''")}
+ run("page='Add'");assert(!run('onLanding()'))
+ run("state.avoidedNotes=['pistachio'];map['472']&&0");const notes=run("landingNotes(['pistachio','milk','<img>'])")
+ assert(!notes.includes('pistachio')&&notes.includes('milk')&&!notes.includes('<img>'))
+ assert.match(run("landingPicks({personal:false,picks:['472'],why:{}})"),/Good places to start/);assert.match(run("landingPicks({personal:true,picks:['472'],why:{472:'82\/100 · woody'}})"),/Picks for you[\s\S]*82\/100/)
+ run("state.houses=['Creed']");assert.equal(run('discoverHouses()[0]'),'Creed')
+ // Settings
+ const settings=run('settingsPage()'),heads=[...settings.matchAll(/<h2>([^<]+)<\/h2>/g)].map(x=>x[1])
+ assert.deepEqual(heads,['Account','Reminders','Your picks','Appearance','Help']);assert(!/rendered in|diagnostics/i.test(settings))
+ assert(!settings.includes('Something not working'));run("issue('Daily picks')");assert.match(run('settingsPage()'),/Something not working/)
+ // Custom: two required fields, everything else optional, and the same record shape as before
+ run("customName='<b>x'");const form=run('custom()');assert.equal((form.match(/ required/g)||[]).length,2);assert(form.includes('&lt;b&gt;x'))
+ const field=value=>({value}),none=['year','top','heart','base','perfumer','accords','audience']
+ ctx.__e={preventDefault(){},target:{elements:Object.fromEntries([['title',field(' Mine ')],['house',field('Me')],...none.map(k=>[k,field('')])])}}
+ run("globalThis.__go=go;go=()=>{};globalThis.__save=save;save=()=>{};create(__e);go=__go;save=__save")
+ const made=run('JSON.stringify(state.custom[0])');assert.deepEqual(JSON.parse(made).slice(0,8),['Mine','Me','','','','','',[]]);assert(run('validState({...state,custom:state.custom})'))
+ ctx.__saved=kept;ctx.__page=keep;run('state=JSON.parse(__saved);page=__page;deck=null;customName="";local.get=__local;local.put=__put')
+ console.log('Home order, Discover landing, Settings groups and custom form passed')
 }

@@ -238,11 +238,38 @@ function recommendations(m){
 const avoidedNotes=p=>p.avoidedNotes??=[...p.avoids].filter(k=>k[0]==='n').map(k=>k.slice(1))
 const avoidedAccords=p=>p.avoidedAccords??=[...p.avoids].filter(k=>k[0]==='a').map(k=>k.slice(1))
 
+// Notes that show up far more often in new releases than they used to. This counts
+// our own catalog only. It uses no votes or popularity. Our two sources spell some
+// notes differently, which looks like a huge jump, so extreme rises are left out.
+let rising
+function risingNotes(){
+ if(rising?.rows===rows)return rising.out
+ let latest=0
+ for(const {r} of rows)latest=Math.max(latest,Number(r[2])||0)
+ const fresh=new Map(),before=new Map();let freshTotal=0,beforeTotal=0
+ for(const x of rows){
+  const year=Number(x.r[2]),now=year>=latest-2
+  if(!now&&(year<latest-14||year>latest-5||!year))continue
+  now?freshTotal++:beforeTotal++
+  const counts=now?fresh:before
+  for(const n of new Set(x.notes.map(canonicalNote)))counts.set(n,(counts.get(n)||0)+1)
+ }
+ const list=[...fresh].map(([n,k])=>[n,k/freshTotal,(before.get(n)||0)/(beforeTotal||1)])
+  .filter(([n,now,then])=>now>=.012&&then>=.002&&now/then>=1.6&&now/then<=8&&!/\babsolute\b|\baccord\b|\bnotes?$/.test(n))
+  .sort((a,b)=>b[1]/b[2]-a[1]/a[2]).map(x=>x[0])
+ const out=[]
+ // "Coconut milk" says nothing new once milk is on the list.
+ for(const n of list)if(!out.some(o=>(' '+n+' ').includes(' '+o+' ')||(' '+o+' ').includes(' '+n+' ')))out.push(n)
+ rising={rows,out:out.slice(0,12)}
+ return rising.out
+}
+
 async function queryCatalog(m){
  try{
  await (ready??=init())
  let extra=m.custom.map(r=>entry(r)),out=[]
  if(['daily','drop','similar','taste'].includes(m.mode))return recommendations(m)
+ if(m.mode==='trends')return {seq:m.seq,out:risingNotes()}
  if(m.mode==='brands'){
  const counts=new Map()
  for(const {r} of (extra.length?[...extra,...rows]:rows))if(r[1])counts.set(r[1],(counts.get(r[1])||0)+1)

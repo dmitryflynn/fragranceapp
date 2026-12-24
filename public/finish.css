@@ -557,3 +557,33 @@ html[data-theme=Dark] .campaign .caption{margin-top:-2px;position:relative;backg
 .ratedCard strong{display:block;font-size:1.3rem;letter-spacing:.12em;color:#b07c00}
 .ratedCard i{font-style:normal;opacity:.25}
 [data-theme=Dark] .ratedCard strong{color:#ffd88a}
+
+/* Home: What to wear leads when there is a shelf */
+main>#rotation:first-child{margin-top:4px}
+#cover+.invitation,#cover+.checkin{margin-top:8px}
+
+/* Discover landing */
+#results .houseGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.houseGrid button{display:grid;place-items:center;min-height:78px;padding:12px;border:1px solid var(--rule);background:var(--surface);border-radius:20px;overflow:hidden;text-align:center;font-size:.86rem}
+.houseGrid .houseMark{width:100%;height:44px;object-fit:contain;object-position:center}
+.houseGrid .houseMark[data-trim]{width:auto;height:auto;max-width:100%;max-height:44px}
+/* The logo is enough. The name only shows if the logo fails to load. */
+.houseGrid .houseMark:not([hidden])+.markText{display:none}
+#landingNotes>.muted{margin:-6px 0 0}
+#landingPicks>.skeleton{height:230px}
+#results>.chip.wide{margin-top:20px}
+
+/* Settings groups */
+.settingsPage .analysis>.gapLink{width:100%;min-height:50px;color:inherit;text-decoration:none}
+.settingsPage .vault .hapticRow{margin-top:4px}
+.settingsPage #syncState{margin:4px 0 14px;font-size:.86rem;color:var(--quiet)}
+.settingsPage .analysis details{margin-top:0;border-top:1px solid var(--rule)}
+.settingsPage .analysis details:first-of-type{margin-top:0}
+.settingsPage .analysis summary{min-height:50px;display:flex;align-items:center}
+
+/* Custom fragrance */
+body[data-page=Custom] header .circle.return{left:0;right:auto}
+.customForm label{display:block;margin:14px 0 0;font-weight:550}
+.customForm :is(input,select){display:block;width:100%;margin-top:7px;font-weight:400}
+.customForm details{margin:18px 0 4px}
+.customForm summary{min-height:48px;display:flex;align-items:center;font-weight:550}

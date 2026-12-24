@@ -1,7 +1,7 @@
 self.addEventListener("install",e=>e.waitUntil(self.skipWaiting()))
 const version='kolone-__BUILD__'
 const offlineName='kolone.catalog.v1',indexPath='/data/index.json'
-const shell=['/app.js','/frequency.js','/model.js','/stock.js','/vault.js','/intelligence.js','/experience.js','/search.js','/dock.js','/gsap.min.js','/photos.js','/cutout.js','/identity.js','/note-images.js','/ingredients.js','/collector.js','/brand-marks.js','/marks.js','/studio.js','/rotation.js','/habits.js','/recap.js','/friends.js','/detail.js','/dm.woff2','/news.woff2','/mobile.css','/brand.css','/collector.css','/studio.css','/detail.css','/finish.css','/icon.svg','/icon.png','/app.webmanifest']
+const shell=['/app.js','/frequency.js','/model.js','/stock.js','/vault.js','/intelligence.js','/experience.js','/search.js','/dock.js','/gsap.min.js','/photos.js','/cutout.js','/identity.js','/note-images.js','/ingredients.js','/collector.js','/brand-marks.js','/marks.js','/studio.js','/rotation.js','/habits.js','/recap.js','/friends.js','/discover.js','/detail.js','/dm.woff2','/news.woff2','/mobile.css','/brand.css','/collector.css','/studio.css','/detail.css','/finish.css','/icon.svg','/icon.png','/app.webmanifest']
 self.oninstall=e=>e.waitUntil(caches.open(version).then(c=>c.addAll(shell)))
 self.onactivate=e=>e.waitUntil((async()=>{
  const offline=await caches.open(offlineName)

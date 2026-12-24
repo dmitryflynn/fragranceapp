@@ -49,7 +49,8 @@ function returnProfile(){
  $('#profileSettings').focus({preventScroll:true})
 }
 function go(p){if(p==='Profile'&&page!=='Settings')profileSection='Overview'
- rotationIndex=0;offset=0;storeQuery='';storeSort='Recent';compareId="";deck=null;slide=0;exactNote="";pending++;trail=[];page=p;detail=q=family=gender=season='';limit=30;render();scrollTo(0,0);enter()}
+ if(p==='Custom'){if(page!=='Custom')customFrom=page}else{customName='';customSearch=null}
+  browseAll=false;rotationIndex=0;offset=0;storeQuery='';storeSort='Recent';compareId="";deck=null;slide=0;exactNote="";pending++;trail=[];page=p;detail=q=family=gender=season='';limit=30;render();scrollTo(0,0);enter()}
 async function openItem(id){
  if(compareId&&!detail)return compareTo(id)
  let ticket=++pending
@@ -57,7 +58,8 @@ async function openItem(id){
  if(ticket!==pending)return
  trail.push([detail,scrollY,detailSection]);detailSection='Scent';detail=id;render();main.focus({preventScroll:true});scrollTo(0,0);enter()
 }
-function back(){if(['Settings','Friends'].includes(page)&&!detail)return returnProfile();pending++;let [id,y,section='Scent']=trail.pop()||['',0];detailSection=section;detail=id;if(!id&&['Discover','Add'].includes(page))offset=y;render();scrollTo(0,y);enter()}
+let customFrom='Shelf'
+function back(){if(['Settings','Friends'].includes(page)&&!detail)return returnProfile();if(page==='Custom'&&!detail)return leaveCustom();pending++;let [id,y,section='Scent']=trail.pop()||['',0];detailSection=section;detail=id;if(!id&&['Discover','Add'].includes(page))offset=y;render();scrollTo(0,y);enter()}
 function preview(r,why=''){
  const id=r[8],owned=state.Shelf.includes(id)
  const meta=[r[9],r[2]].filter(Boolean).join(' · ')
@@ -71,13 +73,11 @@ function preview(r,why=''){
 }
 function related(){
  let host=$('#matches');if(!host)return
- let mode=detail?'similar':'taste',ids=[...new Set([...state.Shelf,...state.Wishlist,...state.Samples])]
- const seed=detail?[map[detail]]:[],taste=detail?{avoids:[...(state.avoidedNotes||[]).map(v=>'n'+canonicalNote(v)),...(state.avoid||[]).map(v=>'a'+v)]}:tasteProfile()
- if(!detail&&!taste.weights.length&&!taste.loves.length&&!taste.examples.length&&!taste.stages.length){host.innerHTML='<button class="chip wide" onclick="go(\'Profile\');editCollector()">Choose your scent preferences</button>';return}
+ const taste={avoids:[...(state.avoidedNotes||[]).map(v=>'n'+canonicalNote(v)),...(state.avoid||[]).map(v=>'a'+v)]}
  host.innerHTML='<div class=skeleton aria-label="Finding matches" role=status></div>'
- ask({mode,seed,taste,hidden:historyList('hiddenPicks'),exclude:detail?[detail]:[...ids,...(deck||[]),...dailySet,...excludedPicks()]},d=>{
+ ask({mode:'similar',seed:[map[detail]],taste,hidden:historyList('hiddenPicks'),exclude:[detail]},d=>{
  if(d.error){host.innerHTML='<button class=chip onclick="related()">Retry matches</button>';return}
- host.innerHTML=d.out.length?d.out.map(x=>preview(x.r,(!detail?learning()?'':x.score+'/100 · ':comparedWith(detail).includes(x.r[8])?'Often compared · ':'Shared · ')+[...new Set(x.shared)].slice(0,3).join(' · '))).join(''):'<p>No close matches yet.</p>'
+ host.innerHTML=d.out.length?d.out.map(x=>preview(x.r,(comparedWith(detail).includes(x.r[8])?'Often compared · ':'Shared · ')+[...new Set(x.shared)].slice(0,3).join(' · '))).join(''):'<p>No close matches yet.</p>'
  })
 }
 function results(){
@@ -85,6 +85,9 @@ function results(){
  let host=$('#results')
  if(!host)return
  clearTimeout(searchTimer);serial++
+ // The chips stay put while results change, so keep "All" honest here.
+ const all=$('[data-family=""]');if(all){const on=!family&&!onLanding();all.classList.toggle('active',on);all.setAttribute('aria-pressed',String(on))}
+ if(onLanding())return showLanding(host)
  host.innerHTML='<div aria-label="Searching…" role=status><div class=skeleton></div><div class=skeleton></div><div class=skeleton></div></div>'
  searchTimer=setTimeout(()=>{if(!host.isConnected||$('.directory[open]'))return
  ask({mode:'search',skip:compareId,exactNote,q,family,gender,season,start:limit-30},d=>{
@@ -96,7 +99,7 @@ function results(){
 }
 function paginate(n){limit+=n;scrollTo(0,0);results()}
 function filters(){return '<div class="row filters">'+[['gender','All genders',gender,['women','men','unisex']],['season','All seasons',season,seasons]].map(([key,label,current,values])=>`<select aria-label="${key}" onchange="${key}=this.value;limit=30;results()"><option value="">${label}</option>${values.map(v=>`<option value="${v}" ${v===current?'selected':''}>${v[0].toUpperCase()+v.slice(1)}</option>`).join('')}</select>`).join('')+'</div>'}
-function followNote(v,accord=false,exact=""){pending++;offset=0;compareId="";exactNote=exact;page='Discover';trail=[];detail=gender=season='';limit=30;family=accord?v:'';q=family?'':v;render();scrollTo(0,0)}
+function followNote(v,accord=false,exact=""){pending++;browseAll=false;offset=0;compareId="";exactNote=exact;page='Discover';trail=[];detail=gender=season='';limit=30;family=accord?v:'';q=family?'':v;render();scrollTo(0,0)}
 function rate(n){
  const key='rating'+detail;changeRating(detail,n)
  $('#tuneRating').innerHTML=feedbackPanel(detail,state[key]<=2)
@@ -170,23 +173,29 @@ const heart=id=>state.Shelf.includes(id)?'':`<button class=wishAction data-wish=
 function art(id,row=map[id]){
  return bottleImage(id,row)
 }
-function card(id,list=false){
+function card(id,list=false,why=''){
  const r=map[id]
  if(list)return preview(r)
  return `<div class=card><button class="tile bottleTile" onclick="openItem('${id}')">
  <span class=tileImage>${art(id)}${cardMark(r[1])}</span>
- <span class=tileCopy>${scentTitle(r[0],r[1])}<p>${esc(r[7].slice(0,2).join(' · '))}</p></span></button>
+ <span class=tileCopy>${scentTitle(r[0],r[1])}<p>${esc(why||r[7].slice(0,2).join(' · '))}</p></span></button>
  ${page==='Shelf'?'':state.Shelf.includes(id)?onShelf():heart(id)}</div>`
 }
+// What to wear leads once there is a bottle to wear. Below it come at most one
+// question or offer, today's picks, and then friends and the Friday drop.
 function home(){
+ const wear=rotationCard(),prompt=homePrompt()
+ return `${wear}${wear?prompt:''}<div id=cover>${todaysCover()}</div>${wear?'':prompt}${friendsStrip()}${dropCard()}${brandNotice()}`
+}
+function todaysCover(){
 const profile=makeProfile(tasteProfile())
 const score=r=>evaluateFit(scentVector(r[7],notesOf(r)),profile,false,stageNotes(r))?.score??50
 const turn=Math.floor(Date.parse(localDay())/86400000)%4
  const fallback=featured.slice(turn).concat(featured.slice(0,turn)).sort((a,b)=>score(map[b])-score(map[a]))
  const order=availablePicks(deck?.length?deck:dailySet)
  deck=order.length?order:availablePicks(fallback)
- return cover(deck)+brandNotice()}
-const manual=()=>`<button class="chip wide" onclick="go('Custom')">+ Add a custom fragrance</button>`
+ return cover(deck)}
+const manual=()=>`<button class="chip wide" onclick="customSearch={page,filter:currentFilter()};addCustom(page==='Add'||page==='Discover'?q:'')">+ Add a custom fragrance</button>`
 // The rail stays inside the page. Its edges fade only where there is more to see.
 let railAt=0
 function tuneRail(){
@@ -215,24 +224,44 @@ function selectFamily(button){
   chip.setAttribute('aria-pressed',String(chip===button))
  }
 }
-function browse(){return `<div class=panel><div class=discoverTitle><h1>${compareId?'Choose a scent':page==='Add'?'Add to shelf':'Discover'}</h1>${page==='Discover'&&!compareId?'<button class=chip onclick="brandDirectory()">Brands '+icon('right',18)+'</button>':''}</div>${compareBanner()}<div class=finder>${icon("search",20)}<input type=search placeholder="Fragrance, brand or note" aria-label="Search" value="${esc(q)}" oninput="exactNote='';q=this.value;limit=30;results()"></div>${page==='Add'?manual():''}${filters()}<div class="chips filterRail">${['',...(family&&!families.includes(family)?[family]:[]),...families].map(f=>`<button class="chip ${family===f?'active':''}" aria-pressed="${family===f}" data-family="${esc(f)}" onclick="family=this.dataset.family;limit=30;selectFamily(this);results()">${esc(f||'All')}</button>`).join('')}</div><div id=presets></div><div id=results></div></div>`}
+function browse(){return `<div class=panel><div class=discoverTitle><h1>${compareId?'Choose a scent':page==='Add'?'Add to shelf':'Discover'}</h1>${page==='Discover'&&!compareId?'<button class=chip onclick="brandDirectory()">Brands '+icon('right',18)+'</button>':''}</div>${compareBanner()}<div class=finder>${icon("search",20)}<input type=search placeholder="Fragrance, brand or note" aria-label="Search" value="${esc(q)}" oninput="exactNote='';q=this.value;limit=30;results()"></div>${page==='Add'?manual():''}${filters()}<div class="chips filterRail">${['',...(family&&!families.includes(family)?[family]:[]),...families].map(f=>`<button class="chip ${family===f?'active':''}" aria-pressed="${family===f}" data-family="${esc(f)}" onclick="family=this.dataset.family;browseAll=!family;limit=30;selectFamily(this);results()">${esc(f||'All')}</button>`).join('')}</div><div id=presets></div><div id=results></div></div>`}
 function profile(){return `<div class="panel personalpage">${personalPage()}</div>`}
-function settingsPage(){return `<div class="panel settingsPage"><h1 tabindex=-1>Settings</h1><p><a class=link href="/account">Account, backups &amp; photos ${icon('right',18)}</a></p>${globalThis.koloneSession?.owner?`<p><a class=link href="/invites">Invite friends ${icon('right',18)}</a></p>`:''}${legacyRecord()?'<button class="chip wide" onclick="claimDevice()">Recover earlier device collection</button>':''}<button class="chip wide" onclick="buildProfile()">Personalize my picks</button>${settingsPanel()}${vaultPanel()}<details class=edit><summary>Data &amp; photo credits</summary><p class=muted>Catalog based on the <a href="https://github.com/MartinCarossino/analisis-perfumes-fragrantica">Fragrantica dataset</a>. Catalog photos via Fragrantica. Botanical photographs from Wikimedia Commons under CC0.</p></details></div>`}
-function custom(){return `<form class=panel onsubmit="create(event)"><h2>Custom fragrance</h2>${['Fragrance name','Brand','Year','Top notes','Heart notes','Base notes','Perfumer','Accords, separated by commas'].map((v,i)=>`<input aria-label="${v}" placeholder="${v}" maxlength=140 ${i<2?'required pattern=".*\\S.*"':''}>`).join('')}<select name=audience aria-label=Gender><option value="">Gender unspecified</option><option>unisex</option><option>men</option><option>women</option></select><button class="pill wide">Add to shelf</button></form>`}
-function create(e){e.preventDefault();let r=Array.from(e.target.querySelectorAll('input'),x=>x.value.trim());r[7]=r[7].toLowerCase().split(',').map(x=>x.trim()).filter(Boolean);r.push(String(Date.now()),e.target.audience.value);register(r);state.custom.unshift(r);state.Shelf.unshift(r[8]);save('Added to Shelf');go('Shelf')}
+// Only the name and brand are needed. The rest helps scores and can wait, so it is
+// folded away. `create` reads fields by name, so their order here is free to change.
+const customFields=[['year','Year','inputmode=numeric pattern="[0-9]{4}" title="Four digits, like 2015"'],['top','Top notes'],['heart','Heart notes'],['base','Base notes'],['perfumer','Perfumer'],['accords','Accords','placeholder="woody, citrus"']]
+let customName=''
+function custom(){return `<form class="panel customForm" onsubmit="create(event)"><h1>Custom fragrance</h1>
+ <label>Name<input name=title maxlength=140 required pattern=".*\\S.*" autocomplete=off value="${esc(customName)}"></label>
+ <label>Brand<input name=house maxlength=140 required pattern=".*\\S.*" autocomplete=off></label>
+ <details><summary>Add notes and details</summary><p class=muted>Notes and accords let KOLONE score it. Separate them with commas.</p>
+ ${customFields.map(([key,label,extra=''])=>`<label>${label}<input name=${key} maxlength=140 autocomplete=off ${extra}></label>`).join('')}
+ <label>Made for<select name=audience><option value="">Not sure</option><option value=unisex>Everyone</option><option value=men>Men</option><option value=women>Women</option></select></label></details>
+ <button class="pill wide">Add to shelf</button></form>`}
+function addCustom(name=''){customName=name.trim().slice(0,140);go('Custom')}
+// Back to where they were. A search that found nothing should not be lost.
+let customSearch=null
+function leaveCustom(){
+ const from=customFrom==='Custom'?'Shelf':customFrom,kept=customSearch
+ go(from)
+ if(kept&&from===kept.page){({q,gender,season,family,exactNote}=kept.filter);render()}
+}
+function create(e){
+ e.preventDefault()
+ const f=e.target.elements,v=k=>f[k].value.trim()
+ const r=[v('title'),v('house'),v('year'),v('top'),v('heart'),v('base'),v('perfumer'),v('accords').toLowerCase().split(',').map(x=>x.trim()).filter(Boolean),String(Date.now()),v('audience')]
+ register(r);state.custom.unshift(r);state.Shelf.unshift(r[8]);customName='';save('Added to Shelf');go('Shelf')
+}
 function render(){serial++;clearTimeout(searchTimer);
-$('#tools').innerHTML=!detail&&page==='Profile'?`<button class="circle find" id=profileSettings aria-label="Settings" onclick="openSettings()"><svg width=23 height=23 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden=true><path d="M10 2h4l.6 2.5 2 .9L19 4l2.5 3.8-1.9 1.9.3 2.4 2.1 1.5-1.6 4.1-2.7-.3-1.7 1.5-.2 2.6h-7.6L8 19l-1.7-1.6-2.7.3L2 13.6l2.1-1.5.3-2.4-1.9-1.9L5 4l2.4 1.4 2-.9Z"/><circle cx=12 cy=12 r=3.6 /></svg></button>`:!detail&&['Settings','Friends'].includes(page)?`<button class="circle return" aria-label="Back to profile" onclick="back()">${icon('back')}</button>`:(detail?`<button class="circle return" aria-label="Back" onclick="back()">${icon('back')}</button>`:'')+(detail||!['Discover','Add'].includes(page)?`<button class="circle find" aria-label="Search fragrances" onclick="go('Discover');document.querySelector('.finder input').focus()">${icon('search')}</button>`:'')
+$('#tools').innerHTML=!detail&&page==='Profile'?`<button class="circle find" id=profileSettings aria-label="Settings" onclick="openSettings()"><svg width=23 height=23 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden=true><path d="M10 2h4l.6 2.5 2 .9L19 4l2.5 3.8-1.9 1.9.3 2.4 2.1 1.5-1.6 4.1-2.7-.3-1.7 1.5-.2 2.6h-7.6L8 19l-1.7-1.6-2.7.3L2 13.6l2.1-1.5.3-2.4-1.9-1.9L5 4l2.4 1.4 2-.9Z"/><circle cx=12 cy=12 r=3.6 /></svg></button>`:!detail&&['Settings','Friends','Custom'].includes(page)?`<button class="circle return" aria-label="${page==='Custom'?'Back':'Back to profile'}" onclick="back()">${icon('back')}</button>`:(detail?`<button class="circle return" aria-label="Back" onclick="back()">${icon('back')}</button>`:'')+(detail||!['Discover','Add'].includes(page)?`<button class="circle find" aria-label="Search fragrances" onclick="go('Discover');document.querySelector('.finder input').focus()">${icon('search')}</button>`:'')
 window.dock(page==="Settings"||page==="Friends"?"Profile":page==="Samples"?"Shelf":page,icon,go,openAddMenu);document.querySelector("body > .save")?.remove()
 document.body.dataset.page=detail?'detail':page;let shelf=page==='Shelf'
 if(detail.startsWith('house:')){showHouse(detail.slice(6));return}
 main.innerHTML=detail?details():page==='Home'?home():page==='Profile'?profile():page==='Settings'?settingsPage():page==='Friends'?friendsPage():page==='Custom'?custom():shelf||page==='Wishlist'||page==='Samples'?collection():browse()
 if($("#results"))results()
- if(detail?detailSection==='Explore':page!=='Home')related()
+ if(detail&&detailSection==='Explore')related()
 if(detail||!['Home','Settings','Friends'].includes(page))main.insertAdjacentHTML('beforeend',brandNotice())
 decorateAccords();tuneRail();ratingRows();if(!detail&&page==='Settings'){checkOffline();checkReminders()}if(!detail&&page==='Friends')loadFriends(true)
- if(!detail&&page==='Home')planDaily().catch(()=>issue('Daily picks')).finally(()=>{
-  if(!detail&&page==='Home'&&!dailyPending)related()
- })
+ if(!detail&&page==='Home')planDaily().catch(()=>issue('Daily picks'))
 }
 async function start(){
  if(!sessionId){
@@ -278,7 +307,7 @@ function openAddMenu(){
   if(!action && e.target!==menu)return
   if(!action){const b=menu.getBoundingClientRect();if(e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top&&e.clientY<=b.bottom)return}
   menu.close()
-  if(action?.dataset.page)go(action.dataset.page)
+  if(action?.dataset.page){customSearch=null;customName='';go(action.dataset.page)}
  }
  menu.onclose=()=>menu.remove()
  document.body.append(menu)
