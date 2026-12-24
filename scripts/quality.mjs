@@ -543,3 +543,15 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  assert(!run('home()').includes('brandNotice'));assert(run('settingsPage()').includes('Brands &amp; trademarks'))
  console.log('Dates and trademark placement passed')
 }
+
+{
+ // Phones in a browser tab are asked to add KOLONE. Home Screen, the iPhone app and computers are not.
+ const old=ctx.navigator,is=(ua,extra={},handlers)=>{ctx.navigator={userAgent:ua,maxTouchPoints:0,...extra};ctx.matchMedia=()=>({matches:false,addEventListener(){}});ctx.webkit=handlers;return run('inBrowserTab()')}
+ const iphone='Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) Safari/604.1',mac='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1'
+ assert.equal(is(iphone),true);assert.equal(is('Mozilla/5.0 (Linux; Android 16) Chrome/140'),true);assert.equal(is(mac,{maxTouchPoints:5}),true,'iPad')
+ assert.equal(is(iphone,{standalone:true}),false);assert.equal(is(mac),false);assert.equal(is('Mozilla/5.0 (Windows NT 10.0) Chrome/140'),false)
+ assert.equal(is(iphone,{},{messageHandlers:{feedback:{}}}),false)
+ assert.equal(run("friendInLink('https://x/#friend=ABCD-1234-EFGH-5678')"),'ABCD-1234-EFGH-5678');assert.equal(run("friendInLink('https://x/#friend=<img src=x>')"),'')
+ ctx.navigator=old;ctx.webkit=undefined
+ console.log('Home Screen requirement passed')
+}
