@@ -242,7 +242,7 @@ async function checkReminders(){
 // Offered once, after the first logged wear, when a reminder has something to say.
 function reminderPrompt(){
  if(local.get('reminders')==='on'||local.get('remindersLater')||!globalThis.koloneSession?.pushKey||!state.wears.length||!state.Shelf.length)return ''
- return `<div class="signal invitation" id=reminderPrompt><button onclick="go('Settings');document.querySelector('#reminders')?.scrollIntoView({block:'center'})"><strong>Get a morning pick</strong><br>What to wear, before you leave ${icon('right',15)}</button><button class=circle aria-label=Dismiss onclick="local.put('remindersLater','yes');this.parentElement.remove()">×</button></div>`
+ return `<div class="signal invitation" id=reminderPrompt><button onclick="go('Settings');document.querySelector('#reminders')?.scrollIntoView({block:'center'})"><strong>Get a morning pick</strong><br>What to wear, before you leave ${icon('right',15)}</button><button class=circle aria-label=Dismiss onclick="restPrompt(this,'remindersLater')">×</button></div>`
 }
 
 // ---------- Opening from a reminder or link ----------

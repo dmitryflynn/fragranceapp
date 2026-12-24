@@ -1,23 +1,41 @@
+// Home shows one of these at a time. A question about a wear comes first because it
+// expires. Closing an offer means nothing else is offered until tomorrow.
+function homePrompt(){
+ return checkinCard()||(local.get('promptRest')===localDay()?'':welcome()||reminderPrompt())
+}
+function restPrompt(button,key){
+ local.put(key,'yes');local.put('promptRest',localDay())
+ button.parentElement.remove()
+}
 function welcome(){
  if(local.get('welcomed')||state.name||state.Shelf.length||state.prefs.length)return knownPrompt()
- return `<div class="signal invitation"><button onclick="buildProfile()"><strong>Find your scent profile</strong><br>Choose the accords you love ${icon('right',15)}</button><button class=circle aria-label="Dismiss" onclick="local.put('welcomed','yes');this.parentElement.remove()">×</button></div>`
+ return `<div class="signal invitation"><button onclick="buildProfile()"><strong>Find your scent profile</strong><br>Choose the accords you love ${icon('right',15)}</button><button class=circle aria-label="Dismiss" onclick="restPrompt(this,'welcomed')">×</button></div>`
 }
-function settingsPanel(){
- let error;try{error=JSON.parse(local.get('health'))}catch{}
- return `<section class=analysis><h2>Display &amp; feedback</h2>
- <label>Appearance<select onchange="setAppearance(this.value)">${['System','Light','Dark'].map(k=>`<option ${k===(local.get('appearance')||'System')?'selected':''}>${k}</option>`).join('')}</select></label>
+// Settings is five groups in the order people look for them. Rare tools sit inside
+// a closed row. Error details only appear when there has been an error.
+function settingsPage(){
+ const link=(href,text)=>`<a class=gapLink href="${href}"><span>${text}</span>${icon('right',18)}</a>`
+ const hidden=historyList('hiddenPicks').length
+ return `<div class="panel settingsPage"><h1 tabindex=-1>Settings</h1>
+ <section class=analysis><h2>Account</h2>${link('/account','Account &amp; sign-in')}${globalThis.koloneSession?.owner?link('/invites','Invite friends'):''}
+ ${vaultPanel()}</section>
+ ${reminderPanel()}
+ <section class=analysis><h2>Your picks</h2><button class=gapLink onclick="buildProfile()"><span>Update my taste</span>${icon('right',18)}</button>
+ <label class=seasonPref>Season<select onchange="useSeason(this.value)"><option value="">Automatic · ${calendarSeason()}</option>${seasons.map(n=>`<option ${state.fitSeason===n?'selected':''}>${n}</option>`).join('')}</select></label>
+ ${hidden?`<button class="chip wide" onclick="resetHidden()">Restore hidden picks (${hidden})</button>`:''}</section>
+ <section class=analysis><h2>Appearance</h2>
+ <label>Theme<select onchange="setAppearance(this.value)">${['System','Light','Dark'].map(k=>`<option ${k===(local.get('appearance')||'System')?'selected':''}>${k}</option>`).join('')}</select></label>
  <button type=button class=hapticRow role=switch aria-label="Haptics" aria-checked="${local.get('feedback')==='yes'}" onclick="toggleHaptics(this)"><span>Haptics</span><i aria-hidden=true></i></button></section>
- ${reminderPanel()}<section class=analysis><h2>Recommendations</h2>
- <label class=seasonPref>Season for recommendations<select onchange="useSeason(this.value)"><option value="">Automatic · ${calendarSeason()}</option>${seasons.map(n=>`<option ${state.fitSeason===n?'selected':''}>${n}</option>`).join('')}</select></label>
- ${historyList('hiddenPicks').length?`<button class="chip wide" onclick="resetHidden()">Restore hidden picks (${historyList('hiddenPicks').length})</button>`:''}
- </section><section class=analysis><h2>Offline catalog</h2>
- <button id=offlineAction class="chip wide" onclick="prepareOffline(this)">Save catalog for offline search</button>
- <p><span id=offlineStatus role=status></span>Photos and details still need a connection.</p>
- <details><summary>Catalog sources</summary><p>Private, noncommercial preview. Original catalog from Martin Carossino’s Fragrantica snapshot. Additional records and note identifiers adapted from <a href="https://www.kaggle.com/datasets/ledecanteur/fragrantica-perfumes" rel=noreferrer>ledecanteur’s September 2026 dataset</a> under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel=noreferrer>CC BY-NC-SA 4.0</a>. Names, tiers and accord lists normalized. Images remain with their respective owners.</p></details>
+ <section class=analysis><h2>Help</h2>${helpPanel()}</section></div>`
+}
+function helpPanel(){
+ let error;try{error=JSON.parse(local.get('health'))}catch{}
+ const recent=error&&Date.now()-error.time<7*86400000
+ return `<details><summary>Search offline</summary><p><span id=offlineStatus role=status></span>Saves the catalog to this device. Photos and details still need a connection.</p>
+ <button id=offlineAction class="chip wide" onclick="prepareOffline(this)">Save catalog for offline search</button></details>
+ <details><summary>Credits &amp; sources</summary><p>Private, noncommercial preview. Original catalog from Martin Carossino’s <a href="https://github.com/MartinCarossino/analisis-perfumes-fragrantica" rel=noreferrer>Fragrantica snapshot</a>. Additional records and note identifiers adapted from <a href="https://www.kaggle.com/datasets/ledecanteur/fragrantica-perfumes" rel=noreferrer>ledecanteur’s September 2026 dataset</a> under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel=noreferrer>CC BY-NC-SA 4.0</a>. Names, tiers and accord lists normalized. Catalog photos via Fragrantica. Botanical photographs from Wikimedia Commons under CC0. Images remain with their respective owners.</p></details>
  <details><summary>Brands &amp; trademarks</summary>${brandTerms}</details>
- <details><summary>Device diagnostics</summary><p>Home rendered in ${Number(local.get('launchMs'))} ms · ${navigator.onLine?'Online':'Offline'}</p>
- <p>${error?esc(error.kind)+' · '+new Date(error.time).toLocaleString():'No local errors recorded.'}</p>
- </details></section>`
+ ${recent?`<details><summary>Something not working?</summary><p>Last problem · ${esc(error.kind)}, ${new Date(error.time).toLocaleString()}</p><button class="chip wide" onclick="location.reload()">Reload KOLONE</button></details>`:''}`
 }
 function toggleHaptics(button){
  const on=button.getAttribute('aria-checked')!=='true'
@@ -40,13 +58,13 @@ document.addEventListener('click',e=>{
 let gesture
 document.addEventListener('touchstart',e=>{
  gesture=null
- if(e.touches.length!==1||(!detail&&page!=='Settings')||e.target.closest('dialog,textarea,input,select,.chips,nav'))return
+ if(e.touches.length!==1||(!detail&&!['Settings','Friends','Custom'].includes(page))||e.target.closest('dialog,textarea,input,select,.chips,nav'))return
  const {clientX:x,clientY:y}=e.touches[0]
  if(x<45)gesture={x,y}
 },{passive:true})
 document.addEventListener('touchend',e=>{
  const t=e.changedTouches[0]
- if(!document.querySelector('dialog[open]')&&gesture&&(detail||page==='Settings')&&t.clientX-gesture.x>90&&Math.abs(t.clientY-gesture.y)<45)back()
+ if(!document.querySelector('dialog[open]')&&gesture&&(detail||['Settings','Friends','Custom'].includes(page))&&t.clientX-gesture.x>90&&Math.abs(t.clientY-gesture.y)<45)back()
  gesture=null
 },{passive:true})
 document.addEventListener('touchcancel',()=>gesture=null)
@@ -122,7 +140,7 @@ function noteLens(label){
 function knownPrompt(){
  const left=ratingsLeft()
  if(!left||local.get('knownLater'))return ''
- return `<div class="signal invitation"><button onclick="rateKnown()"><strong>Rate scents you know</strong><br>${left} more to unlock your scores ${icon('right',15)}</button><button class=circle aria-label="Dismiss" onclick="local.put('knownLater','yes');this.parentElement.remove()">×</button></div>`
+ return `<div class="signal invitation"><button onclick="rateKnown()"><strong>Rate scents you know</strong><br>${left} more to unlock your scores ${icon('right',15)}</button><button class=circle aria-label="Dismiss" onclick="restPrompt(this,'knownLater')">×</button></div>`
 }
 // The three answers are ordinary star ratings, so everything else already
 // understands them and people can fine-tune one later on its page.

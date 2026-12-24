@@ -230,13 +230,16 @@ function versionSummary(){
  return cloudCopy?'<b>This device</b><br>'+stats(state)+'<br><b>Online</b><br>'+stats(cloudCopy.record):''
 }
 function vaultPanel(){
- return `<section class="analysis vault"><h2>Collection backup</h2><p id=syncState>${esc(cloudStatus)}</p><p>${backupOn()?'Your shelf, ratings and journal are saved to your account.':'Your shelf is only on this device. Clearing the browser would erase it.'} Photos are saved separately.</p>
- <button class="chip wide" id=toggleBackup onclick="toggleCloud()">${backupOn()?'Turn off backup':'Turn on backup'}</button>
- ${backupOn()?'<button class="chip wide" onclick="downloadPrior()">Download previous online save</button><p>Import the downloaded file to restore it.</p>':''}
- <div id=chooseVersion ${cloudCopy?'':'hidden'}><p>${versionSummary()}</p><button class="chip wide" onclick="combineVersions()">Combine both</button><button class="chip wide" onclick="chooseVersion(true)">Use online collection</button><button class="chip wide" onclick="chooseVersion(false)">Keep this device’s collection</button></div>
+ const on=backupOn()
+ return `<div class=vault><button type=button class=hapticRow id=toggleBackup role=switch aria-label="Backup" aria-checked="${on}" onclick="toggleCloud()"><span>Backup<small>${on?'Your shelf, ratings and journal are saved to your account. Photos are saved separately.':'Your shelf is only on this device. Clearing the browser would erase it.'}</small></span><i aria-hidden=true></i></button>
+ <p id=syncState role=status>${cloudStatus==='Off'?'':esc(cloudStatus)}</p>
+ <div id=chooseVersion ${cloudCopy?'':'hidden'}><p>${versionSummary()}</p><button class="chip wide" onclick="combineVersions()">Combine both</button><button class="chip wide" onclick="chooseVersion(true)">Use the online one</button><button class="chip wide" onclick="chooseVersion(false)">Use this device’s</button></div>
+ <details><summary>Copies &amp; restore</summary>
  <div class=duo><button class=chip onclick="exportCollection()">Export</button><button class=chip onclick="document.getElementById('restoreFile').click()">Import</button></div>
- <input type=file id=restoreFile hidden accept=".json,application/json" onchange="if(this.files[0])restoreCollection(this.files[0]);this.value=''">
- ${local.get('previous')?'<button class=link onclick="restoreCollection()">Restore previous save</button>':''}</section>`
+ ${local.get('previous')?'<button class="chip wide" onclick="restoreCollection()">Restore previous save</button>':''}
+ ${on?'<button class="chip wide" onclick="downloadPrior()">Download previous online save</button>':''}
+ ${legacyRecord()?'<button class="chip wide" onclick="claimDevice()">Recover earlier device collection</button>':''}</details>
+ <input type=file id=restoreFile hidden accept=".json,application/json" onchange="if(this.files[0])restoreCollection(this.files[0]);this.value=''"></div>`
 }
 addEventListener('online',syncVault)
 // Pick up changes on return, and send unsaved ones before the phone sleeps.
