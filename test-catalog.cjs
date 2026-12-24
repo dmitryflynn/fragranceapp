@@ -106,9 +106,10 @@ for(const [id,title,house] of items){
 console.log('Checked all catalog titles, logo mappings and fallback labels in three layouts')
 for(const name of brandNames){
  const slot=brandCtx.cardMark(name)
- assert(slot.includes('class=cardMark')&&slot.includes(brandCtx.tidyName(name)))
- assert.equal(slot.includes('<img'),!!brandCtx.compactSource(name)&&!brandCtx.tallMark(name))
- if(brandFiles[name])assert(slot.includes('class=markFallback hidden'))
+ assert(/class="cardMark/.test(slot)&&slot.includes(brandCtx.tidyName(name)))
+ assert.equal(slot.includes('<img'),!!brandCtx.compactSource(name))
+ // The name shows whenever there is no artwork, or the artwork is too square to read.
+ assert.equal(!slot.includes('class=markFallback hidden'),!brandCtx.compactSource(name)||brandCtx.tallMark(name),name)
 }
 console.log('Checked compact card artwork and fallback labels for all houses')
 const detailUI=vm.createContext({esc:String,icon:()=>'',tones:{}})
