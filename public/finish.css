@@ -587,6 +587,17 @@ main>#rotation:first-child{margin-top:4px}
 #landingPicks>.skeleton{height:230px}
 #results>.chip.wide{margin-top:20px}
 
+/* Phones in a browser tab: how to add the app, instead of the app */
+html.installing{overflow:hidden}
+#installGate{position:fixed;inset:0;z-index:50;overflow:auto;background:#f6fbff;color:#11171c;padding:max(64px,env(safe-area-inset-top)) 24px 40px}
+html[data-theme=Dark] #installGate{background:#0c1014;color:var(--text)}
+#installGate>div{max-width:420px;margin:0 auto}
+#installGate h1{font-size:32px;line-height:1.12;margin:0 0 10px}
+#installGate ol{padding-left:22px;margin:22px 0;line-height:1.5}
+#installGate li{margin:14px 0;font-weight:550}
+#installGate li svg{vertical-align:-4px}
+#installGate [hidden]{display:none!important}
+
 /* Settings groups */
 .settingsPage .analysis>.gapLink{width:100%;min-height:50px;color:inherit;text-decoration:none}
 .settingsPage .vault .hapticRow{margin-top:4px}
@@ -601,14 +612,3 @@ body[data-page=Custom] header .circle.return{left:0;right:auto}
 .customForm :is(input,select){display:block;width:100%;margin-top:7px;font-weight:400}
 .customForm details{margin:18px 0 4px}
 .customForm summary{min-height:48px;display:flex;align-items:center;font-weight:550}
-
-/* Phones in a browser tab: how to add the app, instead of the app */
-html.installing{overflow:hidden}
-#installGate{position:fixed;inset:0;z-index:50;overflow:auto;background:#f6fbff;color:#11171c;padding:max(64px,env(safe-area-inset-top)) 24px 40px}
-html[data-theme=Dark] #installGate{background:#0c1014;color:var(--text)}
-#installGate>div{max-width:420px;margin:0 auto}
-#installGate h1{font-size:32px;line-height:1.12;margin:0 0 10px}
-#installGate ol{padding-left:22px;margin:22px 0;line-height:1.5}
-#installGate li{margin:14px 0;font-weight:550}
-#installGate li svg{vertical-align:-4px}
-#installGate [hidden]{display:none!important}
