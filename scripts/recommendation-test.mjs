@@ -79,13 +79,14 @@ console.log('Stage-aware score parity passed')
 {
  // Free-plan promises: a week between repeats, a findable mix, fair scores.
  const ease=id=>vm.runInContext(`shopEase(rows.find(x=>x.r[8]==='${id}').r)`,c)
- for(const taste of [{},{loves:['acitrus'],support:1},{loves:['nvanilla'],avoids:['noud'],support:2}]){
+ // Newcomers see scents they can find: all four with no answers, three after a few.
+ for(const [taste,expected] of [[{},4],[{loves:['acitrus'],support:1},3],[{loves:['nvanilla'],avoids:['noud'],support:8},2]]){
   const leads=[]
   for(let day=20810;day<20840;day++){
    const out=await ask({mode:'daily',day,taste,recent:leads.slice(-7),seen:leads})
    assert(!leads.slice(-7).includes(out[0]),'A top pick repeated within a week')
    const easy=out.filter(id=>ease(id)>0).length
-   assert(easy===2,'Expected two easy to find and two discoveries, got '+easy)
+   assert(easy===expected,'Expected '+expected+' easy to find, got '+easy)
    leads.push(out[0])
   }
  }

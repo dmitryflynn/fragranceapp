@@ -239,6 +239,7 @@ function rateKnown(){
   const missed=await saveKnown(votes)
   dialog.close();deck=null;slide=0
   save(missed?missed+' could not be saved. Try again.':'Ratings saved');render()
+  planDrop().catch(()=>issue('Friday drop'))
  }
  dialog.onclose=()=>dialog.remove()
  document.body.append(dialog);dialog.showModal();dialog.querySelector('h2').focus()
@@ -312,6 +313,7 @@ function buildProfile(){
    local.put('daily','null');dailySet=[];dailyKey='';dailyPending='';deck=null;slide=0
    dialog.close();save(missed?'Profile saved. '+missed+' ratings could not be saved.':'Profile saved');if(!unsaved)local.put('welcomed','yes')
    render()
+   planDrop().catch(()=>issue('Friday drop'))
   }
   form.querySelector('h2').focus()
  }

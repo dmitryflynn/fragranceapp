@@ -576,3 +576,18 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  ctx.__saved=kept;run('delete map[1700000000000];state=JSON.parse(__saved);deck=null')
  console.log('First picks, audience preference and added scents passed')
 }
+
+{
+ // The Friday drop waits for an opinion, then holds for the week unless the audience changes.
+ const kept=run('JSON.stringify(state)'),asked=[]
+ ctx.__ask=run('requestCatalog');ctx.__asked=asked;ctx.__get=run('local.get');ctx.__put=run('local.put')
+ run("globalThis.__m2=new Map();local.get=k=>__m2.has(k)?__m2.get(k):null;local.put=(k,v)=>(__m2.set(k,v),true);requestCatalog=async m=>{__asked.push(m);return {out:['472','6458','3865','33519']}}")
+ run("state={Shelf:[],Samples:[],Wishlist:[],custom:[],inventory:{},prefs:[],name:'T',feedback:{},wears:[]}")
+ await run('planDrop()');assert.equal(asked.length,0,'no taste, no drop')
+ run("state.prefs=['woody']");await run('planDrop()');assert.equal(asked.length,1);await run('planDrop()');assert.equal(asked.length,1)
+ run("state.lean=['men']");await run('planDrop()');assert.equal(asked.length,2);assert.deepEqual([...asked[1].taste.lean],['men'])
+ // A drop saved by the old version, before setup, is picked again.
+ run("(()=>{const d=JSON.parse(local.get('drop'));delete d.lean;local.put('drop',JSON.stringify(d))})()");await run('planDrop()');assert.equal(asked.length,3)
+ ctx.__saved=kept;run('state=JSON.parse(__saved);requestCatalog=__ask;local.get=__get;local.put=__put')
+ console.log('Friday drop waits for a taste passed')
+}

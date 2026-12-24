@@ -253,7 +253,7 @@ function evaluateFit(vector,profile,explain=false,tiers){
 const special=/\b(collectors?|limited|edition|anniversary)\b/
 function lineOf(r,notes=notesOf(r)){
  const name=r[0].normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()
- const stem=name.replace(/\b(eau de (parfum|toilette)|ed[pt]|collectors?|limited|edition|anniversary|vintage|refillable|airlines|flacon( h)?|travel (size|spray)|(all over|body) spray|(body|hair) mist|deodorant( (stick|spray))?|after ?shave( (balm|lotion))?|shower gel|body lotion)\b/g,' ').replace(/ (19|20)\d\d\b/g,' ').replace(/\s+/g,' ').trim()||name
+ const stem=name.replace(/\b(eau de (parfum|toilette)|ed[pt]|collectors?|limited|edition|anniversary|vintage|refillable|airlines|(perfume |body )?oil|flacon( h)?|travel (size|spray)|(all over|body) spray|(body|hair) mist|deodorant( (stick|spray))?|after ?shave( (balm|lotion))?|shower gel|body lotion)\b/g,' ').replace(/ (19|20)\d\d\b/g,' ').replace(/\s+/g,' ').trim()||name
  return {house:r[1],notes,stem,special:special.test(name)}
 }
 const relatedNames=(a,b)=>a.house===b.house&&(a.stem===b.stem||a.special&&a.stem.startsWith(b.stem+' ')||b.special&&b.stem.startsWith(a.stem+' '))

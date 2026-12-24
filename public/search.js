@@ -209,6 +209,9 @@ function recommendations(m){
   // Daily and taste picks alternate, findable first.
   let list
   if(similar)list=shopRank>=findRank||slot%2&&shopRank>=findRank-similarMargin?shops:finds
+  // With nothing to go on yet, unknown names help nobody. Stay with findable scents,
+  // and leave one discovery for someone who has only started.
+  else if(shops.length&&(!enough||profile.support<6&&slot!==3))list=shops
   else list=slot%2?(findRank>=shopRank-mixMargin?finds:shops):(shopRank>=findRank-mixMargin?shops:finds)
   let best=list===shops?shop:find
   if(daily&&slot===3){

@@ -46,16 +46,23 @@ function savedDrop(){
  return null
 }
 let dropBusy=false
+// The drop says it was chosen for someone's taste, so it waits until there is one.
+// It used to be picked before setup and then stayed generic all week. Changing the
+// men's, women's or unisex answer picks again too. Otherwise the week stands.
+const dropFor=()=>[...(state.lean||[])].sort().join()
 async function planDrop(){
- if(dropBusy||savedDrop())return
+ const taste=tasteProfile(),kept=savedDrop()
+ if(dropBusy||!hasTaste(taste)||kept&&kept.lean===dropFor())return
  dropBusy=true
  try{
-  const week=lastFriday(),past=historyList('dropHistory')
+  // Today's picks go first, so the drop can leave them out.
+  for(let i=0;i<40&&!dailySet.length&&!picksFailed&&page==='Home'&&!detail;i++)await new Promise(done=>setTimeout(done,200))
+  const lean=dropFor(),week=lastFriday(),old=new Set((kept?.rows||[]).map(r=>r[8])),past=historyList('dropHistory').filter(id=>!old.has(id))
   // Leave out this week's daily picks and the last two months of drops.
-  const d=await requestCatalog({mode:'drop',day:Date.parse(week)/86400000,taste:tasteProfile(),custom:[],hidden:historyList('hiddenPicks'),exclude:[...new Set([...excludedPicks(),...dailySet,...past])],context:contextKeys(),shelf:state.Shelf.slice(0,150)})
+  const d=await requestCatalog({mode:'drop',day:Date.parse(week)/86400000,taste,custom:[],hidden:historyList('hiddenPicks'),exclude:[...new Set([...excludedPicks(),...dailySet,...past])],context:contextKeys(),shelf:state.Shelf.slice(0,150)})
   const rows=(await Promise.allSettled((d.out||[]).map(loadRow))).filter(x=>x.status==='fulfilled').map(x=>x.value)
   if(rows.length<3)return // A failed lookup should try again, not freeze a thin week.
-  local.put('drop',JSON.stringify({week,version:discoveryVersion,rows,seen:false}))
+  local.put('drop',JSON.stringify({week,version:discoveryVersion,lean,rows,seen:false}))
   local.put('dropHistory',JSON.stringify([...rows.map(r=>r[8]),...past].slice(0,40)))
   const host=$('#dropCard');if(host)host.outerHTML=dropCard()
  }finally{dropBusy=false}

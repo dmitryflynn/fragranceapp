@@ -146,7 +146,7 @@ async function supplier(req,env,ctx,key,url,max,origin){
   const cached=await store?.get(key),until=Number(cached?.customMetadata?.until)
   if(until>Date.now())return photo(cached.body,cached.httpMetadata?.contentType||'image/jpeg',origin,left(until))
  }catch{}
- if(limited('supplier:'+(account(req,env)||'site'),600))return slowDown()
+ if(limited('supplier:'+(account(req,env)||'site'),3000))return slowDown()
  try{
   const r=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(6500)})
   if(!r.ok){

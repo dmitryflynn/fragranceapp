@@ -54,7 +54,7 @@ function go(p){if(p==='Profile'&&page!=='Settings')profileSection='Overview'
 async function openItem(id){
  if(compareId&&!detail)return compareTo(id)
  let ticket=++pending
- try{await loadRow(id)}catch{message('Could not load fragrance. Tap to retry.');return}
+ try{await loadRow(id)}catch{message('Could not load this scent. Check your connection.');return}
  if(ticket!==pending)return
  trail.push([detail,scrollY,detailSection]);detailSection='Scent';detail=id;render();main.focus({preventScroll:true});scrollTo(0,0);enter()
 }

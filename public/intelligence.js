@@ -367,13 +367,17 @@ async function planDaily(retry=true){
  if(!d.out?.length){if(retry)picksUnavailable();return}
  let records=await Promise.allSettled(d.out.map(loadRow))
  // A dropped connection should not leave someone with one pick for the whole day.
- if(records.some(x=>x.status==='rejected'))records=await Promise.allSettled(d.out.map(loadRow))
+ for(let i=0;i<3&&records.some(x=>x.status==='rejected');i++){
+  await new Promise(done=>setTimeout(done,400*i))
+  records=await Promise.allSettled(d.out.map(loadRow))
+ }
  const complete=records.every(x=>x.status==='fulfilled')
  if(generation!==pickGeneration||key!==dailyPending)return
  const selected=availablePicks(records.filter(x=>x.status==='fulfilled').map(x=>x.value[8])).map(id=>map[id])
  if(!selected.length){if(retry)picksUnavailable();return}
  picksFailed=false
- dailySet=selected.map(r=>r[8]);dailyKey=key
+ // An incomplete set is shown, but Home keeps asking for the rest.
+ dailySet=selected.map(r=>r[8]);dailyKey=complete?key:''
  if(complete)local.put('daily',JSON.stringify({day,selected,version:discoveryVersion}))
  showPicks()
  }finally{if(generation===pickGeneration&&dailyPending===key)dailyPending=''}
@@ -618,6 +622,7 @@ function setLean(button,value){
  state.lean=[...(state.lean||[]).filter(v=>v!==value),...(on?[value]:[])]
  button.setAttribute('aria-pressed',String(on))
  invalidatePicks();save('Picks updated')
+ planDrop().catch(()=>issue('Friday drop'))
 }
 function useSeason(value){
  state.fitSeason=value;invalidatePicks()

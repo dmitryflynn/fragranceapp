@@ -633,3 +633,7 @@ body[data-page=Custom] header .circle.return{left:0;right:auto}
 .tileImage .cardMark.withName .markFallback{text-align:left}
 .list.scentRow .cardMark.withName{max-width:min(64%,170px)}
 .list.scentRow .cardMark.withName .markFallback{display:block;min-width:0;white-space:nowrap;text-overflow:ellipsis}
+/* A long brand name gives way before the row runs past the screen */
+.list.scentRow .rowMeta{min-width:0}
+.list.scentRow .rowMeta>small{flex:none}
+.list.scentRow .cardMark.withName{flex:0 1 auto;min-width:0}
