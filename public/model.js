@@ -3,6 +3,7 @@
 // punctuation, so nothing becomes harder to find. Running it twice changes nothing.
 const elided='(?=[AEIOUHY\u00c0-\u00d6\u00d9-\u00dc][a-z\u00df-\u00ff])'
 const nameRules=[
+ [/^H M\b/,'H&M'],
  [new RegExp('(^|\\s)L '+elided,'g'),'$1L’'],
  [new RegExp('^D '+elided),'D’'],
  // Von D is a surname, not a short "de".

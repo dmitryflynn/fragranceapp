@@ -587,3 +587,11 @@ body[data-page=Custom] header .circle.return{left:0;right:auto}
 .customForm :is(input,select){display:block;width:100%;margin-top:7px;font-weight:400}
 .customForm details{margin:18px 0 4px}
 .customForm summary{min-height:48px;display:flex;align-items:center;font-weight:550}
+
+/* Square logos on cards: artwork first, then the name */
+.cardMark.withName,.list.scentRow .cardMark.withName{gap:6px;width:auto;max-width:min(52%,132px)}
+.cardMark.withName img,.cardMark.withName img[data-trim]{position:static;flex:none;width:auto;height:24px;max-width:38px;max-height:24px;object-fit:contain}
+.tileImage .cardMark.withName{width:auto;height:26px;max-width:calc(100% - 62px);justify-content:flex-start}
+.tileImage .cardMark.withName .markFallback{text-align:left}
+.list.scentRow .cardMark.withName{max-width:min(64%,170px)}
+.list.scentRow .cardMark.withName .markFallback{display:block;min-width:0;white-space:nowrap;text-overflow:ellipsis}
