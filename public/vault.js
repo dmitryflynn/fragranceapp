@@ -35,7 +35,30 @@ function initialCollection(){
  return empty
 }
 const apiHeaders={...scopeHeaders,'Content-Type':'application/json','X-Kolone':'1'}
-let syncEpoch=0,syncBusy=false,cloudCopy,cloudStatus=local.get('cloud')==='on'?'Checking backup':'Off',syncDelay
+// Backup is on unless someone turned it off. A phone's browser storage can vanish,
+// and a Home Screen app starts with an empty copy, so "off" was the risky default.
+// The older hosted preview keeps its opt-in, because its saves were never tied to an account.
+const backupOn=()=>local.get('cloud')==='on'||!!sessionId&&local.get('cloud')===null&&!globalThis.koloneSession?.gateway
+let syncEpoch=0,syncBusy=false,cloudCopy,cloudStatus=backupOn()?'Checking backup':'Off',syncDelay
+// Join two copies without losing anything. Used when a device meets the online copy
+// for the first time, or when someone picks "Combine both". This device wins ties.
+// A bottle removed on only one side comes back, which beats losing one.
+function combineCollections(mine,theirs){
+ const out={...theirs,...mine}
+ for(const k of ['Shelf','Samples','Wishlist','prefs','lovedNotes','avoidedNotes','houses','avoid'])out[k]=[...new Set([...(mine[k]||[]),...(theirs[k]||[])])]
+ out.lovedNotes=out.lovedNotes.filter(n=>!mine.avoidedNotes?.includes(n))
+ out.avoidedNotes=out.avoidedNotes.filter(n=>!out.lovedNotes.includes(n))
+ out.avoid=out.avoid.filter(a=>!out.prefs.includes(a))
+ const keep=(a,b,key)=>{const seen=new Map();for(const x of [...a||[],...b||[]]){const k=key(x),old=seen.get(k);if(!old)seen.set(k,x);else if(old.feel===undefined&&x.feel!==undefined)seen.set(k,{...old,feel:x.feel})}return [...seen.values()]}
+ out.custom=keep(mine.custom,theirs.custom,r=>r[8])
+ out.presets=keep(mine.presets,theirs.presets,x=>JSON.stringify(x))
+ out.wears=keep(mine.wears,theirs.wears,w=>w.id+w.day).sort((a,b)=>b.day.localeCompare(a.day))
+ for(const k of ['inventory','trials','feedback','saved'])out[k]={...theirs[k],...mine[k]}
+ for(const k of Object.keys(out))if(/^(rating|note)\d+$/.test(k))out[k]=mine[k]||theirs[k]
+ out.name=mine.name||theirs.name
+ normalizeCollection(out)
+ return out
+}
 function checkpoint(){
  if(staleTab()){unsaved=true;return false}
  const raw=JSON.stringify(state),old=lastLocal
@@ -47,7 +70,9 @@ function checkpoint(){
  lastLocal=raw;unsaved=false
  local.put('dirty','1')
  clearTimeout(syncDelay)
- if(local.get('cloud')==='on')syncDelay=setTimeout(syncVault,900)
+ // Storage writes are limited on the free plan, and running out locks everyone out of
+ // storage. So wait for a quiet moment. Leaving the app sends right away.
+ if(backupOn())syncDelay=setTimeout(syncVault,20000)
  return true
 }
 function statusLabel(v){
@@ -57,7 +82,7 @@ function statusLabel(v){
  const conflict=document.getElementById('chooseVersion')
  if(conflict){
   conflict.hidden=!cloudCopy
-  if(cloudCopy)conflict.querySelector('p').textContent=versionSummary()
+  if(cloudCopy)conflict.querySelector('p').innerHTML=versionSummary()
  }
 }
 function stopDeletedSync(){
@@ -67,24 +92,32 @@ function stopDeletedSync(){
  if(document.getElementById('toggleBackup'))render()
 }
 async function syncVault(){
- if(syncBusy||local.get('cloud')!=='on'||cloudCopy)return
+ if(syncBusy||!backupOn()||cloudCopy)return
  if(staleTab()||unsaved)return statusLabel('Sync paused · export local edits before refreshing')
  const epoch=syncEpoch
  syncBusy=true
  try{
  const endpoint='/api/vault'
  const read=await fetch(endpoint,{headers:scopeHeaders,cache:'no-store',signal:AbortSignal.timeout(12000)})
- if(epoch!==syncEpoch||local.get('cloud')!=='on')return
+ if(epoch!==syncEpoch||!backupOn())return
  if(read.status===410)return stopDeletedSync()
  if([401,403].includes(read.status))return location.reload()
  if(!read.ok)throw Error()
  const remote=await read.json()
- if(local.get('cloud')!=='on'||epoch!==syncEpoch||staleTab()||unsaved)return
+ if(!backupOn()||epoch!==syncEpoch||staleTab()||unsaved)return
  const rev=local.get('revision')||''
  if(remote.record&&remote.revision!==rev){
   if(!validState(remote.record))throw Error()
-  if(local.get('dirty')==='1'||!rev||document.querySelector('dialog[open],form[data-edited],textarea:focus,input:focus,select:focus')){
-   cloudCopy=remote;return statusLabel('Choose which copy to keep')
+  // This device has never met the online copy. Join them, so nothing has to be chosen.
+  if(!rev){
+   if(document.querySelector('dialog[open],form[data-edited],textarea:focus,input:focus,select:focus')){setTimeout(syncVault,8000);return statusLabel('Waiting to restore your shelf')}
+   const joined=lastLocal?combineCollections(state,remote.record):remote.record
+   if(!validState(joined))throw Error()
+   local.put('cloud','on');local.put('notice',lastLocal?'Combined with your online shelf':'Your shelf is back')
+   return applyRecord(joined,remote.revision,!!lastLocal)
+  }
+  if(local.get('dirty')==='1'||document.querySelector('dialog[open],form[data-edited],textarea:focus,input:focus,select:focus')){
+   cloudCopy=remote;statusLabel('Choose which copy to keep');return askVersion()
   }
   applyRecord(remote.record,remote.revision)
   return
@@ -117,11 +150,14 @@ async function syncVault(){
   local.put('dirty','0')
  }
  local.put('lastSync',new Date().toISOString())
+ // Say so once when backup came on by itself.
+ if(local.get('cloud')===null&&remote){local.put('cloud','on');if(!remote.record)message('Backup is on. You can change it in Settings.')}
  statusLabel('Synced · '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))
  }catch{if(epoch===syncEpoch)statusLabel('Sync unavailable · saved locally')}
  finally{syncBusy=false}
 }
-function applyRecord(record,rev){
+// `unsent` means this copy still has changes the server has not seen.
+function applyRecord(record,rev,unsent=false){
  if(staleTab())return staleWarning()
  syncEpoch++;cloudCopy=null
  if(!validState(record))throw Error()
@@ -131,7 +167,7 @@ function applyRecord(record,rev){
  if(!local.put('accord1',JSON.stringify(record)))return message('Insufficient device storage')
  lastLocal=JSON.stringify(record)
  local.put('daily','null')
- local.put('dirty',rev?'0':'1')
+ local.put('dirty',rev&&!unsent?'0':'1')
  if(rev)local.put('revision',rev)
  location.reload()
 }
@@ -141,8 +177,21 @@ function chooseVersion(cloud){
  if(cloud)return applyRecord(cloudCopy.record,cloudCopy.revision)
  local.put('revision',cloudCopy.revision);local.put('dirty','1');cloudCopy=null;statusLabel('Updating…');syncVault()
 }
+// Both copies changed since they last met. This is rare, so ask, and make the safe
+// answer the first one.
+function askVersion(){
+ if(document.querySelector('dialog[open]'))return
+ const d=sheet('Two versions of your shelf',`<p>${versionSummary()}</p><button class="pill wide" data-pick=both>Combine both</button><button class="chip wide" data-pick=cloud>Use the online one</button><button class="chip wide" data-pick=device>Use this device’s</button>`)
+ d.onclick=e=>{const pick=e.target.dataset.pick;if(!pick)return;d.close();pick==='both'?combineVersions():chooseVersion(pick==='cloud')}
+}
+function combineVersions(){
+ if(staleTab())return staleWarning()
+ if(!cloudCopy)return
+ local.put('notice','Both versions combined')
+ applyRecord(combineCollections(state,cloudCopy.record),cloudCopy.revision,true)
+}
 function toggleCloud(){
- const enable=local.get('cloud')!=='on'
+ const enable=!backupOn()
  if(!local.put('cloud',enable?'on':'off'))return message('Device storage unavailable')
  syncEpoch++
  cloudCopy=null;statusLabel(enable?'Connecting…':'Off')
@@ -173,23 +222,25 @@ async function restoreCollection(file){
  }catch{message('Unable to read this backup')}
 }
 function collectionStats(v){
- return [v.Shelf.length+' bottles',v.Samples.length+' samples',v.Wishlist.length+' wishes',Object.keys(v).filter(k=>/^rating\d+$/.test(k)&&v[k]).length+' ratings',v.wears.length+' wears'].join(', ')
+ const n=(count,word,many=word+'s')=>count?count+' '+(count===1?word:many):''
+ return [n(v.Shelf.length,'bottle'),n(v.Samples.length,'sample'),n(v.Wishlist.length,'wish','wishes'),n(Object.keys(v).filter(k=>/^rating\d+$/.test(k)&&v[k]).length,'rating'),n(v.wears.length,'wear')].filter(Boolean).join(', ')||'Empty'
 }
 function versionSummary(){
  const stats=collectionStats
- return cloudCopy?'This device · '+stats(state)+' / Online · '+stats(cloudCopy.record):''
+ return cloudCopy?'<b>This device</b><br>'+stats(state)+'<br><b>Online</b><br>'+stats(cloudCopy.record):''
 }
 function vaultPanel(){
- return `<section class="analysis vault"><h2>Collection backup</h2><p id=syncState>${esc(cloudStatus)}</p><p>Syncs your shelf, ratings and journal. Photos are saved separately.</p>
- <button class="chip wide" id=toggleBackup onclick="toggleCloud()">${local.get('cloud')==='on'?'Turn off sync':'Enable automatic sync'}</button>
- ${local.get('cloud')==='on'?'<button class="chip wide" onclick="downloadPrior()">Download previous online save</button><p>Import the downloaded file to restore it.</p>':''}
- <div id=chooseVersion ${cloudCopy?'':'hidden'}><p>${versionSummary()}</p><button class="chip wide" onclick="chooseVersion(true)">Use online collection</button><button class="chip wide" onclick="chooseVersion(false)">Keep this device’s collection</button></div>
+ return `<section class="analysis vault"><h2>Collection backup</h2><p id=syncState>${esc(cloudStatus)}</p><p>${backupOn()?'Your shelf, ratings and journal are saved to your account.':'Your shelf is only on this device. Clearing the browser would erase it.'} Photos are saved separately.</p>
+ <button class="chip wide" id=toggleBackup onclick="toggleCloud()">${backupOn()?'Turn off backup':'Turn on backup'}</button>
+ ${backupOn()?'<button class="chip wide" onclick="downloadPrior()">Download previous online save</button><p>Import the downloaded file to restore it.</p>':''}
+ <div id=chooseVersion ${cloudCopy?'':'hidden'}><p>${versionSummary()}</p><button class="chip wide" onclick="combineVersions()">Combine both</button><button class="chip wide" onclick="chooseVersion(true)">Use online collection</button><button class="chip wide" onclick="chooseVersion(false)">Keep this device’s collection</button></div>
  <div class=duo><button class=chip onclick="exportCollection()">Export</button><button class=chip onclick="document.getElementById('restoreFile').click()">Import</button></div>
  <input type=file id=restoreFile hidden accept=".json,application/json" onchange="if(this.files[0])restoreCollection(this.files[0]);this.value=''">
  ${local.get('previous')?'<button class=link onclick="restoreCollection()">Restore previous save</button>':''}</section>`
 }
 addEventListener('online',syncVault)
-addEventListener('visibilitychange',()=>{if(!document.hidden)syncVault()})
+// Pick up changes on return, and send unsaved ones before the phone sleeps.
+addEventListener('visibilitychange',()=>{if(!document.hidden||local.get('dirty')==='1')syncVault()})
 function staleWarning(){
  if(document.getElementById('saveConflict'))return
  const warning=document.createElement('aside')
@@ -199,7 +250,7 @@ function staleWarning(){
 }
 addEventListener('storage',e=>{if((!e.key||e.key===scoped('accord1'))&&staleTab())staleWarning()})
 document.addEventListener('input',e=>{const form=e.target.closest('form');if(form)form.dataset.edited='true'})
-setInterval(()=>{if(!document.hidden)syncVault()},120000)
+setInterval(()=>{if(!document.hidden)syncVault()},600000)
 function issue(kind){local.put('health',JSON.stringify({kind,time:Date.now()}))}
 addEventListener('error',()=>issue('Script error'))
 addEventListener('unhandledrejection',()=>issue('Request failure'))
@@ -230,6 +281,8 @@ async function firstVisit(){
   const r=await fetch('/api/vault',{cache:'no-store',headers:scopeHeaders,signal:AbortSignal.timeout(4500)})
   if(r.ok){
    const {record,revision}=await r.json()
+   // With backup on, syncVault is already bringing the shelf back.
+   if(validState(record)&&backupOn())return
    if(validState(record)&&!lastLocal&&!staleTab()&&page==='Home'&&!detail){
     if(confirm('An online collection exists for this account. Restore it to this device and enable sync?')){
      local.put('cloud','on');return applyRecord(record,revision)

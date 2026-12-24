@@ -16,7 +16,8 @@ if(beforeCleanup!==[state.Shelf.length,state.Samples.length,state.Wishlist.lengt
 }
 const featured=['472','6458','3865','33519'],families=['woody','citrus','floral','sweet','fresh','amber','aromatic','green','vanilla','leather','musky','fruity','powdery','aquatic','oud']
 function save(msg){dailySet=availablePicks(dailySet);state.saved=Object.fromEntries([...state.Shelf,...state.Wishlist,...state.Samples,...ratedIds(),...state.wears.map(w=>w.id),...Object.keys(state.trials||{}),...Object.keys(state.feedback||{})].filter(id=>map[id]).map(id=>[id,map[id]]));if(!checkpoint())return staleTab()?staleWarning():message("Storage full. Export before closing.");message(msg)}
-function register(r){map[r[8]]=r}
+// Saved copies can hold an older spelling. Names people typed themselves (13 digit ids) stay as typed.
+function register(r){if(r[8].length<13)r[0]=tidyName(r[0]);map[r[8]]=r}
 let serial=0,pending=0,gender='',season='',trail=[],searchTimer
 const shards=new Map()
 async function loadRow(id){
@@ -248,6 +249,7 @@ async function start(){
  try{const cached=JSON.parse(local.get('daily'));if(cached?.version===discoveryVersion&&cached.day===Date.parse(localDay())/86400000&&cached.selected?.length){cached.selected.forEach(register);dailySet=availablePicks(cached.selected.map(r=>r[8]))}}catch{}
  render();main.removeAttribute('aria-busy')
  local.put('launchMs',String(Math.round(performance.now())))
+ const notice=local.get('notice');if(notice){local.put('notice','');message(notice)}
  syncVault();if(!arrive())firstVisit()
  startHabits()
  for(let n=0;n<missing.length;n+=6)await Promise.allSettled(missing.slice(n,n+6).map(loadRow))

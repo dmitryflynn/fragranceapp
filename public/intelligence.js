@@ -161,6 +161,8 @@ function tasteProfile(except='',seasonName=currentSeason(),mixedNotes){
   const p=plus.get(key)||0,n=minus.get(key)||0
   if(key.startsWith('n')&&Math.min(p,n)>.12&&!loves.includes(key)&&!avoids.includes(key))conflicts.push([key.slice(1),Math.min(p,n)])
   const value=Math.tanh((p-n+.85*(contrast.get(key)||0))/(p+n+1.35))
+  // Loving vetiver covers Haitian vetiver too, unless that one was singled out.
+  if(value<0&&key[0]==='n'&&!avoids.includes(key)&&loves.includes('n'+noteKin(key.slice(1))))continue
   if(Math.abs(value)>.04){weights.push([key,value]);opinions.set(key,value)}
  }
  // A repeated pair should add information beyond its two ingredients.
@@ -183,6 +185,13 @@ function tasteWeights(except='',mixedNotes){
  const data=tasteProfile(except,currentSeason(),mixedNotes),values=new Map(data.weights)
  for(const k of data.loves)values.set(k,1)
  for(const k of data.avoids)values.set(k,-1)
+ // Never tell someone they like a note and dislike one of its own varieties. Keep
+ // the plain note, which has more evidence behind it, unless they chose otherwise.
+ const chosen=new Set([...data.loves,...data.avoids])
+ for(const [k,v] of [...values]){
+  const kin=k[0]==='n'&&noteKin(k.slice(1)),parent=kin&&values.get('n'+kin)
+  if(parent&&parent*v<0&&!chosen.has(k))values.delete(k)
+ }
  return values
 }
 function fit(r){
@@ -216,7 +225,7 @@ function fitRows(r,match){
  add('Your notes and accords',parts.chosen.points,[parts.chosen.plus.length&&'You love '+list(parts.chosen.plus),parts.chosen.minus.length&&'You avoid '+list(parts.chosen.minus)].filter(Boolean).join('. '))
  add('Patterns in your activity',parts.learned.points,[parts.learned.plus.length&&'Tends to suit you: '+list(parts.learned.plus),parts.learned.minus.length&&'Tends not to: '+list(parts.learned.minus)].filter(Boolean).join('. '))
  const {bestId,worstId}=parts.similar
- const reference=(id,label)=>id&&map[id]?label+esc(map[id][0])+' by '+esc(map[id][1]):''
+ const reference=(id,label)=>id&&map[id]?label+esc(map[id][0])+' by '+esc(tidyName(map[id][1])):''
  add('Scents like it',parts.similar.points,[reference(bestId,'Positive match with '),reference(worstId,'Negative match with ')].filter(Boolean).join('. '))
  if(parts.development)add('How it develops',parts.development.points,parts.development.notes.slice(0,3).map(esc).join(', '))
  add('Notes together',parts.blends.points,[parts.blends.plus.length&&list(parts.blends.plus)+' works for you',parts.blends.minus.length&&list(parts.blends.minus)+' usually does not'].filter(Boolean).join('. '))
@@ -225,7 +234,18 @@ function fitRows(r,match){
  if(match.projectionPoints)add('Strength',match.projectionPoints,'Based on how far you like a scent to project')
  return rows
 }
+// Your own rating beats any prediction, so a rated scent never shows a guess.
+function ratedCard(r,stars){
+ return `<div class="signal fitExplain ratedCard"><div><small>Your rating</small><strong aria-label="${stars} out of 5 stars">${'★'.repeat(stars)}<i>${'★'.repeat(5-stars)}</i></strong></div><button class=chip onclick="openRating()">Change</button></div>`
+}
+function openRating(){
+ const tab=[...document.querySelectorAll('.fragranceTabs button')].find(b=>b.textContent==='My log')
+ if(tab)switchDetail(tab)
+ document.querySelector('.personal')?.scrollIntoView({block:'center'})
+}
 function fitCard(r){
+ const stars=state['rating'+r[8]]
+ if(stars)return ratedCard(r,stars)
  const match=fit(r)
  if(!match)return `<div class="signal fitExplain"><strong>Build your scent fit</strong><p>Tap a note below to love or avoid it.</p><button class=chip onclick="rateKnown()">Rate scents you know ${icon('right',17)}</button></div>`
  const score=match.score,left=ratingsLeft()
@@ -413,9 +433,12 @@ function overlapPercent(r){
 }
 function compareInsights(rows,pair){
  const a=rows.map(r=>fit(r)),common=seasonOf(rows[0]).filter(v=>seasonOf(rows[1]).includes(v))
- const pick=!learning()&&a.every(Boolean)&&a[0].score!==a[1].score?rows[Number(a[1].score>a[0].score)]:null
+ const stars=rows.map(r=>state['rating'+r[8]]||0)
+ // Compare like with like: two ratings, or two predictions. Never one of each.
+ const known=stars[0]&&stars[1]?stars:!stars[0]&&!stars[1]&&!learning()&&a.every(Boolean)?a.map(x=>x.score):null
+ const pick=known&&known[0]!==known[1]?rows[Number(known[1]>known[0])]:null
  return `${pick?`<p class=signal>Closer to your taste · <strong>${esc(pick[0])}</strong></p>`:''}
- ${pair('Scent fit',(r,i)=>a[i]?scoreText(a[i].score):'Unrated')}
+ ${pair('Scent fit',(r,i)=>stars[i]?'You rated it '+stars[i]+'/5':a[i]?scoreText(a[i].score):'Unrated')}
  ${pair('Closest shelf overlap',r=>overlapPercent(r)==null?'—':overlapPercent(r)+'%')}
  ${pair('Paid per ml',r=>{const n=bottleStats(r[8]).perMl;return n==null?'—':dollars(n)})}
  ${pair('Wear test',r=>{const t=state.trials?.[r[8]];return [t?.hours?t.hours+' h':'',t?.projection].filter(Boolean).join(' · ')})}

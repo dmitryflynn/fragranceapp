@@ -67,6 +67,7 @@ console.log('Incremental catalog update, duplicate rejection and stable IDs pass
 const memory=new Map([['accord1',JSON.stringify({...run('state'),name:'Previous device owner'})],['kolone.other.accord1',JSON.stringify({...run('state'),name:'Another collector'})]])
 ctx.localStorage={getItem:k=>memory.get(k)||null,setItem:(k,v)=>memory.set(k,v)}
 assert.equal(run('initialCollection().name'),'')
+ctx.setTimeout??=()=>0
 assert.equal(run("local.get('cloud')"),null)
 ctx.clearTimeout=()=>{}
 ctx.location={reload:()=>{}}
@@ -292,7 +293,7 @@ assert(fs.existsSync('public/botanicals/oud.webp')&&fs.existsSync('public/botani
  for(const id of run('Object.keys(map)')){
   ctx.__id=id
   const m=run('fit(map[__id])')
-  if(!m)continue
+  if(!m||run("state['rating'+__id]"))continue
   const total=Object.values(m.parts).reduce((n,p)=>n+p.points,0)+(m.projectionPoints||0)
   assert(Math.abs(50+total-m.raw)<1e-9)
   const card=run('fitCard(map[__id])'),points=[...card.matchAll(/<span class="(?:down)?">([+−]?)(\d+)<\/span><\/li>/g)].reduce((n,x)=>n+(x[1]==='−'?-1:1)*x[2],0)
@@ -468,4 +469,28 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  assert(!run('friendsStrip()').includes('alert(1)'),'a bad id never reaches a button')
  run('friendList=null')
  console.log('Check-ins, drops, levels, reminder lists and friend names passed')
+}
+
+{
+ // Your rating beats a prediction, names read properly, and notes never contradict.
+ const kept=run('JSON.stringify(state)')
+ run("state={Shelf:[],Samples:[],Wishlist:[],custom:[],inventory:{},prefs:[],lovedNotes:['vetiver'],name:'T',feedback:{},wears:[],rating472:5,rating430:4,rating9828:2,rating33519:1,rating3865:4}")
+ assert(/Your rating/.test(run("fitCard(map['472'])"))&&!/\/100/.test(run("fitCard(map['472'])")));assert(/\/100/.test(run("fitCard(map['6458'])")))
+ assert.match(run("compareInsights([map['472'],map['9828']],(l,f)=>l+[0,1].map(i=>f(map[['472','9828'][i]],i)))"),/You rated it 5\/5/)
+ run("map.hv=['X','H','','haitian vetiver, oud','','','',['woody'],'99'];state.rating99=1;map[99]=map.hv")
+ const w=run('[...tasteWeights()]'),of=k=>w.find(x=>x[0]===k)?.[1]
+ assert.equal(of('nvetiver'),1);assert(of('nhaitian vetiver')===undefined)
+ run("state.avoidedNotes=['haitian vetiver']");assert.equal(run("new Map(tasteWeights()).get('nhaitian vetiver')"),-1,'an explicit choice always stands')
+ run('delete map.hv;delete map[99]')
+ for(const [from,to] of [['J Adore','J’Adore'],['Terre D Hermes','Terre d’Hermes'],['L Aventure','L’Aventure'],['Victoria S Secret','Victoria’s Secret'],['Love Don T Be Shy','Love Don’t Be Shy'],['L A Glow','L A Glow'],['Kat Von D Everlasting','Kat Von D Everlasting'],['S T Dupont Blanc','S T Dupont Blanc'],['L Homme A La Rose','L’Homme A La Rose'],['Rock N Rose','Rock N Rose']])assert.equal(run('tidyName('+JSON.stringify(from)+')'),to)
+ // Combining two copies never loses anything.
+ ctx.__a={Shelf:['1','2'],Samples:[],Wishlist:['3'],custom:[],prefs:['woody'],name:'',inventory:{1:{size:50}},wears:[{id:'1',day:'2026-12-01',name:'a',brand:'b'}],rating1:0,rating2:4,note1:'mine',lovedNotes:['oud']}
+ ctx.__b={Shelf:['3'],Samples:['2'],Wishlist:[],custom:[],prefs:['citrus'],name:'Dima',inventory:{3:{size:9}},wears:[{id:'1',day:'2026-12-01',name:'a',brand:'b',feel:1},{id:'3',day:'2026-12-02',name:'c',brand:'d'}],rating1:5,rating2:1,avoidedNotes:['oud','rose'],avoid:['woody']}
+ const both=run('combineCollections(__a,__b)')
+ assert.deepEqual([...both.Shelf].sort(),['1','2','3']);assert.equal(both.Wishlist.length+both.Samples.length,0,'owned scents leave other lists')
+ assert.equal(both.wears.length,2);assert.equal(both.wears.find(x=>x.id==='1').feel,1)
+ assert.deepEqual([both.rating1,both.rating2,both.name,both.note1],[5,4,'Dima','mine']);assert.deepEqual([...both.avoidedNotes],['rose']);assert.deepEqual([...both.avoid],[])
+ assert(run('validState(combineCollections(__a,__b))'))
+ ctx.__saved=kept;run('state=JSON.parse(__saved)')
+ console.log('Own ratings, scent names, note families and combined shelves passed')
 }

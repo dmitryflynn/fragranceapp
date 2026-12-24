@@ -39,7 +39,8 @@ function rotationCard(){
  <button class="pill wide" onclick="logWear('${id}')">${days===0?'Worn today · Undo':'Wear today'}</button>
  ${done.length&&days!==0?`<button class=logged onclick="go('Profile')">Worn today · ${done.map(x=>inlineScent(map[x.id])).join(', ')} ${icon('right',18)}</button>`:''}</section>`
 }
-function updateRotation(){ $('#rotation').outerHTML=rotationCard() }
+// The card is missing until the first bottle is on the shelf, so there may be nothing to replace.
+function updateRotation(){ const card=$('#rotation');if(card)card.outerHTML=rotationCard() }
 function inventoryControls(){
  const owned=state.Shelf.includes(detail),sample=state.Samples.includes(detail),b=state.inventory[detail]||{}
  const count=state.wears.filter(x=>x.id===detail).length

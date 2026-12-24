@@ -1,3 +1,32 @@
+// The source catalog lost its apostrophes, so "J’adore" arrived as "J Adore". These
+// rules only touch patterns that are safe in every name we have. Search ignores
+// punctuation, so nothing becomes harder to find. Running it twice changes nothing.
+const elided='(?=[AEIOUHY\u00c0-\u00d6\u00d9-\u00dc][a-z\u00df-\u00ff])'
+const nameRules=[
+ [new RegExp('(^|\\s)L '+elided,'g'),'$1L’'],
+ [new RegExp('^D '+elided),'D’'],
+ // Von D is a surname, not a short "de".
+ [new RegExp('(?<!Von)(\\s)D '+elided,'g'),'$1d’'],
+ [/(^|\s)J (Adore|Aime|Ai|Ose|Arrive|Adoube)\b/g,'$1J’$2'],
+ [/(^|\s)(C|N|S|Qu) (Est|Aimez|Il|Elle)\b/g,'$1$2’$3'],
+ [/\b(Je) T Aime\b/g,'$1 T’Aime'],
+ [/\b(Aujourd|Jusqu) (Hui|A|Au)\b/g,'$1’$2'],
+ // A lone S after a word is a possessive, unless initials follow, as in S T Dupont.
+ [/(?<!\bTre|\bVal)([a-z]) S(?=\s|$)(?! [B-Z](\s|$))/g,'$1’s'],
+ [/\b(Don|Can|Won|Isn|Doesn|Didn|Ain) T\b/g,'$1’t'],
+ [/\bI M\b/g,'I’m'],[/\b(You|We|They) Re\b/g,'$1’re'],[/\b(I|You|We|They) Ll\b/g,'$1’ll'],[/\b(I|You|We|They) Ve\b/g,'$1’ve']
+]
+const tidied=new Map()
+function tidyName(name){
+ name=String(name??'')
+ let out=tidied.get(name)
+ if(out===undefined){
+  out=nameRules.reduce((text,[rx,to])=>text.replace(rx,to),name)
+  if(tidied.size>5000)tidied.clear()
+  tidied.set(name,out)
+ }
+ return out
+}
 function notesOf(r){return [...new Set(r.slice(3,6).flatMap(v=>v.toLowerCase().split(',').map(n=>n.trim())).filter(n=>n&&n!=='unknown'))]}
 const seasons=['Spring','Summer','Fall','Winter']
 const seasonCues=[/floral|rose|jasmine|green|violet|\btea\b|iris|peony|lily|lavender/,/citrus|bergamot|orange|lemon|aquatic|marine|fresh$|mint|grapefruit|lime/,/woody|wood|patchouli|spicy|vetiver|cedar|leather|\bfig\b|earthy|tobacco/,/amber|vanilla|\boud\b|sweet|cinnamon|tonka|resin|incense|balsamic|caramel|cacao/]

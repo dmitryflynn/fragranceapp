@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import vm from 'node:vm'
 import {gunzipSync} from 'node:zlib'
 import {update} from './catalog-update.mjs'
 const dir='.compiled/data'
@@ -35,10 +36,14 @@ for(const row of index){
  const pick=prominence[row[0]]
  if(pick)row.push(row[6].filter(n=>pick.includes(words[n])))
 }
+// Same rules as the app, so saved scents and fresh ones read alike.
+const tidyName=vm.runInNewContext(fs.readFileSync('public/model.js','utf8')+';tidyName')
+for(const row of index)row[1]=tidyName(row[1])
 const indexById=new Map(index.map(row=>[row[0],row]))
 for(let i=0;i<128;i++){
  const path=dir+'/'+i+'.json',shard=JSON.parse(fs.readFileSync(path))
  for(const [id,row] of Object.entries(shard)){
+  row[0]=tidyName(row[0])
   if(prominence[id])row[12]=prominence[id]
   // One digit per ingredient. Multiple tiers can contain the same note.
   const item=indexById.get(id)
