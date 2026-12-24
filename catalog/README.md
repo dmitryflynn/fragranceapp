@@ -12,3 +12,7 @@ Run npm test to build the checked-in data and verify it. To regenerate from the 
     npm test
 
 Retain previously issued IDs when upgrading snapshots. Before switching hosts, export the collection on the original host and verify a restore on the new one. Device storage is origin-specific. Photo uploads are separate from collection exports.
+
+## Added by hand
+
+`own.mjs` holds scents that neither source has, such as Hawthorne Work and Play. Add one there with its published notes, then run `npm test`.

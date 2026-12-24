@@ -277,5 +277,5 @@ if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener?.('mess
 // Today's picks wait while any dialog is open. Show them once it closes, or Home
 // would keep the generic "Featured" scents until the next visit.
 document.addEventListener('close',()=>{
- if(!detail&&page==='Home'&&!slide&&scrollY<30&&dailySet.length&&deck?.[0]!==dailySet[0]&&!document.querySelector('dialog[open]')){deck=null;advance(0)}
+ showPicks()
 },true)

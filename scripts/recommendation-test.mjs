@@ -92,6 +92,15 @@ console.log('Stage-aware score parity passed')
  // An impossible filter still returns a repeat instead of an empty page.
  const only=await ask({mode:'daily',day:20810,taste:{}})
  assert(only.length===4)
+ // Leaning toward an audience fills the page with it. No answer leaves things as they were.
+ const audience=id=>vm.runInContext(`rows.find(x=>x.r[8]==='${id}').r[9]`,c)
+ for(const lean of ['men','women','unisex']){
+  const got=[];for(let day=20800;day<20810;day++)got.push(...await ask({mode:'daily',day,taste:{loves:['awoody','avanilla'],support:2,lean:[lean]},exclude:[]}))
+  assert(got.length===40&&got.filter(id=>audience(id)===lean).length>=30,lean+' '+got.filter(id=>audience(id)===lean).length)
+ }
+ // Someone who rated the popular scents and avoids a lot still gets a full page.
+ assert.equal((await ask({mode:'daily',day:20800,taste:{loves:['awoody'],avoids:['noud','nrose','nvanilla','nmusk','npatchouli'],support:6},exclude:['472','6458','3865','33519']})).length,4)
+ assert((await ask({mode:'search',q:'hawthorne work',start:0})).length===5)
  // Rising notes are real notes, few and distinct, without the spelling differences between sources.
  const trends=await ask({mode:'trends'})
  assert(trends.length>=6&&trends.length<=12&&new Set(trends).size===trends.length)

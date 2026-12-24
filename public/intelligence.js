@@ -177,7 +177,7 @@ function tasteProfile(except='',seasonName=currentSeason(),mixedNotes){
  const stages=[...stageVotes].map(([k,[sum,count]])=>[k,sum/(count+.75)]).filter(x=>x[1]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,500)
  // Keep conflicts local so collectors can resolve them without sharing extra data.
  if(mixedNotes)mixedNotes.push(...conflicts.sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0]))
- return {weights,loves,avoids,support,stages,direct:directCount,season:seasonal?seasonName:'',counts:[...counts].filter(x=>x[1]>=2),
+ return {weights,loves,avoids,lean:state.lean||[],support,stages,direct:directCount,season:seasonal?seasonName:'',counts:[...counts].filter(x=>x[1]>=2),
   pairs:learned.sort((a,b)=>Math.abs(b[2])-Math.abs(a[2])).slice(0,180),
   examples:[...examples.filter(x=>x[0]>0).slice(0,8),...examples.filter(x=>x[0]<0).slice(0,8)]}
 }
@@ -215,7 +215,9 @@ function fit(r){
 // Scores stay hidden until there is enough to go on. A pass counts as a rating.
 function ratingsLeft(){
  const passed=Object.keys(state.trials||{}).filter(id=>state.trials[id].stage==='Passed'&&!state['rating'+id])
- return Math.max(0,steadyRatings-ratedIds().length-passed.length)
+ // A scent added by name only has nothing to learn from.
+ const useful=ratedIds().filter(id=>!map[id]||map[id][7].length||notesOf(map[id]).length)
+ return Math.max(0,steadyRatings-useful.length-passed.length)
 }
 const learning=()=>ratingsLeft()>0
 const scoreText=n=>learning()?'Still learning':n+'/100'
@@ -325,13 +327,30 @@ async function requestCatalog(payload){
  }catch{return offlineLookup(payload)}
 }
 let dailyKey='',dailySet=[],dailyPending='',pickGeneration=0
+// `picksFailed` means today's picks could not load, so Home may show the built-in
+// scents. Until then it shows a loading card, never a stand-in that looks personal.
+let picksFailed=false,picksRetry
+// Put today's picks on Home. If someone is reading further down, or on another slide,
+// leave a personal set alone, but always replace the built-in scents or loading card.
+function showPicks(){
+ if(detail||page!=='Home'||!dailySet.length||document.querySelector('dialog[open]')||!$('#cover'))return
+ const personal=deck?.some(id=>dailySet.includes(id))
+ if(personal&&(slide||scrollY>=30||deck[0]===dailySet[0]&&deck.length===availablePicks(dailySet).length))return
+ deck=null;advance(0)
+}
+function picksUnavailable(){
+ picksFailed=true
+ if(!detail&&page==='Home'&&!dailySet.length&&$('#cover')&&!document.querySelector('dialog[open]')){deck=null;advance(0)}
+ // One more try by itself. Opening Home tries again too.
+ clearTimeout(picksRetry);picksRetry=setTimeout(()=>{if(!dailySet.length&&!detail&&page==='Home')planDaily(false).catch(()=>{})},6000)
+}
 function invalidatePicks(){
  pickGeneration++
  dailyPending='';dailyKey='';dailySet=[]
  if(detail||page!=='Home'){deck=null;slide=0}
  local.put('daily','null')
 }
-async function planDaily(){
+async function planDaily(retry=true){
  const taste=tasteProfile()
  const exclude=[...excludedPicks()]
  const day=Date.parse(localDay())/86400000
@@ -344,16 +363,19 @@ async function planDaily(){
  const generation=++pickGeneration
  try{
  const d=await requestCatalog({mode:'daily',day,taste,exclude,custom:[],hidden,context,shelf,...viewSignals(day)})
- if(!d.out?.length||generation!==pickGeneration||key!==dailyPending)return
- const records=await Promise.allSettled(d.out.map(loadRow))
+ if(generation!==pickGeneration||key!==dailyPending)return
+ if(!d.out?.length){if(retry)picksUnavailable();return}
+ let records=await Promise.allSettled(d.out.map(loadRow))
+ // A dropped connection should not leave someone with one pick for the whole day.
+ if(records.some(x=>x.status==='rejected'))records=await Promise.allSettled(d.out.map(loadRow))
+ const complete=records.every(x=>x.status==='fulfilled')
  if(generation!==pickGeneration||key!==dailyPending)return
  const selected=availablePicks(records.filter(x=>x.status==='fulfilled').map(x=>x.value[8])).map(id=>map[id])
- if(!selected.length)return
+ if(!selected.length){if(retry)picksUnavailable();return}
+ picksFailed=false
  dailySet=selected.map(r=>r[8]);dailyKey=key
- local.put('daily',JSON.stringify({day,selected,version:discoveryVersion}))
- if(!detail&&page==='Home'&&!slide&&scrollY<30&&!document.querySelector('dialog[open]')){
-  deck=null;advance(0)
- }
+ if(complete)local.put('daily',JSON.stringify({day,selected,version:discoveryVersion}))
+ showPicks()
  }finally{if(generation===pickGeneration&&dailyPending===key)dailyPending=''}
 }
 function knownProjection(id){return state.feedback?.[id]?.projection||state.trials?.[id]?.projection}
@@ -590,6 +612,12 @@ function changeRating(id,n){
   delete state.feedback[id].reasons
  }
  invalidatePicks()
+}
+function setLean(button,value){
+ const on=!state.lean?.includes(value)
+ state.lean=[...(state.lean||[]).filter(v=>v!==value),...(on?[value]:[])]
+ button.setAttribute('aria-pressed',String(on))
+ invalidatePicks();save('Picks updated')
 }
 function useSeason(value){
  state.fitSeason=value;invalidatePicks()

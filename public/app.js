@@ -193,6 +193,7 @@ const score=r=>evaluateFit(scentVector(r[7],notesOf(r)),profile,false,stageNotes
 const turn=Math.floor(Date.parse(localDay())/86400000)%4
  const fallback=featured.slice(turn).concat(featured.slice(0,turn)).sort((a,b)=>score(map[b])-score(map[a]))
  const order=availablePicks(deck?.length?deck:dailySet)
+ if(!order.length&&!picksFailed){deck=null;return `<section class="campaign pickLoading" role=status aria-label="Finding your picks"><div class=poster></div><div class=caption><h2>Finding your picks</h2></div></section>`}
  deck=order.length?order:availablePicks(fallback)
  return cover(deck)}
 const manual=()=>`<button class="chip wide" onclick="customSearch={page,filter:currentFilter()};addCustom(page==='Add'||page==='Discover'?q:'')">+ Add a custom fragrance</button>`
@@ -260,7 +261,7 @@ main.innerHTML=detail?details():page==='Home'?home():page==='Profile'?profile():
 if($("#results"))results()
  if(detail&&detailSection==='Explore')related()
 decorateAccords();tuneRail();ratingRows();if(!detail&&page==='Settings'){checkOffline();checkReminders()}if(!detail&&page==='Friends')loadFriends(true)
- if(!detail&&page==='Home')planDaily().catch(()=>issue('Daily picks'))
+ if(!detail&&page==='Home')planDaily().catch(()=>{issue('Daily picks');picksUnavailable()})
 }
 async function start(){
  if(!sessionId){

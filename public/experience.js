@@ -21,6 +21,7 @@ function settingsPage(){
  ${vaultPanel()}</section>
  ${reminderPanel()}
  <section class=analysis><h2>Your picks</h2><button class=gapLink onclick="buildProfile()"><span>Update my taste</span>${icon('right',18)}</button>
+ <div class=leanPick role=group aria-label="Scents you lean toward"><strong>I lean toward</strong>${leanChips(v=>`onclick="setLean(this,'${v}')"`,v=>state.lean?.includes(v))}</div>
  <label class=seasonPref>Season<select onchange="useSeason(this.value)"><option value="">Automatic · ${calendarSeason()}</option>${seasons.map(n=>`<option ${state.fitSeason===n?'selected':''}>${n}</option>`).join('')}</select></label>
  ${hidden?`<button class="chip wide" onclick="resetHidden()">Restore hidden picks (${hidden})</button>`:''}</section>
  <section class=analysis><h2>Appearance</h2>
@@ -148,8 +149,10 @@ const knownAnswers=[[5,'Love'],[4,'Like'],[2,'Not for me']]
 const answerFor=stars=>stars===5?5:stars===4?4:stars&&stars<3?2:0
 // A picker of well-known bottles plus search. `votes` maps id to stars and is only
 // a draft. Nothing is saved until saveKnown().
-function knownPicker(host,votes,changed){
- host.innerHTML=`<input type=search placeholder="Search any fragrance" aria-label="Search fragrances to rate"><p class=knownCount role=status></p><div class=knownGrid></div>`
+// `lean` puts scents for the audience someone chose first.
+function knownPicker(host,votes,lean=state.lean){
+ const added=votes.added??=[]
+ host.innerHTML=`<div class=knownSearch><input type=search placeholder="Search any fragrance" aria-label="Search fragrances to rate"></div><p class=knownCount role=status></p><div class=knownGrid></div>`
  const search=host.querySelector('input'),grid=host.querySelector('.knownGrid'),count=host.querySelector('.knownCount')
  let timer,asked=0
  const total=()=>[...votes.values()].filter(Boolean).length
@@ -159,18 +162,38 @@ function knownPicker(host,votes,changed){
   return `<div class="joinNote knownScent" role=group aria-label="${esc(row[0])} by ${esc(row[1])}">${bottleImage(id,row)}<strong>${esc(row[0])}</strong><small>${esc(row[1])}</small>
   <div class=noteVotes>${knownAnswers.map(([stars,label])=>`<button type=button data-id="${id}" data-stars=${stars} aria-label="${label} ${esc(row[0])}" aria-pressed="${votes.get(id)===stars}">${label}</button>`).join('')}</div></div>`
  }
- const draw=list=>{grid.innerHTML=list.map(tile).join('')||'<p>No matches. Try a shorter name.</p>'}
+ const draw=(list,q='')=>{
+  grid.innerHTML=(list.map(tile).join('')||'<p class=knownNone>No matches. Try a shorter name.</p>')+(q?'<button type=button class="chip wide knownAdd">Not listed? Add it</button>':'')
+  // New results start at the top, not wherever the last list was scrolled to.
+  if(q)grid.parentElement?.scrollIntoView?.({block:'start'})
+  const add=grid.querySelector('.knownAdd');if(add)add.onclick=()=>addMissing(q)
+ }
+ // Our catalog will never have everything, so a favorite can be added by name.
+ const addMissing=q=>{
+  grid.innerHTML=`<div class=knownForm><label>Name<input name=missingName maxlength=140 autocomplete=off value="${esc(q)}"></label><label>Brand<input name=missingBrand maxlength=140 autocomplete=off></label><button type=button class="pill wide">Add fragrance</button></div>`
+  const [name,brand]=grid.querySelectorAll('input'),button=grid.querySelector('.pill')
+  const finish=()=>{
+   const empty=[name,brand].find(x=>!x.value.trim());if(empty)return empty.focus()
+   const id=String(Date.now())
+   register([name.value.trim(),brand.value.trim(),'','','','','',[],id,''])
+   added.unshift(id);votes.set(id,5);search.value='';draw(usual());tally();host.closest('.joinBody')?.scrollTo?.(0,0)
+  }
+  button.onclick=finish;brand.focus()
+  for(const x of [name,brand])x.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();finish()}}
+ }
  // Rated scents found through search stay visible above the usual list.
  const usual=()=>{
   const known=new Set(familiarScents.map(x=>x[0]))
-  return [...[...votes].filter(([id,v])=>v&&!known.has(id)&&map[id]).map(([id])=>[id]),...familiarScents]
+  const mine=new Set(added)
+  return [...added.map(id=>[id]),...[...votes].filter(([id,v])=>v&&!known.has(id)&&!mine.has(id)&&map[id]).map(([id])=>[id]),
+   ...[...familiarScents].sort((a,b)=>leanPenalty(lean,a[3])-leanPenalty(lean,b[3]))]
  }
  grid.onclick=e=>{
   const b=e.target.closest('[data-stars]');if(!b)return
   const {id}=b.dataset,stars=Number(b.dataset.stars)
   votes.set(id,votes.get(id)===stars?0:stars)
   for(const x of b.parentElement.children)x.setAttribute('aria-pressed',String(votes.get(id)===Number(x.dataset.stars)))
-  tally();changed?.()
+  tally()
  }
  // Enter should search, not submit the setup form.
  search.onkeydown=e=>{if(e.key==='Enter')e.preventDefault()}
@@ -182,7 +205,7 @@ function knownPicker(host,votes,changed){
    const d=await requestCatalog({mode:'search',q,start:0,custom:[]})
    if(mine!==asked||!grid.isConnected)return
    if(d.error){grid.innerHTML='<p>Search is unavailable. Try again.</p>';return}
-   const found=d.out.slice(0,12);found.forEach(register);draw(found.map(r=>[r[8]]))
+   const found=d.out.slice(0,12);found.forEach(register);draw(found.map(r=>[r[8]]),q)
   },180)
  }
  draw(usual());tally()
@@ -190,6 +213,7 @@ function knownPicker(host,votes,changed){
 const knownDraft=()=>new Map(ratedIds().map(id=>[id,answerFor(state['rating'+id])]))
 // Only answers that changed are written, so an exact 1 or 3 star rating survives.
 async function saveKnown(votes){
+ for(const id of votes.added||[])if(votes.get(id)&&!state.custom.some(r=>r[8]===id))state.custom.unshift(map[id])
  const before=knownDraft(),edits=[...votes].filter(([id,stars])=>stars!==(before.get(id)||0))
  // Full records are needed to learn from a scent, so skip any that fail to load.
  const rows=await Promise.allSettled(edits.map(([id])=>loadRow(id)))
@@ -230,12 +254,13 @@ function noteCard(n,draft){
  return `<div class=joinNote role=group aria-label="${n}"><button type=button class=notePick data-choice=lovedNotes data-label="${n}" aria-label="Favorite ${n}" aria-pressed="${draft.lovedNotes.has(n)}">${noteArt(n)}<strong>${esc(n)}</strong></button>
  <div class=noteVotes>${action('lovedNotes','Love')}${action('avoidedNotes','Avoid')}</div></div>`
 }
+const leanChips=(attrs,on)=>`<div class=leanChips>${[['women','Women’s'],['men','Men’s'],['unisex','Unisex']].map(([v,text])=>`<button type=button class=chip ${attrs(v)} aria-pressed="${!!on(v)}">${text}</button>`).join('')}</div>`
 function buildProfile(){
  if(document.querySelector('dialog[open]'))return
  const dialog=document.createElement('dialog')
  dialog.className='joinFlow'
  dialog.setAttribute('aria-labelledby','joinTitle')
- const draft={name:state.name,prefs:new Set(state.prefs),lovedNotes:new Set((state.lovedNotes||[]).map(canonicalNote)),avoidedNotes:new Set((state.avoidedNotes||[]).map(canonicalNote)),fitSeason:state.fitSeason||''}
+ const draft={name:state.name,prefs:new Set(state.prefs),lovedNotes:new Set((state.lovedNotes||[]).map(canonicalNote)),avoidedNotes:new Set((state.avoidedNotes||[]).map(canonicalNote)),fitSeason:state.fitSeason||'',lean:new Set(state.lean||[])}
  const votes=knownDraft()
  const titles=['Welcome to KOLONE','What draws you in?','Scents you know','Fine-tune your picks']
  let step=0
@@ -243,7 +268,7 @@ function buildProfile(){
   const set=draft[key]
   if(set.has(label))set.delete(label)
   else{
-   if(key!=='prefs')draft[key==='lovedNotes'?'avoidedNotes':'lovedNotes'].delete(label)
+   if(key==='lovedNotes'||key==='avoidedNotes')draft[key==='lovedNotes'?'avoidedNotes':'lovedNotes'].delete(label)
    set.add(label)
   }
  }
@@ -251,6 +276,7 @@ function buildProfile(){
   const pages=[
    `<p>Choose a few favorites to personalize your first recommendations.</p>
    <label>Display name<input name=display autocomplete=nickname maxlength=40 required placeholder="Your name" value="${esc(draft.name)}"></label>
+   <div class=leanPick role=group aria-labelledby=leanTitle><strong id=leanTitle>Which scents do you lean toward?</strong>${leanChips(v=>`data-choice=lean data-label=${v}`,v=>draft.lean.has(v))}<small>Choose any. Leave blank for everything.</small></div>
    <label>Season for recommendations<select name=season><option value="">Automatic · ${calendarSeason()}</option>${seasons.map(s=>`<option ${draft.fitSeason===s?'selected':''}>${s}</option>`).join('')}</select></label>`,
    `<div class=familyGrid>${families.map(f=>familyTile(f,draft.prefs.has(f))).join('')}</div>`,
    '<div class=knownHost></div>',
@@ -270,7 +296,7 @@ function buildProfile(){
    toggle(b.dataset.choice,b.dataset.label)
    for(const el of buttons)el.setAttribute('aria-pressed',String(draft[el.dataset.choice].has(el.dataset.label)))
   }
-  if(step===2)knownPicker(form.querySelector('.knownHost'),votes)
+  if(step===2)knownPicker(form.querySelector('.knownHost'),votes,[...draft.lean])
   form.onsubmit=async e=>{
    e.preventDefault()
    if(!step){
@@ -280,7 +306,7 @@ function buildProfile(){
    }
    if(step<3){step++;paint();return}
    if(staleTab()){dialog.close();return staleWarning()}
-   Object.assign(state,{name:draft.name,fitSeason:draft.fitSeason,prefs:[...draft.prefs],avoid:(state.avoid||[]).filter(v=>!draft.prefs.has(v)),lovedNotes:[...draft.lovedNotes],avoidedNotes:[...draft.avoidedNotes]})
+   Object.assign(state,{name:draft.name,lean:[...draft.lean],fitSeason:draft.fitSeason,prefs:[...draft.prefs],avoid:(state.avoid||[]).filter(v=>!draft.prefs.has(v)),lovedNotes:[...draft.lovedNotes],avoidedNotes:[...draft.avoidedNotes]})
    form.querySelector('.pill').disabled=true
    const missed=await saveKnown(votes)
    local.put('daily','null');dailySet=[];dailyKey='';dailyPending='';deck=null;slide=0

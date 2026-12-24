@@ -146,6 +146,16 @@ function yardstick(profile){
 }
 // Below this many ratings the app says "Still learning" instead of a number.
 const steadyRatings=5
+// Versions of one scent can share a bottle photo. See catalog/own.mjs.
+const photoOf=id=>/^9000(\d{5})\d\d$/.exec(id)?.[1]||id
+// How far a scent is from what someone asked for: men's, women's or unisex. This
+// only orders suggestions. It never changes a score and never hides anything.
+const audiences=['men','women','unisex']
+function leanPenalty(lean,audience){
+ if(!lean?.length||lean.includes(audience))return 0
+ // Unisex and unlabelled scents sit in between.
+ return audience==='men'||audience==='women'?14:4
+}
 function makeProfile(data){
  const evidence=new Map((data.weights||[]).map(([k,v])=>[featureKey(k),v]))
  const loves=new Set((data.loves||[]).map(featureKey)),avoids=new Set((data.avoids||[]).map(featureKey))
@@ -239,11 +249,11 @@ function evaluateFit(vector,profile,explain=false,tiers){
  return result
 }
 
-// Reissues and collector editions of one scent share a line.
+// Reissues, collector editions and body products of one scent share a line.
 const special=/\b(collectors?|limited|edition|anniversary)\b/
 function lineOf(r,notes=notesOf(r)){
  const name=r[0].normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()
- const stem=name.replace(/\b(eau de (parfum|toilette)|ed[pt]|collectors?|limited|edition|anniversary|vintage|refillable)\b/g,' ').replace(/ (19|20)\d\d\b/g,' ').replace(/\s+/g,' ').trim()||name
+ const stem=name.replace(/\b(eau de (parfum|toilette)|ed[pt]|collectors?|limited|edition|anniversary|vintage|refillable|airlines|flacon( h)?|travel (size|spray)|(all over|body) spray|(body|hair) mist|deodorant( (stick|spray))?|after ?shave( (balm|lotion))?|shower gel|body lotion)\b/g,' ').replace(/ (19|20)\d\d\b/g,' ').replace(/\s+/g,' ').trim()||name
  return {house:r[1],notes,stem,special:special.test(name)}
 }
 const relatedNames=(a,b)=>a.house===b.house&&(a.stem===b.stem||a.special&&a.stem.startsWith(b.stem+' ')||b.special&&b.stem.startsWith(a.stem+' '))

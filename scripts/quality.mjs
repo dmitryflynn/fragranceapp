@@ -9,6 +9,7 @@ for(const m of src('index.html').matchAll(/<script[^>]* src=([^ >]+)/g)){
 }
 const run=code=>vm.runInContext(code,ctx)
 run(src('data/featured.json')+'.forEach(register)')
+run('picksFailed=true') // Most checks below look at Home with its built-in scents.
 assert.match(run('home()'),/View fragrance/)
 assert.match(run('profile()'),/Scent DNA/)
 run("state.Shelf=['472'];state.inventory[472]={size:100,left:40,cost:125};detail='472'")
@@ -554,4 +555,24 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  assert.equal(run("friendInLink('https://x/#friend=ABCD-1234-EFGH-5678')"),'ABCD-1234-EFGH-5678');assert.equal(run("friendInLink('https://x/#friend=<img src=x>')"),'')
  ctx.navigator=old;ctx.webkit=undefined
  console.log('Home Screen requirement passed')
+}
+
+{
+ // First picks: a loading card until they arrive, never one leftover built-in scent.
+ const kept=run('JSON.stringify(state)')
+ run("state={Shelf:[],Samples:[],Wishlist:[],custom:[],inventory:{},prefs:['woody'],name:'T',feedback:{},wears:[],rating472:5,rating6458:4,rating3865:5};page='Home';detail='';deck=null;dailySet=[];picksFailed=false")
+ assert.match(run('todaysCover()'),/pickLoading/);assert.equal(run('deck'),null)
+ run('picksFailed=true');assert.match(run('todaysCover()'),/Featured/)
+ // Men's, women's and unisex only order suggestions.
+ assert.equal(run("leanPenalty([],'women')"),0);assert.equal(run("leanPenalty(['men'],'men')"),0);assert(run("leanPenalty(['men'],'women')>leanPenalty(['men'],'unisex')&&leanPenalty(['men'],'unisex')>0"))
+ assert(run("validState({...state,lean:['women']})")&&!run("validState({...state,lean:['x']})")&&!run("validState({...state,lean:'men'})"))
+ run("state.lean=['women']");assert.deepEqual([...run('tasteProfile().lean')],['women']);assert.match(run('settingsPage()'),/I lean toward/)
+ // A scent added by name counts as rated, but not as something to learn from.
+ const left=run('ratingsLeft()');run("register(['Mine','Me','','','','','',[],'1700000000000','']);state.rating1700000000000=5");assert.equal(run('ratingsLeft()'),left)
+ assert.equal(run("photoOf('90004160302')"),'41603');assert.equal(run("photoOf('9828')"),'9828')
+ // A body spray of a scent someone owns is not a new pick. A real flanker still is.
+ const line=n=>`lineOf([${JSON.stringify(n)},'X','','a, b, c','','','',[]])`
+ for(const [x,y,same] of [['Le Male','Le Male Eau De Toilette Airlines',true],['Bleu De Chanel','Bleu De Chanel All Over Spray',true],['Bleu De Chanel','Bleu De Chanel Deodorant Stick',true],['Terre d’Hermes','Terre d’Hermes Flacon H 2021 Eau De Toilette',true],['Sauvage','Sauvage Elixir',false],['Body Mist','Hair Mist',false]])assert.equal(run('sameLine('+line(x)+','+line(y)+')'),same,y)
+ ctx.__saved=kept;run('delete map[1700000000000];state=JSON.parse(__saved);deck=null')
+ console.log('First picks, audience preference and added scents passed')
 }
