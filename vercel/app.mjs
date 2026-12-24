@@ -6,7 +6,7 @@ import {appPolicy} from './policy.mjs'
 import {installHead,installStyle,installBody,installScript} from './install.mjs'
 import {pushKeys,allowedTick,sendDue} from './push.mjs'
 const open=new Set(['/app.webmanifest','/icon.png','/icon.svg'])
-const security={'X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY'}
+const security={'X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'strict-origin-when-cross-origin','Cross-Origin-Opener-Policy':'same-origin','Permissions-Policy':'camera=(), microphone=(), payment=(), usb=(), geolocation=(self)'}
 const plain=(status,extra={})=>new Response(null,{status,headers:{'Cache-Control':'no-store',...extra}})
 const text=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const style=`:root{color-scheme:light dark}body{font:16px/1.5 -apple-system,system-ui,sans-serif;max-width:380px;margin:18vh auto 0;padding:0 20px}h1{letter-spacing:.12em;font-size:26px}input,button{font:inherit;width:100%;box-sizing:border-box;padding:14px;margin:8px 0}button{cursor:pointer;background:#cbe9ff;color:#102432;font-weight:650;border:0;border-radius:40px}input{border-radius:16px;border:1px solid #899aaa;background:transparent;color:inherit}a{color:inherit}h1{margin-bottom:40px}
@@ -91,6 +91,7 @@ export function createApp({worker,internal,bucket,secret,accounts,push={}}){
    let name=shaped?await match(auth.accounts,code):null,keys=auth
    if(shaped&&!name&&guests){
     name=await guests.match(code)
+    if(name===undefined)return loginPage('Sign in is busy. Try again in an hour.',429,join)
     if(name)keys={secret:auth.secret,accounts:await guests.accounts()}
    }
    return name?plain(303,{Location:join?'/?join':'/','Set-Cookie':issue(name,keys)}):loginPage('That code did not work.',401,join)
@@ -98,10 +99,15 @@ export function createApp({worker,internal,bucket,secret,accounts,push={}}){
   // Files may use the short memory. Anything personal may not.
   const direct=path==='/account'||path==='/invites'||path==='/client-session.js'||['/api/vault','/api/reminders','/api/friends'].includes(path)||path.startsWith('/bottle/')&&req.method!=='GET'
   let keys=auth,session=verify(req.headers.get('cookie'),auth)
-  // Only a cookie that claims to be a guest is worth a storage read.
-  if(!session&&guests&&guest(claimed(req.headers.get('cookie')))){
-   keys={secret:auth.secret,accounts:await guests.accounts(direct||path==='/logout')}
-   session=verify(req.headers.get('cookie'),keys)
+  // Only a guest cookie that this server made is worth a storage read, or anyone
+  // could spend the storage allowance without an account. Older cookies carry no
+  // proof. Those check a list up to ten minutes old first, then get a new cookie.
+  const claim=!session&&guests?claimed(req.headers.get('cookie'),auth.secret):null
+  if(guest(claim?.name)){
+   const check=async(...how)=>{keys={secret:auth.secret,accounts:await guests.accounts(...how)};return verify(req.headers.get('cookie'),keys)}
+   const strict=direct||path==='/logout'
+   session=claim.made?await check(strict):await check(false,600000)
+   if(session&&!claim.made&&strict)session=await check(true)
   }
   if(path==='/logout'){
    if(req.method!=='POST'||!same)return plain(403)
