@@ -16,7 +16,7 @@ function validState(s){try{
  obj(s.saved||{})&&Object.entries(s.saved||{}).every(([k,r])=>id(k)&&(!r||row(r)&&r[8]===k))&&
  Array.isArray(s.wears)&&s.wears.every(x=>id(x.id)&&list([x.day,x.name,x.brand,x.weather??'',x.occasion??''])&&[undefined,-1,0,1].includes(x.feel))&&
  list(s.lovedNotes||[])&&list(s.avoidedNotes||[])&&list(s.houses||[])&&list(s.avoid||[])&&Array.isArray(s.presets||[])&&(s.presets||[]).every(x=>obj(x)&&list(Object.values(x)))&&
- (!s.fitSeason||seasons.includes(s.fitSeason))&&
+ (!s.fitSeason||seasons.includes(s.fitSeason))&&(s.lean===undefined||list(s.lean)&&s.lean.every(x=>audiences.includes(x)))&&
  obj(s.feedback||{})&&Object.entries(s.feedback||{}).every(([k,f])=>id(k)&&obj(f)&&obj(f.stages??{})&&Object.entries(f.stages??{}).every(([j,v])=>['0','1','2'].includes(j)&&[1,-1].includes(v))&&(f.projection===undefined||['','Intimate','Moderate','Strong'].includes(f.projection))&&list(f.notes||[])&&list(f.loud||[])&&list(f.reasons||[])&&(f.reasons||[]).every(x=>['Blend','Sweetness','Intensity'].includes(x))&&obj(f.seasons||{})&&Object.entries(f.seasons||{}).every(([season,v])=>seasons.includes(season)&&[-1,0,1].includes(v)))&&
  obj(s.inventory)&&Object.entries(s.inventory).every(([k,b])=>id(k)&&obj(b)&&[b.size,b.cost,b.left].every(numeric))&&
  obj(s.trials||{})&&Object.entries(s.trials||{}).every(([k,b])=>id(k)&&obj(b)&&numeric(b.hours)&&list([b.stage,b.opening,b.dry,b.projection]))&&
@@ -56,6 +56,7 @@ function combineCollections(mine,theirs){
  for(const k of ['inventory','trials','feedback','saved'])out[k]={...theirs[k],...mine[k]}
  for(const k of Object.keys(out))if(/^(rating|note)\d+$/.test(k))out[k]=mine[k]||theirs[k]
  out.name=mine.name||theirs.name
+ out.lean=mine.lean?.length?mine.lean:theirs.lean||[]
  normalizeCollection(out)
  return out
 }

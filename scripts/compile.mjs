@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import vm from 'node:vm'
 import {gunzipSync} from 'node:zlib'
 import {update} from './catalog-update.mjs'
+import {ownRecords} from '../catalog/own.mjs'
 const dir='.compiled/data'
 fs.mkdirSync(dir,{recursive:true})
 fs.cpSync('public/data',dir,{recursive:true})
@@ -12,6 +13,7 @@ const original=new Set(JSON.parse(fs.readFileSync(dir+'/index.json'))[1].map(r=>
 const records=supplement.filter(r=>!original.has(r[8]))
 const result=update(dir,{source:'ledecanteur September 2026',rightsReference:'catalog/README.md',records},true)
 console.log('Compiled',result.total,'fragrances including',records.length,'supplemental records')
+update(dir,{source:'Added by hand',rightsReference:'catalog/own.mjs',records:ownRecords.filter(r=>!original.has(r[8]))},true)
 // Older snapshots split a few multi-name ingredients at commas or periods.
 const fixes=[]
 for(let i=0;i<128;i++){

@@ -27,7 +27,7 @@ async function discoverPicks(){
  if(!rows.length){
   const skip=new Set([...mine,...excludedPicks(),...historyList('hiddenPicks')])
   const day=Date.parse(localDay())/86400000
-  const pool=familiarScents.filter(([id])=>!skip.has(id)),from=pool.length?day*6%pool.length:0
+  const pool=familiarScents.filter(([id,,,audience])=>!skip.has(id)&&leanPenalty(state.lean,audience)<14),from=pool.length?day*6%pool.length:0
   rows=(await Promise.allSettled([...pool.slice(from),...pool.slice(0,from)].slice(0,6).map(([id])=>loadRow(id)))).filter(x=>x.status==='fulfilled').map(x=>x.value)
   if(!rows.length)throw Error('picks')
  }

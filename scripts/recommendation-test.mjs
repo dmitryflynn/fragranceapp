@@ -79,19 +79,29 @@ console.log('Stage-aware score parity passed')
 {
  // Free-plan promises: a week between repeats, a findable mix, fair scores.
  const ease=id=>vm.runInContext(`shopEase(rows.find(x=>x.r[8]==='${id}').r)`,c)
- for(const taste of [{},{loves:['acitrus'],support:1},{loves:['nvanilla'],avoids:['noud'],support:2}]){
+ // Newcomers see scents they can find: all four with no answers, three after a few.
+ for(const [taste,expected] of [[{},4],[{loves:['acitrus'],support:1},3],[{loves:['nvanilla'],avoids:['noud'],support:8},2]]){
   const leads=[]
   for(let day=20810;day<20840;day++){
    const out=await ask({mode:'daily',day,taste,recent:leads.slice(-7),seen:leads})
    assert(!leads.slice(-7).includes(out[0]),'A top pick repeated within a week')
    const easy=out.filter(id=>ease(id)>0).length
-   assert(easy===2,'Expected two easy to find and two discoveries, got '+easy)
+   assert(easy===expected,'Expected '+expected+' easy to find, got '+easy)
    leads.push(out[0])
   }
  }
  // An impossible filter still returns a repeat instead of an empty page.
  const only=await ask({mode:'daily',day:20810,taste:{}})
  assert(only.length===4)
+ // Leaning toward an audience fills the page with it. No answer leaves things as they were.
+ const audience=id=>vm.runInContext(`rows.find(x=>x.r[8]==='${id}').r[9]`,c)
+ for(const lean of ['men','women','unisex']){
+  const got=[];for(let day=20800;day<20810;day++)got.push(...await ask({mode:'daily',day,taste:{loves:['awoody','avanilla'],support:2,lean:[lean]},exclude:[]}))
+  assert(got.length===40&&got.filter(id=>audience(id)===lean).length>=30,lean+' '+got.filter(id=>audience(id)===lean).length)
+ }
+ // Someone who rated the popular scents and avoids a lot still gets a full page.
+ assert.equal((await ask({mode:'daily',day:20800,taste:{loves:['awoody'],avoids:['noud','nrose','nvanilla','nmusk','npatchouli'],support:6},exclude:['472','6458','3865','33519']})).length,4)
+ assert((await ask({mode:'search',q:'hawthorne work',start:0})).length===5)
  // Rising notes are real notes, few and distinct, without the spelling differences between sources.
  const trends=await ask({mode:'trends'})
  assert(trends.length>=6&&trends.length<=12&&new Set(trends).size===trends.length)

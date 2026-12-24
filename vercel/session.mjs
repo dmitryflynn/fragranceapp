@@ -28,24 +28,32 @@ export async function match(accounts,code){
 }
 // The code hash is part of the key, so changing a code ends that account's sessions.
 const sign=(body,secret,hash)=>createHmac('sha256',secret+':'+hash).update(body).digest('base64url')
+// Shows that this server made a cookie, using the secret alone. Guest codes live in
+// storage, so without this a made-up cookie would cost a storage read to refuse.
+const proof=(u,o,s,secret)=>createHmac('sha256',secret).update('kolone-made-here:'+JSON.stringify([u,o,s])).digest('base64url').slice(0,22)
 // A renewed cookie keeps its id and start time, so signing out ends every copy.
 export function issue(name,{secret,accounts},session,now=Date.now()){
- const body=Buffer.from(JSON.stringify({u:name,i:now,o:session?.started??now,s:session?.id??randomBytes(12).toString('base64url')})).toString('base64url')
+ const o=session?.started??now,s=session?.id??randomBytes(12).toString('base64url')
+ const body=Buffer.from(JSON.stringify({u:name,i:now,o,s,p:proof(name,o,s,secret)})).toString('base64url')
  return cookie+'='+body+'.'+sign(body,secret,accounts.get(name))+'; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age='+LIFE/1000
 }
 export const clear=cookie+'=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0'
-// Who a cookie says it is, before any check. Only use it to decide where to look.
-export function claimed(header){
- try{return JSON.parse(Buffer.from((header||'').split(/;\s*/).find(v=>v.startsWith(cookie+'=')).slice(cookie.length+1).split('.')[0],'base64url')).u}catch{return null}
+// Who a cookie says it is, before the full check. Only use it to decide where to look.
+// `made` is false for a forgery, and for cookies from before the proof existed.
+export function claimed(header,secret){
+ try{
+  const {u,o,s,p}=JSON.parse(Buffer.from((header||'').split(/;\s*/).find(v=>v.startsWith(cookie+'=')).slice(cookie.length+1).split('.')[0],'base64url'))
+  return {name:String(u),made:typeof p==='string'&&same(p,proof(u,o,s,secret))}
+ }catch{return null}
 }
 export function verify(header,{secret,accounts},now=Date.now()){
  const token=(header||'').split(/;\s*/).find(v=>v.startsWith(cookie+'='))?.slice(cookie.length+1)
  const [body,mac,extra]=(token||'').split('.')
  if(!body||!mac||extra!==undefined)return null
  try{
-  const {u,i,o=i,s=mac}=JSON.parse(Buffer.from(body,'base64url'))
+  const {u,i,o=i,s=mac,p}=JSON.parse(Buffer.from(body,'base64url'))
   const hash=accounts.get(u)
   if(!hash||!same(mac,sign(body,secret,hash))||!Number.isFinite(i)||i>now+60000||now-i>LIFE)return null
-  return {name:u,id:s,started:o,renew:now-i>RENEW}
+  return {name:u,id:s,started:o,renew:now-i>RENEW||!p}
  }catch{return null}
 }

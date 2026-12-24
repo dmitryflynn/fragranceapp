@@ -240,6 +240,7 @@ const houseMarks={
  "Xerjoff": "xerjoff.webp",
  "Yves Saint Laurent": "yvessaintlaurent.webp",
  "Zara": "zara.svg",
+ "Hawthorne": "c2889.webp",
  // Cleaned from the catalog's own artwork: one color, trimmed, readable in both themes.
  "5 Sens": "c5328.webp",
  "50 Cent": "c729.webp",

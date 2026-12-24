@@ -184,7 +184,23 @@ assert.equal((await visit('/api/vault',{headers:{...staleHeaders,'x-kolone-accou
  assert.match(await (await visit('/client-session.js',{headers:{cookie:sam}})).text(),/"owner":false/)
  // A fresh server instance knows guests too.
  assert.equal(await reachAs(sam,'/api/vault',createApp({worker,bucket,secret,accounts})),200)
- const id=JSON.parse(bucket.data.get('access/invites').raw).people[0].name
+ const id=JSON.parse(bucket.data.get('access/invites').raw).people[0].name,hash=JSON.parse(bucket.data.get('access/invites').raw).people[0].hash
+ // Strangers must not be able to spend the storage allowance.
+ {
+  let reads=0
+  const counted=createApp({worker,bucket:{...bucket,get:k=>{reads++;return bucket.get(k)}},secret,accounts}),fake=o=>'__Host-kolone='+Buffer.from(JSON.stringify(o)).toString('base64url')+'.x'
+  const {createHmac}=await import('node:crypto'),parts=JSON.parse(Buffer.from(sam.split('=')[1].split('.')[0],'base64url'))
+  for(let i=0;i<30;i++)for(const u of [{u:id,p:'x'},{u:'guest-0123456789abcdef',i:Date.now()},{...parts,u:'guest-0123456789abcdef'},{...parts,o:1}])for(const path of ['/api/vault','/','/client-session.js'])assert.notEqual(await reachAs(fake(u),path,counted),200)
+  assert.equal(reads,1,'forged cookies share one read')
+  for(let i=0;i<40;i++)await visit('/signup',{method:'POST',headers:{origin:O,'x-real-ip':'6.6.6.'+i},body:'code='+newCode()},counted)
+  assert.equal(reads,13,'wrong codes stop costing reads')
+  assert.equal((await enterAs(first,counted))[0],303,'people already invited still get in')
+  // Guest cookies from before the proof work, and are replaced at once.
+  const oldBody=Buffer.from(JSON.stringify({u:id,i:Date.now(),o:Date.now(),s:'older'})).toString('base64url'),old='__Host-kolone='+oldBody+'.'+createHmac('sha256',secret+':'+hash).update(oldBody).digest('base64url')
+  const swap=await visit('/api/vault',{headers:{cookie:old}});assert.equal(swap.status,200)
+  const fresh=swap.headers.get('set-cookie').split(';')[0];assert.equal(await reachAs(fresh),200)
+  assert(!(await visit('/api/vault',{headers:{cookie:fresh}})).headers.get('set-cookie'),'replaced once')
+ }
  const second=codeIn(await (await ask({action:'renew',name:id})).text())
  assert.equal(await reachAs(sam),401,'a new link ends old sessions')
  assert.equal((await enterAs(first))[0],401)
@@ -236,7 +252,7 @@ assert.equal(await reach(back,'/api/vault',down),500,'unknown state is refused')
 minutes(20)
 let busy=0
 for(let i=0;i<70;i++)busy+=(await visit('/login',{method:'POST',headers:{origin:O,'x-real-ip':'9.9.9.'+i},body:'code='+newCode()})).status===429
-assert.equal(busy,10,'hashing is capped across visitors')
+assert.equal(busy,58,'hashing and unknown codes are capped across visitors')
 minutes(20)
 let spread
 for(let i=0;i<25;i++)spread=(await visit('/login',{method:'POST',headers:{origin:O,'x-real-ip':'2001:db8:1:2:'+i+'::1'},body:'code=x'})).status
@@ -262,7 +278,7 @@ try{
  const run=(...args)=>execFileSync(process.execPath,args,{cwd:dir})
  run('scripts/catalog-update.mjs','patch.json','--apply');run('scripts/compile.mjs')
  const [,index]=JSON.parse(fs.readFileSync(join(dir,'.compiled/data/index.json')))
- assert.equal(index.length,42063)
+ assert.equal(index.length,42071)
  assert.equal(index.find(r=>r[0]==='105520')[1],'Corrected Name')
 }finally{fs.rmSync(dir,{recursive:true})}
 console.log('Supplemental catalog corrections passed')

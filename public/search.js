@@ -118,7 +118,7 @@ function recommendations(m){
  const skip=new Set(m.exclude),shops=[],finds=[],owned=new Map()
  const recent=new Set(m.recent),seen=new Set(m.seen),shelf=new Set(m.shelf),collection=[]
  const context=m.context||[]
- const hidden=new Set(m.hidden)
+ const hidden=new Set(m.hidden),lean=(m.taste||m).lean
  const stageReady=profile.stages.size>0
  const own=(r,notes)=>{const line=lineOf(r,notes);owned.has(line.house)?owned.get(line.house).push(line):owned.set(line.house,[line])}
  for(const x of rows){
@@ -163,6 +163,7 @@ function recommendations(m){
    if(ease===2)quality+=4
    else if(!ease&&(!Number(x.r[2])||shortRun.test(x.r[0])))quality-=4
   }
+  if(!similar)quality-=leanPenalty(lean,x.r[9])
   const list=ease?shops:finds
   if(list.length===shortlist&&quality<=list[shortlist-1].quality)continue
   const line=lineOf(x.r,x.notes)
@@ -208,6 +209,9 @@ function recommendations(m){
   // Daily and taste picks alternate, findable first.
   let list
   if(similar)list=shopRank>=findRank||slot%2&&shopRank>=findRank-similarMargin?shops:finds
+  // With nothing to go on yet, unknown names help nobody. Stay with findable scents,
+  // and leave one discovery for someone who has only started.
+  else if(shops.length&&(!enough||profile.support<6&&slot!==3))list=shops
   else list=slot%2?(findRank>=shopRank-mixMargin?finds:shops):(shopRank>=findRank-mixMargin?shops:finds)
   let best=list===shops?shop:find
   if(daily&&slot===3){
