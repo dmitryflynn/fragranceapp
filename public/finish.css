@@ -552,3 +552,8 @@ html[data-theme=Dark] .campaign .caption{margin-top:-2px;position:relative;backg
 .shelfTabs{margin:16px 0 22px}
 .shelfTabs button{padding:6px;overflow-wrap:anywhere}
 .shelfTabs b{font-weight:500;opacity:.7;margin-left:4px}
+
+.ratedCard{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.ratedCard strong{display:block;font-size:1.3rem;letter-spacing:.12em;color:#b07c00}
+.ratedCard i{font-style:normal;opacity:.25}
+[data-theme=Dark] .ratedCard strong{color:#ffd88a}

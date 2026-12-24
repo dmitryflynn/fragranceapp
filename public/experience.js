@@ -237,7 +237,7 @@ function buildProfile(){
    `<div class=familyGrid>${families.map(f=>familyTile(f,draft.prefs.has(f))).join('')}</div>`,
    '<div class=knownHost></div>',
    `<p>Tap a photo to love a note. Choose Avoid to keep it out of daily picks.</p><div class=noteGrid>${starterNotes.map(n=>noteCard(n,draft)).join('')}</div>
-   <p>Saved on this device. Enable backup in Settings to sync with your other devices.</p>`
+   <p>${backupOn()?'Saved to your account, so it follows you to other devices.':'Saved on this device only. Turn on backup in Settings.'}</p>`
   ]
   dialog.innerHTML=`<form><div class=row><small>Step ${step+1} of 4</small><button type=button class=link data-exit>Later</button></div>
   <div class=joinSteps aria-hidden=true>${titles.map((_,i)=>`<i class="${i<=step?'done':''}"></i>`).join('')}</div>

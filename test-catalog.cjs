@@ -55,7 +55,7 @@ assert.equal(JSON.parse(fs.readFileSync('public/app.webmanifest')).name,'KOLONE'
 assert(fs.readFileSync('public/index.html','utf8').includes('KOLONE home'))
 console.log('KOLONE rotation, inventory and branding checks passed')
 const brandCtx=vm.createContext({esc:String})
-vm.runInContext(fs.readFileSync('public/brand-marks.js','utf8')+'\n'+fs.readFileSync('public/marks.js','utf8'),brandCtx)
+vm.runInContext(fs.readFileSync('public/frequency.js','utf8')+'\n'+fs.readFileSync('public/model.js','utf8')+'\n'+fs.readFileSync('public/brand-marks.js','utf8')+'\n'+fs.readFileSync('public/marks.js','utf8'),brandCtx)
 const brandFiles=vm.runInContext('houseMarks',brandCtx)
 const brandNames=new Set(items.map(row=>words[row[2]]))
 const sources=JSON.parse(fs.readFileSync('mark-sources.json'))
@@ -97,7 +97,7 @@ for(const name of titleMap.keys())assert(brandNames.has(name),name)
 for(const [id,title,house] of items){
  const name=words[house],r=[title,name],file=brandFiles[name]
  for(const html of [brandCtx.scentRef(r),brandCtx.scentRef(r,'','h1'),brandCtx.inlineScent(r)]){
-  assert(html.includes(title)&&html.includes(name))
+  assert(html.includes(title)&&html.includes(brandCtx.tidyName(name)))
   assert(html.includes('data-type="'+(titleMap.get(name)||'modern')+'"'))
   if(file)assert(html.includes('marks/'+file))
   else if(!remoteMarks[name]&&!catalogMarks[name])assert(!html.includes('<img'))
@@ -106,7 +106,7 @@ for(const [id,title,house] of items){
 console.log('Checked all catalog titles, logo mappings and fallback labels in three layouts')
 for(const name of brandNames){
  const slot=brandCtx.cardMark(name)
- assert(slot.includes('class=cardMark')&&slot.includes(name))
+ assert(slot.includes('class=cardMark')&&slot.includes(brandCtx.tidyName(name)))
  assert.equal(slot.includes('<img'),!!brandCtx.compactSource(name)&&!brandCtx.tallMark(name))
  if(brandFiles[name])assert(slot.includes('class=markFallback hidden'))
 }

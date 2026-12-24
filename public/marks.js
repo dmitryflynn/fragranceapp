@@ -268,9 +268,9 @@ function wordmark(name,mini=false){
  const file=markSource(name)
  const letters=mini?'<b class=initial '+(compactSource(name)?'hidden ':'')+'aria-hidden=true>'+esc(initials(name))+'</b>':''
  if(mini&&!compactSource(name))return letters
- if(!file)return mini?'':esc(name)
+ if(!file)return mini?'':esc(tidyName(name))
  const monogram=['Louis Vuitton','Lattafa Perfumes','Maison Alhambra','Guess','Dolce Gabbana'].includes(name)
- return `<img class="houseMark"${markTrim(name)} referrerpolicy=no-referrer src="${esc(file)}" alt="${mini?'':esc(name)}" loading="${mini?'lazy':'eager'}" onerror="this.hidden=true;if(this.nextElementSibling)this.nextElementSibling.hidden=false">${mini?letters:'<span class=markText '+(monogram?'':'hidden')+'>'+esc(name)+'</span>'}`
+ return `<img class="houseMark"${markTrim(name)} referrerpolicy=no-referrer src="${esc(file)}" alt="${mini?'':esc(tidyName(name))}" loading="${mini?'lazy':'eager'}" onerror="this.hidden=true;if(this.nextElementSibling)this.nextElementSibling.hidden=false">${mini?letters:'<span class=markText '+(monogram?'':'hidden')+'>'+esc(tidyName(name))+'</span>'}`
 }
 function normalizeCollection(user){
  for(const key of ['lovedNotes','avoidedNotes'])if(user[key])user[key]=[...new Set(user[key].map(canonicalNote))]
@@ -303,11 +303,11 @@ function tallMark(name){return !!markTrim(name)&&catalogMarks[name][1]<1.7}
 function brandRef(name,mode='compact',meta=''){
  const file=compactSource(name)
  const showName=!file||mode==='inline'||(mode!=='display'&&tallMark(name))||(mode!=='display'&&compactEmblems.has(houseMarks[name]))||['Louis Vuitton','Maison Alhambra','Lattafa Perfumes','Dolce Gabbana'].includes(name)
- const logo=file?`<img class=refLogo${markTrim(name)} alt="${showName?'':esc(name)}" referrerpolicy=no-referrer src="${esc(file)}" decoding="async" loading="${mode==='display'?'eager':'lazy'}" onerror="this.hidden=true;this.nextElementSibling.hidden=false">`:''
- return `<span class="brandRef ${mode}">${logo}<span class=refText ${showName?'':'hidden'}>${esc(name)}</span>${meta?`<small>${esc(meta)}</small>`:''}</span>`
+ const logo=file?`<img class=refLogo${markTrim(name)} alt="${showName?'':esc(tidyName(name))}" referrerpolicy=no-referrer src="${esc(file)}" decoding="async" loading="${mode==='display'?'eager':'lazy'}" onerror="this.hidden=true;this.nextElementSibling.hidden=false">`:''
+ return `<span class="brandRef ${mode}">${logo}<span class=refText ${showName?'':'hidden'}>${esc(tidyName(name))}</span>${meta?`<small>${esc(meta)}</small>`:''}</span>`
 }
 function scentTitle(name,brand,tag='h3'){
- return `<${tag} class="fragrance-name" data-type="${titleStyle.get(brand)||'modern'}">${esc(name)}</${tag}>`
+ return `<${tag} class="fragrance-name" data-type="${titleStyle.get(brand)||'modern'}">${esc(tidyName(name))}</${tag}>`
 }
 function scentRef(r,meta='',tag='h3'){
  return brandRef(r[1],tag==='h1'?'display':'compact',meta)+scentTitle(r[0],r[1],tag)
@@ -320,7 +320,7 @@ const compactEmblems=new Set(["acquadiparma.webp","adidas.webp","agentprovocateu
 // A fixed slot keeps the brand artwork out of the title's line box.
 function cardMark(name){
  const file=tallMark(name)?'':compactSource(name)
- const label=esc(name)
+ const label=esc(tidyName(name))
  const image=file?`<img${markTrim(name)} referrerpolicy=no-referrer src="${esc(file)}" alt="${label}" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false">`:''
  return `<span class=cardMark>${image}<span class=markFallback ${file?'hidden':''}>${label}</span></span>`
 }

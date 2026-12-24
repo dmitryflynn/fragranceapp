@@ -74,6 +74,8 @@ export function createApp({worker,internal,bucket,secret,accounts,push={}}){
    if(!at)return plain(404)
    const invited=new Set((await guests.people()).map(p=>p.name))
    const done=await sendDue({at,secret,store:internal.reminderStore(bucket),isAccount:who=>auth.accounts.has(who)||invited.has(who),...push})
+   // Counts only. This line is how to tell the schedule is running.
+   console.log('Reminder job ran',url.searchParams.get('h')+':00 UTC',JSON.stringify(done))
    return Response.json(done,{headers:{'Cache-Control':'no-store'}})
   }
   if(path==='/login'||path==='/signup'){

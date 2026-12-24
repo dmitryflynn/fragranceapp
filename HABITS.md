@@ -88,7 +88,7 @@ paid plan or another source before charging money.
 
 | Symptom | Look at |
 |---|---|
-| Nobody gets reminders | Vercel, Settings, Cron Jobs should list 24. The log for `/api/tick` should say 200. A 404 means the token or hour did not match, usually because the secret changed without a new deploy |
+| Nobody gets reminders | Vercel, Settings, Cron Jobs should list 24. The log should show `Reminder job ran` about once an hour. A 404 means the token or hour did not match, usually because the secret changed without a new deploy |
 | One person gets none | Their phone's notification settings, then Settings, Reminders in the app. On iPhone, is it opened from the Home Screen? |
 | `Push failed 403` | The keys changed. They turn reminders off and on |
 | `Push failed 429` or `5xx` | The push service is busy. The next day's reminder is not affected |
