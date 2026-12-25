@@ -99,53 +99,52 @@ function askReason({id,days}){
 // ---------- Ask KOLONE ----------
 const askStarters=(now=new Date())=>[[0,6].includes(now.getDay())?'A relaxed day out':'A long day at work','Dinner tonight','Something I forgot I own']
 // One quiet row under What to wear.
-const askRow=()=>premiumVisible()&&state.Shelf.length?`<button type=button class=toolRow onclick="openAsk()">${icon('Ask',23)}<span>Ask KOLONE</span>${icon('right',18)}</button>`:''
+const askRow=()=>premiumVisible()&&state.Shelf.length?`<button type=button class="toolRow premiumDoor" onclick="openAsk()">${icon('Ask',23)}<span>Ask KOLONE</span>${icon('right',18)}</button>`:''
 function openAsk(){
  if(!state.Shelf.length)return go('Add')
  if(!mayUse('ask'))return
- const d=sheet('What’s the plan?',`<form class=askForm><input name=plan maxlength=160 enterkeyhint=go autocomplete=off aria-label="Your plan" placeholder="A wedding on Saturday"><button aria-label=Ask>${icon('right',20)}</button></form>
- <div class=askStarters>${askStarters().map(s=>`<button type=button>${esc(s)}</button>`).join('')}</div><div class=askAnswer aria-live=polite></div>`)
- d.classList.add('premiumSheet','ask')
- const form=d.querySelector('form'),answer=d.querySelector('.askAnswer')
+ // It opens on the empty surface. The bottle arrives with the answer.
+ const question=(text='',note='')=>`<h2>What’s the plan?</h2>${note?`<p class=roomLine>${note}</p>`:''}<form class=askForm><input name=plan maxlength=160 enterkeyhint=go autocomplete=off aria-label="Your plan" placeholder="A wedding on Saturday" value="${esc(text)}"><button aria-label=Ask>${icon('right',20)}</button></form>
+ <div class=askStarters>${askStarters().map(s=>`<button type=button data-say>${esc(s)}</button>`).join('')}</div><div class="roomFoot one"><button type=button data-close>Close</button></div>`
+ const d=premiumRoom('Ask KOLONE',question())
  let picks=[],at=0,busy=false
- const draw=()=>{
+ const show=()=>{
   const {id,why}=picks[at],r=map[id]
-  answer.innerHTML=`<button type=button class=askBottle data-open aria-label="${esc(r[0]+' by '+r[1])}">${bottleImage(id,r)}</button><h3>${esc(r[0])}</h3><p class=askBrand>${esc(r[1])}</p><p>${esc(why)}</p>
-  <button type=button class="pill wide" data-wear>Wear it</button>${picks.length>1?'<button type=button class="chip wide" data-next>Something else</button>':''}`
+  d.words(`<h2 class="${r[0].length>18?'long':''}">${esc(r[0])}</h2><p class=roomBrand>${esc(r[1])}</p><p class=roomLine>${esc(why)}</p>
+  <button type=button class=roomMain data-wear>Wear it</button><div class=roomFoot>${picks.length>1?'<button type=button data-next>Something else</button>':'<button type=button data-again>Ask again</button>'}<button type=button data-close>Close</button></div>`)
+  d.light([id])
  }
  const ask=async text=>{
   text=text.trim()
   if(!text||busy)return
-  // Out of questions partway through, so this one waits.
-  if(!usesLeft('ask')){d.close();return openPremium('ask')}
-  busy=true;d.classList.add('answered');answer.innerHTML='<div class=askWait role=status aria-label="Choosing a scent"></div>';form.plan.value=text;form.plan.blur()
+  if(!usesLeft('ask'))return openPremium('ask')
+  busy=true;d.classList.add('thinking');document.activeElement?.blur?.()
   try{
    picks=await askKolone(text);at=0
    if(!d.isConnected)return
-   if(!picks.length)answer.innerHTML='<p>You’ve worn everything that fits today. Try again tomorrow, or add another bottle.</p>'
-   else{countUse('ask');draw()} // Counted only when it worked.
-  }catch{answer.innerHTML='<p>That didn’t work. Your question wasn’t used.</p>';issue('Ask KOLONE')}
-  finally{busy=false}
+   if(!picks.length)d.words(question('','You’ve worn everything that fits today.'))
+   else{countUse('ask');show()} // Counted only when it worked.
+  }catch{d.words(question(text,'That didn’t work. Your question wasn’t used.'));issue('Ask KOLONE')}
+  finally{busy=false;d.classList.remove('thinking')}
  }
- form.onsubmit=e=>{e.preventDefault();ask(form.plan.value)}
- d.querySelector('.askStarters').onclick=e=>{const b=e.target.closest('button');if(b)ask(b.textContent)}
- answer.onclick=e=>{
+ d.addEventListener('submit',e=>{e.preventDefault();ask(e.target.plan.value)})
+ d.addEventListener('click',e=>{
   const b=e.target.closest('button')
   if(!b)return
-  const {id}=picks[at]
-  if('next' in b.dataset){at=(at+1)%picks.length;draw()}
-  if('open' in b.dataset){d.close();openItem(id)}
+  if('say' in b.dataset)ask(b.textContent)
+  if('next' in b.dataset){at=(at+1)%picks.length;show()}
+  if('again' in b.dataset){d.words(question());d.light([])}
   // The advice turns into a wear, with the same moment as any other.
-  if('wear' in b.dataset){d.close();logWear(id)}
- }
+  if('wear' in b.dataset){d.close();logWear(picks[at].id)}
+ })
 }
 
 // ---------- On a scent page ----------
 // One row. A scent they own can be layered. One they don't can be judged.
 function advisorRow(r){
  if(!premiumVisible())return ''
- if(!state.Shelf.includes(r[8]))return `<button type=button class=toolRow onclick="openVerdict()">${icon('Verdict',23)}<span>Should I buy this?</span>${icon('right',18)}</button>`
- return state.Shelf.length>1?`<button type=button class=toolRow onclick="openLayer()">${icon('Layer',23)}<span>Layer it with</span>${icon('right',18)}</button>`:''
+ if(!state.Shelf.includes(r[8]))return `<button type=button class="toolRow premiumDoor" onclick="openVerdict()">${icon('Verdict',23)}<span>Should I buy this?</span>${icon('right',18)}</button>`
+ return state.Shelf.length>1?`<button type=button class="toolRow premiumDoor" onclick="openLayer()">${icon('Layer',23)}<span>Layer it with</span>${icon('right',18)}</button>`:''
 }
 const verdictWords={yes:['Yes.','Add to wishlist'],sample:['Sample it first.','Where to find one'],skip:['Skip it.','See the one you own']}
 async function openVerdict(id=detail){
@@ -155,8 +154,8 @@ async function openVerdict(id=detail){
  countUse('buy',id)
  const r=map[id],[title,action]=verdictWords[v.verdict],wished=state.Wishlist.includes(id)
  const show=v.verdict==='skip'?!!v.near:v.verdict==='yes'?!wished:true
- const d=sheet('Should I buy this?',`<div class=verdictPair><span>${bottleImage(id,r)}</span>${v.near?`<span>${bottleImage(v.near,map[v.near])}</span>`:''}</div><h3 class=verdict>${title}</h3><p>${esc(v.why)}</p>${show?`<button type=button class="pill wide" data-act>${action}</button>`:''}`)
- d.classList.add('premiumSheet')
+ // Next to the one they own, when that is the reason.
+ const d=premiumRoom('Should I buy this?',`<h2>${title}</h2><p class=roomLine>${esc(v.why)}</p>${show?`<button type=button class=roomMain data-act>${action}</button>`:''}<div class="roomFoot one"><button type=button data-close>Close</button></div>`,v.near?[id,v.near]:[id])
  const act=d.querySelector('[data-act]')
  if(act)act.onclick=()=>{
   d.close()
@@ -172,9 +171,8 @@ async function openLayer(id=detail){
  try{pair=await layerPair(id)}catch{return issue('Layering'),message('That didn’t work. Try again.')}
  if(!pair)return message('Nothing on your shelf pairs well with this one yet.')
  countUse('layer',id)
- const step=(x,label)=>`<span>${bottleImage(x,map[x])}<small>${label}</small><strong>${esc(map[x][0])}</strong></span>`
- const d=sheet('Layer it',`<div class="verdictPair layerPair">${step(pair.first,'First')}${step(pair.then,'Then')}</div><p>${esc(pair.leans.length>1?`Together they lean ${pair.leans[0]} with a ${pair.leans[1]} edge.`:`Together they stay ${pair.leans[0]||'close to skin'}.`)} Start with one spray of each.</p><button type=button class="pill wide" data-wear>Wear both today</button>`)
- d.classList.add('premiumSheet')
+ const lean=pair.leans.length>1?`Together they lean ${pair.leans[0]} with a ${pair.leans[1]} edge.`:`Together they stay ${pair.leans[0]||'close to skin'}.`
+ const d=premiumRoom('Layer it',`<h2 class=long>${esc(map[pair.first][0])}, then ${esc(map[pair.then][0])}.</h2><p class=roomLine>${esc(lean)} Start with one spray of each.</p><button type=button class=roomMain data-wear>Wear both today</button><div class="roomFoot one"><button type=button data-close>Close</button></div>`,[pair.first,pair.then])
  d.querySelector('[data-wear]').onclick=()=>{
   d.close()
   // The first goes in quietly, so only one moment plays.
@@ -186,11 +184,11 @@ async function openLayer(id=detail){
 }
 
 // ---------- Bottle scan ----------
-const scanRow=()=>premiumVisible()?`<button type=button class=toolRow onclick="openScan()">${icon('Scan',23)}<span>Scan your bottles</span>${icon('right',18)}</button>`:''
+const scanRow=()=>premiumVisible()?`<button type=button class="toolRow premiumDoor" onclick="openScan()">${icon('Scan',23)}<span>Scan your bottles</span>${icon('right',18)}</button>`:''
 function openScan(){
  if(!mayUse('scan'))return
  const d=sheet('Scan your bottles',`<div class=scanBody><div class=scanFrame aria-hidden=true>${icon('Shelf',64)}</div><p>Fit your bottles in one photo, with the names facing you.</p><label class="pill wide">Take a photo<input type=file accept="image/*" capture=environment></label><label class="chip wide">Choose a photo<input type=file accept="image/*"></label></div>`)
- d.classList.add('premiumSheet','scan')
+ d.classList.add('premiumSheet','lounge','scan')
  const body=d.querySelector('.scanBody');let url=''
  d.addEventListener('close',()=>{if(url)URL.revokeObjectURL(url)})
  body.onchange=async e=>{
@@ -232,8 +230,8 @@ function openLetter(){
  if(!isPremium())return openPremium('letter')
  const l=monthLetter()
  if(!l)return
- const d=sheet(l.month,`<div class=letterBottle>${bottleImage(l.lead,map[l.lead])}</div>${l.lines.map(x=>`<p>${esc(x)}</p>`).join('')}${l.forgotten?`<button type=button class="pill wide" data-open>See ${esc(map[l.forgotten][0])}</button>`:''}`)
- d.classList.add('premiumSheet','letter')
+ const d=premiumRoom(l.month,`<h2>${l.month}</h2>${l.lines.map(x=>`<p class=letterLine>${esc(x)}</p>`).join('')}${l.forgotten?`<button type=button class=roomMain data-open>See ${esc(map[l.forgotten][0])}</button>`:''}<div class="roomFoot one"><button type=button data-close>Close</button></div>`,[l.lead])
+ d.classList.add('letter')
  const open=d.querySelector('[data-open]')
  if(open)open.onclick=()=>{d.close();openItem(l.forgotten)}
 }

@@ -9,6 +9,10 @@ The screens are built. Payments and AI are not. Only the owner account sees any 
 | `public/memories.js` | One line saved on a wear, brought back a year later |
 | `public/premium.css` | Styles for all of it, plus the Add screen rows |
 
+## The look
+
+`premiumRoom()` in `public/premium.js` is the dark room every tool opens in. `words()` swaps the text and `light()` swaps the bottle, or two side by side. Sheets with the class `lounge` (manage, cancel, gift, scan) keep the same colors. Rows and cards that lead to Premium use `premiumDoor`.
+
 ## Try it
 
 Settings, Premium, "Preview as" switches between Free, Trial, Trial with 3 days left, Member, Canceled, Card failed and Ended. It also clears the monthly counts. Joining moves the preview to Member and charges nothing.
