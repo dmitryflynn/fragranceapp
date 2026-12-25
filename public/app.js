@@ -256,7 +256,7 @@ function create(e){
 }
 function render(){serial++;clearTimeout(searchTimer);
 $('#tools').innerHTML=!detail&&page==='Profile'?`<button class="circle find" id=profileSettings aria-label="Settings" onclick="openSettings()"><svg width=23 height=23 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden=true><path d="M10 2h4l.6 2.5 2 .9L19 4l2.5 3.8-1.9 1.9.3 2.4 2.1 1.5-1.6 4.1-2.7-.3-1.7 1.5-.2 2.6h-7.6L8 19l-1.7-1.6-2.7.3L2 13.6l2.1-1.5.3-2.4-1.9-1.9L5 4l2.4 1.4 2-.9Z"/><circle cx=12 cy=12 r=3.6 /></svg></button>`:!detail&&['Settings','Friends','Custom'].includes(page)?`<button class="circle return" aria-label="${page==='Custom'?'Back':'Back to profile'}" onclick="back()">${icon('back')}</button>`:(detail?`<button class="circle return" aria-label="Back" onclick="back()">${icon('back')}</button>`:'')+(detail||!['Discover','Add'].includes(page)?`<button class="circle find" aria-label="Search fragrances" onclick="go('Discover');document.querySelector('.finder input').focus()">${icon('search')}</button>`:'')
-window.dock(page==="Settings"||page==="Friends"?"Profile":page==="Samples"?"Shelf":page,icon,go,openAddMenu);document.querySelector("body > .save")?.remove()
+window.dock(page==="Settings"||page==="Friends"?"Profile":page==="Samples"?"Shelf":page,icon,go,openLogger);document.querySelector("body > .save")?.remove()
 document.body.dataset.page=detail?'detail':page;let shelf=page==='Shelf'
 if(detail.startsWith('house:')){showHouse(detail.slice(6));return}
 main.innerHTML=detail?details():page==='Home'?home():page==='Profile'?profile():page==='Settings'?settingsPage():page==='Friends'?friendsPage():page==='Custom'?custom():shelf||page==='Wishlist'||page==='Samples'?collection():browse()
@@ -301,22 +301,3 @@ function enter(){
  if(items.length)gsap.from(items,{opacity:0,y:10,duration:.42,stagger:.045,ease:'power2.out',clearProps:'transform,opacity'})
 }
 
-function openAddMenu(){
- if(document.querySelector('.addMenu[open]'))return
- const menu=document.createElement('dialog')
- menu.className='addMenu'
- menu.setAttribute('aria-labelledby','addTitle')
- menu.innerHTML=`<div><h2 id="addTitle">Add to shelf</h2><button aria-label="Close menu" autofocus>${icon('Add',21)}</button></div>
- <button data-page="Add">${icon('search')}Search the catalog${icon('right',18)}</button>
- <button data-page="Custom">${icon('Add')}Add a custom fragrance${icon('right',18)}</button>`
- menu.onclick=e=>{
-  const action=e.target.closest('button')
-  if(!action && e.target!==menu)return
-  if(!action){const b=menu.getBoundingClientRect();if(e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top&&e.clientY<=b.bottom)return}
-  menu.close()
-  if(action?.dataset.page){customSearch=null;customName='';go(action.dataset.page)}
- }
- menu.onclose=()=>menu.remove()
- document.body.append(menu)
- menu.showModal()
-}
