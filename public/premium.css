@@ -40,11 +40,11 @@ html body .stageFoot button{flex:none;min-height:44px;padding:0;background:none!
 }
 
 /* ---------- Rows that open a tool ---------- */
-html body .askRow{display:flex;align-items:center;gap:13px;width:100%;min-height:56px;padding:0 17px;margin:12px 0;border-radius:20px;border:1px solid var(--rule);background:var(--surface);color:var(--text);text-align:left;font-weight:560;letter-spacing:-.015em}
-.askRow span{flex:1}
-.askRow svg{flex:none}
-.askRow svg:last-child{opacity:.5}
-#rotation+.askRow{margin:10px 0 22px}
+html body .toolRow{display:flex;align-items:center;gap:13px;width:100%;min-height:56px;padding:0 17px;margin:12px 0;border-radius:20px;border:1px solid var(--rule);background:var(--surface);color:var(--text);text-align:left;font-weight:560;letter-spacing:-.015em}
+.toolRow span{flex:1}
+.toolRow svg{flex:none}
+.toolRow svg:last-child{opacity:.5}
+#rotation+.toolRow{margin:10px 0 22px}
 
 /* ---------- Sheets ---------- */
 .premiumSheet h3{font-size:23px;letter-spacing:-.035em;line-height:1.12;margin:0}
@@ -127,3 +127,21 @@ html body .memoryBottle .bottle{height:98px;border-radius:16px;margin:0}
 .memoryCard div:last-child{min-width:0}
 .memoryCard :is(small,span){color:var(--quiet);text-transform:none;letter-spacing:0;font-size:14px!important}
 html body .memoryCard p{margin:3px 0 4px;font-size:18px;line-height:1.35;letter-spacing:-.025em;overflow-wrap:anywhere;color:var(--text)}
+
+/* ---------- Adding, the diary and the scent page ---------- */
+.addRow{position:relative}
+.addRow .ownedTick{display:none}
+html body .addRow .scentRow{padding-right:58px}
+html body .addOne{position:absolute;right:0;bottom:16px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:var(--control);border:1px solid var(--control-line);color:var(--text)}
+html body .addOne[aria-pressed=true]{background:#12191e;color:#fff!important;border-color:transparent}
+html[data-theme=Dark] body .addOne[aria-pressed=true]{background:#b9e2ff;color:#102438!important}
+.addOne:disabled{opacity:.5}
+.addOwn{display:block;min-height:44px;margin:2px auto 6px}
+.diarySearch,html body .logger .logDate{width:100%;box-sizing:border-box;font-size:16px;margin:4px 0 12px}
+.logger .logDate[hidden]{display:none}
+.detail .saveBar .chip{flex:none;min-height:50px;padding-inline:16px}
+.collection .discoverTitle .chip{display:inline-flex;align-items:center;gap:6px;min-height:44px}
+/* The small message was see-through, which turned gray and muddy on dark screens. */
+html[data-theme=Dark] body #toast{background:#e9f4fc;color:#102030;border-color:transparent}
+.detail .saveBar .pill{white-space:nowrap}
+@media(max-width:360px){.detail .saveBar :is(.pill,.chip){padding-inline:12px;font-size:15px}}

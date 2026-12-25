@@ -99,7 +99,7 @@ function askReason({id,days}){
 // ---------- Ask KOLONE ----------
 const askStarters=(now=new Date())=>[[0,6].includes(now.getDay())?'A relaxed day out':'A long day at work','Dinner tonight','Something I forgot I own']
 // One quiet row under What to wear.
-const askRow=()=>premiumVisible()&&state.Shelf.length?`<button type=button class=askRow onclick="openAsk()">${icon('Ask',23)}<span>Ask KOLONE</span>${icon('right',18)}</button>`:''
+const askRow=()=>premiumVisible()&&state.Shelf.length?`<button type=button class=toolRow onclick="openAsk()">${icon('Ask',23)}<span>Ask KOLONE</span>${icon('right',18)}</button>`:''
 function openAsk(){
  if(!state.Shelf.length)return go('Add')
  if(!mayUse('ask'))return
@@ -144,8 +144,8 @@ function openAsk(){
 // One row. A scent they own can be layered. One they don't can be judged.
 function advisorRow(r){
  if(!premiumVisible())return ''
- if(!state.Shelf.includes(r[8]))return `<button type=button class=askRow onclick="openVerdict()">${icon('Verdict',23)}<span>Should I buy this?</span>${icon('right',18)}</button>`
- return state.Shelf.length>1?`<button type=button class=askRow onclick="openLayer()">${icon('Layer',23)}<span>Layer it with</span>${icon('right',18)}</button>`:''
+ if(!state.Shelf.includes(r[8]))return `<button type=button class=toolRow onclick="openVerdict()">${icon('Verdict',23)}<span>Should I buy this?</span>${icon('right',18)}</button>`
+ return state.Shelf.length>1?`<button type=button class=toolRow onclick="openLayer()">${icon('Layer',23)}<span>Layer it with</span>${icon('right',18)}</button>`:''
 }
 const verdictWords={yes:['Yes.','Add to wishlist'],sample:['Sample it first.','Where to find one'],skip:['Skip it.','See the one you own']}
 async function openVerdict(id=detail){
@@ -186,7 +186,7 @@ async function openLayer(id=detail){
 }
 
 // ---------- Bottle scan ----------
-const scanRow=()=>premiumVisible()?`<button type=button class=askRow onclick="openScan()">${icon('Scan',23)}<span>Scan your bottles</span>${icon('right',18)}</button>`:''
+const scanRow=()=>premiumVisible()?`<button type=button class=toolRow onclick="openScan()">${icon('Scan',23)}<span>Scan your bottles</span>${icon('right',18)}</button>`:''
 function openScan(){
  if(!mayUse('scan'))return
  const d=sheet('Scan your bottles',`<div class=scanBody><div class=scanFrame aria-hidden=true>${icon('Shelf',64)}</div><p>Fit your bottles in one photo, with the names facing you.</p><label class="pill wide">Take a photo<input type=file accept="image/*" capture=environment></label><label class="chip wide">Choose a photo<input type=file accept="image/*"></label></div>`)

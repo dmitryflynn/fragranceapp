@@ -123,6 +123,10 @@ plan. It suits hundreds of people. Past roughly a thousand, split it by hour.
 
 `public/log.js` is the plus button. It opens over any screen, lists the shelf and samples with the likeliest bottle first, and logs on one tap. `likelyWears()` sets the order.
 
-- Yesterday can be filled in too. That wear has no time or weather, plays no moment and brings back "How was it?" on Home.
+- Yesterday or any earlier day can be filled in too. Those wears have no time or weather, plays no moment and yesterday's brings back "How was it?" on Home.
 - Tapping a marked bottle again takes the wear off.
 - With an empty shelf, plus goes straight to search.
+
+## Adding to a list
+
+`go('Add', list)` opens the Add screen for Shelf, Samples or Wishlist. `addTo` is the list and `addFrom` is where Back returns. The plus on each row calls `quickAdd()`, which keeps the search and scroll position, so several can go in one after another.

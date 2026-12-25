@@ -38,7 +38,7 @@ function rotationCard(){
  const {id,days,reason}=items[rotationIndex%items.length],r=map[id]
  return `<section id=rotation><div class=row><small>From your shelf</small>${items.length>1?'<button class=link onclick="rotationIndex++;updateRotation()">Another pick ↻</button>':''}</div>
  <h2>What to wear</h2>${contextPicker()}<button class=rotpick onclick="openItem('${id}')">${bottleImage(id,r)}<span>${scentRef(r)}<p>${esc(reason)}</p></span></button>
- <button class="pill wide" onclick="logWear('${id}')">${days===0?'Worn today · Undo':'Wear today'}</button>${items.length>1?'<button class="chip wide" onclick="openLogger()">Something else</button>':''}
+ <button class="pill wide" onclick="logWear('${id}')">${days===0?'Worn today · Undo':'Wear today'}</button>
  ${done.length&&days!==0?`<button class=logged onclick="go('Profile')">Worn today · ${done.map(x=>inlineScent(map[x.id])).join(', ')} ${icon('right',18)}</button>`:''}</section>`
 }
 // The card is missing until the first bottle is on the shelf, so there may be nothing to replace.
@@ -46,7 +46,7 @@ function updateRotation(){ const card=$('#rotation');if(card)card.outerHTML=rota
 function inventoryControls(){
  const owned=state.Shelf.includes(detail),sample=state.Samples.includes(detail),b=state.inventory[detail]||{}
  const count=state.wears.filter(x=>x.id===detail).length
- if(!owned)return `<div id=inventory><button class=houseLink onclick="toggle('Samples',detail)">${sample?'Tracking sample ✓ · Remove':'+ Track sample'}</button>${sample?`<p class=muted>${count} ${count===1?'wear':'wears'} logged</p>`:''}</div>`
+ if(!owned)return `<div id=inventory>${sample?`<p class=muted>${count} ${count===1?'wear':'wears'} logged</p>`:''}</div>`
  const summary=[b.size?b.size+' ml':'',b.left!=null?b.left+'% left':'',b.cost!=null?dollars(b.cost):'',count?count+(count===1?' wear':' wears'):''].filter(Boolean)
  return `<section id=inventory><button class=houseLink onclick="$('#bottleForm').showModal()">My bottle · ${summary.length?'Edit':'Add details'} ${icon('right',16)}</button><p class=muted>${esc([...summary,bottleSummary(detail)].filter(Boolean).join(' · '))}</p>
  <dialog id=bottleForm><form onsubmit="saveBottle(event)"><div class=row><h2>My bottle</h2><button type=button class=circle aria-label="Cancel" onclick="$('#bottleForm').close()">×</button></div>
@@ -55,6 +55,12 @@ function inventoryControls(){
  <label>Remaining (%)<input name=left type=number min=0 max=100 step=1 inputmode=numeric placeholder="100" value="${b.left??''}"></label>
  <label>Amount paid (USD)<input name=cost type=number min=0 max=10000000 step=.01 inputmode=decimal placeholder="Optional" value="${b.cost??''}"></label>
  <button class="pill wide">Save bottle</button><button class=removeBottle type=button onclick="toggle('Shelf',detail)">Remove from shelf</button></form></dialog></section>`
+}
+// The form lives in My log, so open that first.
+function editBottle(){
+ const tab=[...document.querySelectorAll('.fragranceTabs button')].find(b=>b.textContent==='My log')
+ if(tab)switchDetail(tab)
+ $('#bottleForm')?.showModal()
 }
 function saveBottle(e){
  e.preventDefault()
@@ -66,7 +72,8 @@ function saveBottle(e){
 function storeGrid(){
  const ids=state[page],priced=ids.map(i=>state.inventory[i]?.cost).filter(n=>n!=null)
  const summary=page==='Shelf'&&priced.length?`<p class=ledger>${dollars(priced.reduce((a,b)=>a+b,0))} paid · ${priced.length} of ${ids.length} priced</p>`:''
- return `${summary}<div class=sortbar><input type=search aria-label="Search collection" placeholder="Search ${page.toLowerCase()}" value="${esc(storeQuery)}" oninput="storeQuery=this.value;refreshGrid()"><select aria-label="Sort collection" onchange="storeSort=this.value;refreshGrid()">${['Recent','Most worn','Least worn','Top rated','A–Z'].map(v=>`<option ${storeSort===v?'selected':''}>${v}</option>`).join('')}</select></div><div class="grid bottles" id=storeItems>${storeItems()}</div>`
+ // A search bar over six bottles only gets in the way.
+ return `${summary}${ids.length>6?`<div class=sortbar><input type=search aria-label="Search collection" placeholder="Search ${page.toLowerCase()}" value="${esc(storeQuery)}" oninput="storeQuery=this.value;refreshGrid()"><select aria-label="Sort collection" onchange="storeSort=this.value;refreshGrid()">${['Recent','Most worn','Least worn','Top rated','A–Z'].map(v=>`<option ${storeSort===v?'selected':''}>${v}</option>`).join('')}</select></div>`:''}<div class="grid bottles" id=storeItems>${storeItems()}</div>`
 }
 function refreshGrid(){$('#storeItems').innerHTML=storeItems()}
 function storeItems(){
@@ -78,8 +85,8 @@ function storeItems(){
  if(storeSort==='A–Z')ids.sort((a,b)=>map[a][0].localeCompare(map[b][0]))
  return ids.map(id=>{
  const b=state.inventory[id]||{}
- const meta=[page==='Samples'?(state.trials?.[id]?.stage||"Sampled"):"",page==='Shelf'&&b.left!=null?b.left+'% left':'',wears(id)+' wear'+(wears(id)===1?'':'s'),state['rating'+id]?'★ '+state['rating'+id]:''].filter(Boolean)
- return `<div class=ownedItem>${card(id)}<p>${esc(meta.join(' · '))}</p></div>`
+ const meta=[page==='Samples'?(state.trials?.[id]?.stage||'').replace('Sampled',''):"",page==='Shelf'&&b.left!=null?b.left+'% left':'',wears(id)?wears(id)+' wear'+(wears(id)===1?'':'s'):page==='Shelf'?'Not worn yet':'',state['rating'+id]?'★ '+state['rating'+id]:''].filter(Boolean)
+ return `<div class=ownedItem>${card(id)}${meta.length?`<p>${esc(meta.join(' · '))}</p>`:''}</div>`
  }).join('')||'<p class=muted>No matching fragrances.</p>'
 }
 

@@ -259,11 +259,9 @@ const missing=[...keys].filter(n=>!ctx.noteArt(n).includes('<img'))
 console.log('Catalog photo lookup coverage',keys.size-missing.length,'of',keys.size,missing.slice(0,12))
 assert(missing.length<10)
 console.log('Expanded catalog, international search and recovery snapshot isolation passed')
-assert.equal(run("unitCost('125','50')"),2.5)
-assert.equal(run("unitCost('12,50','2.5')"),5)
-for(const bad of ['','0','-1','1e2','5 ml'])assert.equal(ctx.unitCost('100',bad),null)
 const sourcing=run('details()')
-assert(sourcing.indexOf('Where to get')>sourcing.indexOf('Similar fragrances'))
+// Someone who owns it wants look-alikes first. Everyone else wants to know where to buy it.
+assert.equal(sourcing.indexOf('Where to get')>sourcing.indexOf('Similar fragrances'),run('state.Shelf.includes(detail)'))
 assert.equal((sourcing.match(/rel="noopener noreferrer"/g)||[]).length>=3,true)
 const shop=(title,brand)=>{ctx.__shop=[title,brand];return run('shopName(__shop)')}
 for(const [title,brand,want] of [['J Adore','Dior',"Dior J'Adore"],['Terre D Hermes','Hermes',"Terre D'Hermes"],['La Nuit De L Homme','Yves Saint Laurent',"Yves Saint Laurent La Nuit De L'Homme"],['Halfeti','Penhaligon S',"Penhaligon's Halfeti"],['Dior Homme Intense 2011','Dior','Dior Homme Intense'],['D G Anthology','Dolce Gabbana','Dolce Gabbana D G Anthology'],['1881','Cerruti','Cerruti 1881'],['Bal d’Afrique','Byredo','Byredo Bal d’Afrique']])assert.equal(shop(title,brand),want)
@@ -307,7 +305,7 @@ assert(fs.existsSync('public/botanicals/oud.webp')&&fs.existsSync('public/botani
 console.log('Drawn notes and scent fit breakdown passed')
 run("state.wears=[];state.Shelf=['9828']")
 const emptyReport=run("monthlyReport()")
-assert(emptyReport.includes('Log today’s scent')&&!emptyReport.includes('Last month ·'))
+assert(!emptyReport.includes('Log today’s scent')&&!emptyReport.includes('Last month ·'))
 run("state.wears=[{id:'9828',day:localDay()},{id:'472',day:localDay()}]")
 const activeReport=run('monthlyReport()')
 assert.equal((activeReport.match(/class="worn"/g)||[]).length,1)
@@ -670,4 +668,22 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  assert.equal(run("combineCollections({...state,wears:[{...state.wears[0],memo:undefined}]},state).wears[0].memo"),'<b>Snow')
  run("koloneSession.owner=undefined;local.get=__g;local.put=__p;delete map['777'];state.wears=[]")
  console.log('Premium visibility, limits, advice, letter and memories passed')
+}
+
+// Flows: adding from any list, no dead ends, and nothing shown twice.
+{
+ const kept=run('JSON.stringify(state)')
+ run("globalThis.__r=render;render=()=>{};globalThis.__s=scrollTo=()=>{};globalThis.__en=enter;enter=()=>{};wearMoment=()=>{};detail='';page='Samples';state={Shelf:['472'],Samples:['6458'],Wishlist:[],custom:[],inventory:{},prefs:[],name:'T',feedback:{},wears:[]}")
+ run("go('Add','Samples')");assert.equal(run('addTo+addFrom'),'SamplesSamples');assert.match(run('browse()'),/Add to samples/);assert(!/filterRail|All genders/.test(run('browse()')))
+ run('back()');assert.equal(run('page'),'Samples');run("go('Shelf');go('Add')");assert.equal(run('addTo'),'Shelf');run("go('Custom');go('Add')");assert.equal(run('addFrom'),'Shelf','a detour through the custom form keeps the way back')
+ run("go('Add','Samples');toggle('Samples','3865',true)");assert(run("state.Samples.includes('3865')"))
+ assert.match(run("addRow(map['3865'])"),/aria-pressed=true/);assert.match(run("addRow(map['472'])"),/aria-pressed=false/)
+ for(const p of ['Shelf','Samples'])assert(run("page='"+p+"';collection()").includes("go('Add',page)"),p+' has an Add button')
+ assert(!run("page='Shelf';collection()").includes('Search shelf'),'no search bar over one bottle');assert(!/0 wears/.test(run("page='Samples';collection()")))
+ run("page='Home'");assert(!run('rotationCard()').includes('Something else'));run('state.Shelf=[]');assert.match(run('home()'),/Add your first bottle/)
+ run("state.Shelf=['472'];detail='472'");assert(!/ownerActions[^]*?Remove from shelf[^]*?fragranceTabs/.test(run('details()')),'removing is not beside wearing');assert.match(run('details()'),/removeBottle/)
+ run("detail='';q='cre';page='Discover';limit=30");assert.match(run("brandHit([map['472']])"),/All Creed/);assert.equal(run("q='zz';brandHit([map['472']])"),'')
+ run("logWear('472',dayBefore(localDay(),40))");assert.equal(run('state.wears[0].day'),run('dayBefore(localDay(),40)'));assert(run('validState(state)'))
+ ctx.__saved=kept;run("render=__r;enter=__en;state=JSON.parse(__saved);q='';page='Home'")
+ console.log('Adding, going back and decluttered screens passed')
 }
