@@ -38,7 +38,7 @@ function rotationCard(){
  const {id,days,reason}=items[rotationIndex%items.length],r=map[id]
  return `<section id=rotation><div class=row><small>From your shelf</small>${items.length>1?'<button class=link onclick="rotationIndex++;updateRotation()">Another pick ↻</button>':''}</div>
  <h2>What to wear</h2>${contextPicker()}<button class=rotpick onclick="openItem('${id}')">${bottleImage(id,r)}<span>${scentRef(r)}<p>${esc(reason)}</p></span></button>
- <button class="pill wide" onclick="logWear('${id}')">${days===0?'Worn today · Undo':'Wear today'}</button>
+ <button class="pill wide" onclick="logWear('${id}')">${days===0?'Worn today · Undo':'Wear today'}</button>${items.length>1?'<button class="chip wide" onclick="openLogger()">Something else</button>':''}
  ${done.length&&days!==0?`<button class=logged onclick="go('Profile')">Worn today · ${done.map(x=>inlineScent(map[x.id])).join(', ')} ${icon('right',18)}</button>`:''}</section>`
 }
 // The card is missing until the first bottle is on the shelf, so there may be nothing to replace.

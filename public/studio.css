@@ -160,14 +160,4 @@ body .list.scentRow h3.fragrance-name[data-type]{margin:7px 0 0;font-size:18px;l
 
 .tileImage .cardMark{mix-blend-mode:normal}
 nav button[aria-label=Add] span:only-child{position:relative;clip-path:none}
-dialog.addMenu{margin:auto auto calc(94px + var(--safe));width:min(93%,456px);max-height:calc(100dvh - 110px - var(--safe));background:#fbfdff;box-shadow:0 14px 44px #14345026;padding:12px 20px 10px}
-dialog.addMenu::backdrop{background:#10263838;backdrop-filter:none}
-.addMenu>div,.addMenu>button{display:flex;align-items:center;justify-content:space-between}
-.addMenu h2{font-size:23px;margin:0}
-.addMenu>div button{width:44px;height:44px;display:grid;place-items:center;margin-right:-9px;border-radius:50%}
-.addMenu>button{width:100%;font-size:16px;font-weight:530;letter-spacing:-.02em;min-height:60px;gap:13px;text-align:left;border-top:1px solid #132e4012}
-.addMenu>button svg:last-child{margin-left:auto;color:#657989}
-.addMenu>div{margin-bottom:8px}
-.addMenu>button:active{color:#377098}
-@media(prefers-reduced-motion:no-preference){.addMenu[open]{animation:showAdd .2s ease-out}}
 @keyframes showAdd{from{opacity:0;transform:translateY(12px)}}

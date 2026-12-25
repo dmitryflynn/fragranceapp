@@ -331,11 +331,10 @@ function wearingNow(now=Date.now()){
  const story=hours>=0?wearStory(map[w.id]).filter(x=>hours>=stageHours[x.i]).at(-1):null
  return {id:w.id,line:story?wearVerbs[story.i]+' '+listed(story.notes):wearLine(w.id)}
 }
-let choosingAnother=false
 function wearingCard(){
- const w=choosingAnother?null:wearingNow()
+ const w=wearingNow()
  if(!w)return ''
  const r=map[w.id]
- return `<section id=rotation class=wearing><div class=row><small>Today</small><span><button class=link onclick="logWear('${w.id}')">Undo</button><button class=link onclick="choosingAnother=true;rotationIndex=0;updateRotation()">Wear another</button></span></div>
+ return `<section id=rotation class=wearing><div class=row><small>Today</small><span><button class=link onclick="logWear('${w.id}')">Undo</button><button class=link onclick="openLogger()">Wear another</button></span></div>
  <h2>On you now</h2><button class=rotpick onclick="openItem('${w.id}')">${bottleImage(w.id,r)}<span>${scentRef(r)}<p>${esc(w.line)}</p></span></button></section>`
 }

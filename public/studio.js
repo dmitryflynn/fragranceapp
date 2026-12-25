@@ -65,16 +65,20 @@ function dayLabel(day){
 function localDay(d=new Date()){
  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
 }
-function logWear(id=detail){
+// `day` is today unless someone fills in a day they missed.
+function logWear(id=detail,day=localDay()){
  invalidatePicks()
- const a=state.wears??=[],day=localDay(),i=a.findIndex(x=>x.id===id&&x.day===day)
+ const today=day===localDay(),a=state.wears??=[],i=a.findIndex(x=>x.id===id&&x.day===day)
  if(i>=0)a.splice(i,1)
- else a.unshift({id,day,at:Date.now(),name:map[id][0],brand:map[id][1],...wearConditions()})
- choosingAnother=false
- save(i>=0?'Wear removed':'')
+ else{
+  // Newest day first. A past day has no time or weather, since we don't know them.
+  const wear={id,day,...(today?{at:Date.now()}:{}),name:map[id][0],brand:map[id][1],...(today?wearConditions():{})},at=a.findIndex(x=>x.day<=day)
+  a.splice(at<0?a.length:at,0,wear)
+ }
+ save(i>=0?'Wear removed':today?'':'Logged for yesterday')
  habitsChanged()
  if(detail){$("#studio").outerHTML=studio(map[detail]);$('#inventory').outerHTML=inventoryControls()}else if(page==="Profile"){render();document.querySelector(".monthCard")?.focus({preventScroll:true})}else {rotationIndex=Math.max(0,rotationOptions().findIndex(x=>x.id===id));updateRotation();planDaily().catch(()=>issue('Daily picks'))}
- if(i<0)wearMoment(id)
+ if(i<0&&today)wearMoment(id)
 }
 function journal(){
  const log=state.wears||[]

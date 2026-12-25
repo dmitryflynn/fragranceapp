@@ -30,7 +30,6 @@
 
 .bar i b{background:#4d6478}
 .accordLine .gem,.ingredient .gem{background-color:transparent;box-shadow:none;mix-blend-mode:multiply}
-.addMenu>div button svg{transform:rotate(45deg)}
 .seasonGrid>div{display:grid;justify-items:center;gap:8px;padding:10px 0;border-bottom:2px solid #e6ebef}
 .seasonGrid .ideal{border-color:currentColor}
 .ingredient svg{margin:8px auto;color:#344b5b}

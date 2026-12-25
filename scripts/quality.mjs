@@ -623,3 +623,15 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  assert.equal(run('JSON.stringify(__seen)'),'[["472",true]]')
  console.log('Adding to the shelf plays the moment once')
 }
+// Logging: likeliest first, yesterday lands in the right place, and only today plays the moment.
+{
+ run("globalThis.__seen=[];wearMoment=id=>__seen.push(id);detail=null;page='Shelf';state.Shelf=['472','430'];state.Samples=['401'];state.wears=[];for(const i of ['472','430','401'])state['rating'+i]=0;for(const i of ['430','401'])map[i]=Object.assign([...map['472']],{8:i})")
+ run("const D=localDay();state.wears=[{id:'430',day:dayBefore(D,2),name:'a',brand:'b'},{id:'430',day:dayBefore(D,3),name:'a',brand:'b'}]")
+ const order=JSON.parse(run('JSON.stringify(likelyWears())')),pick=run('rotationOptions()[0].id')
+ assert.equal(order[0],pick);assert.equal(order.length,3);assert(order.indexOf('430')<order.indexOf('401'))
+ run("logWear('472');logWear('430',dayBefore(localDay()))")
+ assert.equal(run('JSON.stringify(state.wears.map(w=>[w.id,w.day===localDay()?0:w.day===dayBefore(localDay())?1:2]))'),'[["472",0],["430",1],["430",2],["430",2]]')
+ assert(run('state.wears[0].at>0&&state.wears[1].at===undefined&&validState(state)'));assert.equal(run('JSON.stringify(__seen)'),'["472"]')
+ run("logWear('430',dayBefore(localDay()))");assert.equal(run('state.wears.length'),3,'a second tap takes it off')
+ console.log('Quick logging order, missed days and undo passed')
+}

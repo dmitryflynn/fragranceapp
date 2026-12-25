@@ -118,3 +118,11 @@ plan. It suits hundreds of people. Past roughly a thousand, split it by hour.
 - A wear now carries `at`, the time it was logged. Older wears have none, and Home shows their diary line instead.
 - The picture is one WebGL shader, `filmLight`. Catalog photos were shot on white, so it multiplies the photo by the room's light, which makes glass show the room. The light behind drifts, but nothing sweeps across the bottle, because the photo is flat. It stops drawing after nine seconds. Without WebGL or a photo, the name and line still show.
 - No points, streaks or confetti. It should feel like a good journal, not a game.
+
+## Logging a wear
+
+`public/log.js` is the plus button. It opens over any screen, lists the shelf and samples with the likeliest bottle first, and logs on one tap. `likelyWears()` sets the order.
+
+- Yesterday can be filled in too. That wear has no time or weather, plays no moment and brings back "How was it?" on Home.
+- Tapping a marked bottle again takes the wear off.
+- With an empty shelf, plus goes straight to search.
