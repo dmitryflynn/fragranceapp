@@ -30,6 +30,8 @@ function rotationOptions(today=localDay()){
  }).sort((a,b)=>Number(a.days===0)-Number(b.days===0)||b.points-a.points)
 }
 function rotationCard(){
+ const wearing=wearingCard()
+ if(wearing)return wearing
  const items=rotationOptions()
  if(!items.length)return ''
  const done=items.filter(x=>x.days===0)

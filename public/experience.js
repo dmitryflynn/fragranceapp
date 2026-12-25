@@ -26,7 +26,8 @@ function settingsPage(){
  ${hidden?`<button class="chip wide" onclick="resetHidden()">Restore hidden picks (${hidden})</button>`:''}</section>
  <section class=analysis><h2>Appearance</h2>
  <label>Theme<select onchange="setAppearance(this.value)">${['System','Light','Dark'].map(k=>`<option ${k===(local.get('appearance')||'System')?'selected':''}>${k}</option>`).join('')}</select></label>
- <button type=button class=hapticRow role=switch aria-label="Haptics" aria-checked="${local.get('feedback')==='yes'}" onclick="toggleHaptics(this)"><span>Haptics</span><i aria-hidden=true></i></button></section>
+ <button type=button class=hapticRow role=switch aria-label="Haptics" aria-checked="${local.get('feedback')==='yes'}" onclick="toggleHaptics(this)"><span>Haptics</span><i aria-hidden=true></i></button>
+ <button type=button class=hapticRow role=switch aria-label="Sound" aria-checked="${local.get('sound')!=='no'}" onclick="toggleSound(this)"><span>Sound</span><i aria-hidden=true></i></button></section>
  <section class=analysis><h2>Help</h2>${helpPanel()}</section></div>`
 }
 function helpPanel(){

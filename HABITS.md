@@ -105,3 +105,16 @@ Device keys for all of this start with `kolone.<account id>.`: `reminders`,
 
 One stored object holds every reminder, which keeps storage reads low on the free
 plan. It suits hundreds of people. Past roughly a thousand, split it by hour.
+
+## The wear moment
+
+`public/moment.js` draws the full screen that follows "Wear today" and the "On you now" card on Home.
+
+- It plays after "Add to shelf" and after "Wear today". It shows the name, the brand and the date.
+- `humInto()` makes the hum with Web Audio. It mixes with music, respects the silent switch where the browser allows, and can be turned off in Settings.
+- `drawMoment()` makes the 1080 by 1920 card for Share, on the device. Nothing is uploaded.
+- `wearLine()` picks one true sentence from the diary. Nothing is estimated or stored.
+- `wearStory()` names the listed notes by stage. Stage times are typical, not measured, so the wording stays loose.
+- A wear now carries `at`, the time it was logged. Older wears have none, and Home shows their diary line instead.
+- The picture is one WebGL shader, `filmLight`. Catalog photos were shot on white, so it multiplies the photo by the room's light, which makes glass show the room. The light behind drifts, but nothing sweeps across the bottle, because the photo is flat. It stops drawing after nine seconds. Without WebGL or a photo, the name and line still show.
+- No points, streaks or confetti. It should feel like a good journal, not a game.

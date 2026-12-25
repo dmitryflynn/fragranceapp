@@ -530,7 +530,9 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  run("customName='<b>x'");const form=run('custom()');assert.equal((form.match(/ required/g)||[]).length,2);assert(form.includes('&lt;b&gt;x'))
  const field=value=>({value}),none=['year','top','heart','base','perfumer','accords','audience']
  ctx.__e={preventDefault(){},target:{elements:Object.fromEntries([['title',field(' Mine ')],['house',field('Me')],...none.map(k=>[k,field('')])])}}
+ run('wearMoment=(...a)=>{globalThis.__moment=a}') // The film needs a real browser.
  run("globalThis.__go=go;go=()=>{};globalThis.__save=save;save=()=>{};create(__e);go=__go;save=__save")
+ assert.equal(run('__moment[1]'),true,'adding a scent plays the moment')
  const made=run('JSON.stringify(state.custom[0])');assert.deepEqual(JSON.parse(made).slice(0,8),['Mine','Me','','','','','',[]]);assert(run('validState({...state,custom:state.custom})'))
  ctx.__saved=kept;ctx.__page=keep;run('state=JSON.parse(__saved);page=__page;deck=null;customName="";local.get=__local;local.put=__put')
  console.log('Home order, Discover landing, Settings groups and custom form passed')
@@ -590,4 +592,34 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  run("(()=>{const d=JSON.parse(local.get('drop'));delete d.lean;local.put('drop',JSON.stringify(d))})()");await run('planDrop()');assert.equal(asked.length,3)
  ctx.__saved=kept;run('state=JSON.parse(__saved);requestCatalog=__ask;local.get=__get;local.put=__put')
  console.log('Friday drop waits for a taste passed')
+}
+
+// The wear moment says one true thing, and Home follows the scent through the day.
+{
+ const line=(wears,id='472',day='2026-12-24')=>{ctx.__w=wears.map(([i,d,o])=>({id:i,day:d,name:'S',brand:'C',...o}));run('state.wears=__w');return run(`wearLine('${id}','${day}')`)}
+ const today=['472','2026-12-24']
+ assert.equal(line([]),'');assert.match(line([today]),/first page/)
+ assert.match(line([today,['430','2026-12-20']]),/first time/)
+ assert.match(line([today,['472','2026-10-10'],['430','2026-12-20']]),/after 2 months/)
+ assert.match(line([today,['472','2026-11-26'],['430','2026-12-20']]),/after 4 weeks/)
+ assert.match(line([today,['472','2026-12-23'],['430','2026-12-20']]),/Two days/)
+ assert.match(line([today,['472','2026-12-20'],['472','2026-12-18'],...[1,2,3].map(n=>['430','2026-12-0'+n])]),/^Third time this month/,'a tie is not a favorite')
+ assert.match(line([today,...[1,2,3,4].map(n=>['472','2026-12-2'+(n-1)])]),/^Your signature. Fifth/)
+ assert.match(line([['472','2026-12-24',{weather:'Rain'}],...[1,2].map(n=>['472','2026-12-1'+n,{weather:'Rain'}])]),/in the rain/)
+ assert.deepEqual([1,2,3,10,11,12,13,21,22,23,111,121].map(n=>run(`nth(${n})`)),['First','Second','Third','Tenth','11th','12th','13th','21st','22nd','23rd','111th','121st'])
+ run("map['472'][3]='Bergamot, Lemon';map['472'][4]='';map['472'][5]='Musk';state.wears=[{id:'472',day:localDay(),at:Date.now(),name:'S',brand:'C'}]")
+ assert.equal(run('wearingNow().line'),'Opening with bergamot and lemon')
+ assert.equal(run('wearingNow(Date.now()+2*3600000).line'),'Opening with bergamot and lemon','an unlisted stage is skipped')
+ assert.equal(run('wearingNow(Date.now()+5*3600000).line'),'Settled into musk')
+ assert.match(run('rotationCard()'),/On you now/)
+ run('delete state.wears[0].at');assert.match(run('wearingNow().line'),/first page/)
+ assert(!run("validState({...state,wears:[{...state.wears[0],at:'<b>'}]})")&&run("validState({...state,wears:[{...state.wears[0],at:5}]})"))
+ console.log('Wear moment lines, stages and saved times passed')
+}
+// Adding plays the moment once. Removing never does, and other lists don't.
+{
+ run("globalThis.__seen=[];wearMoment=(id,added)=>__seen.push([id,added]);globalThis.confirm=()=>true;render=()=>{};state.Shelf=[];state.Wishlist=[];state.Samples=[]")
+ run("toggle('Samples','472');toggle('Shelf','472');toggle('Shelf','472')")
+ assert.equal(run('JSON.stringify(__seen)'),'[["472",true]]')
+ console.log('Adding to the shelf plays the moment once')
 }

@@ -143,17 +143,17 @@ function clearBackdrop(pixels,width,height){
 }
 // One bitmap in flight keeps memory bounded on long brand pages.
 let cutWorker,cutQueue=Promise.resolve(),cutUnavailable=false
-function cutBottle(img,art){
- if(!globalThis.Worker||!globalThis.OffscreenCanvas||!globalThis.createImageBitmap)return
- const src=img.currentSrc
- const current=()=>img.isConnected&&img.parentElement===art&&img.currentSrc===src
- cutQueue=cutQueue.then(async()=>{
-  if(cutUnavailable||!current())return
+// The bottle without its backdrop, as an image, or null when it can't be cut out.
+// One at a time. `current` says whether anyone still wants the answer.
+function cutOut(img,current=()=>true){
+ if(!globalThis.Worker||!globalThis.OffscreenCanvas||!globalThis.createImageBitmap)return Promise.resolve(null)
+ const job=cutQueue.then(async()=>{
+  if(cutUnavailable||!current())return null
   const scale=Math.min(1,512/Math.max(img.naturalWidth,img.naturalHeight))
   const bitmap=await createImageBitmap(img,{resizeWidth:Math.max(1,Math.round(img.naturalWidth*scale)),resizeHeight:Math.max(1,Math.round(img.naturalHeight*scale))})
   try{
-   if(!current())return
-   const result=await new Promise((resolve,reject)=>{
+   if(!current())return null
+   return await new Promise((resolve,reject)=>{
     const worker=cutWorker??=new Worker('/cutout.js')
     const finish=value=>{clearTimeout(timer);resolve(value)}
     const timer=setTimeout(()=>worker.onerror(),10000)
@@ -165,18 +165,25 @@ function cutBottle(img,art){
     worker.onmessage=e=>finish(e.data)
     try{worker.postMessage(bitmap,[bitmap])}catch(error){clearTimeout(timer);reject(error)}
    })
-   if(!result)return
-   try{
-    if(!current())return
-    const canvas=document.createElement('canvas')
-    canvas.width=result.width;canvas.height=result.height
-    canvas.getContext('2d').drawImage(result,0,0)
-    canvas.setAttribute('aria-hidden','true')
-    art.querySelector('canvas')?.remove()
-    art.append(canvas);art.classList.add('cut')
-   }finally{result.close()}
   }finally{bitmap.close()}
- }).catch(()=>{/* Keep the original photo for cross-origin or unsupported images. */})
+ }).catch(()=>null) // Cross-origin or unsupported images keep their photo.
+ cutQueue=job
+ return job
+}
+async function cutBottle(img,art){
+ const src=img.currentSrc
+ const current=()=>img.isConnected&&img.parentElement===art&&img.currentSrc===src
+ const result=await cutOut(img,current)
+ if(!result)return
+ try{
+  if(!current())return
+  const canvas=document.createElement('canvas')
+  canvas.width=result.width;canvas.height=result.height
+  canvas.getContext('2d').drawImage(result,0,0)
+  canvas.setAttribute('aria-hidden','true')
+  art.querySelector('canvas')?.remove()
+  art.append(canvas);art.classList.add('cut')
+ }finally{result.close()}
 }
 function revealBottle(img){
  const art=img.parentElement

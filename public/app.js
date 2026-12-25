@@ -156,7 +156,8 @@ function toggle(k,id){
  }
  invalidatePicks()
  const label={Shelf:'shelf',Wishlist:'wishlist',Samples:'samples'}[k]
- save((has?'Removed from ':'Added to ')+label)
+ const moment=k==='Shelf'&&!has // It says so better than a small message.
+ save(moment?'':(has?'Removed from ':'Added to ')+label)
  if(k==='Wishlist'&&page!=='Wishlist'){
   document.querySelectorAll('[data-wish="'+id+'"]').forEach(el=>{
    el.setAttribute('aria-pressed',String(!has))
@@ -166,6 +167,7 @@ function toggle(k,id){
   return
  }
  deck=null;slide=0;render()
+ if(moment)wearMoment(id,true)
 }
 const wishLabel=id=>(state.Wishlist.includes(id)?'Remove ':'Add ')+map[id][0]+(state.Wishlist.includes(id)?' from wishlist':' to wishlist')
 const onShelf=()=>`<span class=onShelf><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l4 4 8-8"/></svg>On shelf</span>`
@@ -250,7 +252,7 @@ function create(e){
  e.preventDefault()
  const f=e.target.elements,v=k=>f[k].value.trim()
  const r=[v('title'),v('house'),v('year'),v('top'),v('heart'),v('base'),v('perfumer'),v('accords').toLowerCase().split(',').map(x=>x.trim()).filter(Boolean),String(Date.now()),v('audience')]
- register(r);state.custom.unshift(r);state.Shelf.unshift(r[8]);customName='';save('Added to Shelf');go('Shelf')
+ register(r);state.custom.unshift(r);state.Shelf.unshift(r[8]);customName='';save('');go('Shelf');wearMoment(r[8],true)
 }
 function render(){serial++;clearTimeout(searchTimer);
 $('#tools').innerHTML=!detail&&page==='Profile'?`<button class="circle find" id=profileSettings aria-label="Settings" onclick="openSettings()"><svg width=23 height=23 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden=true><path d="M10 2h4l.6 2.5 2 .9L19 4l2.5 3.8-1.9 1.9.3 2.4 2.1 1.5-1.6 4.1-2.7-.3-1.7 1.5-.2 2.6h-7.6L8 19l-1.7-1.6-2.7.3L2 13.6l2.1-1.5.3-2.4-1.9-1.9L5 4l2.4 1.4 2-.9Z"/><circle cx=12 cy=12 r=3.6 /></svg></button>`:!detail&&['Settings','Friends','Custom'].includes(page)?`<button class="circle return" aria-label="${page==='Custom'?'Back':'Back to profile'}" onclick="back()">${icon('back')}</button>`:(detail?`<button class="circle return" aria-label="Back" onclick="back()">${icon('back')}</button>`:'')+(detail||!['Discover','Add'].includes(page)?`<button class="circle find" aria-label="Search fragrances" onclick="go('Discover');document.querySelector('.finder input').focus()">${icon('search')}</button>`:'')
