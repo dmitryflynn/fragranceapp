@@ -194,31 +194,33 @@ function film(canvas,image,{w=canvas.clientWidth,h=canvas.clientHeight,ratio=Mat
 
 // ---------- The sound ----------
 // A soft closed-mouth hum that swells as the light comes up. It is made here, so there
-// is no recording to license or download. Phones can't play very low notes, so the
-// upper voices carry it there and the low one adds warmth on headphones.
+// is no recording to license or download. A major chord in a mid voice, with nothing
+// very low in it, keeps it warm and light instead of solemn.
 function humInto(ctx,start=ctx.currentTime){
  const out=ctx.createGain(),tone=ctx.createBiquadFilter(),nose=ctx.createBiquadFilter(),room=ctx.createConvolver(),wet=ctx.createGain()
  tone.type='lowpass';tone.Q.value=.4
- tone.frequency.setValueAtTime(260,start);tone.frequency.linearRampToValueAtTime(640,start+3);tone.frequency.linearRampToValueAtTime(300,start+7)
- nose.type='peaking';nose.frequency.value=290;nose.Q.value=1.1;nose.gain.value=5
- // The room is two seconds of fading, darkened noise.
+ tone.frequency.setValueAtTime(480,start);tone.frequency.linearRampToValueAtTime(1300,start+2.4);tone.frequency.linearRampToValueAtTime(700,start+6)
+ nose.type='peaking';nose.frequency.value=420;nose.Q.value=.9;nose.gain.value=3
+ // The room is two seconds of fading, softened noise.
  const rate=ctx.sampleRate,tail=ctx.createBuffer(2,rate*2.6,rate)
- for(let c=0;c<2;c++){const d=tail.getChannelData(c);let last=0;for(let i=0;i<d.length;i++){last+=.16*((Math.random()*2-1)-last);d[i]=last*Math.pow(1-i/d.length,2.6)}}
- room.buffer=tail;wet.gain.value=.55
+ for(let c=0;c<2;c++){const d=tail.getChannelData(c);let last=0;for(let i=0;i<d.length;i++){last+=.34*((Math.random()*2-1)-last);d[i]=last*Math.pow(1-i/d.length,2.6)}}
+ room.buffer=tail;wet.gain.value=.5
  // [pitch, loudness, when it joins, left or right]
- for(const [pitch,level,join,side] of [[98,.26,0,0],[196,.30,.1,-.25],[196.3,.10,.3,.3],[293.7,.17,1,.35],[392.2,.09,1.7,-.4]]){
+ for(const [pitch,level,join,side] of [[196,.13,0,0],[293.7,.26,.05,-.2],[294,.09,.2,.25],[370,.15,.7,.35],[440,.11,1.2,-.35],[587.3,.045,1.7,.15]]){
   const voice=ctx.createOscillator(),gain=ctx.createGain(),sway=ctx.createOscillator(),depth=ctx.createGain()
-  voice.type='triangle';voice.frequency.value=pitch
+  voice.type='triangle'
+  // Each voice leans up into its note, the way a pleased hum does.
+  voice.frequency.setValueAtTime(pitch*.945,start);voice.frequency.setTargetAtTime(pitch,start+join*.5+.12,.2)
   // A little slow vibrato, arriving late, is what makes it sound like a person.
   sway.frequency.value=4.3+side;depth.gain.setValueAtTime(0,start);depth.gain.linearRampToValueAtTime(pitch*.0035,start+3)
   sway.connect(depth).connect(voice.frequency)
-  gain.gain.setValueAtTime(0,start);gain.gain.setTargetAtTime(level,start+join,.75);gain.gain.setTargetAtTime(0,start+3.7,1.05)
+  gain.gain.setValueAtTime(0,start);gain.gain.setTargetAtTime(level,start+join,.5);gain.gain.setTargetAtTime(0,start+3.5,.95)
   voice.connect(gain)
   if(ctx.createStereoPanner){const pan=ctx.createStereoPanner();pan.pan.value=side;gain.connect(pan).connect(tone)}else gain.connect(tone)
-  for(const o of [voice,sway]){o.start(start);o.stop(start+9)}
+  for(const o of [voice,sway]){o.start(start);o.stop(start+8)}
  }
  tone.connect(nose);nose.connect(out);nose.connect(room).connect(wet).connect(out)
- out.gain.value=.2;out.connect(ctx.destination)
+ out.gain.value=.3;out.connect(ctx.destination)
  return out
 }
 // Call this straight from a tap. iPhones refuse sound that starts any later.
