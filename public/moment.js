@@ -199,25 +199,25 @@ function film(canvas,image,{w=canvas.clientWidth,h=canvas.clientHeight,ratio=Mat
 function humInto(ctx,start=ctx.currentTime){
  const out=ctx.createGain(),tone=ctx.createBiquadFilter(),nose=ctx.createBiquadFilter(),room=ctx.createConvolver(),wet=ctx.createGain()
  tone.type='lowpass';tone.Q.value=.4
- tone.frequency.setValueAtTime(480,start);tone.frequency.linearRampToValueAtTime(1300,start+2.4);tone.frequency.linearRampToValueAtTime(700,start+6)
+ tone.frequency.setValueAtTime(480,start);tone.frequency.linearRampToValueAtTime(1400,start+.7);tone.frequency.linearRampToValueAtTime(700,start+2.8)
  nose.type='peaking';nose.frequency.value=420;nose.Q.value=.9;nose.gain.value=3
- // The room is two seconds of fading, softened noise.
- const rate=ctx.sampleRate,tail=ctx.createBuffer(2,rate*2.6,rate)
+ // The room is a second and a half of fading, softened noise.
+ const rate=ctx.sampleRate,tail=ctx.createBuffer(2,rate*1.6,rate)
  for(let c=0;c<2;c++){const d=tail.getChannelData(c);let last=0;for(let i=0;i<d.length;i++){last+=.34*((Math.random()*2-1)-last);d[i]=last*Math.pow(1-i/d.length,2.6)}}
- room.buffer=tail;wet.gain.value=.5
+ room.buffer=tail;wet.gain.value=.4
  // [pitch, loudness, when it joins, left or right]
- for(const [pitch,level,join,side] of [[196,.13,0,0],[293.7,.26,.05,-.2],[294,.09,.2,.25],[370,.15,.7,.35],[440,.11,1.2,-.35],[587.3,.045,1.7,.15]]){
+ for(const [pitch,level,join,side] of [[196,.13,0,0],[293.7,.26,0,-.2],[294,.09,.05,.25],[370,.16,.12,.35],[440,.12,.26,-.35],[587.3,.05,.42,.15]]){
   const voice=ctx.createOscillator(),gain=ctx.createGain(),sway=ctx.createOscillator(),depth=ctx.createGain()
   voice.type='triangle'
   // Each voice leans up into its note, the way a pleased hum does.
-  voice.frequency.setValueAtTime(pitch*.945,start);voice.frequency.setTargetAtTime(pitch,start+join*.5+.12,.2)
+  voice.frequency.setValueAtTime(pitch*.945,start);voice.frequency.setTargetAtTime(pitch,start+.05,.09)
   // A little slow vibrato, arriving late, is what makes it sound like a person.
-  sway.frequency.value=4.3+side;depth.gain.setValueAtTime(0,start);depth.gain.linearRampToValueAtTime(pitch*.0035,start+3)
+  sway.frequency.value=4.3+side;depth.gain.setValueAtTime(0,start);depth.gain.linearRampToValueAtTime(pitch*.003,start+1.2)
   sway.connect(depth).connect(voice.frequency)
-  gain.gain.setValueAtTime(0,start);gain.gain.setTargetAtTime(level,start+join,.5);gain.gain.setTargetAtTime(0,start+3.5,.95)
+  gain.gain.setValueAtTime(0,start);gain.gain.setTargetAtTime(level,start+join,.13);gain.gain.setTargetAtTime(0,start+1.25,.42)
   voice.connect(gain)
   if(ctx.createStereoPanner){const pan=ctx.createStereoPanner();pan.pan.value=side;gain.connect(pan).connect(tone)}else gain.connect(tone)
-  for(const o of [voice,sway]){o.start(start);o.stop(start+8)}
+  for(const o of [voice,sway]){o.start(start);o.stop(start+4.5)}
  }
  tone.connect(nose);nose.connect(out);nose.connect(room).connect(wet).connect(out)
  out.gain.value=.3;out.connect(ctx.destination)
