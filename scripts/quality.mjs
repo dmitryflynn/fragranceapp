@@ -653,6 +653,14 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  assert.match(plan('A wedding on Saturday, it will be hot'),/Formal.*Warm/);assert.match(plan('something I forgot I own'),/"forgotten":true/);assert.match(plan('dinner in the rain'),/Evening.*Rain/)
  const picks=JSON.parse(await run("askKolone('dinner tonight').then(JSON.stringify)"));assert.equal(picks.length,3);assert.equal(run('plannedDay'),null)
  assert(picks.every(p=>run('state.Shelf').includes(p.id)&&p.why&&!/undefined|NaN|null/.test(p.why)))
+ // Lighter and bolder really are, compared with the bottle on screen.
+ for(const [lean,sign] of [['lighter',-1],['bolder',1]])for(const than of ['472','6458','3865']){
+  ctx.__l={lean,than};const found=JSON.parse(await run("askKolone('dinner',__l).then(JSON.stringify)"))
+  assert(found.every(p=>p.id!==than&&run(`heft(map['${p.id}'])-heft(map['${than}'])`)*sign>0),lean+' than '+than)
+ }
+ // The row on Home never repeats a bottle, and one or two bottles stand alone.
+ const row=JSON.parse(run('JSON.stringify(shelfRow())'));assert(row.length>=1&&new Set(row).size===row.length&&row.every(id=>run('state.Shelf').includes(id)))
+ assert.equal(run("(()=>{const k=state.Shelf;state.Shelf=k.slice(0,2);const n=shelfRow().length;state.Shelf=[];const none=askScene();state.Shelf=k;return n+'|'+none})()"),'1|')
  // Verdicts: a scent they disliked is never recommended.
  run("state.rating33519=1");assert.equal(await run("buyVerdict('33519').then(v=>v.verdict)"),'skip');run("state.rating33519=5");assert.equal(await run("buyVerdict('33519').then(v=>v.verdict)"),'yes')
  run("map['777']=Object.assign([...map['472']],{8:'777',0:'Twin'})");assert.equal(await run("buyVerdict('777').then(v=>v.verdict+v.near)"),'skip472')

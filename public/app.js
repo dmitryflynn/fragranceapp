@@ -5,12 +5,6 @@ const $=s=>document.querySelector(s),main=$('main'),icons={
  Profile:'M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7M4 21A8 7 0 0 1 20 21',
  heart:'M12 20.6C10.2 19.1 3 14.2 3 8.9A4.95 4.95 0 0 1 12 6.1A4.95 4.95 0 0 1 21 8.9C21 14.2 13.8 19.1 12 20.6Z',search:'M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10M15 15L21 21',right:'M4 12H20M14 6L20 12L14 18',back:'M20 12H4M10 6L4 12L10 18',star:'M10 4Q10 13 2 13Q10 13 10 22Q10 13 18 13Q10 13 10 4M19 2V8M16 5H22',
  // Premium. Drawn on the same grid and line weight as the rest.
- Premium:'M9.5 3H14.5V7H9.5ZM9.5 7L7 10.5V21H17V10.5L14.5 7M7 14.5H17',
- Ask:'M12 3C12 3 5 10.4 5 15A7 7 0 0 0 19 15C19 10.4 12 3 12 3ZM12 18.4A3.4 3.4 0 0 1 8.6 15',
- Verdict:'M3.5 11.5V4.5A1 1 0 0 1 4.5 3.5H11.5L20.5 12.5L12.5 20.5ZM8 8H8.01',
- Letter:'M3 6H21V18.5H3ZM3.4 6.6L12 13.4L20.6 6.6',
- Layer:'M15 12A6 6 0 1 1 3 12A6 6 0 1 1 15 12M21 12A6 6 0 1 1 9 12A6 6 0 1 1 21 12',
- Scan:'M3 8V4H7M17 4H21V8M21 16V20H17M7 20H3V16M10.3 7H13.7V10H10.3ZM10.3 10L8.8 11.6V17H15.2V11.6L13.7 10',
  Gift:'M4.5 11.5V20.5H19.5V11.5M3 7.5H21V11.5H3ZM12 7.5V20.5M12 7.5C8.6 7.5 6.9 6 7.6 4.5C8.5 2.6 12 4 12 7.5C12 4 15.5 2.6 16.4 4.5C17.1 6 15.4 7.5 12 7.5',
  Card:'M3 6H21V18.5H3ZM3 10.2H21M6.5 14.8H10',Plan:'M4 8H19M15.5 4.5L19 8L15.5 11.5M20 16H5M8.5 12.5L5 16L8.5 19.5'}
 const icon=(k,w=23,f=false)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="${f?'currentColor':'none'}"><path d="${icons[k]}"/></svg>`
@@ -223,7 +217,9 @@ function card(id,list=false,why=''){
 // question or offer, today's picks, and then friends and the Friday drop.
 function home(){
  const wear=rotationCard(),prompt=homePrompt()
- return `${wear}${state.Shelf.length?askRow():`<button type=button class=toolRow onclick="go('Add')">${icon('Add',22)}<span>Add your first bottle</span>${icon('right',18)}</button>`}${memoryCard()}${wear?prompt:''}<div id=cover>${todaysCover()}</div>${wear?'':prompt}${friendsStrip()}${dropCard()}`
+ const scene=askScene()
+ // Members ask first. Everyone else meets it after today's suggestion.
+ return `${scene&&isPremium()?scene:''}${wear}${state.Shelf.length?(isPremium()?'':scene):`<button type=button class=toolRow onclick="go('Add')">${icon('Add',22)}<span>Add your first bottle</span>${icon('right',18)}</button>`}${memoryCard()}${wear?prompt:''}<div id=cover>${todaysCover()}</div>${wear?'':prompt}${friendsStrip()}${dropCard()}`
 }
 function todaysCover(){
 const profile=makeProfile(tasteProfile())

@@ -11,7 +11,7 @@ The screens are built. Payments and AI are not. Only the owner account sees any 
 
 ## The look
 
-`premiumRoom()` in `public/premium.js` is the dark room every tool opens in. `words()` swaps the text and `light()` swaps the bottle, or two side by side. Sheets with the class `lounge` (manage, cancel, gift, scan) keep the same colors. Rows and cards that lead to Premium use `premiumDoor`.
+`premiumRoom()` in `public/premium.js` is the dark room every tool opens in. `words()` swaps the text and `light()` swaps the bottle, or two side by side. Sheets with the class `lounge` (manage, cancel, gift, scan) keep the same colors. On Home, Ask KOLONE is `askScene()`, a still of the room with a row of their own bottles from `shelfRow()`. Other ways in use `premiumDoor`. All of them carry `premiumMark()`, the O from the logo.
 
 ## Try it
 
@@ -23,7 +23,7 @@ Replace the inside of these five functions in `public/advisor.js`. Keep what the
 
 | Function | Returns |
 |---|---|
-| `askKolone(text)` | `[{id, why}]`, best first, only ids from the shelf |
+| `askKolone(text, {lean, than})` | `[{id, why}]`, best first, only ids from the shelf. `lean` is lighter or bolder than the bottle `than` |
 | `buyVerdict(id)` | `{verdict: 'yes' or 'sample' or 'skip', why, near}` |
 | `layerPair(id)` | `{first, then, leans}` or null |
 | `readBottles(photo)` | `{found: [{id, sure}]}`. Drop `example`, which marks the made-up results |

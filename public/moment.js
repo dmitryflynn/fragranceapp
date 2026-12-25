@@ -44,6 +44,7 @@ function wearLine(id,day=localDay()){
 const filmVertex='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'
 const filmLight=`precision highp float;
 uniform vec2 size;uniform vec4 box;uniform vec2 foot;uniform float time,has;uniform vec3 tone;uniform sampler2D photo,form;
+uniform float spread;
 float ease(float a,float b){float x=clamp((time-a)/(b-a),0.,1.);return x*x*x*(x*(x*6.-15.)+10.);}
 float grain(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 // The light behind starts off to the left and drifts in. The glass, the shadow and the
@@ -51,7 +52,7 @@ float grain(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return
 float drift(){return -.62*(1.-ease(0.,5.2))*has+.06*has;}
 // The wall behind, lit by one wide soft source just above the surface.
 vec3 wall(vec2 p){
- vec2 c=vec2(box.x+box.z*.5+drift()*box.w*.8,box.y+box.w*mix(.94,.60,has)),d=(p-c)/vec2(box.w*mix(.95,.58,has),box.w*mix(.42,.62,has));
+ vec2 c=vec2(box.x+box.z*.5+drift()*box.w*.8,box.y+box.w*mix(.94,.60,has)),d=(p-c)/vec2(box.w*mix(.95,.58,has)*spread,box.w*mix(.42,.62,has));
  float r=dot(d,d),up=ease(.1,3.2);
  vec3 hot=mix(tone,vec3(dot(tone,vec3(.33))),.30);
  return up*(hot*.66*exp(-r*2.2)+tone*.085*exp(-r*.7))+tone*.003;
@@ -163,8 +164,9 @@ function filmPlates(image){
  return {plate,form,n,foot}
 }
 // Draws until the light has settled, then stops, so it costs nothing afterward.
-function film(canvas,image,{w=canvas.clientWidth,h=canvas.clientHeight,ratio=Math.min(2,devicePixelRatio||1),ground=.605,most=.45,across=.62}={}){
+function film(canvas,image,{w=canvas.clientWidth,h=canvas.clientHeight,ratio=Math.min(2,devicePixelRatio||1),ground=.605,most=.45,across=.62,spread=1}={}){
  // `ground` is how far down the surface sits. `most` and `across` cap the bottle's size.
+ // `spread` widens the light, for a row of bottles.
  const gl=canvas.getContext('webgl',{alpha:false,antialias:false,preserveDrawingBuffer:true,powerPreference:'low-power'})
  if(!gl)return ()=>{}
  const shader=(type,text)=>{const s=gl.createShader(type);gl.shaderSource(s,text);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error('Light shader');return s}
@@ -186,6 +188,7 @@ function film(canvas,image,{w=canvas.clientWidth,h=canvas.clientHeight,ratio=Mat
  canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);gl.viewport(0,0,canvas.width,canvas.height)
  // The base stands at a fixed line, so every bottle lands on the same surface.
  const shapeOf=plates?plates.plate.width/plates.plate.height:.6,tall=Math.min(h*most,w*across/shapeOf),wide=tall*shapeOf
+ gl.uniform1f(u('spread'),spread)
  gl.uniform2f(u('size'),canvas.width,canvas.height)
  gl.uniform4f(u('box'),(w-wide)/2*ratio,(h*ground-tall)*ratio,wide*ratio,tall*ratio)
  gl.uniform2fv(u('foot'),plates?plates.foot:[0,1])
