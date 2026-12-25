@@ -635,3 +635,39 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  run("logWear('430',dayBefore(localDay()))");assert.equal(run('state.wears.length'),3,'a second tap takes it off')
  console.log('Quick logging order, missed days and undo passed')
 }
+// Premium: only the owner sees it, counts are fair, and every reason comes from real data.
+{
+ run("page='Home';detail='';state={Shelf:['472','6458','3865'],Samples:[],Wishlist:[],custom:[],inventory:{},prefs:[],name:'T',feedback:{},wears:[],rating472:5,rating6458:4};for(const k of ['premium','premiumUse','premiumSeen'])local.put(k,'')")
+ run("globalThis.__m3=new Map();globalThis.__g=local.get;globalThis.__p=local.put;local.get=k=>__m3.get(k)??null;local.put=(k,v)=>(__m3.set(k,v),true)")
+ const everywhere="home()+personalPage()+settingsPage()+scanRow()+advisorRow(map['472'])"
+ assert(!/Premium|Ask KOLONE|openLayer|openScan|memory/i.test(run(everywhere)),'friends see nothing yet')
+ run('koloneSession.owner=true');assert.match(run(everywhere),/Ask KOLONE[\s\S]*KOLONE Premium/)
+ // Status runs out by itself, and a failed card keeps access.
+ const status=(s,ends)=>{ctx.__s=s;ctx.__e2=ends;run("setMembership({status:__s,ends:__e2==='past'?dayBefore(localDay()):__e2==='today'?localDay():dayAhead(3)})");return run("membership().status+' '+isPremium()")}
+ assert.equal(status('trial','past'),'ended false');assert.equal(status('trial','today'),'trial true');assert.equal(status('canceled','past'),'ended false');assert.equal(status('canceled','soon'),'canceled true');assert.equal(status('pastdue','past'),'pastdue true')
+ assert.match(run("setMembership({status:'trial',ends:dayAhead(3)});premiumPrompt()"),/Premium ends/);assert.equal(run("setMembership({status:'trial',ends:dayAhead(4)});premiumPrompt()"),'')
+ run("local.put('premium','{bad')");assert.equal(run('membership().status'),'free')
+ // Free counts. The same scent twice is one use, and a new month starts over.
+ run("countUse('buy','1');countUse('buy','1')");assert.equal(run("usesLeft('buy')"),0);assert.equal(run("alreadyUsed('buy','1')&&!alreadyUsed('buy','2')"),true)
+ run("local.put('premiumUse',JSON.stringify({month:'2020-01',buy:['1','2']}))");assert.equal(run("usesLeft('buy')"),1)
+ // Plans are read from plain words, and asking never changes Home's own suggestion.
+ const plan=t=>{ctx.__t=t;return run('JSON.stringify(readPlan(__t))')}
+ assert.match(plan('A wedding on Saturday, it will be hot'),/Formal.*Warm/);assert.match(plan('something I forgot I own'),/"forgotten":true/);assert.match(plan('dinner in the rain'),/Evening.*Rain/)
+ const picks=JSON.parse(await run("askKolone('dinner tonight').then(JSON.stringify)"));assert.equal(picks.length,3);assert.equal(run('plannedDay'),null)
+ assert(picks.every(p=>run('state.Shelf').includes(p.id)&&p.why&&!/undefined|NaN|null/.test(p.why)))
+ // Verdicts: a scent they disliked is never recommended.
+ run("state.rating33519=1");assert.equal(await run("buyVerdict('33519').then(v=>v.verdict)"),'skip');run("state.rating33519=5");assert.equal(await run("buyVerdict('33519').then(v=>v.verdict)"),'yes')
+ run("map['777']=Object.assign([...map['472']],{8:'777',0:'Twin'})");assert.equal(await run("buyVerdict('777').then(v=>v.verdict+v.near)"),'skip472')
+ // Advice must never read store or commission data.
+ const advice=src('advisor.js');assert(!/commission|affiliate/i.test(advice.replace(/^\s*\/\/.*$/gm,'')))
+ // The letter needs five wears last month.
+ const month=n=>{ctx.__n=n;run("(()=>{const d=new Date(),k=i=>localDay(new Date(d.getFullYear(),d.getMonth()-1,i+1));state.wears=Array.from({length:__n},(_,i)=>({id:i<3?'472':'6458',day:k(i),name:'a',brand:'b'})).reverse()})()");return run('monthLetter()')}
+ assert.equal(month(4),null);assert.match(month(6).lines[0],/no single favorite/);assert.match(month(5).lines[0],/belonged to .* three times/)
+ // Memories: kept in the diary, limited, joined across devices, escaped on screen.
+ run("state.wears=[{id:'472',day:'2024-02-01',name:'a',brand:'b',memo:'<b>Snow'}]");assert(run('validState(state)'));assert.match(run('memoLine(state.wears[0],0)'),/&lt;b&gt;Snow/)
+ assert(!run("validState({...state,wears:[{...state.wears[0],memo:5}]})")&&!run("validState({...state,wears:[{...state.wears[0],memo:'x'.repeat(241)}]})"))
+ assert.equal(run("memoryToday('2026-02-01').memo"),'<b>Snow');assert.equal(run("memoryToday('2024-02-01')"),null);assert.equal(run("memoryToday('2026-02-02')"),null)
+ assert.equal(run("combineCollections({...state,wears:[{...state.wears[0],memo:undefined}]},state).wears[0].memo"),'<b>Snow')
+ run("koloneSession.owner=undefined;local.get=__g;local.put=__p;delete map['777'];state.wears=[]")
+ console.log('Premium visibility, limits, advice, letter and memories passed')
+}

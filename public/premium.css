@@ -1,0 +1,129 @@
+/* Premium screens. The offer uses the same dark room as the wear moment. Everything
+   else sits in the app's normal sheets, so it reads as part of KOLONE. */
+
+/* ---------- The lit stage ---------- */
+html[data-theme] body dialog.premiumStage.premiumStage{box-sizing:border-box;width:100%;max-width:510px;height:100dvh;max-height:none;margin:0 auto;padding:0;border:0;border-radius:0;background:#050506!important;color:#f7f2ea!important;overflow:auto;animation:none}
+html body dialog.premiumStage[open]{display:flex;flex-direction:column}
+.premiumStage::backdrop{background:#050506}
+.stagePhoto{position:relative;flex:1 1 0;min-height:170px;overflow:hidden}
+/* Taller than its box, so the bottle stands low and close, and fades into the page. */
+.stagePhoto canvas{position:absolute;inset:0;width:100%;height:100%}
+.stagePhoto:after{content:'';position:absolute;inset:auto 0 0;height:32%;background:linear-gradient(#05050600,#050506)}
+.stageBody{flex:none;padding:0 26px max(18px,env(safe-area-inset-bottom))}
+html body .stageBody h2{font:570 clamp(29px,8.6vw,38px)/1.06 DM,system-ui,sans-serif;letter-spacing:-.043em;margin:0;color:#f7f2ea!important;text-wrap:balance}
+html body .stageBody .stageLine{font:450 17px/1.4 DM,system-ui,sans-serif;letter-spacing:-.015em;margin:10px 0 0;color:#f7f2eab8!important}
+.stageList{list-style:none;margin:20px 0;padding:0;display:grid;gap:13px}
+.stageList li{display:flex;align-items:center;gap:14px;font:450 16px/1.3 DM,system-ui,sans-serif;letter-spacing:-.015em;color:#f7f2ea}
+.stageList svg{flex:none;color:#e3c9a4}
+.planPick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+html body .planPick button{display:grid;gap:2px;text-align:left;padding:13px 15px;border-radius:19px;border:1px solid #f7f2ea2e;background:#f7f2ea0a!important;color:#f7f2ea!important;font-family:DM,system-ui,sans-serif}
+html body .planPick button[aria-checked=true]{border-color:#e3c9a4;background:#e3c9a41f!important;box-shadow:inset 0 0 0 1px #e3c9a4}
+html body .planPick :is(span,small){font:450 14px/1.35 DM,system-ui,sans-serif;letter-spacing:-.01em;text-transform:none;color:#f7f2eab8!important}
+html body .planPick strong{font:570 23px/1.2 DM,system-ui,sans-serif;letter-spacing:-.04em;color:#f7f2ea!important}
+html[data-theme] body .premiumStage .stageMain.stageMain{display:block;text-align:center;width:100%;min-height:54px;margin-top:14px;border-radius:30px;border:0;background:#f7f2ea!important;color:#12100d!important;font:570 17px DM,system-ui,sans-serif;letter-spacing:-.02em}
+.stageMain:disabled{opacity:.6}
+.stageBody .stageLine+.stageMain{margin-top:26px}
+.stageFoot{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px;margin-top:6px}
+.stageFoot.one{justify-content:center}
+html body .stageFoot p{font:450 13px/1.35 DM,system-ui,sans-serif;margin:0;color:#f7f2eaa6!important}
+html body .stageFoot button{flex:none;min-height:44px;padding:0;background:none!important;border:0;font:450 15px DM,system-ui,sans-serif;color:#f7f2ea!important}
+.premiumStage :is(button):focus-visible{outline:2px solid #f7f2ea;outline-offset:3px}
+@media(max-height:640px){
+ .stagePhoto{min-height:120px}.stageBody{padding-inline:20px}
+ .stageList{gap:8px;margin:13px 0}.stageList li{font-size:15px}
+ html body .stageBody h2{font-size:26px}html body .planPick button{padding:9px 13px}html body .stageMain{min-height:48px;margin-top:10px}.stageFoot{margin-top:0}
+}
+@media(prefers-reduced-motion:no-preference){
+ .stageBody>*{animation:stageIn .9s cubic-bezier(.3,0,.2,1) both}
+ .stageBody>:nth-child(2){animation-delay:.08s}.stageBody>:nth-child(n+3){animation-delay:.16s}
+ @keyframes stageIn{from{opacity:0;transform:translateY(8px)}}
+}
+
+/* ---------- Rows that open a tool ---------- */
+html body .askRow{display:flex;align-items:center;gap:13px;width:100%;min-height:56px;padding:0 17px;margin:12px 0;border-radius:20px;border:1px solid var(--rule);background:var(--surface);color:var(--text);text-align:left;font-weight:560;letter-spacing:-.015em}
+.askRow span{flex:1}
+.askRow svg{flex:none}
+.askRow svg:last-child{opacity:.5}
+#rotation+.askRow{margin:10px 0 22px}
+
+/* ---------- Sheets ---------- */
+.premiumSheet h3{font-size:23px;letter-spacing:-.035em;line-height:1.12;margin:0}
+.premiumSheet .bottle{position:relative;overflow:hidden}
+.premiumSheet label:not(.wide){display:block;margin:14px 0 0;font-weight:550}
+.premiumSheet label:not(.wide)>input:not([type=checkbox]){display:block;width:100%;box-sizing:border-box;margin-top:7px;font-size:16px;font-weight:400}
+html body .premiumRow{display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:0;text-align:left;background:none;border:0;border-top:1px solid var(--rule);color:var(--text);font-weight:550}
+.settingsPage .premiumRow{border-top:0}
+.premiumRow span{flex:1;min-width:0}
+.premiumRow small{display:block;margin-top:2px;font-weight:450;color:var(--quiet)!important;text-transform:none;letter-spacing:0}
+html body .premiumRow small{font-size:14px}
+.premiumRow svg{flex:none}.premiumRow svg:last-child{opacity:.5}
+.premiumPreview{margin-top:6px}
+.planNow{display:flex;align-items:baseline;gap:7px;margin-top:2px}
+.planNow strong{font-size:33px;font-weight:570;letter-spacing:-.045em}
+.planNow span{color:var(--quiet)}
+.premiumSheet .pill.wide+.premiumRow,.premiumSheet p+.premiumRow{margin-top:8px}
+.cancelPlan{display:block;margin:6px auto 0;min-height:44px}
+
+/* Ask KOLONE */
+.askForm{position:relative;margin:10px 0 12px}
+html body .askForm input{margin:0;width:100%;box-sizing:border-box;min-height:54px;padding:0 58px 0 18px;border-radius:28px;font-size:16px}
+html body .askForm button{position:absolute;right:5px;top:5px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#12191e;color:#fff!important}
+html[data-theme=Dark] body .premiumSheet .askForm button{background:#b9e2ff;color:#102438!important}
+.askStarters button{display:block;width:100%;min-height:50px;text-align:left;padding:0 2px;border-top:1px solid var(--rule);font-weight:500}
+.askStarters button:first-child{border-top:0}
+.answered .askStarters{display:none}
+html body .askBottle{display:block;width:100%;padding:0;margin:2px 0 16px}
+html body .askBottle .bottle{height:min(34dvh,270px);border-radius:22px;margin:0}
+.askBrand{color:var(--quiet)}
+html body .premiumSheet .askBrand{margin:3px 0 10px}
+.askWait{height:min(34dvh,270px);border-radius:22px;background:var(--tint);margin-bottom:16px}
+@media(prefers-reduced-motion:no-preference){.askWait,.scanFrame.reading i{animation:askWait 1.5s ease-in-out infinite alternate}@keyframes askWait{from{opacity:.45}}
+ .askAnswer>*{animation:stageIn .45s ease both}}
+
+/* Verdict and layering */
+.verdictPair{display:flex;gap:10px;margin:8px 0 18px}
+.verdictPair span{flex:1;min-width:0}
+html body .verdictPair .bottle{height:190px;border-radius:20px;margin:0}
+.premiumSheet h3.verdict{font-size:30px}
+.layerPair small{display:block;margin:10px 0 1px;color:var(--quiet)}
+.layerPair strong{display:block;font-size:16px;line-height:1.2;overflow-wrap:anywhere}
+
+/* Bottle scan */
+.scanFrame{position:relative;height:min(32dvh,240px);border-radius:22px;background:var(--tint);display:grid;place-items:center;overflow:hidden;color:var(--quiet)}
+.scanFrame svg path{stroke-width:.9px}
+.scanFrame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.scanFrame.reading i{position:absolute;inset:0;background:#0c101473}
+.scan label.wide{position:relative;display:flex;align-items:center;justify-content:center;box-sizing:border-box;cursor:pointer}
+.scan label.wide input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.scan label.wide:focus-within{outline:2px solid currentColor;outline-offset:3px}
+html body .scan .scanList label:not(.wide){display:flex;align-items:center;gap:13px;padding:9px 0;margin:0;border-bottom:1px solid var(--rule)}
+html body .scanList .bottle{width:56px;height:62px;flex:none;border-radius:14px;margin:0}
+.scanList span{flex:1;min-width:0}.scanList strong{display:block;font-size:16px;overflow-wrap:anywhere}
+.scanList small{color:var(--quiet);text-transform:none;letter-spacing:0;font-size:14px!important;font-weight:450}
+.scanList label input{width:23px;height:23px;flex:none;accent-color:#12191e}
+html[data-theme=Dark] .scanList input{accent-color:#b9e2ff}
+
+/* The letter */
+html body .letterCard{display:block;width:100%;text-align:left;padding:19px 20px 15px;margin:18px 0;border-radius:23px;background:var(--surface);border:1px solid var(--rule);color:var(--text)}
+html body .letterCard p{font-size:19px;line-height:1.38;letter-spacing:-.025em;margin:7px 0 6px;color:var(--text)}
+.letterCard small{color:var(--quiet)!important;text-transform:none;letter-spacing:0;font-size:14px!important}
+.letterCard span{display:flex;align-items:center;gap:7px;min-height:34px;font-weight:600}
+.letterCard.sealed p{-webkit-mask-image:linear-gradient(#000 35%,#0003);mask-image:linear-gradient(#000 35%,#0003)}
+.letter p{font-size:18px;line-height:1.5;letter-spacing:-.018em;margin:0 0 15px}
+html body .letterBottle .bottle{height:210px;border-radius:22px;margin:6px 0 18px}
+
+/* Gift */
+.giftCard{display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:1.62;border-radius:22px;padding:20px 21px;margin:8px 0 4px;background:radial-gradient(ellipse at 72% 18%,#6d5237,#2a2019 48%,#0d0b0a);color:#f7f2ea}
+.giftMark{width:104px;height:auto}
+.giftCard strong{display:block;font:570 25px/1.1 DM,system-ui,sans-serif;letter-spacing:-.04em;overflow-wrap:anywhere;color:#f7f2ea}
+.giftCard span{display:block;margin-top:5px;font-size:15px;line-height:1.35;color:#f7f2eacc;overflow-wrap:anywhere}
+
+/* ---------- Memories ---------- */
+html body .memoLine{display:block;width:100%;min-height:40px;padding:0 0 8px;text-align:left;font-size:15px;line-height:1.4;font-weight:450;color:var(--quiet)!important;overflow-wrap:anywhere}
+.memory textarea{font-family:inherit;width:100%;box-sizing:border-box;font-size:16px;line-height:1.45}
+.memoryCard{display:flex;align-items:center;gap:16px;margin:4px 0 22px;padding:15px;border-radius:23px;background:var(--surface);border:1px solid var(--rule)}
+html body .memoryBottle{flex:none;width:84px;padding:0}
+html body .memoryBottle .bottle{height:98px;border-radius:16px;margin:0}
+.memoryCard div:last-child{min-width:0}
+.memoryCard :is(small,span){color:var(--quiet);text-transform:none;letter-spacing:0;font-size:14px!important}
+html body .memoryCard p{margin:3px 0 4px;font-size:18px;line-height:1.35;letter-spacing:-.025em;overflow-wrap:anywhere;color:var(--text)}

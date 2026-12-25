@@ -83,7 +83,7 @@ function logWear(id=detail,day=localDay()){
 function journal(){
  const log=state.wears||[]
  const top=ranking(log.map(x=>x.id))[0]
- const line=(x,i)=>`<div class=wear><button onclick="openItem('${x.id}')">${scentRef([x.name,x.brand],dayLabel(x.day))}</button><button aria-label="Remove wear" onclick="eraseWear(${i})">×</button></div>`
+ const line=(x,i)=>`<div class=wear><button onclick="openItem('${x.id}')">${scentRef([x.name,x.brand],dayLabel(x.day))}</button><button aria-label="Remove wear" onclick="eraseWear(${i})">×</button></div>${memoLine(x,i)}`
  return ` <section class=analysis><h2>Wear diary</h2>${log.length?`<p>${log.length} ${log.length===1?'wear':'wears'} · ${new Set(log.map(x=>x.id)).size} distinct scents</p>${top[1]>1?`<p>Most worn · ${inlineScent([log.find(x=>x.id===top[0]).name,log.find(x=>x.id===top[0]).brand])} (${top[1]})</p>`:''}${log.slice(0,3).map(line).join('')}${log.length>3?`<details><summary>Earlier wears</summary>${log.slice(3).map((x,i)=>line(x,i+3)).join('')}</details>`:''}`:'<p>Tap “Wear today” on a fragrance to start your diary.</p>'}</section>`
 }
 function eraseWear(i){
