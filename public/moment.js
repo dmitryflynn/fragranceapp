@@ -163,7 +163,8 @@ function filmPlates(image){
  return {plate,form,n,foot}
 }
 // Draws until the light has settled, then stops, so it costs nothing afterward.
-function film(canvas,image,{w=canvas.clientWidth,h=canvas.clientHeight,ratio=Math.min(2,devicePixelRatio||1)}={}){
+function film(canvas,image,{w=canvas.clientWidth,h=canvas.clientHeight,ratio=Math.min(2,devicePixelRatio||1),ground=.605,most=.45,across=.62}={}){
+ // `ground` is how far down the surface sits. `most` and `across` cap the bottle's size.
  const gl=canvas.getContext('webgl',{alpha:false,antialias:false,preserveDrawingBuffer:true,powerPreference:'low-power'})
  if(!gl)return ()=>{}
  const shader=(type,text)=>{const s=gl.createShader(type);gl.shaderSource(s,text);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error('Light shader');return s}
@@ -184,9 +185,9 @@ function film(canvas,image,{w=canvas.clientWidth,h=canvas.clientHeight,ratio=Mat
  gl.uniform3fv(u('tone'),image?filmTone(image):[.62,.44,.28])
  canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);gl.viewport(0,0,canvas.width,canvas.height)
  // The base stands at a fixed line, so every bottle lands on the same surface.
- const shapeOf=plates?plates.plate.width/plates.plate.height:.6,tall=Math.min(h*.45,w*.62/shapeOf),wide=tall*shapeOf
+ const shapeOf=plates?plates.plate.width/plates.plate.height:.6,tall=Math.min(h*most,w*across/shapeOf),wide=tall*shapeOf
  gl.uniform2f(u('size'),canvas.width,canvas.height)
- gl.uniform4f(u('box'),(w-wide)/2*ratio,(h*.605-tall)*ratio,wide*ratio,tall*ratio)
+ gl.uniform4f(u('box'),(w-wide)/2*ratio,(h*ground-tall)*ratio,wide*ratio,tall*ratio)
  gl.uniform2fv(u('foot'),plates?plates.foot:[0,1])
  const time=u('time'),draw=t=>{gl.uniform1f(time,t);gl.drawArrays(gl.TRIANGLES,0,3)}
  return draw

@@ -472,7 +472,8 @@ function compareInsights(rows,pair){
 }
 function testPanel(id){
  const t=state.trials?.[id]||{},owned=state.Shelf.includes(id)
- if(!owned&&!state.Samples.includes(id)&&!t.stage)return ''
+ // A bottle they bought no longer needs testing, unless there are notes to keep.
+ if(owned?!(t.opening||t.dry||t.hours):!state.Samples.includes(id)&&!t.stage)return ''
  return `<details class=signal><summary>Wear test · ${owned?'Purchased':esc(t.stage||'Sampled')}</summary>
  <form onsubmit="recordTrial(event)">
  ${owned?'':`<label>Decision<select name=stage>${[...(t.stage==='Archived'?['Archived']:[]),'Sampled','Testing','Purchased','Passed'].map(v=>`<option ${v===t.stage?'selected':''}>${v}</option>`).join('')}</select></label>`}
@@ -516,10 +517,8 @@ function monthlyReport(){
  const active=new Set(recent.map(w=>Number(w.day.slice(-2))))
  const ring=Array.from({length:days},(_,i)=>`<path d="M55 5v9" transform="rotate(${i*360/days} 55 55)" class="${active.has(i+1)?'worn':i+1===today.getDate()?'today':''}"/>`).join('')
  const unique=new Set(recent.map(w=>w.id)).size
- const options=state.Shelf.filter(id=>map[id]&&!recent.some(w=>w.day===localDay()&&w.id===id))
  const previous=favorite(prev),current=favorite(recent)
- const start=options.length?`<details class=logPicker><summary>Log today’s scent</summary><div>${options.map(id=>`<button onclick="logWear('${id}')"><span>${esc(map[id][0])}<small>${esc(map[id][1])}</small></span>${icon('Add',19)}</button>`).join('')}</div></details>`:
- !state.Shelf.length?`<button class=reportAction onclick="go('Discover')">Find a fragrance ${icon('right',17)}</button>`:''
+ const start=!state.Shelf.length?`<button class=reportAction onclick="go('Add')">Add your first bottle ${icon('right',17)}</button>`:''
  return `<section class="analysis monthly" aria-labelledby=reportTitle>
  <div class=monthCard tabindex="-1">
  <div class=monthTitle><h2 id=reportTitle>${today.toLocaleString('en',{month:'long'})} report</h2><span>${today.getFullYear()}</span></div>

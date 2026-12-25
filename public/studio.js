@@ -75,7 +75,7 @@ function logWear(id=detail,day=localDay()){
   const wear={id,day,...(today?{at:Date.now()}:{}),name:map[id][0],brand:map[id][1],...(today?wearConditions():{})},at=a.findIndex(x=>x.day<=day)
   a.splice(at<0?a.length:at,0,wear)
  }
- save(i>=0?'Wear removed':today?'':'Logged for yesterday')
+ save(i>=0?'Wear removed':today?'':'Logged for '+dayLabel(day).replace('Yesterday','yesterday'))
  habitsChanged()
  if(detail){$("#studio").outerHTML=studio(map[detail]);$('#inventory').outerHTML=inventoryControls()}else if(page==="Profile"){render();document.querySelector(".monthCard")?.focus({preventScroll:true})}else {rotationIndex=Math.max(0,rotationOptions().findIndex(x=>x.id===id));updateRotation();planDaily().catch(()=>issue('Daily picks'))}
  if(i<0&&today)wearMoment(id)
@@ -83,8 +83,13 @@ function logWear(id=detail,day=localDay()){
 function journal(){
  const log=state.wears||[]
  const top=ranking(log.map(x=>x.id))[0]
- const line=(x,i)=>`<div class=wear><button onclick="openItem('${x.id}')">${scentRef([x.name,x.brand],dayLabel(x.day))}</button><button aria-label="Remove wear" onclick="eraseWear(${i})">×</button></div>`
- return ` <section class=analysis><h2>Wear diary</h2>${log.length?`<p>${log.length} ${log.length===1?'wear':'wears'} · ${new Set(log.map(x=>x.id)).size} distinct scents</p>${top[1]>1?`<p>Most worn · ${inlineScent([log.find(x=>x.id===top[0]).name,log.find(x=>x.id===top[0]).brand])} (${top[1]})</p>`:''}${log.slice(0,3).map(line).join('')}${log.length>3?`<details><summary>Earlier wears</summary>${log.slice(3).map((x,i)=>line(x,i+3)).join('')}</details>`:''}`:'<p>Tap “Wear today” on a fragrance to start your diary.</p>'}</section>`
+ const line=(x,i)=>`<div class=wearItem><div class=wear><button onclick="openItem('${x.id}')">${scentRef([x.name,x.brand],dayLabel(x.day))}</button><button aria-label="Remove wear" onclick="eraseWear(${i})">×</button></div>${memoLine(x,i)}</div>`
+ return ` <section class=analysis><div class=row><h2>Wear diary</h2>${state.Shelf.length||state.Samples.length?'<button class=link onclick="openLogger()">Add</button>':''}</div>${log.length?`<p>${log.length} ${log.length===1?'wear':'wears'} · ${new Set(log.map(x=>x.id)).size} distinct scents</p>${top[1]>1?`<p>Most worn · ${inlineScent([log.find(x=>x.id===top[0]).name,log.find(x=>x.id===top[0]).brand])} (${top[1]})</p>`:''}${log.slice(0,3).map(line).join('')}${log.length>3?`<details><summary>Earlier wears</summary>${log.length>12?'<input type=search class=diarySearch aria-label="Search your diary" placeholder="Search your diary" autocomplete=off oninput="searchDiary(this)">':''}${log.slice(3).map((x,i)=>line(x,i+3)).join('')}</details>`:''}`:'<p>Tap “Wear today” on a fragrance to start your diary.</p>'}</section>`
+}
+// Finds a scent, brand, date or memory. Rows are hidden, not redrawn, so typing stays quick.
+function searchDiary(input){
+ const keys=input.value.trim().split(/\s+/).map(norm)
+ for(const row of input.parentElement.querySelectorAll('.wearItem'))row.hidden=!keys.every(k=>norm(row.textContent).includes(k))
 }
 function eraseWear(i){
  if(confirm('Remove this wear from your diary?')){state.wears.splice(i,1);invalidatePicks();save('Wear removed');render()}
@@ -107,9 +112,9 @@ function shelfCheck(r){
 function studio(r){
  const logged=state.wears?.some(x=>x.id===detail&&x.day===localDay())
  const owned=state.Shelf.includes(detail)
- const wear=`<button class="chip ${logged?'active':''}" aria-pressed="${!!logged}" onclick="logWear()">${logged?'Worn today ✓':'Wear today'}</button>`
- return `<section id=studio>${owned?`<div class="duo ownerActions">${wear}<button class=chip onclick="toggle('Shelf',detail)">Remove from shelf</button></div>`:
- `<div class="save saveBar"><button class=pill onclick="toggle('Shelf',detail)">+ Add to shelf</button>${heart(detail)}</div>`}</section>`
+ const wear=`<button class="${logged?'chip active':'pill'}" aria-pressed="${!!logged}" onclick="logWear()">${logged?'Worn today ✓':'Wear today'}</button>`
+ return `<section id=studio>${owned?`<div class="duo ownerActions">${wear}<button class=chip onclick="editBottle()">Edit bottle</button></div>`:
+ `<div class="save saveBar"><button class=pill onclick="toggle('Shelf',detail)">+ Add to shelf</button><button class=chip aria-pressed="${state.Samples.includes(detail)}" onclick="toggle('Samples',detail)">${state.Samples.includes(detail)?'Sample ✓':'+ Sample'}</button>${heart(detail)}</div>`}</section>`
 }
 function pickSecond(){
  const id=detail

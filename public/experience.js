@@ -1,7 +1,7 @@
 // Home shows one of these at a time. A question about a wear comes first because it
 // expires. Closing an offer means nothing else is offered until tomorrow.
 function homePrompt(){
- return checkinCard()||(local.get('promptRest')===localDay()?'':welcome()||reminderPrompt())
+ return checkinCard()||(local.get('promptRest')===localDay()?'':premiumPrompt()||welcome()||reminderPrompt())
 }
 function restPrompt(button,key){
  local.put(key,'yes');local.put('promptRest',localDay())
@@ -19,6 +19,7 @@ function settingsPage(){
  return `<div class="panel settingsPage"><h1 tabindex=-1>Settings</h1>
  <section class=analysis><h2>Account</h2>${link('/account','Account &amp; sign-in')}${globalThis.koloneSession?.owner?link('/invites','Invite friends'):''}
  ${vaultPanel()}</section>
+ ${premiumPanel()}
  ${reminderPanel()}
  <section class=analysis><h2>Your picks</h2><button class=gapLink onclick="buildProfile()"><span>Update my taste</span>${icon('right',18)}</button>
  <div class=leanPick role=group aria-label="Scents you lean toward"><strong>I lean toward</strong>${leanChips(v=>`onclick="setLean(this,'${v}')"`,v=>state.lean?.includes(v))}</div>

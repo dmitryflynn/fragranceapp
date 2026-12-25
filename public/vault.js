@@ -14,7 +14,7 @@ function validState(s){try{
  return obj(s)&&['Shelf','Wishlist','Samples'].every(k=>Array.isArray(s[k])&&s[k].every(id))&&
  list(s.prefs)&&typeof s.name==='string'&&Array.isArray(s.custom)&&s.custom.every(row)&&
  obj(s.saved||{})&&Object.entries(s.saved||{}).every(([k,r])=>id(k)&&(!r||row(r)&&r[8]===k))&&
- Array.isArray(s.wears)&&s.wears.every(x=>id(x.id)&&list([x.day,x.name,x.brand,x.weather??'',x.occasion??''])&&[undefined,-1,0,1].includes(x.feel)&&numeric(x.at))&&
+ Array.isArray(s.wears)&&s.wears.every(x=>id(x.id)&&list([x.day,x.name,x.brand,x.weather??'',x.occasion??'',x.memo??''])&&(x.memo??'').length<=240&&[undefined,-1,0,1].includes(x.feel)&&numeric(x.at))&&
  list(s.lovedNotes||[])&&list(s.avoidedNotes||[])&&list(s.houses||[])&&list(s.avoid||[])&&Array.isArray(s.presets||[])&&(s.presets||[]).every(x=>obj(x)&&list(Object.values(x)))&&
  (!s.fitSeason||seasons.includes(s.fitSeason))&&(s.lean===undefined||list(s.lean)&&s.lean.every(x=>audiences.includes(x)))&&
  obj(s.feedback||{})&&Object.entries(s.feedback||{}).every(([k,f])=>id(k)&&obj(f)&&obj(f.stages??{})&&Object.entries(f.stages??{}).every(([j,v])=>['0','1','2'].includes(j)&&[1,-1].includes(v))&&(f.projection===undefined||['','Intimate','Moderate','Strong'].includes(f.projection))&&list(f.notes||[])&&list(f.loud||[])&&list(f.reasons||[])&&(f.reasons||[]).every(x=>['Blend','Sweetness','Intensity'].includes(x))&&obj(f.seasons||{})&&Object.entries(f.seasons||{}).every(([season,v])=>seasons.includes(season)&&[-1,0,1].includes(v)))&&
@@ -49,7 +49,7 @@ function combineCollections(mine,theirs){
  out.lovedNotes=out.lovedNotes.filter(n=>!mine.avoidedNotes?.includes(n))
  out.avoidedNotes=out.avoidedNotes.filter(n=>!out.lovedNotes.includes(n))
  out.avoid=out.avoid.filter(a=>!out.prefs.includes(a))
- const keep=(a,b,key)=>{const seen=new Map();for(const x of [...a||[],...b||[]]){const k=key(x),old=seen.get(k);if(!old)seen.set(k,x);else if(old.feel===undefined&&x.feel!==undefined)seen.set(k,{...old,feel:x.feel})}return [...seen.values()]}
+ const keep=(a,b,key)=>{const seen=new Map();for(const x of [...a||[],...b||[]]){const k=key(x),old=seen.get(k);if(!old)seen.set(k,x);else if(old.feel===undefined&&x.feel!==undefined||!old.memo&&x.memo)seen.set(k,{...old,...(old.feel===undefined&&x.feel!==undefined?{feel:x.feel}:{}),...(!old.memo&&x.memo?{memo:x.memo}:{})})}return [...seen.values()]}
  out.custom=keep(mine.custom,theirs.custom,r=>r[8])
  out.presets=keep(mine.presets,theirs.presets,x=>JSON.stringify(x))
  out.wears=keep(mine.wears,theirs.wears,w=>w.id+w.day).sort((a,b)=>b.day.localeCompare(a.day))

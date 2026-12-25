@@ -1,0 +1,160 @@
+/* Premium screens. They share the wear moment's dark room, its ivory type and one warm
+   metal tone. Nothing here blinks, bounces or counts down. */
+
+/* ---------- The lit room ---------- */
+html[data-theme] body dialog.premiumRoom.premiumRoom{--ivory:#f7f2ea;--soft:#f7f2eab0;--gold:#d9bf98;box-sizing:border-box;width:100%;max-width:510px;height:100dvh;max-height:none;margin:0 auto;padding:0;border:0;border-radius:0;background:#050506!important;color:var(--ivory)!important;overflow:auto;overscroll-behavior:contain;animation:none}
+html body dialog.premiumRoom[open]{display:flex;flex-direction:column}
+.premiumRoom::backdrop{background:#050506}
+/* The room fills the screen and stays put. Long text scrolls over it. */
+.roomPhoto{position:sticky;top:0;flex:none;height:100dvh;margin-bottom:-100dvh;opacity:0}
+.roomPhoto.lit{opacity:1}
+.roomPhoto canvas{display:block;width:100%;height:100%}
+.roomMark{position:absolute;z-index:1;left:50%;top:max(22px,calc(env(safe-area-inset-top) + 10px));width:84px;height:auto;margin-left:-42px;color:var(--ivory);opacity:.62}
+.roomBody{position:relative;margin-top:auto;padding:36dvh 28px max(16px,env(safe-area-inset-bottom));background:linear-gradient(#05050600 24dvh,#050506b8 44dvh,#050506 66dvh)}
+html[data-theme] body .roomBody h2{font:570 clamp(33px,10vw,44px)/1.04 DM,system-ui,sans-serif;letter-spacing:-.045em;margin:0;color:var(--ivory)!important;text-wrap:balance;overflow-wrap:anywhere}
+html[data-theme] body .roomBody h2.long{font-size:clamp(27px,8vw,35px);line-height:1.08}
+html[data-theme] body .roomBody p{font:450 17px/1.45 DM,system-ui,sans-serif;letter-spacing:-.017em;margin:13px 0 0;color:var(--soft)!important;text-wrap:pretty}
+html[data-theme] body .roomBody p.roomBrand{margin-top:7px;color:var(--gold)!important}
+html[data-theme] body .premiumRoom .roomMain.roomMain{display:block;width:100%;min-height:56px;margin-top:26px;padding:0 20px;text-align:center;border:0;border-radius:30px;background:var(--ivory)!important;color:#100e0b!important;font:570 17px DM,system-ui,sans-serif;letter-spacing:-.02em;box-shadow:none}
+.roomMain:disabled{opacity:.6}
+.roomFoot{display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:48px;margin-top:8px}
+.roomFoot.one{justify-content:center}
+html[data-theme] body .roomFoot p{font-size:13px;line-height:1.35;margin:0}
+html[data-theme] body .roomFoot button{flex:none;min-height:46px;padding:0 2px;background:none!important;border:0;box-shadow:none;font:450 15px DM,system-ui,sans-serif;letter-spacing:-.01em;color:var(--ivory)!important}
+.premiumRoom button:focus-visible{outline:1.5px solid var(--gold);outline-offset:4px}
+
+/* Plans are two lines of type. The chosen one is lit, the other steps back. */
+.planPick{margin-top:22px;border-top:1px solid #f7f2ea1f}
+html[data-theme] body .planPick button{display:flex;align-items:center;gap:13px;width:100%;min-height:54px;padding:0;background:none!important;border:0;border-bottom:1px solid #f7f2ea1f;border-radius:0;font:450 17px DM,system-ui,sans-serif;letter-spacing:-.018em;color:var(--soft)!important}
+html[data-theme] body .planPick button[aria-checked=true]{color:var(--ivory)!important}
+.planPick i{flex:none;box-sizing:border-box;width:18px;height:18px;border-radius:50%;border:1.5px solid #f7f2ea59}
+.planPick [aria-checked=true] i{border:5.5px solid var(--gold)}
+.planPick span{flex:1;text-align:left}
+html[data-theme] body .planPick strong{font:inherit;font-weight:570;font-variant-numeric:tabular-nums;color:inherit!important}
+
+/* Asking */
+.premiumRoom .askForm{position:relative;margin:20px 0 6px}
+html[data-theme] body .premiumRoom .askForm input{width:100%;box-sizing:border-box;min-height:56px;margin:0;padding:0 58px 0 0;border:0!important;border-bottom:1px solid #f7f2ea4d!important;border-radius:0;background:none!important;box-shadow:none;outline:0;font:450 20px DM,system-ui,sans-serif;letter-spacing:-.025em;color:var(--ivory)!important;caret-color:var(--gold)}
+html[data-theme] body .premiumRoom .askForm input:focus{border-bottom-color:var(--gold)!important}
+.premiumRoom .askForm input::placeholder{color:#f7f2ea73;opacity:1}
+html[data-theme] body .premiumRoom .askForm button{position:absolute;right:0;top:6px;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;background:none!important;color:var(--gold)!important}
+html[data-theme] body .askStarters button{display:block;width:100%;min-height:48px;padding:0;text-align:left;background:none!important;font:450 16px DM,system-ui,sans-serif;letter-spacing:-.017em;color:var(--soft)!important}
+/* The keyboard covers the bottom half, so the question moves up while typing. */
+.premiumRoom:has(.askForm input:focus) .roomBody{margin-top:0;padding-top:max(92px,calc(env(safe-area-inset-top) + 76px));background:none}
+.thinking .roomBody{opacity:.35;pointer-events:none}
+.letter .roomBody{padding-top:44dvh;background:linear-gradient(#05050600 30dvh,#050506d9 56dvh,#050506 74dvh)}
+html[data-theme] body .roomBody p.letterLine{font-size:20px;line-height:1.45;letter-spacing:-.026em;margin-top:17px;color:#f7f2eae0!important}
+
+@media(max-height:640px){
+ .roomBody{padding-inline:22px;padding-top:26dvh}
+ html[data-theme] body .roomBody h2{font-size:28px}html[data-theme] body .roomBody p{font-size:15px;margin-top:8px}
+ .planPick{margin-top:12px}html[data-theme] body .planPick button{min-height:46px}
+ html[data-theme] body .premiumRoom .roomMain.roomMain{min-height:50px;margin-top:14px}.roomFoot{margin-top:2px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .roomPhoto{transition:opacity .38s ease}.roomPhoto.lit{transition:none}
+ .roomBody{transition:opacity .3s ease}
+ /* The words follow the light, one after another. Buttons work from the start. */
+ .roomBody>*{animation:roomWords 1.15s cubic-bezier(.3,0,.2,1) .25s both}
+ .roomBody>:nth-child(2){animation-delay:.42s}.roomBody>:nth-child(3){animation-delay:.56s}.roomBody>:nth-child(n+4){animation-delay:.68s}
+ @keyframes roomWords{from{opacity:0}}
+}
+
+/* Sheets that belong to Premium keep the room's colors. */
+html[data-theme] body dialog.lounge.lounge{--text:#f7f2ea;--quiet:#f7f2eab0;--rule:#f7f2ea1f;--surface:#0d0c0b;--tint:#1a1714;--control:#1a1714;--control-line:#f7f2ea26;background:#0d0c0b!important;color:#f7f2ea!important;border:1px solid #f7f2ea14;box-shadow:0 30px 80px #000a}
+html[data-theme] body dialog.lounge.lounge :is(h2,h3,strong,label,span,.premiumRow){color:#f7f2ea!important}
+html[data-theme] body dialog.lounge.lounge :is(p,small,.planNow span,.memberCard span){color:#f7f2eab0!important}
+html[data-theme] body dialog.lounge.lounge .pill{background:#f7f2ea!important;color:#100e0b!important}
+html[data-theme] body dialog.lounge.lounge .chip{background:none!important;border:1px solid #f7f2ea33!important;color:#f7f2ea!important;box-shadow:none}
+html[data-theme] body dialog.lounge.lounge .circle{background:#f7f2ea12!important;border:0;color:#f7f2ea!important;box-shadow:none}
+html[data-theme] body dialog.lounge.lounge .link{color:#f7f2eab0!important}
+html[data-theme] body dialog.lounge.lounge input:not([type=checkbox],[type=file]){background:#f7f2ea0d!important;border:1px solid #f7f2ea26!important;color:#f7f2ea!important;box-shadow:none}
+.lounge .premiumRow svg:first-child{color:#d9bf98}
+html[data-theme] .lounge .scanList input{accent-color:#d9bf98}
+/* The card. One soft light from the upper right. */
+.memberCard{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:1.586;border-radius:18px;padding:21px 22px;margin:10px 0 16px;color:#f0e2cb;background:radial-gradient(120% 95% at 82% -8%,#8d7150 0,#54412d 27%,#2a2119 56%,#14110e 100%);box-shadow:inset 0 0 0 1px #f0d9b626,inset 0 1px 0 #f7e4c44d,0 18px 40px #0009}
+.memberCard svg{width:96px;height:auto}
+.memberCard strong{display:block;font:570 25px/1.1 DM,system-ui,sans-serif;letter-spacing:-.04em;overflow-wrap:anywhere}
+.memberCard span{display:block;margin-top:6px;font:450 14px/1.35 DM,system-ui,sans-serif;overflow-wrap:anywhere}
+
+/* ---------- Rows that open a tool ---------- */
+html body .toolRow{display:flex;align-items:center;gap:13px;width:100%;min-height:56px;padding:0 17px;margin:12px 0;border-radius:20px;border:1px solid var(--rule);background:var(--surface);color:var(--text);text-align:left;font-weight:560;letter-spacing:-.015em}
+.toolRow span{flex:1}
+.toolRow svg{flex:none}
+.toolRow svg:last-child{opacity:.5}
+#rotation+.toolRow{margin:10px 0 22px}
+
+/* ---------- Sheets ---------- */
+.premiumSheet h3{font-size:23px;letter-spacing:-.035em;line-height:1.12;margin:0}
+.premiumSheet .bottle{position:relative;overflow:hidden}
+.premiumSheet label:not(.wide){display:block;margin:14px 0 0;font-weight:550}
+.premiumSheet label:not(.wide)>input:not([type=checkbox]){display:block;width:100%;box-sizing:border-box;margin-top:7px;font-size:16px;font-weight:400}
+html body .premiumRow{display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:0;text-align:left;background:none;border:0;border-top:1px solid var(--rule);color:var(--text);font-weight:550}
+.settingsPage .premiumRow{border-top:0}
+.premiumRow span{flex:1;min-width:0}
+.premiumRow small{display:block;margin-top:2px;font-weight:450;color:var(--quiet)!important;text-transform:none;letter-spacing:0}
+html body .premiumRow small{font-size:14px}
+.premiumRow svg{flex:none}.premiumRow svg:last-child{opacity:.5}
+.premiumPreview{margin-top:6px}
+.planNow{display:flex;align-items:baseline;gap:7px;margin-top:2px}
+.planNow strong{font-size:33px;font-weight:570;letter-spacing:-.045em}
+.planNow span{color:var(--quiet)}
+.premiumSheet .pill.wide+.premiumRow,.premiumSheet p+.premiumRow{margin-top:8px}
+.cancelPlan{display:block;margin:6px auto 0;min-height:44px}
+
+/* The way in. Every door to Premium is dark, so it is easy to tell apart. */
+html[data-theme] body .toolRow.premiumDoor{min-height:60px;border:0;background:radial-gradient(90% 190% at 88% 0,#5a4530 0,#2a2119 42%,#12100e 100%);color:#f7f2ea!important;box-shadow:inset 0 0 0 1px #f0d9b61f}
+html[data-theme] body .premiumDoor :is(span,p,small){color:#f7f2ea!important}
+.premiumDoor svg:first-child{color:#d9bf98}
+
+/* Bottle scan */
+@media(prefers-reduced-motion:no-preference){.scanFrame.reading i{animation:scanWait 1.5s ease-in-out infinite alternate}@keyframes scanWait{from{opacity:.4}}}
+.scanFrame{position:relative;height:min(32dvh,240px);border-radius:22px;background:var(--tint);display:grid;place-items:center;overflow:hidden;color:var(--quiet)}
+.scanFrame svg path{stroke-width:.9px}
+.scanFrame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.scanFrame.reading i{position:absolute;inset:0;background:#0c101473}
+.scan label.wide{position:relative;display:flex;align-items:center;justify-content:center;box-sizing:border-box;cursor:pointer}
+.scan label.wide input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.scan label.wide:focus-within{outline:2px solid currentColor;outline-offset:3px}
+html body .scan .scanList label:not(.wide){display:flex;align-items:center;gap:13px;padding:9px 0;margin:0;border-bottom:1px solid var(--rule)}
+html body .scanList .bottle{width:56px;height:62px;flex:none;border-radius:14px;margin:0}
+.scanList span{flex:1;min-width:0}.scanList strong{display:block;font-size:16px;overflow-wrap:anywhere}
+.scanList small{color:var(--quiet);text-transform:none;letter-spacing:0;font-size:14px!important;font-weight:450}
+.scanList label input{width:23px;height:23px;flex:none;accent-color:#12191e}
+html[data-theme=Dark] .scanList input{accent-color:#b9e2ff}
+
+/* The letter on the profile */
+html[data-theme] body .letterCard{display:block;width:100%;text-align:left;padding:22px 22px 16px;margin:18px 0;border:0;border-radius:23px;background:radial-gradient(110% 120% at 90% -10%,#5a4530 0,#2a2119 40%,#12100e 100%);box-shadow:inset 0 0 0 1px #f0d9b61f;color:#f7f2ea!important}
+html[data-theme] body .letterCard p{font-size:20px;line-height:1.38;letter-spacing:-.028em;margin:9px 0 8px;color:#f7f2ea!important}
+html[data-theme] body .letterCard small{color:#d9bf98!important;text-transform:none;letter-spacing:0;font-size:14px}
+html[data-theme] body .letterCard span{display:flex;align-items:center;gap:7px;min-height:34px;font-weight:570;color:#f7f2ea!important}
+.letterCard.sealed p{-webkit-mask-image:linear-gradient(#000 30%,#0002);mask-image:linear-gradient(#000 30%,#0002)}
+
+/* ---------- Memories ---------- */
+html body .memoLine{display:block;width:100%;min-height:40px;padding:0 0 8px;text-align:left;font-size:15px;line-height:1.4;font-weight:450;color:var(--quiet)!important;overflow-wrap:anywhere}
+.memory textarea{font-family:inherit;width:100%;box-sizing:border-box;font-size:16px;line-height:1.45}
+.memoryCard{display:flex;align-items:center;gap:16px;margin:4px 0 22px;padding:15px;border-radius:23px;background:var(--surface);border:1px solid var(--rule)}
+html body .memoryBottle{flex:none;width:84px;padding:0}
+html body .memoryBottle .bottle{height:98px;border-radius:16px;margin:0}
+.memoryCard div:last-child{min-width:0}
+.memoryCard :is(small,span){color:var(--quiet);text-transform:none;letter-spacing:0;font-size:14px!important}
+html body .memoryCard p{margin:3px 0 4px;font-size:18px;line-height:1.35;letter-spacing:-.025em;overflow-wrap:anywhere;color:var(--text)}
+
+/* ---------- Adding, the diary and the scent page ---------- */
+.addRow{position:relative}
+.addRow .ownedTick{display:none}
+html body .addRow .scentRow{padding-right:58px}
+html body .addOne{position:absolute;right:0;bottom:16px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:var(--control);border:1px solid var(--control-line);color:var(--text)}
+html body .addOne[aria-pressed=true]{background:#12191e;color:#fff!important;border-color:transparent}
+html[data-theme=Dark] body .addOne[aria-pressed=true]{background:#b9e2ff;color:#102438!important}
+.addOne:disabled{opacity:.5}
+.addOwn{display:block;min-height:44px;margin:2px auto 6px}
+.diarySearch,html body .logger .logDate{width:100%;box-sizing:border-box;font-size:16px;margin:4px 0 12px}
+.logger .logDate[hidden]{display:none}
+.detail .saveBar .chip{flex:none;min-height:50px;padding-inline:16px}
+.collection .discoverTitle .chip{display:inline-flex;align-items:center;gap:6px;min-height:44px}
+/* The small message was see-through, which turned gray and muddy on dark screens. */
+html[data-theme=Dark] body #toast{background:#e9f4fc;color:#102030;border-color:transparent}
+.detail .saveBar .pill{white-space:nowrap}
+@media(max-width:360px){.detail .saveBar :is(.pill,.chip){padding-inline:12px;font-size:15px}}
+html[data-theme] body dialog.lounge.lounge input:focus{outline:1.5px solid #d9bf98!important;outline-offset:0;border-color:transparent!important}

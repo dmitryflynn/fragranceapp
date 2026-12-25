@@ -201,20 +201,12 @@ html .brandRef .refLogo,.houseMark,.cardMark img{mix-blend-mode:normal}
 .sourcing{--divider:#cbd9e2;--hint:#435c6b;overflow-wrap:anywhere;padding-bottom:22px}
 html[data-theme=Dark] .sourcing{--divider:#3c4d59;--hint:var(--quiet)}
 .detail .sourcing p,.sourcing small{font:450 14px/1.45 DM,system-ui,sans-serif;color:var(--hint);margin:0 0 10px}
-.sourcing a,.shopCompare{display:flex;align-items:center;justify-content:space-between;gap:12px;color:inherit;font-weight:620;text-decoration:none;text-align:left;padding:13px 0;border-bottom:1px solid var(--divider);width:100%}
+.sourcing a{display:flex;align-items:center;justify-content:space-between;gap:12px;color:inherit;font-weight:620;text-decoration:none;text-align:left;padding:13px 0;border-bottom:1px solid var(--divider);width:100%}
 .sourcing a svg{transform:rotate(-45deg)}
 .sourcing svg{flex:none}
 .sourcing :is(a,button) small{display:block;margin:2px 0 0}
-.sourcing .shopCompare{background:var(--surface,#ecf5fb);border:1px solid var(--divider);border-radius:18px;margin:12px 0;padding:14px}
 .sourcing summary{font-weight:600;padding:16px 0;cursor:pointer}
-.costGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.costGrid fieldset{min-width:0;border:0;margin:0;padding:0}
-.costGrid legend,.costResult{font-weight:650;padding:0}
-.costGrid label,.costGrid output{display:block;font-size:14px;margin-top:10px}
-.panel .costGrid input{display:block;box-sizing:border-box;width:100%;min-width:0;min-height:46px;margin-top:5px;border:1px solid #8296a2;border-radius:12px;font-size:16px;padding:10px;color:inherit}
-.costResult{margin-top:12px}
 .sourcing :is(a,summary,input):focus-visible{outline:2px solid currentColor;outline-offset:2px}
-html[data-theme=Dark] .panel .costGrid input{border-color:#8296a2!important}
 .sourcing :is(a,button) small{letter-spacing:normal}
 
 /* Note detail and monthly wear diary */
@@ -240,12 +232,12 @@ body dialog.lens[open]{display:grid;gap:20px;padding:22px;border-radius:26px;ove
 .monthCard{padding:19px;border-radius:25px;background:linear-gradient(135deg,#f1f9ff,#d8edfc);color:var(--ink);border:1px solid var(--rule);margin-bottom:10px}
 html[data-theme=Dark] .monthly{--ink:#f3f7fa;--hint:#b7ccda;--tick:#466071;--accent:#a8dfff}
 html[data-theme=Dark] .monthCard{background:linear-gradient(135deg,#1c3244,#15212d)}
-.monthTitle,.monthly .gapLink,.logPicker button,.monthLead,.monthly .reportAction{display:flex;align-items:center;gap:10px;text-align:left;width:100%;justify-content:space-between}
+.monthTitle,.monthly .gapLink,.monthLead,.monthly .reportAction{display:flex;align-items:center;gap:10px;text-align:left;width:100%;justify-content:space-between}
 .monthTitle h2{font-size:clamp(1.2rem,5.6vw,1.5rem);line-height:1.2}
 .monthTitle>span{font-size:.875rem;font-variant-numeric:tabular-nums;color:var(--hint)}
 .monthStats{display:grid;grid-template-columns:1fr 1fr min(37%,108px);align-items:center;margin:16px 0;gap:4px}
 .monthStats strong{display:block;letter-spacing:-.055em;font-weight:550;font-size:clamp(1.8rem,9.6vw,2.7rem);line-height:1.15}
-.monthStats span,.monthLead,.monthly .gapLink small,.logPicker small{display:block;font-size:.875rem;color:var(--hint);font-weight:500}
+.monthStats span,.monthLead,.monthly .gapLink small{display:block;font-size:.875rem;color:var(--hint);font-weight:500}
 .monthRing{position:relative;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .monthRing svg{position:absolute;inset:0;width:100%;stroke:var(--tick);stroke-width:4;stroke-linecap:round}
 .monthRing .worn{stroke:var(--accent);stroke-width:6}
@@ -255,17 +247,15 @@ html[data-theme=Dark] .monthCard{background:linear-gradient(135deg,#1c3244,#1521
 .monthly .monthCard p{color:var(--hint);margin:8px 0 0}
 .monthLead{display:flex;justify-content:flex-start;border-top:1px solid var(--rule);padding-top:14px}
 .monthLead strong{font-size:1.1rem;text-transform:capitalize;display:block;color:var(--ink)}
-.monthly .reportAction,.monthly .logPicker summary{margin-top:16px;background:var(--ink);color:var(--surface)!important;border-radius:24px;padding:12px 17px;min-height:46px;font-size:.95rem}
-.monthly .logPicker>div{max-height:225px;overflow:auto}
-.monthly .gapLink,.logPicker button{padding:13px 2px;font-weight:600;overflow-wrap:anywhere}
-.monthly .gapLink small,.logPicker small{margin-top:3px}
-.monthly>details,.logPicker button{border-top:1px solid var(--rule)}
+.monthly .reportAction{margin-top:16px;background:var(--ink);color:var(--surface)!important;border-radius:24px;padding:12px 17px;min-height:46px;font-size:.95rem}
+.monthly .gapLink{padding:13px 2px;font-weight:600;overflow-wrap:anywhere}
+.monthly .gapLink small{margin-top:3px}
+.monthly>details{border-top:1px solid var(--rule)}
 .monthly>details{margin:0}
 .monthly>details summary{padding:13px 0}
 @media(max-width:355px){body dialog.lens[open]{padding:17px}.lensHead{gap:9px;grid-template-columns:48px minmax(0,1fr) 44px}.lensArt,.lensArt .notePhoto{width:48px;height:48px}.monthCard{padding:15px}}
-html[data-theme=Dark] body .monthly :is(.logPicker summary,.reportAction){color:#112838!important;background:#bfE4ff}
-body main .monthly .logPicker summary:after{background:currentColor;mask:var(--chevron) no-repeat center/contain;-webkit-mask:var(--chevron) no-repeat center/contain}
-.monthly :is(.gapLink,.logPicker) small{text-transform:none;letter-spacing:normal}
+html[data-theme=Dark] body .monthly :is(.reportAction){color:#112838!important;background:#bfE4ff}
+.monthly :is(.gapLink) small{text-transform:none;letter-spacing:normal}
 
 /* Collector navigation and device preferences */
 body[data-page=Settings] header .circle.return{left:0;right:auto}
@@ -620,7 +610,7 @@ html body .leanPick small{display:block;margin-top:8px;text-transform:none;lette
 .settingsPage .analysis summary{min-height:50px;display:flex;align-items:center}
 
 /* Custom fragrance */
-body[data-page=Custom] header .circle.return{left:0;right:auto}
+body:is([data-page=Custom],[data-page=Add]) header .circle.return{left:0;right:auto}
 .customForm label{display:block;margin:14px 0 0;font-weight:550}
 .customForm :is(input,select){display:block;width:100%;margin-top:7px;font-weight:400}
 .customForm details{margin:18px 0 4px}
@@ -676,5 +666,4 @@ html[data-theme=Dark] .logGrid button[aria-pressed=true]:before{box-shadow:inset
 .logGrid button:active .art.bottle{opacity:.75}
 .logGrid .muted{grid-column:1/-1}
 .logger>.chip.wide{flex:none;margin-top:14px}
-#rotation .pill+.chip.wide{margin-top:8px}
 @media(max-height:640px){html body dialog.logger{max-height:88dvh;padding:12px 14px}html body .logger h2{font-size:20px}.logger .profileTabs,.logger .logSearch{margin-bottom:8px}.logger .profileTabs button,html body .logger .logSearch{min-height:40px;height:40px}.logger>.chip.wide{margin-top:8px}}

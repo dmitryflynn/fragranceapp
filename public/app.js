@@ -3,7 +3,16 @@ const $=s=>document.querySelector(s),main=$('main'),icons={
  Discover:'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M16 8L13 13L8 16L11 11Z',
  Add:'M4 12H20M12 4V20',Shelf:'M3 20H21M4 17V7H10V17ZM6 4H8M14 17V10H20V17ZM16 7H18',
  Profile:'M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7M4 21A8 7 0 0 1 20 21',
- heart:'M12 20.6C10.2 19.1 3 14.2 3 8.9A4.95 4.95 0 0 1 12 6.1A4.95 4.95 0 0 1 21 8.9C21 14.2 13.8 19.1 12 20.6Z',search:'M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10M15 15L21 21',right:'M4 12H20M14 6L20 12L14 18',back:'M20 12H4M10 6L4 12L10 18',star:'M10 4Q10 13 2 13Q10 13 10 22Q10 13 18 13Q10 13 10 4M19 2V8M16 5H22'}
+ heart:'M12 20.6C10.2 19.1 3 14.2 3 8.9A4.95 4.95 0 0 1 12 6.1A4.95 4.95 0 0 1 21 8.9C21 14.2 13.8 19.1 12 20.6Z',search:'M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10M15 15L21 21',right:'M4 12H20M14 6L20 12L14 18',back:'M20 12H4M10 6L4 12L10 18',star:'M10 4Q10 13 2 13Q10 13 10 22Q10 13 18 13Q10 13 10 4M19 2V8M16 5H22',
+ // Premium. Drawn on the same grid and line weight as the rest.
+ Premium:'M9.5 3H14.5V7H9.5ZM9.5 7L7 10.5V21H17V10.5L14.5 7M7 14.5H17',
+ Ask:'M12 3C12 3 5 10.4 5 15A7 7 0 0 0 19 15C19 10.4 12 3 12 3ZM12 18.4A3.4 3.4 0 0 1 8.6 15',
+ Verdict:'M3.5 11.5V4.5A1 1 0 0 1 4.5 3.5H11.5L20.5 12.5L12.5 20.5ZM8 8H8.01',
+ Letter:'M3 6H21V18.5H3ZM3.4 6.6L12 13.4L20.6 6.6',
+ Layer:'M15 12A6 6 0 1 1 3 12A6 6 0 1 1 15 12M21 12A6 6 0 1 1 9 12A6 6 0 1 1 21 12',
+ Scan:'M3 8V4H7M17 4H21V8M21 16V20H17M7 20H3V16M10.3 7H13.7V10H10.3ZM10.3 10L8.8 11.6V17H15.2V11.6L13.7 10',
+ Gift:'M4.5 11.5V20.5H19.5V11.5M3 7.5H21V11.5H3ZM12 7.5V20.5M12 7.5C8.6 7.5 6.9 6 7.6 4.5C8.5 2.6 12 4 12 7.5C12 4 15.5 2.6 16.4 4.5C17.1 6 15.4 7.5 12 7.5',
+ Card:'M3 6H21V18.5H3ZM3 10.2H21M6.5 14.8H10',Plan:'M4 8H19M15.5 4.5L19 8L15.5 11.5M20 16H5M8.5 12.5L5 16L8.5 19.5'}
 const icon=(k,w=23,f=false)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="${f?'currentColor':'none'}"><path d="${icons[k]}"/></svg>`
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const norm=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')
@@ -48,7 +57,10 @@ function returnProfile(){
  page='Profile';render();scrollTo(0,returnPosition)
  $('#profileSettings').focus({preventScroll:true})
 }
-function go(p){if(p==='Profile'&&page!=='Settings')profileSection='Overview'
+// Adding can start from any of the three lists, and Back returns to where it started.
+let addTo='Shelf',addFrom='Home'
+function go(p,list='Shelf'){if(p==='Add'){addTo=list;if(!['Add','Custom'].includes(page))addFrom=page}
+ if(p==='Profile'&&page!=='Settings')profileSection='Overview'
  if(p==='Custom'){if(page!=='Custom')customFrom=page}else{customName='';customSearch=null}
   browseAll=false;rotationIndex=0;offset=0;storeQuery='';storeSort='Recent';compareId="";deck=null;slide=0;exactNote="";pending++;trail=[];page=p;detail=q=family=gender=season='';limit=30;render();scrollTo(0,0);enter()}
 async function openItem(id){
@@ -59,7 +71,7 @@ async function openItem(id){
  trail.push([detail,scrollY,detailSection]);detailSection='Scent';detail=id;render();main.focus({preventScroll:true});scrollTo(0,0);enter()
 }
 let customFrom='Shelf'
-function back(){if(['Settings','Friends'].includes(page)&&!detail)return returnProfile();if(page==='Custom'&&!detail)return leaveCustom();pending++;let [id,y,section='Scent']=trail.pop()||['',0];detailSection=section;detail=id;if(!id&&['Discover','Add'].includes(page))offset=y;render();scrollTo(0,y);enter()}
+function back(){if(['Settings','Friends'].includes(page)&&!detail)return returnProfile();if(page==='Custom'&&!detail)return leaveCustom();if(page==='Add'&&!detail)return go(addFrom);pending++;let [id,y,section='Scent']=trail.pop()||['',0];detailSection=section;detail=id;if(!id&&['Discover','Add'].includes(page))offset=y;render();scrollTo(0,y);enter()}
 function preview(r,why=''){
  const id=r[8],owned=state.Shelf.includes(id)
  const meta=[r[9],r[2]].filter(Boolean).join(' · ')
@@ -92,10 +104,33 @@ function results(){
  searchTimer=setTimeout(()=>{if(!host.isConnected||$('.directory[open]'))return
  ask({mode:'search',skip:compareId,exactNote,q,family,gender,season,start:limit-30},d=>{
  if(d.error){host.innerHTML='<button class=chip onclick="results()">Retry search</button>';return}
- host.innerHTML=`<p role=status aria-live=polite class=muted>${d.count.toLocaleString()} fragrance${d.count===1?'':'s'}${d.count?' · '+(limit-29)+'–'+Math.min(limit,d.count):''}</p>${d.out.map(r=>preview(r)).join('')}<div class="row section">${limit>30?'<button class=chip onclick="paginate(-30)">Previous</button>':''}${limit<d.count?'<button class=pill onclick="paginate(30)">Next 30</button>':''}</div>${!d.count&&page!=='Add'?manual():''}`
+ host.innerHTML=`<p role=status aria-live=polite class=muted>${d.count?`${d.count.toLocaleString()} fragrance${d.count===1?'':'s'} · ${limit-29}–${Math.min(limit,d.count)}`:'No matches. Check the spelling, or add it yourself.'}</p>${brandHit(d.out)}${d.out.map(r=>page==='Add'?addRow(r):preview(r)).join('')}<div class="row section">${limit>30?'<button class=chip onclick="paginate(-30)">Previous</button>':''}${limit<d.count?'<button class=pill onclick="paginate(30)">Next 30</button>':''}</div>${!d.count&&page!=='Add'?manual():''}`
+ if(!d.count)$('#presets [onclick^=saveFilter]')?.remove() // Nothing worth saving.
  if(offset){scrollTo(0,offset);offset=0}
  })
  },q?130:0)
+}
+// Typing a brand should lead to the brand, not only to its bottles.
+function brandHit(rows){
+ const key=norm(q)
+ if(page!=='Discover'||compareId||limit>30||key.length<3)return ''
+ const name=rows.map(r=>r[1]).find(b=>norm(b).startsWith(key))
+ return name?`<button type=button class=toolRow data-house="${esc(name)}" onclick="visitHouse(this.dataset.house)"><span>All ${esc(tidyName(name))}</span>${icon('right',18)}</button>`:''
+}
+// On the Add screen a bottle goes straight in with its plus. Tapping the row still opens it.
+const addMark=has=>has?`<svg width=20 height=20 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round aria-hidden=true><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`:icon('Add',20)
+function addRow(r){
+ const id=r[8],has=state[addTo].includes(id)
+ return `<div class=addRow>${preview(r)}<button type=button class=addOne aria-pressed=${has} aria-label="${esc((has?'Added ':'Add ')+r[0]+' by '+r[1])}" onclick="quickAdd('${id}',this)">${addMark(has)}</button></div>`
+}
+async function quickAdd(id,button){
+ if(state[addTo].includes(id))return openItem(id)
+ button.disabled=true
+ try{await loadRow(id)}catch{return message('Could not add this scent. Check your connection.')}finally{button.disabled=false}
+ // The list, the search and the scroll position all stay, so the next one is one tap away.
+ toggle(addTo,id,true)
+ const has=state[addTo].includes(id)
+ button.setAttribute('aria-pressed',String(has));button.setAttribute('aria-label',(has?'Added ':'Add ')+map[id][0]+' by '+map[id][1]);button.innerHTML=addMark(has)
 }
 function paginate(n){limit+=n;scrollTo(0,0);results()}
 function filters(){return '<div class="row filters">'+[['gender','All genders',gender,['women','men','unisex']],['season','All seasons',season,seasons]].map(([key,label,current,values])=>`<select aria-label="${key}" onchange="${key}=this.value;limit=30;results()"><option value="">${label}</option>${values.map(v=>`<option value="${v}" ${v===current?'selected':''}>${v[0].toUpperCase()+v.slice(1)}</option>`).join('')}</select>`).join('')+'</div>'}
@@ -125,7 +160,7 @@ function details(){
  <div class="portrait" style="position:relative">${art(detail)}${owned?onShelf():''}${photoControls()}</div>
  <button class=houseLink onclick="visitHouse(map[detail][1])">${brandRef(r[1],'display')}${icon("right",15)}</button>${scentTitle(r[0],r[1],'h1')}
  <p class="scentMeta muted">${[r[9],r[2]].filter(Boolean).map(esc).join(' · ')}</p>
- ${studio(r)}
+ ${studio(r)}${advisorRow(r)}
  <div class="profileTabs fragranceTabs" role=group aria-label="Fragrance sections">${['Scent','My log','Explore'].map(t=>`<button aria-pressed="${detailSection===t}" onclick="switchDetail(this)">${t}</button>`).join('')}</div>
  <section data-scent-panel="Scent" ${detailSection==='Scent'?'':'hidden'}>
  ${fitCard(r)}${discoveryContext(r)}${accordChart(r)}
@@ -141,9 +176,10 @@ function details(){
  <section data-scent-panel="Explore" ${detailSection==='Explore'?'':'hidden'}>
  <button class="chip wide" onclick="pickSecond()">Compare with another scent ${icon('right',16)}</button>
  ${shelfSpotlight(r)}
- <h2>Similar fragrances</h2><div id=matches></div>${whereToGet(r)}</section></div>`
+ ${owned?'':whereToGet(r)}<h2>Similar fragrances</h2><div id=matches></div>${owned?whereToGet(r):''}</section></div>`
 }
-function toggle(k,id){
+// `stay` leaves the screen as it is, for adding several in a row.
+function toggle(k,id,stay=false){
  const has=state[k].includes(id)
  if(has&&k==='Shelf'&&!confirm('Remove '+map[id][0]+' from your shelf? Your wear history, bottle details and notes will stay.'))return
  if(!setCollection(state,k,id))return
@@ -166,7 +202,7 @@ function toggle(k,id){
   })
   return
  }
- deck=null;slide=0;render()
+ deck=null;slide=0;if(!stay)render()
  if(moment)wearMoment(id,true)
 }
 const wishLabel=id=>(state.Wishlist.includes(id)?'Remove ':'Add ')+map[id][0]+(state.Wishlist.includes(id)?' from wishlist':' to wishlist')
@@ -187,7 +223,7 @@ function card(id,list=false,why=''){
 // question or offer, today's picks, and then friends and the Friday drop.
 function home(){
  const wear=rotationCard(),prompt=homePrompt()
- return `${wear}${wear?prompt:''}<div id=cover>${todaysCover()}</div>${wear?'':prompt}${friendsStrip()}${dropCard()}`
+ return `${wear}${state.Shelf.length?askRow():`<button type=button class=toolRow onclick="go('Add')">${icon('Add',22)}<span>Add your first bottle</span>${icon('right',18)}</button>`}${memoryCard()}${wear?prompt:''}<div id=cover>${todaysCover()}</div>${wear?'':prompt}${friendsStrip()}${dropCard()}`
 }
 function todaysCover(){
 const profile=makeProfile(tasteProfile())
@@ -227,7 +263,7 @@ function selectFamily(button){
   chip.setAttribute('aria-pressed',String(chip===button))
  }
 }
-function browse(){return `<div class=panel><div class=discoverTitle><h1>${compareId?'Choose a scent':page==='Add'?'Add to shelf':'Discover'}</h1>${page==='Discover'&&!compareId?'<button class=chip onclick="brandDirectory()">Brands '+icon('right',18)+'</button>':''}</div>${compareBanner()}<div class=finder>${icon("search",20)}<input type=search placeholder="Fragrance, brand or note" aria-label="Search" value="${esc(q)}" oninput="exactNote='';q=this.value;limit=30;results()"></div>${page==='Add'?manual():''}${filters()}<div class="chips filterRail">${['',...(family&&!families.includes(family)?[family]:[]),...families].map(f=>`<button class="chip ${family===f?'active':''}" aria-pressed="${family===f}" data-family="${esc(f)}" onclick="family=this.dataset.family;browseAll=!family;limit=30;selectFamily(this);results()">${esc(f||'All')}</button>`).join('')}</div><div id=presets></div><div id=results></div></div>`}
+function browse(){return `<div class=panel><div class=discoverTitle><h1>${compareId?'Choose a scent':page==='Add'?'Add to '+addTo.toLowerCase():'Discover'}</h1>${page==='Discover'&&!compareId?'<button class=chip onclick="brandDirectory()">Brands '+icon('right',18)+'</button>':''}</div>${compareBanner()}<div class=finder>${icon("search",20)}<input type=search placeholder="Fragrance, brand or note" aria-label="Search" value="${esc(q)}" oninput="exactNote='';q=this.value;limit=30;results()"></div>${page==='Add'?`${addTo==='Shelf'?scanRow():''}<button class="link addOwn" onclick="customSearch={page,filter:currentFilter()};addCustom(q)">Can’t find it? Add it yourself</button>`:`${filters()}<div class="chips filterRail">${['',...(family&&!families.includes(family)?[family]:[]),...families].map(f=>`<button class="chip ${family===f?'active':''}" aria-pressed="${family===f}" data-family="${esc(f)}" onclick="family=this.dataset.family;browseAll=!family;limit=30;selectFamily(this);results()">${esc(f||'All')}</button>`).join('')}</div>`}<div id=presets></div><div id=results></div></div>`}
 function profile(){return `<div class="panel personalpage">${personalPage()}</div>`}
 // Only the name and brand are needed. The rest helps scores and can wait, so it is
 // folded away. `create` reads fields by name, so their order here is free to change.
@@ -255,7 +291,7 @@ function create(e){
  register(r);state.custom.unshift(r);state.Shelf.unshift(r[8]);customName='';save('');go('Shelf');wearMoment(r[8],true)
 }
 function render(){serial++;clearTimeout(searchTimer);
-$('#tools').innerHTML=!detail&&page==='Profile'?`<button class="circle find" id=profileSettings aria-label="Settings" onclick="openSettings()"><svg width=23 height=23 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden=true><path d="M10 2h4l.6 2.5 2 .9L19 4l2.5 3.8-1.9 1.9.3 2.4 2.1 1.5-1.6 4.1-2.7-.3-1.7 1.5-.2 2.6h-7.6L8 19l-1.7-1.6-2.7.3L2 13.6l2.1-1.5.3-2.4-1.9-1.9L5 4l2.4 1.4 2-.9Z"/><circle cx=12 cy=12 r=3.6 /></svg></button>`:!detail&&['Settings','Friends','Custom'].includes(page)?`<button class="circle return" aria-label="${page==='Custom'?'Back':'Back to profile'}" onclick="back()">${icon('back')}</button>`:(detail?`<button class="circle return" aria-label="Back" onclick="back()">${icon('back')}</button>`:'')+(detail||!['Discover','Add'].includes(page)?`<button class="circle find" aria-label="Search fragrances" onclick="go('Discover');document.querySelector('.finder input').focus()">${icon('search')}</button>`:'')
+$('#tools').innerHTML=!detail&&page==='Profile'?`<button class="circle find" id=profileSettings aria-label="Settings" onclick="openSettings()"><svg width=23 height=23 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden=true><path d="M10 2h4l.6 2.5 2 .9L19 4l2.5 3.8-1.9 1.9.3 2.4 2.1 1.5-1.6 4.1-2.7-.3-1.7 1.5-.2 2.6h-7.6L8 19l-1.7-1.6-2.7.3L2 13.6l2.1-1.5.3-2.4-1.9-1.9L5 4l2.4 1.4 2-.9Z"/><circle cx=12 cy=12 r=3.6 /></svg></button>`:!detail&&['Settings','Friends','Custom','Add'].includes(page)?`<button class="circle return" aria-label="${['Custom','Add'].includes(page)?'Back':'Back to profile'}" onclick="back()">${icon('back')}</button>`:(detail?`<button class="circle return" aria-label="Back" onclick="back()">${icon('back')}</button>`:'')+(detail||!['Discover','Add'].includes(page)?`<button class="circle find" aria-label="Search fragrances" onclick="go('Discover');document.querySelector('.finder input').focus()">${icon('search')}</button>`:'')
 window.dock(page==="Settings"||page==="Friends"?"Profile":page==="Samples"?"Shelf":page,icon,go,openLogger);document.querySelector("body > .save")?.remove()
 document.body.dataset.page=detail?'detail':page;let shelf=page==='Shelf'
 if(detail.startsWith('house:')){showHouse(detail.slice(6));return}
