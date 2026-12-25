@@ -83,7 +83,7 @@ function logWear(id=detail,day=localDay()){
 function journal(){
  const log=state.wears||[]
  const top=ranking(log.map(x=>x.id))[0]
- const line=(x,i)=>`<div class=wearItem><div class=wear><button onclick="openItem('${x.id}')">${scentRef([x.name,x.brand],dayLabel(x.day))}</button><button aria-label="Remove wear" onclick="eraseWear(${i})">×</button></div>${memoLine(x,i)}</div>`
+ const line=(x,i)=>`<div class=wearItem><div class=wear><button onclick="openItem('${x.id}')">${scentRef([x.name,x.brand],dayLabel(x.day))}</button><button aria-label="Remove wear" onclick="eraseWear(${i})">${icon('close',18)}</button></div>${memoLine(x,i)}</div>`
  return ` <section class=analysis><div class=row><h2>Wear diary</h2>${state.Shelf.length||state.Samples.length?'<button class=link onclick="openLogger()">Add</button>':''}</div>${log.length?`<p>${log.length} ${log.length===1?'wear':'wears'} · ${new Set(log.map(x=>x.id)).size} distinct scents</p>${top[1]>1?`<p>Most worn · ${inlineScent([log.find(x=>x.id===top[0]).name,log.find(x=>x.id===top[0]).brand])} (${top[1]})</p>`:''}${log.slice(0,3).map(line).join('')}${log.length>3?`<details><summary>Earlier wears</summary>${log.length>12?'<input type=search class=diarySearch aria-label="Search your diary" placeholder="Search your diary" autocomplete=off oninput="searchDiary(this)">':''}${log.slice(3).map((x,i)=>line(x,i+3)).join('')}</details>`:''}`:'<p>Tap “Wear today” on a fragrance to start your diary.</p>'}</section>`
 }
 // Finds a scent, brand, date or memory. Rows are hidden, not redrawn, so typing stays quick.
@@ -121,7 +121,7 @@ function pickSecond(){
  go('Discover');compareId=id;render();$('.finder input').focus()
 }
 function compareBanner(){
- return compareId?`<div class=insight><small>Comparing with</small><div class=wear><button onclick="endCompare()">${scentRef(map[compareId])}</button><button aria-label="Cancel comparison" onclick="endCompare()">×</button></div><p>Tap a result to compare.</p></div>`:''
+ return compareId?`<div class=insight><small>Comparing with</small><div class=wear><button onclick="endCompare()">${scentRef(map[compareId])}</button><button aria-label="Cancel comparison" onclick="endCompare()">${icon('close',18)}</button></div><p>Tap a result to compare.</p></div>`:''
 }
 function endCompare(id=compareId){
  compareId='';openItem(id)
@@ -136,7 +136,7 @@ async function compareTo(id){
  const pair=(label,fn)=>`<div class=pair><small>${label}</small><div class=duo>${rows.map((r,i)=>`<div>${esc(fn(r,i)||'—')}</div>`).join('')}</div></div>`
  const d=document.createElement('dialog')
  d.className='compare';d.setAttribute('aria-label','Compare fragrances')
- d.innerHTML=`<div class=row><h2 id=compareTitle>Compare</h2><button class=circle aria-label="Close comparison" onclick="this.closest('dialog').close()">×</button></div>
+ d.innerHTML=`<div class=row><h2 id=compareTitle>Compare</h2><button class=circle aria-label="Close comparison" onclick="this.closest('dialog').close()">${icon('close',18)}</button></div>
  <div class="duo bottles">${rows.map(r=>`<button onclick="this.closest('dialog').close();if(detail!=='${r[8]}')endCompare('${r[8]}')">${bottleImage(r[8],r)}${scentRef(r)}</button>`).join('')}</div>
  <section class=insight><small>Shared notes</small>${known&&shared.length?`<div class=ingredients>${shared.map(noteTile).join('').replaceAll('browseIngredient','this.closest("dialog").close();browseIngredient'.replaceAll('"',"'"))}</div>`:`<p>${known?'No listed notes in common.':'Missing note data.'}</p>`}</section>
  ${compareInsights(rows,pair)}
@@ -173,7 +173,7 @@ function brandDirectory(){
  const d=document.createElement('dialog')
  d.className='compare directory'
  d.setAttribute('aria-label','Brands')
- d.innerHTML=`<div class=row><h2 id=brandsTitle>Brands</h2><button class=circle aria-label="Close brands" onclick="this.closest('dialog').close()">×</button></div><input type=search placeholder="Search brands" aria-label="Search brands"><div id=directoryList>Loading brands…</div>${brandNotice()}`
+ d.innerHTML=`<div class=row><h2 id=brandsTitle>Brands</h2><button class=circle aria-label="Close brands" onclick="this.closest('dialog').close()">${icon('close',18)}</button></div><input type=search placeholder="Search brands" aria-label="Search brands"><div id=directoryList>Loading brands…</div>${brandNotice()}`
  d.setAttribute('aria-labelledby','brandsTitle');document.body.append(d);d.showModal()
  const search=d.querySelector('input'),list=d.querySelector('#directoryList')
  d.onclose=()=>{d.remove();if(!detail&&page==='Discover'&&$('#results')?.querySelector('.skeleton'))results()}

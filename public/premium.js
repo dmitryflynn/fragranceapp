@@ -21,7 +21,9 @@ const premiumLimits={ask:{free:3,member:300},scan:{free:10,member:100},buy:{free
 
 // ---------- Who has Premium ----------
 // status is free, trial, member, canceled (paid up, not renewing), pastdue or ended.
-const premiumDefault={status:'free',plan:'year',ends:'',started:''}
+// `ends` is the day it renews or stops. `next` is a plan change waiting for that day.
+// `starts` is the first charge for someone who joined during their trial.
+const premiumDefault={status:'free',plan:'year',ends:'',started:'',next:'',starts:''}
 function membership(){
  let saved
  try{saved=JSON.parse(local.get('premium'))}catch{}
@@ -36,7 +38,8 @@ const setMembership=change=>local.put('premium',JSON.stringify({...membership(),
 const isPremium=()=>['trial','member','canceled','pastdue'].includes(membership().status)
 const daysLeft=m=>Math.max(0,daysApart(m.ends,localDay()))
 const dayAhead=n=>dayBefore(localDay(),-n)
-const longDay=day=>new Date(day+'T12:00:00Z').toLocaleDateString('en-US',{month:'long',day:'numeric',timeZone:'UTC'})
+// The year only shows when the day is far enough away to be unclear.
+const longDay=day=>new Date(day+'T12:00:00Z').toLocaleDateString('en-US',{month:'long',day:'numeric',...(daysApart(day,localDay())>180?{year:'numeric'}:{}),timeZone:'UTC'}).replace(' ','\u00a0')
 const nextMonthDay=()=>{const d=new Date();return longDay(localDay(new Date(d.getFullYear(),d.getMonth()+1,1)))}
 
 // ---------- Monthly use ----------
@@ -55,21 +58,23 @@ function countUse(tool,key=String(Date.now())){
 // True when the tool can open. Otherwise it shows why, and what they can do about it.
 function mayUse(tool,key=''){
  if(usesLeft(tool)||alreadyUsed(tool,key))return true
- if(isPremium())message('That’s the limit for this month. It resets on '+nextMonthDay()+'.')
- else openPremium(tool)
+ isPremium()?memberLimit(tool):openPremium(tool)
  return false
 }
 
 // ---------- Payments go here ----------
 // 1. Send them to the payment page, then show welcomePremium() when they come back.
 async function startCheckout(plan){
- setMembership({status:'member',plan,ends:dayAhead(plan==='year'?365:30),started:localDay()})
+ const m=membership(),length=plan==='year'?365:30
+ // Joining during a trial doesn't cut it short. The first charge waits until it ends.
+ const early=m.status==='trial'&&m.ends>localDay()
+ setMembership({status:'member',plan,next:'',starts:early?m.ends:'',ends:early?m.ends:dayAhead(length),started:m.started||localDay()})
  welcomePremium()
 }
-// 2. The payment company's own page for cards and receipts.
-async function openBilling(){message('This opens once payments are connected.')}
+// 2. The payment company's own page for cards and receipts. Returns false until it exists.
+async function openBilling(){return false}
 // 3. Stop the plan from renewing. They keep what they paid for.
-async function endRenewal(){setMembership({status:'canceled'})}
+async function endRenewal(){setMembership({status:'canceled',next:''})}
 
 // ---------- The lit room ----------
 // Everything Premium happens in the same room as the wear moment, with a real bottle in
@@ -123,6 +128,7 @@ function premiumRoom(label,html,ids=[],from=null){
  }
  return Object.assign(d,{words,light})
 }
+const roomClose=()=>`<button type=button class=roomClose data-close aria-label=Close>${icon('close',21)}</button>`
 // One cut-out bottle, or several standing on the same line.
 async function roomPhoto(ids){
  if(ids.length>2){
@@ -170,23 +176,28 @@ function favoriteBottle(){
 // ---------- The offer ----------
 // Why they are here changes the first lines. Nothing else on the page changes.
 const premiumPromise='It knows every bottle you own. Ask it what to wear, what to buy and what you’ve forgotten.'
+const toolWords={ask:'questions',scan:'scans',buy:'verdicts',layer:'pairings'}
+function memberLimit(tool){
+ premiumRoom('Monthly limit',`<h2 class=long>That’s every one of this month’s ${toolWords[tool]}.</h2><p class=roomLine>You have ${premiumLimits[tool].member} a month. They return on ${nextMonthDay()}, and everything else is still open.</p><div class="roomFoot one"><button type=button data-close>Close</button></div>`,[favoriteBottle()])
+}
 const premiumReasons={
  ask:()=>['That’s your three for the month.','They return on '+nextMonthDay()+'.'],
  buy:()=>['You’ve used this month’s verdict.','It returns on '+nextMonthDay()+'.'],
  layer:()=>['You’ve used this month’s pairings.','They return on '+nextMonthDay()+'.'],
  scan:()=>['You’ve used this month’s scans.','They return on '+nextMonthDay()+'.'],
  letter:()=>['Your month, in writing.','A new letter on the first of every month, about what you wore and what you missed.'],
- ended:()=>['Welcome back.',premiumPromise]
+ ended:()=>['Welcome back.',premiumPromise],
+ trial:m=>[daysLeft(m)?`Yours until ${longDay(m.ends)}.`:'Yours until tonight.','Stay, and your advisor keeps everything it has learned. Nothing is charged before then.']
 }
 function openPremium(reason=''){
  const m=membership()
  if(['member','canceled','pastdue'].includes(m.status))return managePremium()
- const [title,line]=premiumReasons[reason]?.()||['Your private fragrance advisor.',premiumPromise]
+ const [title,line]=premiumReasons[m.status==='trial'?'trial':m.status==='ended'&&!reason?'ended':reason]?.(m)||['Your private fragrance advisor.',premiumPromise]
  let plan='year'
- const terms=()=>`${premiumPlans[plan].price} each ${premiumPlans[plan].each} until you cancel`
+ const terms=()=>{const p=premiumPlans[plan];return `${m.status==='trial'?`Starts ${daysLeft(m)?longDay(m.ends):'tomorrow'}, then `:''}${p.price} each ${p.each} until you cancel.${plan==='year'?' That’s $2.50 a month.':''}`}
  const d=premiumRoom('KOLONE Premium',`<h2>${title}</h2><p class=roomLine>${line}</p>
  <div class=planPick role=radiogroup aria-label=Plan>${Object.entries(premiumPlans).map(([k,p])=>`<button type=button role=radio data-plan=${k} aria-checked=${k===plan} tabindex=${k===plan?0:-1}><i aria-hidden=true></i><span>${p.name}</span><strong>${p.price}</strong></button>`).join('')}</div>
- <button type=button class=roomMain data-buy>Join Premium</button>
+ <button type=button class=roomMain data-buy>${m.status==='trial'?'Keep Premium':m.status==='ended'?'Rejoin Premium':'Join Premium'}</button>
  <div class=roomFoot><p data-terms>${terms()}</p><button type=button data-close>Not now</button></div>`,[favoriteBottle()])
  const choose=button=>{
   plan=button.dataset.plan
@@ -199,13 +210,13 @@ function openPremium(reason=''){
  picker.onkeydown=e=>{if(!/^Arrow/.test(e.key))return;e.preventDefault();const other=picker.querySelector('[aria-checked=false]');choose(other);other.focus()}
  const buy=d.querySelector('[data-buy]')
  buy.onclick=async()=>{
-  buy.disabled=true
+  buy.disabled=true;buy.textContent='One moment'
   try{await startCheckout(plan)}catch{buy.disabled=false;buy.textContent='Try again';issue('Checkout')}
  }
 }
 function welcomePremium(){
  const sound=openSound() // The same ding as a new bottle. It follows the Sound setting.
- const d=premiumRoom('Welcome to Premium',`<h2>${state.name?'Welcome, '+esc(state.name.trim().split(/\s+/)[0]):'Welcome'}.</h2><p class=roomLine>Your advisor already knows your shelf.</p>
+ const d=premiumRoom('Welcome to Premium',`<h2>${state.name?'Welcome, '+esc(state.name.trim().split(/\s+/)[0]):'Welcome'}.</h2><p class=roomLine>${state.Shelf.length?'Your advisor already knows your shelf.':'Add a few bottles and your advisor can begin.'}</p>
  <button type=button class=roomMain data-first>${state.Shelf.length?'Ask your first question':'Add your bottles'}</button><div class="roomFoot one"><button type=button data-close>Done</button></div>`,[favoriteBottle()])
  sound?.play();d.addEventListener('close',()=>sound?.stop())
  d.querySelector('[data-first]').onclick=()=>{d.close();state.Shelf.length?openAsk():go('Add')}
@@ -223,59 +234,82 @@ function premiumLine(m=membership()){
  return {
   free:'Your private fragrance advisor',
   trial:daysLeft(m)?`Free for ${daysLeft(m)} more ${daysLeft(m)===1?'day':'days'}`:'Free until tonight',
-  member:`${plan.name} · Renews ${when}`,
+  member:m.next?`${premiumPlans[m.next].name} from ${when}`:`${plan.name} · ${m.starts?'Starts':'Renews'} ${when}`,
   canceled:`On until ${when}`,
   pastdue:'Your card didn’t go through',
   ended:'Everything you saved is still here'
  }[m.status]||''
 }
-function managePremium(){
- const m=membership(),plan=premiumPlans[m.plan],other=m.plan==='year'?'month':'year'
+// One room for everything about the plan. Each step swaps the words in place, so
+// nothing stacks up and Back always returns to the card.
+function accountRoom(label){
+ const d=premiumRoom(label,'',[])
+ d.classList.add('account');d.insertAdjacentHTML('beforeend',roomClose());d.addEventListener('close',refreshPremium)
+ return d
+}
+const roomBack='<div class="roomFoot one"><button type=button data-back>Back</button></div>'
+function managePremium(d=accountRoom('Premium')){
+ const m=membership(),plan=premiumPlans[m.plan],other=m.plan==='year'?'month':'year',when=longDay(m.ends)
+ const [title,line]=m.status==='pastdue'?['Your card didn’t go through.',`Premium stays on until ${when} while you fix it.`]:
+  m.status==='canceled'?[`Yours until ${when}.`,'It won’t renew, and you won’t be charged again.']:
+  m.next?[`${premiumPlans[m.next].name} from ${when}.`,`Until then you’re on ${plan.name.toLowerCase()}.`]:
+  [`${m.starts?'Starts':'Renews'} ${when}.`,`${plan.name}, ${plan.price}.`]
  const row=(k,text,attr)=>`<button type=button class=premiumRow ${attr}>${icon(k,22)}<span>${text}</span>${icon('right',17)}</button>`
- const d=sheet('Premium',`${memberCard(m)}<p>${esc(m.status==='canceled'?`Canceled. Premium stays on until ${longDay(m.ends)}.`:m.status==='pastdue'?'Your card didn’t go through. Premium stays on for 7 days while you fix it.':`${plan.name}, ${plan.price}. Renews ${longDay(m.ends)}.`)}</p>
- ${m.status==='canceled'?'<button type=button class="pill wide" data-resume>Keep Premium</button>':m.status==='pastdue'?'<button type=button class="pill wide" data-billing>Update card</button>':''}
- ${m.status==='member'?row('Plan',`Switch to ${premiumPlans[other].name.toLowerCase()}`,'data-switch'):''}${row('Card','Card and receipts','data-billing')}${row('Gift','Give Premium','data-gift')}
- ${m.status==='canceled'?'':'<button type=button class="link cancelPlan" data-cancel>Cancel Premium</button>'}`)
- d.classList.add('premiumSheet','lounge')
+ d.words(`${memberCard(m)}<h2 class=long>${esc(title)}</h2><p class=roomLine>${esc(line)}</p>
+ ${m.status==='canceled'?'<button type=button class=roomMain data-resume>Keep Premium</button>':m.status==='pastdue'?'<button type=button class=roomMain data-billing>Update card</button>':''}
+ <div class=roomRows>${m.status==='member'?m.next?row('Plan','Stay on '+plan.name.toLowerCase(),'data-stay'):row('Plan','Switch to '+premiumPlans[other].name.toLowerCase(),'data-switch'):''}${m.status==='pastdue'?'':row('Card','Card and receipts','data-billing')}${row('Gift','Give a year','data-gift')}</div>
+ ${m.status==='canceled'?'':'<div class="roomFoot one"><button type=button data-cancel>Cancel Premium</button></div>'}`)
+ d.scrollTop=0
  d.onclick=e=>{
   const b=e.target.closest('button')
   if(!b)return
-  if('billing' in b.dataset)openBilling()
-  if('gift' in b.dataset){d.close();openGift()}
-  if('cancel' in b.dataset){d.close();cancelPremium()}
-  if('resume' in b.dataset){setMembership({status:'member'});d.close();message('Premium will renew');refreshPremium()}
-  if('switch' in b.dataset){d.close();switchPlan(other)}
+  if('back' in b.dataset)return managePremium(d)
+  if('billing' in b.dataset)return billing(d,'Card and receipts')
+  if('gift' in b.dataset)return openGift(d)
+  if('cancel' in b.dataset)return cancelPremium(d)
+  if('switch' in b.dataset)return switchPlan(d,other)
+  if('stay' in b.dataset){setMembership({next:''});return managePremium(d)}
+  if('resume' in b.dataset){setMembership({status:'member'});return managePremium(d)}
  }
 }
-function switchPlan(to){
+async function billing(d,what){
+ let opened=false
+ try{opened=await openBilling()}catch{issue('Billing')}
+ if(!opened&&d.isConnected){d.words(`${memberCard(membership())}<h2 class=long>${what} will open here.</h2><p class=roomLine>Payments aren’t connected yet, so nothing has been charged.</p>${roomBack}`);d.scrollTop=0}
+}
+function switchPlan(d,to){
  const p=premiumPlans[to],m=membership()
- const d=sheet('Switch to '+p.name.toLowerCase(),`<div class=planNow><strong>${p.price}</strong><span>each ${p.each}</span></div><p>Starts ${longDay(m.ends)}, when your current plan runs out.</p><button type=button class="pill wide" data-yes>Switch plan</button>`)
- d.classList.add('premiumSheet','lounge')
- d.querySelector('[data-yes]').onclick=()=>{setMembership({plan:to});d.close();message('Plan switched');refreshPremium()}
+ d.words(`${memberCard(m)}<h2>${p.price} a ${p.each}.</h2><p class=roomLine>Starts ${longDay(m.ends)}, when your current ${premiumPlans[m.plan].each} runs out.${to==='year'?' That’s $2.50 a month.':''}</p><button type=button class=roomMain data-yes>Switch to ${p.name.toLowerCase()}</button>${roomBack}`)
+ d.scrollTop=0
+ // The current plan is already paid for, so the new one waits its turn.
+ d.querySelector('[data-yes]').onclick=e=>{e.stopPropagation();setMembership({next:to});managePremium(d)}
 }
 // Two taps, and nothing in the way. It says plainly what they keep.
-function cancelPremium(){
- const m=membership()
- const d=sheet('Cancel Premium?',`<p>Premium stays on until ${longDay(m.ends)}. Your shelf, diary, letters and memories stay yours.</p><button type=button class="pill wide" data-stay>Keep Premium</button><button type=button class="chip wide" data-leave>Cancel Premium</button>`)
- d.classList.add('premiumSheet','lounge')
- d.querySelector('[data-stay]').onclick=()=>d.close()
- d.querySelector('[data-leave]').onclick=async e=>{
-  e.target.disabled=true
-  try{await endRenewal()}catch{e.target.disabled=false;return message('That didn’t work. Try again.')}
-  d.close();message('Canceled. Premium stays on until '+longDay(m.ends));refreshPremium()
+function cancelPremium(d){
+ const m=membership(),left=m.status!=='pastdue'
+ d.words(`${memberCard(m)}<h2>Cancel Premium?</h2><p class=roomLine>${left?`It stays on until ${longDay(m.ends)}. `:''}Your shelf, diary, letters and memories are yours either way.</p><button type=button class=roomMain data-leave>Cancel Premium</button><div class="roomFoot one"><button type=button data-back>Keep Premium</button></div>`)
+ d.scrollTop=0
+ const leave=d.querySelector('[data-leave]')
+ leave.onclick=async e=>{
+  e.stopPropagation();leave.disabled=true
+  // A failed card has nothing left to run out, so it ends now.
+  try{left?await endRenewal():setMembership({status:'ended',ends:dayBefore(localDay()),next:''})}catch{leave.disabled=false;leave.textContent='Try again';return issue('Cancel')}
+  if(!d.isConnected)return
+  d.words(`${memberCard(membership())}<h2>It’s canceled.</h2><p class=roomLine>${left?`Premium is still yours until ${longDay(m.ends)}.`:'You’re on the free plan now. Everything you saved is still here.'}</p><button type=button class=roomMain data-close>Done</button>`);d.scrollTop=0
  }
 }
 const refreshPremium=()=>{if(!detail&&['Settings','Home','Profile'].includes(page))render()}
 
 // ---------- A year as a gift ----------
-function openGift(){
- const d=sheet('Give a year',`${memberCard(null,'For someone special','A year of KOLONE Premium')}
- <label>Their name<input name=to maxlength=40 autocomplete=off placeholder="Name"></label><label>Your note<input name=note maxlength=90 autocomplete=off placeholder="Optional"></label>
- <button type=button class="pill wide" data-give>Give for ${premiumPlans.year.price}</button>`)
- d.classList.add('premiumSheet','lounge')
- d.querySelector('[name=to]').oninput=e=>{d.querySelector('[data-to]').textContent=e.target.value.trim()?'For '+e.target.value.trim():'For someone special'}
- d.querySelector('[name=note]').oninput=e=>{d.querySelector('[data-note]').textContent=e.target.value.trim()||'A year of KOLONE Premium'}
- d.querySelector('[data-give]').onclick=()=>openBilling()
+function openGift(d=accountRoom('Give a year')){
+ d.words(`${memberCard(null,'For someone special','A year of KOLONE Premium')}
+ <form class=giftForm><label>Their name<input name=to maxlength=40 autocomplete=off autocapitalize=words enterkeyhint=next placeholder="Name"></label><label>Your note<input name=note maxlength=90 autocomplete=off enterkeyhint=done placeholder="Optional"></label>
+ <button class=roomMain data-give>Give a year for ${premiumPlans.year.price}</button></form>${['member','canceled','pastdue'].includes(membership().status)?roomBack:''}`)
+ d.scrollTop=0
+ const form=d.querySelector('form'),set=(k,v)=>{d.querySelector(k).textContent=v}
+ form.to.oninput=()=>set('[data-to]',form.to.value.trim()?'For '+form.to.value.trim():'For someone special')
+ form.note.oninput=()=>set('[data-note]',form.note.value.trim()||'A year of KOLONE Premium')
+ form.onsubmit=e=>{e.preventDefault();document.activeElement?.blur?.();billing(d,'Gifts')}
 }
 
 // ---------- Where it shows ----------
@@ -285,7 +319,19 @@ function premiumPanel(){
  const m=membership(),names={free:'Free',trial:'Trial',ending:'Trial, 3 days left',member:'Member',canceled:'Canceled',pastdue:'Card failed',ended:'Ended'}
  const now=m.status==='trial'&&daysLeft(m)<=3?'ending':m.status
  return `<section class=analysis><h2>Premium</h2><button type=button class=premiumRow onclick="openPremium('${m.status==='ended'?'ended':''}')">${premiumMark(20)}<span>KOLONE Premium<small>${esc(premiumLine(m))}</small></span>${icon('right',18)}</button>
+ <button type=button class=premiumRow onclick="testAdvisor(this)">${premiumMark(20)}<span>Test the AI<small role=status>${globalThis.koloneSession?.ai?'Connected. Tap to ask it something':'No key yet. KOLONE’s own rules are answering'}</small></span>${icon('right',18)}</button>
  <label class=premiumPreview>Preview as<select onchange="previewPremium(this.value)">${Object.entries(names).map(([k,n])=>`<option value=${k} ${k===now?'selected':''}>${n}</option>`).join('')}</select></label></section>`
+}
+// One made-up question, so the owner can see from a phone whether the key works.
+const aiTrouble={off:'No key yet. Add NVIDIA_API_KEY in Vercel, then redeploy',key:'NVIDIA didn’t accept the key',credit:'This key has no credit left',model:'NVIDIA retired this model',busy:'Too many questions. Wait a minute',slow:'Too slow this time. KOLONE’s own rules would answer',blocked:'It answered, but broke a rule, so nobody would see it',down:'Couldn’t reach the AI'}
+async function testAdvisor(row){
+ const say=text=>{const s=row.querySelector('small');if(s)s.textContent=text}
+ row.disabled=true;say('Asking')
+ const {answer,reason,model,ms}=await askServer('ask',{plan:'dinner tonight',now:{day:'Friday',time:'evening',weather:'cool'},bottles:[
+  {id:'b1',name:'Aventus',brand:'Creed',leans:['fruity','sweet','leather'],stars:5,lastWorn:'5 weeks ago',suits:['evening']},
+  {id:'b2',name:'Acqua di Gio',brand:'Giorgio Armani',leans:['citrus','aromatic','marine'],stars:4,lastWorn:'9 days ago',suits:['warm weather']}]})
+ row.disabled=false
+ say(answer?`Working. ${model.split('/').pop()} took ${(ms/1000).toFixed(1)} seconds`:aiTrouble[reason]||aiTrouble.down)
 }
 function previewPremium(status){
  const ends={trial:dayAhead(trialDays),ending:dayAhead(3),member:dayAhead(365),canceled:dayAhead(24),pastdue:dayAhead(7),ended:dayBefore(localDay())}[status]||''
@@ -293,8 +339,7 @@ function previewPremium(status){
  for(const k of ['premiumUse','premiumSeen'])local.put(k,'')
  render()
 }
-// At most one line on Home, in the same slot as every other question, and only when
-// something is about to change. Closing it keeps it closed.
+// One line at the top of Home, and only when the plan is about to change. Closing it keeps it closed.
 function premiumPrompt(){
  if(!premiumVisible())return ''
  const m=membership(),asked=monthlyUse().ask?.length||0
@@ -303,5 +348,5 @@ function premiumPrompt(){
   m.status==='ended'?['You’re on the free plan now','Everything you saved is still here']:[]
  const seen=m.status+m.ends
  if(!title||local.get('premiumSeen')===seen)return ''
- return `<div class="signal invitation"><button onclick="openPremium('${m.status==='ended'?'ended':''}')"><strong>${title}</strong><br>${line} ${icon('right',15)}</button><button class=circle aria-label=Dismiss onclick="local.put('premiumSeen','${seen}');this.parentElement.remove()">×</button></div>`
+ return `<div class=premiumNote><button type=button onclick="openPremium('${m.status==='ended'?'ended':''}')">${premiumMark(17)}<span><strong>${title}</strong><small>${line}</small></span></button><button type=button class=noteClose aria-label=Dismiss onclick="local.put('premiumSeen','${seen}');this.parentElement.remove()">${icon('close',16)}</button></div>`
 }

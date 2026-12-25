@@ -3,11 +3,14 @@ const $=s=>document.querySelector(s),main=$('main'),icons={
  Discover:'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M16 8L13 13L8 16L11 11Z',
  Add:'M4 12H20M12 4V20',Shelf:'M3 20H21M4 17V7H10V17ZM6 4H8M14 17V10H20V17ZM16 7H18',
  Profile:'M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7M4 21A8 7 0 0 1 20 21',
- heart:'M12 20.6C10.2 19.1 3 14.2 3 8.9A4.95 4.95 0 0 1 12 6.1A4.95 4.95 0 0 1 21 8.9C21 14.2 13.8 19.1 12 20.6Z',search:'M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10M15 15L21 21',right:'M4 12H20M14 6L20 12L14 18',back:'M20 12H4M10 6L4 12L10 18',star:'M10 4Q10 13 2 13Q10 13 10 22Q10 13 18 13Q10 13 10 4M19 2V8M16 5H22',
+ heart:'M12 20.6C10.2 19.1 3 14.2 3 8.9A4.95 4.95 0 0 1 12 6.1A4.95 4.95 0 0 1 21 8.9C21 14.2 13.8 19.1 12 20.6Z',search:'M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10M15 15L21 21',right:'M4 12H20M14 6L20 12L14 18',back:'M20 12H4M10 6L4 12L10 18',close:'M5.5 5.5L18.5 18.5M18.5 5.5L5.5 18.5',again:'M20 12A8 8 0 1 1 17.4 6.1M20.2 3.2V7.8H15.6',star:'M10 4Q10 13 2 13Q10 13 10 22Q10 13 18 13Q10 13 10 4M19 2V8M16 5H22',
  // Premium. Drawn on the same grid and line weight as the rest.
  Gift:'M4.5 11.5V20.5H19.5V11.5M3 7.5H21V11.5H3ZM12 7.5V20.5M12 7.5C8.6 7.5 6.9 6 7.6 4.5C8.5 2.6 12 4 12 7.5C12 4 15.5 2.6 16.4 4.5C17.1 6 15.4 7.5 12 7.5',
  Card:'M3 6H21V18.5H3ZM3 10.2H21M6.5 14.8H10',Plan:'M4 8H19M15.5 4.5L19 8L15.5 11.5M20 16H5M8.5 12.5L5 16L8.5 19.5'}
-const icon=(k,w=23,f=false)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="${f?'currentColor':'none'}"><path d="${icons[k]}"/></svg>`
+// Arrows and Xs are only a line or two, so they need more weight than a full drawing
+// to look the same strength. The smaller they are, the heavier the line.
+const boldIcons=new Set(['right','back','close','again'])
+const icon=(k,w=23,f=false)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="${boldIcons.has(k)?Math.max(2.2,Math.min(3,46/w)).toFixed(2):1.65}" stroke-linecap="round" stroke-linejoin="round" fill="${f?'currentColor':'none'}" aria-hidden=true><path d="${icons[k]}"/></svg>`
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const norm=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')
 let state=initialCollection(),db=[],map={},page='Home',detail='',q='',family='',limit=30,timer,offset=0
@@ -219,7 +222,8 @@ function home(){
  const wear=rotationCard(),prompt=homePrompt()
  const scene=askScene()
  // Members ask first. Everyone else meets it after today's suggestion.
- return `${scene&&isPremium()?scene:''}${wear}${state.Shelf.length?(isPremium()?'':scene):`<button type=button class=toolRow onclick="go('Add')">${icon('Add',22)}<span>Add your first bottle</span>${icon('right',18)}</button>`}${memoryCard()}${wear?prompt:''}<div id=cover>${todaysCover()}</div>${wear?'':prompt}${friendsStrip()}${dropCard()}`
+ // A plan that is about to change is worth saying first, even beside another question.
+ return `${premiumPrompt()}${scene&&isPremium()?scene:''}${wear}${state.Shelf.length?(isPremium()?'':scene):`<button type=button class=toolRow onclick="go('Add')">${icon('Add',22)}<span>Add your first bottle</span>${icon('right',18)}</button>`}${memoryCard()}${wear?prompt:''}<div id=cover>${todaysCover()}</div>${wear?'':prompt}${friendsStrip()}${dropCard()}`
 }
 function todaysCover(){
 const profile=makeProfile(tasteProfile())

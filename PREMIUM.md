@@ -1,6 +1,6 @@
 # Premium
 
-The screens are built. Payments and AI are not. Only the owner account sees any of it, because `premiumVisible()` in `public/premium.js` checks the owner flag that the server sends.
+The screens are built and the AI is connected for testing. Payments are not. Only the owner account sees any of it, because `premiumVisible()` in `public/premium.js` checks the owner flag that the server sends.
 
 | File | What it holds |
 |---|---|
@@ -11,25 +11,27 @@ The screens are built. Payments and AI are not. Only the owner account sees any 
 
 ## The look
 
-`premiumRoom()` in `public/premium.js` is the dark room every tool opens in. `words()` swaps the text and `light()` swaps the bottle, or two side by side. Sheets with the class `lounge` (manage, cancel, gift, scan) keep the same colors. On Home, Ask KOLONE is `askScene()`, a still of the room with a row of their own bottles from `shelfRow()`. Other ways in use `premiumDoor`. All of them carry `premiumMark()`, the O from the logo.
+`premiumRoom()` in `public/premium.js` is the dark room every tool opens in. `words()` swaps the text and `light()` swaps the bottle, or two side by side. Managing, switching, canceling and gifts share one `accountRoom()`, where the member's card stays put and only the words change. On Home, Ask KOLONE is `askScene()`, a still of the room with a row of their own bottles from `shelfRow()`. Other ways in use `premiumDoor`. All of them carry `premiumMark()`, the O from the logo.
 
 ## Try it
 
 Settings, Premium, "Preview as" switches between Free, Trial, Trial with 3 days left, Member, Canceled, Card failed and Ended. It also clears the monthly counts. Joining moves the preview to Member and charges nothing.
 
-## Adding the AI
+## The AI
 
-Replace the inside of these five functions in `public/advisor.js`. Keep what they return.
+`public/advisor.js` runs KOLONE's own rules first, then asks `/api/ai` for a better answer. The route is in `vercel/ai.mjs`, and `ai/README.md` explains it. If the AI is off, slow, down or breaks a rule, people see the rules' answer.
 
-| Function | Returns |
-|---|---|
-| `askKolone(text, {lean, than})` | `[{id, why}]`, best first, only ids from the shelf. `lean` is lighter or bolder than the bottle `than` |
-| `buyVerdict(id)` | `{verdict: 'yes' or 'sample' or 'skip', why, near}` |
-| `layerPair(id)` | `{first, then, leans}` or null |
-| `readBottles(photo)` | `{found: [{id, sure}]}`. Drop `example`, which marks the made-up results |
-| `monthLetter()` | `{key, month, lines, lead, forgotten}` or null |
+| Tool | The rules do | The AI does |
+|---|---|---|
+| `askKolone` | Shortlist up to 14 bottles that suit the day | Picks up to 3 and says why, or says no scent fits |
+| `buyVerdict` | Decide yes, sample or skip | Writes the reason |
+| `layerPair` | Choose the pair and the order | Says why they work |
+| `monthLetter` | Collect the facts and a plain letter | Writes the letter once, then it is kept on the phone |
+| `readBottles` | Match labels to the catalog | Reads the labels in the photo |
 
-Today they use KOLONE's own rules, so the reasons are real. Keep those rules as the shortlist the AI picks from and as the backup. The calls go through the server, never straight from the phone. They must never see store or commission data, and a test checks that.
+Messages about self harm, abuse or danger are caught on the phone by `needsCare`, before anything is sent, and show `careWords()`. They are never counted.
+
+Settings, Premium, "Test the AI" asks one made-up question and says which model answered, or what is wrong.
 
 ## Adding payments
 
@@ -37,7 +39,7 @@ Fill in `startCheckout`, `openBilling` and `endRenewal` in `public/premium.js`. 
 
 1. The server decides who is a member and sends it with the session. `membership()` reads that instead of the preview.
 2. The server counts monthly use. The counts on the phone are only for drawing.
-3. Switching plans, resuming and gifts change the preview directly today. Send them through the payment company.
+3. A plan change waits in `next` until the renewal day, and joining during a trial waits in `starts`. Switching plans, resuming and gifts change the preview directly today. Send them through the payment company.
 4. Remove the "Preview as" switch and make `premiumVisible()` return true.
 5. Add links to the terms and privacy pages on the offer.
 

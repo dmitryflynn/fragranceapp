@@ -87,7 +87,7 @@ function openDrop(){
 function sheet(title,body){
  const d=document.createElement('dialog')
  d.className='sheet';d.setAttribute('aria-label',title);d.tabIndex=-1;d.autofocus=true
- d.innerHTML=`<div class=row><h2>${esc(title)}</h2><button type=button class=circle aria-label=Close data-close>×</button></div>${body}`
+ d.innerHTML=`<div class=row><h2>${esc(title)}</h2><button type=button class=circle aria-label=Close data-close>${icon('close',18)}</button></div>${body}`
  d.querySelector('[data-close]').onclick=()=>d.close()
  d.onclose=()=>d.remove()
  document.body.append(d);d.showModal();d.focus()
@@ -249,7 +249,7 @@ async function checkReminders(){
 // Offered once, after the first logged wear, when a reminder has something to say.
 function reminderPrompt(){
  if(local.get('reminders')==='on'||local.get('remindersLater')||!globalThis.koloneSession?.pushKey||!state.wears.length||!state.Shelf.length)return ''
- return `<div class="signal invitation" id=reminderPrompt><button onclick="go('Settings');document.querySelector('#reminders')?.scrollIntoView({block:'center'})"><strong>Get a morning pick</strong><br>What to wear, before you leave ${icon('right',15)}</button><button class=circle aria-label=Dismiss onclick="restPrompt(this,'remindersLater')">×</button></div>`
+ return `<div class="signal invitation" id=reminderPrompt><button onclick="go('Settings');document.querySelector('#reminders')?.scrollIntoView({block:'center'})"><strong>Get a morning pick</strong><br>What to wear, before you leave ${icon('right',15)}</button><button class=circle aria-label=Dismiss onclick="restPrompt(this,'remindersLater')">${icon('close',18)}</button></div>`
 }
 
 // ---------- Opening from a reminder or link ----------

@@ -1,7 +1,7 @@
 // Home shows one of these at a time. A question about a wear comes first because it
 // expires. Closing an offer means nothing else is offered until tomorrow.
 function homePrompt(){
- return checkinCard()||(local.get('promptRest')===localDay()?'':premiumPrompt()||welcome()||reminderPrompt())
+ return checkinCard()||(local.get('promptRest')===localDay()?'':welcome()||reminderPrompt())
 }
 function restPrompt(button,key){
  local.put(key,'yes');local.put('promptRest',localDay())
@@ -9,7 +9,7 @@ function restPrompt(button,key){
 }
 function welcome(){
  if(local.get('welcomed')||state.name||state.Shelf.length||state.prefs.length)return knownPrompt()
- return `<div class="signal invitation"><button onclick="buildProfile()"><strong>Find your scent profile</strong><br>Choose the accords you love ${icon('right',15)}</button><button class=circle aria-label="Dismiss" onclick="restPrompt(this,'welcomed')">×</button></div>`
+ return `<div class="signal invitation"><button onclick="buildProfile()"><strong>Find your scent profile</strong><br>Choose the accords you love ${icon('right',15)}</button><button class=circle aria-label="Dismiss" onclick="restPrompt(this,'welcomed')">${icon('close',18)}</button></div>`
 }
 // Settings is five groups in the order people look for them. Rare tools sit inside
 // a closed row. Error details only appear when there has been an error.
@@ -143,7 +143,7 @@ function noteLens(label){
 function knownPrompt(){
  const left=ratingsLeft()
  if(!left||local.get('knownLater'))return ''
- return `<div class="signal invitation"><button onclick="rateKnown()"><strong>Rate scents you know</strong><br>${left} more to unlock your scores ${icon('right',15)}</button><button class=circle aria-label="Dismiss" onclick="restPrompt(this,'knownLater')">×</button></div>`
+ return `<div class="signal invitation"><button onclick="rateKnown()"><strong>Rate scents you know</strong><br>${left} more to unlock your scores ${icon('right',15)}</button><button class=circle aria-label="Dismiss" onclick="restPrompt(this,'knownLater')">${icon('close',18)}</button></div>`
 }
 // The three answers are ordinary star ratings, so everything else already
 // understands them and people can fine-tune one later on its page.

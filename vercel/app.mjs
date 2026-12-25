@@ -5,6 +5,7 @@ import {invites,guest} from './invites.mjs'
 import {appPolicy} from './policy.mjs'
 import {installHead,installStyle,installBody,installScript} from './install.mjs'
 import {pushKeys,allowedTick,sendDue} from './push.mjs'
+import {advisor,bodyLimit} from './ai.mjs'
 const open=new Set(['/app.webmanifest','/icon.png','/icon.svg'])
 const security={'X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'strict-origin-when-cross-origin','Cross-Origin-Opener-Policy':'same-origin','Permissions-Policy':'camera=(), microphone=(), payment=(), usb=(), geolocation=(self)'}
 const plain=(status,extra={})=>new Response(null,{status,headers:{'Cache-Control':'no-store',...extra}})
@@ -26,17 +27,17 @@ function invitePage(origin,people,{error,code,label}={}){
   '<p><a href=/>Back to KOLONE</a></p>',{status:error?400:200,script:code?shareLink:'',wide:true})
 }
 
-async function small(req){
+async function small(req,most=2000){
  let text=''
  const decoder=new TextDecoder()
  for await(const part of req.body||[]){
   text+=decoder.decode(part,{stream:true})
-  if(text.length>2000)return null
+  if(text.length>most)return null
  }
  return text
 }
 // `internal` is the worker's own storage helpers. Without it reminders stay off.
-export function createApp({worker,internal,bucket,secret,accounts,push={}}){
+export function createApp({worker,internal,bucket,secret,accounts,push={},ai={}}){
  let auth=null
  try{
   const list=readAccounts(accounts)
@@ -46,6 +47,7 @@ export function createApp({worker,internal,bucket,secret,accounts,push={}}){
  const guests=bucket&&invites(bucket)
  const pushKey=auth&&bucket&&internal?pushKeys(secret).publicKey:''
  const ends=bucket&&revocations(bucket,LIFE)
+ const advice=advisor(ai)
  const tries=new Map()
  // One IPv6 customer usually holds a whole /64, so count that as one visitor.
  const visitor=ip=>ip.includes(':')?ip.split('::')[0].split(':').slice(0,4).join(':'):ip
@@ -97,7 +99,7 @@ export function createApp({worker,internal,bucket,secret,accounts,push={}}){
    return name?plain(303,{Location:join?'/?join':'/','Set-Cookie':issue(name,keys)}):loginPage('That code did not work.',401,join)
   }
   // Files may use the short memory. Anything personal may not.
-  const direct=path==='/account'||path==='/invites'||path==='/client-session.js'||['/api/vault','/api/reminders','/api/friends'].includes(path)||path.startsWith('/bottle/')&&req.method!=='GET'
+  const direct=path==='/account'||path==='/invites'||path==='/client-session.js'||['/api/vault','/api/reminders','/api/friends','/api/ai'].includes(path)||path.startsWith('/bottle/')&&req.method!=='GET'
   let keys=auth,session=verify(req.headers.get('cookie'),auth)
   // Only a guest cookie that this server made is worth a storage read, or anyone
   // could spend the storage allowance without an account. Older cookies carry no
@@ -140,7 +142,14 @@ export function createApp({worker,internal,bucket,secret,accounts,push={}}){
    if(action==='remove'&&guest(form.get('name'))&&internal)await internal.forget(bucket,form.get('name'))
    return invitePage(url.origin,await guests.people(),result)
   }
-  const result=await worker.fetch(req,{BUCKET:bucket,REQUIRE_SCOPE:true,ACCOUNT:session?.name,OWNER:owner,SESSION:session?.id,PUSH_KEY:pushKey,PRECOMPRESSED:true},{waitUntil(){}})
+  // The AI is only for the owner while it runs on a free testing service.
+  if(path==='/api/ai'){
+   if(!owner)return plain(404)
+   if(req.method!=='POST'||!same)return plain(403)
+   const body=await small(req,bodyLimit)
+   return body===null?plain(413):advice.answer(body)
+  }
+  const result=await worker.fetch(req,{BUCKET:bucket,REQUIRE_SCOPE:true,ACCOUNT:session?.name,OWNER:owner,AI:owner&&advice.on,SESSION:session?.id,PUSH_KEY:pushKey,PRECOMPRESSED:true},{waitUntil(){}})
   if(!session?.renew)return result
   const renewed=new Response(result.body,result)
   renewed.headers.append('Set-Cookie',issue(session.name,keys,session))
