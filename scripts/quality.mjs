@@ -530,7 +530,9 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  run("customName='<b>x'");const form=run('custom()');assert.equal((form.match(/ required/g)||[]).length,2);assert(form.includes('&lt;b&gt;x'))
  const field=value=>({value}),none=['year','top','heart','base','perfumer','accords','audience']
  ctx.__e={preventDefault(){},target:{elements:Object.fromEntries([['title',field(' Mine ')],['house',field('Me')],...none.map(k=>[k,field('')])])}}
+ run('wearMoment=(...a)=>{globalThis.__moment=a}') // The film needs a real browser.
  run("globalThis.__go=go;go=()=>{};globalThis.__save=save;save=()=>{};create(__e);go=__go;save=__save")
+ assert.equal(run('__moment[1]'),true,'adding a scent plays the moment')
  const made=run('JSON.stringify(state.custom[0])');assert.deepEqual(JSON.parse(made).slice(0,8),['Mine','Me','','','','','',[]]);assert(run('validState({...state,custom:state.custom})'))
  ctx.__saved=kept;ctx.__page=keep;run('state=JSON.parse(__saved);page=__page;deck=null;customName="";local.get=__local;local.put=__put')
  console.log('Home order, Discover landing, Settings groups and custom form passed')
@@ -613,4 +615,11 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  run('delete state.wears[0].at');assert.match(run('wearingNow().line'),/first page/)
  assert(!run("validState({...state,wears:[{...state.wears[0],at:'<b>'}]})")&&run("validState({...state,wears:[{...state.wears[0],at:5}]})"))
  console.log('Wear moment lines, stages and saved times passed')
+}
+// Adding plays the moment once. Removing never does, and other lists don't.
+{
+ run("globalThis.__seen=[];wearMoment=(id,added)=>__seen.push([id,added]);globalThis.confirm=()=>true;render=()=>{};state.Shelf=[];state.Wishlist=[];state.Samples=[]")
+ run("toggle('Samples','472');toggle('Shelf','472');toggle('Shelf','472')")
+ assert.equal(run('JSON.stringify(__seen)'),'[["472",true]]')
+ console.log('Adding to the shelf plays the moment once')
 }

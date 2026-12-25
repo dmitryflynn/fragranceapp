@@ -28,6 +28,14 @@ function recapData(now=new Date()){
  return {month,type,colors,accords,top:row[0],house:row[1],times:top[1],wears:wears.length,scents:new Set(wears.map(w=>w.id)).size,loved:wears.filter(w=>w.feel===1).length}
 }
 const recapButton=()=>recapData()?`<button class="chip wide" onclick="openRecap()">Share my month</button>`:''
+// The KOLONE mark from the header, for pictures people share.
+function drawMark(g,x,y,scale,color='#fff'){
+ const logo=document.querySelector('header .logo')
+ if(!logo)return
+ g.save();g.translate(x,y);g.scale(scale,scale);g.strokeStyle=g.fillStyle=color;g.lineWidth=8
+ for(const p of logo.querySelectorAll('path')){const path=new Path2D(p.getAttribute('d'));p.getAttribute('fill')==='currentColor'?g.fill(path):g.stroke(path)}
+ g.beginPath();g.roundRect(173,21,39,35,11);g.stroke();g.restore()
+}
 async function drawRecap(d){
  await document.fonts?.ready
  const c=document.createElement('canvas'),g=c.getContext('2d');c.width=1080;c.height=1920
@@ -42,12 +50,7 @@ async function drawRecap(d){
  const font=(size,weight=500)=>{g.font=weight+' '+size+'px DM, system-ui, sans-serif'}
  // Shrink long names until they fit on the card.
  const line=(text,x,y,size,weight=600,color='#fff')=>{font(size,weight);while(g.measureText(text).width>990-x&&size>30)font(size-=4,weight);g.fillStyle=color;g.fillText(text,x,y)}
- const logo=document.querySelector('header .logo')
- if(logo){
-  g.save();g.translate(90,150);g.scale(1.05,1.05);g.strokeStyle=g.fillStyle='#fff';g.lineWidth=8
-  for(const p of logo.querySelectorAll('path')){const path=new Path2D(p.getAttribute('d'));p.getAttribute('fill')==='currentColor'?g.fill(path):g.stroke(path)}
-  g.beginPath();g.roundRect(173,21,39,35,11);g.stroke();g.restore()
- }
+ drawMark(g,90,150,1.05)
  const quiet='#ffffffb8'
  line(d.month,90,330,44,500,quiet)
  line('My scent type',90,1060,54,500,quiet);line(d.type,90,1190,132,650)

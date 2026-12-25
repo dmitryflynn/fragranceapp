@@ -1,4 +1,4 @@
-// The wear moment: what someone sees after they log today's scent, and the quiet
+// The wear moment: what someone sees after they add a scent or log today's, and the quiet
 // "On you now" card that Home shows for the rest of the day.
 // It should feel like closing a good journal. No points, no confetti, no streaks.
 
@@ -163,7 +163,7 @@ function filmPlates(image){
  return {plate,form,n,foot}
 }
 // Draws until the light has settled, then stops, so it costs nothing afterward.
-function film(canvas,image){
+function film(canvas,image,{w=canvas.clientWidth,h=canvas.clientHeight,ratio=Math.min(2,devicePixelRatio||1)}={}){
  const gl=canvas.getContext('webgl',{alpha:false,antialias:false,preserveDrawingBuffer:true,powerPreference:'low-power'})
  if(!gl)return ()=>{}
  const shader=(type,text)=>{const s=gl.createShader(type);gl.shaderSource(s,text);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error('Light shader');return s}
@@ -182,7 +182,6 @@ function film(canvas,image){
  }
  gl.uniform1i(u('photo'),0);gl.uniform1i(u('form'),1);gl.uniform1f(u('has'),plates?1:0)
  gl.uniform3fv(u('tone'),image?filmTone(image):[.62,.44,.28])
- const w=canvas.clientWidth,h=canvas.clientHeight,ratio=Math.min(2,devicePixelRatio||1)
  canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);gl.viewport(0,0,canvas.width,canvas.height)
  // The base stands at a fixed line, so every bottle lands on the same surface.
  const shapeOf=plates?plates.plate.width/plates.plate.height:.6,tall=Math.min(h*.45,w*.62/shapeOf),wide=tall*shapeOf
@@ -193,29 +192,133 @@ function film(canvas,image){
  return draw
 }
 
-async function wearMoment(id){
+// ---------- The sound ----------
+// A soft closed-mouth hum that swells as the light comes up. It is made here, so there
+// is no recording to license or download. Phones can't play very low notes, so the
+// upper voices carry it there and the low one adds warmth on headphones.
+function humInto(ctx,start=ctx.currentTime){
+ const out=ctx.createGain(),tone=ctx.createBiquadFilter(),nose=ctx.createBiquadFilter(),room=ctx.createConvolver(),wet=ctx.createGain()
+ tone.type='lowpass';tone.Q.value=.4
+ tone.frequency.setValueAtTime(260,start);tone.frequency.linearRampToValueAtTime(640,start+3);tone.frequency.linearRampToValueAtTime(300,start+7)
+ nose.type='peaking';nose.frequency.value=290;nose.Q.value=1.1;nose.gain.value=5
+ // The room is two seconds of fading, darkened noise.
+ const rate=ctx.sampleRate,tail=ctx.createBuffer(2,rate*2.6,rate)
+ for(let c=0;c<2;c++){const d=tail.getChannelData(c);let last=0;for(let i=0;i<d.length;i++){last+=.16*((Math.random()*2-1)-last);d[i]=last*Math.pow(1-i/d.length,2.6)}}
+ room.buffer=tail;wet.gain.value=.55
+ // [pitch, loudness, when it joins, left or right]
+ for(const [pitch,level,join,side] of [[98,.26,0,0],[196,.30,.1,-.25],[196.3,.10,.3,.3],[293.7,.17,1,.35],[392.2,.09,1.7,-.4]]){
+  const voice=ctx.createOscillator(),gain=ctx.createGain(),sway=ctx.createOscillator(),depth=ctx.createGain()
+  voice.type='triangle';voice.frequency.value=pitch
+  // A little slow vibrato, arriving late, is what makes it sound like a person.
+  sway.frequency.value=4.3+side;depth.gain.setValueAtTime(0,start);depth.gain.linearRampToValueAtTime(pitch*.0035,start+3)
+  sway.connect(depth).connect(voice.frequency)
+  gain.gain.setValueAtTime(0,start);gain.gain.setTargetAtTime(level,start+join,.75);gain.gain.setTargetAtTime(0,start+3.7,1.05)
+  voice.connect(gain)
+  if(ctx.createStereoPanner){const pan=ctx.createStereoPanner();pan.pan.value=side;gain.connect(pan).connect(tone)}else gain.connect(tone)
+  for(const o of [voice,sway]){o.start(start);o.stop(start+9)}
+ }
+ tone.connect(nose);nose.connect(out);nose.connect(room).connect(wet).connect(out)
+ out.gain.value=.2;out.connect(ctx.destination)
+ return out
+}
+// Call this straight from a tap. iPhones refuse sound that starts any later.
+function openSound(){
+ const Sound=globalThis.AudioContext||globalThis.webkitAudioContext
+ if(!Sound||local.get('sound')==='no')return null
+ try{
+  // Mix with their music, and stay quiet when the phone is on silent.
+  if(navigator.audioSession)navigator.audioSession.type='ambient'
+  const ctx=new Sound();ctx.resume?.()?.catch(()=>{})
+  let out,done
+  return {
+   play(){try{out??=humInto(ctx,ctx.currentTime+.05)}catch{}},
+   stop(){
+    if(done)return
+    done=true
+    out?.gain.setTargetAtTime(0,ctx.currentTime,.14)
+    setTimeout(()=>ctx.close().catch(()=>{}),out?700:0)
+   }
+  }
+ }catch{return null}
+}
+function toggleSound(button){
+ const on=button.getAttribute('aria-checked')!=='true'
+ local.put('sound',on?'yes':'no')
+ button.setAttribute('aria-checked',String(on))
+}
+
+// ---------- The card people share ----------
+const momentDate=()=>new Date().toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})
+// The finished shot at story size, with the same words. Made only when asked for.
+async function drawMoment(r,image,date){
+ await document.fonts?.ready
+ const W=1080,H=1920,shot=document.createElement('canvas'),c=document.createElement('canvas'),g=c.getContext('2d')
+ c.width=W;c.height=H;g.fillStyle='#050506';g.fillRect(0,0,W,H)
+ film(shot,image,{w:390,h:390*H/W,ratio:W/390})(30)
+ if(shot.width===W)g.drawImage(shot,0,0)
+ shot.getContext('webgl')?.getExtension('WEBGL_lose_context')?.loseContext()
+ drawMark(g,80,96,.8,'#f7f2ea')
+ g.fillStyle='#f7f2ea';g.textBaseline='alphabetic'
+ const font=(size,weight)=>{g.font=weight+' '+size+'px DM, system-ui, sans-serif';if('letterSpacing' in g)g.letterSpacing=(weight>500?-.043:-.015)*size+'px'}
+ // Two lines at most, smaller when the name is long.
+ let size=128,lines
+ for(;;size-=6){
+  font(size,570)
+  const wrap=room=>r[0].split(' ').reduce((all,word)=>{const next=all.length?all.at(-1)+' '+word:word;if(all.length&&g.measureText(next).width<=room)all[all.length-1]=next;else all.push(word);return all},[])
+  lines=wrap(W-160)
+  // Even out the lines, so a short last word is never left alone.
+  for(let room=W-180;room>300;room-=20){const tighter=wrap(room);if(tighter.length>lines.length||tighter.some(l=>g.measureText(l).width>room))break;lines=tighter}
+  if(size<=56||lines.length<3&&lines.every(l=>g.measureText(l).width<=W-160))break
+ }
+ lines.slice(0,3).forEach((l,i,all)=>g.fillText(l,76,1652-(all.length-1-i)*size*1.08))
+ const fit=(text,y,from,color)=>{let s=from;font(s,450);while(g.measureText(text).width>W-160&&s>26)font(s-=2,450);g.fillStyle=color;g.fillText(text,80,y)}
+ fit(r[1],1742,46,'#f7f2ea');fit(date,1804,40,'#f7f2eaa6')
+ return c
+}
+
+// `added` is true when the scent has just joined the shelf.
+async function wearMoment(id,added=false){
  const r=map[id]
  if(!r||document.querySelector('dialog[open]'))return
+ const sound=openSound(),date=momentDate()
  const d=document.createElement('dialog'),still=matchMedia('(prefers-reduced-motion: reduce)').matches
- d.className='moment';d.setAttribute('aria-label','Wearing '+r[0]+' by '+r[1]);d.tabIndex=-1;d.autofocus=true
- d.innerHTML=`<canvas aria-hidden=true></canvas><div class="momentText${r[0].length>22?' long':''}"><h2>${esc(r[0])}</h2><p>${esc(wearLine(id))}</p></div>
- <div class=momentEnd><button data-undo>Undo</button><button data-done>Close</button></div>`
- let frame=0
+ d.className='moment';d.setAttribute('aria-label',(added?'Added ':'Wearing ')+r[0]+' by '+r[1]);d.tabIndex=-1;d.autofocus=true
+ d.innerHTML=`<canvas aria-hidden=true></canvas><div class="momentText${r[0].length>18?' long':''}"><h2>${esc(r[0])}</h2><p>${esc(r[1])}</p><p class=when>${esc(date)}</p></div>
+ <div class=momentEnd><button data-share>Share</button><button data-done>Close</button></div>`
+ let frame=0,image=null,card
  // Fade out, then leave. The whole screen closes it, so it never holds anyone up.
- const leave=()=>{if(d.classList.contains('closing'))return;d.classList.add('closing');setTimeout(()=>d.close(),still?0:450)}
- d.querySelector('[data-undo]').onclick=e=>{e.stopPropagation();d.close();logWear(id);if(detail)render()}
+ const leave=()=>{if(d.classList.contains('closing'))return;d.classList.add('closing');sound?.stop();setTimeout(()=>d.close(),still?0:450)}
+ const share=d.querySelector('[data-share]')
+ share.onclick=async e=>{
+  e.stopPropagation()
+  if(share.disabled)return
+  share.disabled=true
+  try{
+   // Kept, so a second tap shares at once if the phone wanted a fresh one.
+   card??=new File([await new Promise(async(done,fail)=>{try{(await drawMoment(r,image,date)).toBlob(b=>b?done(b):fail(Error('Card')),'image/jpeg',.93)}catch(x){fail(x)}})],r[0].replace(/[^\p{L}\p{N} ._-]/gu,'').trim()+' KOLONE.jpg',{type:'image/jpeg'})
+   if(navigator.canShare?.({files:[card]}))await navigator.share({files:[card]})
+   else{
+    const url=URL.createObjectURL(card),link=document.createElement('a')
+    link.href=url;link.download=card.name;link.click();setTimeout(()=>URL.revokeObjectURL(url),10000);share.textContent='Saved'
+   }
+  }catch(error){
+   if(error.name==='NotAllowedError')share.textContent='Tap to share'
+   else if(error.name!=='AbortError'){share.textContent='Try again';issue('Share card')}
+  }finally{share.disabled=false}
+ }
  d.onclick=leave
  d.oncancel=e=>{e.preventDefault();leave()}
- d.onclose=()=>{cancelAnimationFrame(frame);d.remove()}
+ d.onclose=()=>{cancelAnimationFrame(frame);sound?.stop();image?.close();image=null;d.remove()}
  document.body.append(d);d.showModal();d.focus({preventScroll:true})
  try{
-  const image=await filmPhoto(id)
-  if(!d.isConnected)return image?.close()
+  const cut=await filmPhoto(id)
+  if(!d.isConnected)return cut?.close()
+  image=cut
   const canvas=d.querySelector('canvas'),draw=film(canvas,image),start=performance.now()
-  image?.close();canvas.film=draw;d.classList.add('lit')
+  canvas.film=draw;d.classList.add('lit');sound?.play()
   const step=now=>{const t=(now-start)/1000;draw(t);if(t<9&&d.isConnected&&!canvas.held)frame=requestAnimationFrame(step)}
   still?draw(30):step(start)
- }catch{d.classList.add('lit');issue('Wear moment')} // The name and line still show on black.
+ }catch{d.classList.add('lit');issue('Wear moment')} // The words still show on black.
 }
 // The cut-out bottle, or null for scents with no usable photo. Never waits long.
 async function filmPhoto(id){
@@ -239,6 +342,6 @@ function wearingCard(){
  const w=choosingAnother?null:wearingNow()
  if(!w)return ''
  const r=map[w.id]
- return `<section id=rotation class=wearing><div class=row><small>Today</small><button class=link onclick="choosingAnother=true;rotationIndex=0;updateRotation()">Wear another</button></div>
+ return `<section id=rotation class=wearing><div class=row><small>Today</small><span><button class=link onclick="logWear('${w.id}')">Undo</button><button class=link onclick="choosingAnother=true;rotationIndex=0;updateRotation()">Wear another</button></span></div>
  <h2>On you now</h2><button class=rotpick onclick="openItem('${w.id}')">${bottleImage(w.id,r)}<span>${scentRef(r)}<p>${esc(w.line)}</p></span></button></section>`
 }
