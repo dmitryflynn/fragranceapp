@@ -13,7 +13,7 @@ run('picksFailed=true') // Most checks below look at Home with its built-in scen
 assert.match(run('home()'),/View fragrance/)
 assert.match(run('profile()'),/Scent DNA/)
 run("state.Shelf=['472'];state.inventory[472]={size:100,left:40,cost:125};detail='472'")
-assert.match(run('details()'),/400 sprays/)
+assert.match(run('details()'),/>100<small>wears left/)
 assert.match(run('home()'),/What to wear/)
 assert(run('validState(state)'))
 assert(!run("validState({...state,Shelf:['invalid']})"))
@@ -457,8 +457,24 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  run("state.wears=[]");const base=weight();run("state.wears=[0,1,2].map(n=>({id:'472',day:dayBefore(localDay(),n),name:'S',brand:'C',feel:-1}))");assert(weight()<base)
  run('state.rating472=5');assert(weight()>.8);run('delete state.rating472')
  for(const [day,friday] of [['2026-12-25','2026-12-25'],['2026-12-24','2026-12-18'],['2026-12-31','2026-12-25'],['2027-01-01','2027-01-01']])assert.equal(run(`lastFriday('${day}')`),friday)
- // More answers never lower the level.
- let last=-1;for(let n=0;n<80;n++){run(`state.rating${9000+n}=4`);const p=run('noseProgress().percent');assert(p>=last&&p<=100);last=p}
+ // Bottle levels follow wears after the day they were typed, and undo brings them back.
+ run("state.sprays=undefined;state.wears=[];state.inventory={472:{size:50,left:40}}")
+ const level=()=>run("bottleLevel('472')"),wear=n=>run(`startLevel('472');state.wears.unshift({id:'472',day:dayBefore(localDay(),${n}),name:'S',brand:'C'})`)
+ wear(0);assert.equal(level(),39.2);run('state.wears=[]');assert.equal(level(),40)
+ wear(9);assert.equal(level(),40,'a wear from before the level was typed is already in it')
+ run("state.wears=[];state.inventory[472]={size:50,left:40,sprays:10,asOf:dayBefore(localDay(),2),wore:true}")
+ wear(2);assert.equal(level(),40);wear(1);wear(0);assert.equal(level(),36);assert(run('validState(state)'))
+ run("state.inventory[472]={size:5,left:3,sprays:30,asOf:dayBefore(localDay(),2)}");assert.equal(level(),1,'an estimate never reaches empty')
+ run("state.inventory[472].left=0");assert.equal(level(),0);assert(!run("validState({...state,inventory:{472:{sprays:'x'}}})"))
+ // Lessons need enough answers on both sides. Luck alone should almost never make one.
+ const say=(n,feel,extra)=>run(`for(let i=0;i<${n};i++)state.wears.push({id:'472',day:dayBefore('2026-12-23',state.wears.length*7),name:'S',brand:'C',feel:${feel},...${JSON.stringify(extra)}})`)
+ run('state.wears=[]');say(5,1,{weather:'Cool'});say(4,-1,{weather:'Warm'});assert(!/cool/.test(run("learnedCard('472')")))
+ say(1,-1,{weather:'Warm'});assert.match(run("learnedCard('472')"),/more on cool days|less on warm days/)
+ run('state.wears=[]');say(4,1,{});assert.equal(run("learned('472')"),null);say(3,1,{});assert.match(run("learnedCard('472')"),/almost every time/)
+ run('state.wears=[];state.inventory={}')
+ // Taste has facts, never a level, percent or unlock.
+ for(let n=0;n<12;n++)run(`state.rating${9000+n}=4`)
+ assert(!/level|unlock|\d%/i.test(run('tasteCard()')))
  run('state=JSON.parse('+JSON.stringify(kept)+')')
  // Reminder lists hold ids and names only, and leave the real weather alone.
  const plan=run('reminderPlan()');assert.deepEqual(Object.keys(plan.picks),['Any','Warm','Cool','Rain']);assert(plan.picks.Any.length<=4&&plan.picks.Any.every(x=>x.length===2));assert.equal(run('plannedDay'),null)
@@ -467,7 +483,7 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  for(const html of [run('friendRows()'),run('friendsStrip()')])assert(!/<img src=x|<b>x/.test(html))
  assert(!run('friendsStrip()').includes('alert(1)'),'a bad id never reaches a button')
  run('friendList=null')
- console.log('Check-ins, drops, levels, reminder lists and friend names passed')
+ console.log('Check-ins, drops, bottle levels, lessons, reminder lists and friend names passed')
 }
 
 {

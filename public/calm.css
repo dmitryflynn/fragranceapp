@@ -11,8 +11,8 @@ html[data-theme=Light] body{background-image:radial-gradient(ellipse 90% 36vh at
 html[data-theme=Dark] body{background-image:radial-gradient(ellipse 90% 34vh at 0 0,#16222d,transparent);background-color:var(--page)}
 
 /* ---------- The card ---------- */
-html[data-theme] body main :is(#rotation,.memoryCard,.signal,.shelfSpotlight,.letterCard,.monthCard,.premiumNote,.toolRow,.collector,.settingsPage>.analysis,.accordChart,.notesCard,.seasonGallery,.sourcing,.impressionCard,.similarCard,.noseCard,.linkCard,.stat,.mostWorn,.house .analysis,.personalpage>div>.analysis:not(.monthly)){background:var(--card)!important;border:0!important;border-radius:24px;box-shadow:var(--lift)}
-html[data-theme] body main :is(.accordChart,.notesCard,.seasonGallery,.sourcing,.impressionCard,.similarCard,.noseCard,.house .analysis,.personalpage>div>.analysis:not(.monthly)){padding:18px;margin:12px 0}
+html[data-theme] body main :is(#rotation,.memoryCard,.signal,.shelfSpotlight,.letterCard,.monthCard,.premiumNote,.toolRow,.collector,.settingsPage>.analysis,.accordChart,.notesCard,.seasonGallery,.sourcing,.impressionCard,.similarCard,.tasteCard,.linkCard,.stat,.mostWorn,.house .analysis,.personalpage>div>.analysis:not(.monthly)){background:var(--card)!important;border:0!important;border-radius:24px;box-shadow:var(--lift)}
+html[data-theme] body main :is(.accordChart,.notesCard,.seasonGallery,.sourcing,.impressionCard,.similarCard,.tasteCard,.house .analysis,.personalpage>div>.analysis:not(.monthly)){padding:18px;margin:12px 0}
 html[data-theme] body main :is(.analysis,.monthCard,#ratingRows)>.wide:last-child{margin-bottom:0}
 html[data-theme] body main .personalpage>div>.analysis>.row{min-height:0;margin:0 0 10px}
 html[data-theme] body main :is(.notesCard,.sourcing,.similarCard,.accordChart){padding-bottom:8px}
@@ -29,7 +29,7 @@ html[data-theme] body main .monthCard{padding:18px;background-image:none!importa
 html[data-theme] body main #rotation{padding:16px 18px 10px;margin:0 0 12px}
 html[data-theme] body main .settingsPage>.analysis{padding:18px;margin:0 0 12px}
 html[data-theme] body main .campaign{border-radius:24px;box-shadow:var(--lift)}
-html[data-theme] body main :is(.accordChart,.notesCard,.seasonGallery,.sourcing,.impressionCard,.similarCard,.noseCard,.diary,.monthCard,.personalpage .analysis,.settingsPage .analysis) h2{margin-top:0;font-size:20px;letter-spacing:-.03em}
+html[data-theme] body main :is(.accordChart,.notesCard,.seasonGallery,.sourcing,.impressionCard,.similarCard,.tasteCard,.diary,.monthCard,.personalpage .analysis,.settingsPage .analysis) h2{margin-top:0;font-size:20px;letter-spacing:-.03em}
 html[data-theme] body main #rotation h2{margin:0;font-size:20px;letter-spacing:-.03em}
 html[data-theme] body main .sourcing .detailHeading{margin:0}
 html[data-theme] body main :is(.sourcing a:last-child,.similarCard .list:last-child,.wearItem:last-child,.linkCard>:last-child){border-bottom:0}
@@ -57,7 +57,17 @@ html[data-theme] body main .tier{margin:0;padding:0 0 4px}
 html[data-theme] body main .tier+.tier{border-top:1px solid var(--hair)}
 html[data-theme] body main .bigNumber{margin:2px 0 0;font:570 36px/1.1 DM,system-ui,sans-serif;letter-spacing:-.05em;font-variant-numeric:tabular-nums;color:var(--text)!important;opacity:1}
 html[data-theme] body main p.bigNumber>small{display:inline;margin-left:3px;font:500 20px DM,system-ui,sans-serif!important;font-size:20px!important;letter-spacing:-.02em;color:var(--quiet)!important}
-.noseCard .noseBar{margin:12px 0}
+/* The last bit of a bottle looks the same as the rest. No red, no alarm. */
+html[data-theme] body main #inventory .bigNumber{margin:0 0 10px;font-size:32px}
+html[data-theme] body main #inventory .bigNumber>small{margin:0 7px 0 0;font-size:17px!important}
+html[data-theme] body main #inventory .bigNumber>small:last-child{margin:0 0 0 7px}
+.levelBar{height:8px;margin-bottom:10px;border-radius:5px;background:var(--fill);overflow:hidden}
+.levelBar i{display:block;height:100%;border-radius:5px;background:var(--text);opacity:.82}
+html[data-theme] body main .tasteCard h2{margin-bottom:6px}
+.tasteCard h2+.tasteFact{border-top:0}
+.tasteFact span{flex:none}
+html[data-theme] body main .learnedCard strong{font-size:17px;font-weight:570;letter-spacing:-.025em}
+html[data-theme] body main .learnedCard p{margin:3px 0 0;color:var(--quiet)}
 .statRow{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
 .stat{padding:15px 18px 13px}
 .stat>span{font-size:14px;letter-spacing:-.01em;color:var(--quiet)}
@@ -112,7 +122,7 @@ html[data-theme] body main .collector .metrics strong{font:570 27px/1.15 DM,syst
 @media(prefers-reduced-motion:no-preference){
  main :is(.mostWorn,.letterCard,.toolRow,.rotpick,.list.scentRow,.ownedItem .tile,.ingredient){transition:transform .28s cubic-bezier(.2,.8,.2,1)}
  main :is(.mostWorn,.letterCard,.toolRow,.rotpick,.list.scentRow,.ownedItem .tile,.ingredient):active{transform:scale(.975)}
- main :is(.accordLine .track>i,.bar>i>b,.noseBar>i){transform-origin:left;animation:fill .9s cubic-bezier(.2,.8,.2,1) both}
+ main :is(.accordLine .track>i,.bar>i>b,.levelBar>i){transform-origin:left;animation:fill .9s cubic-bezier(.2,.8,.2,1) both}
  @keyframes fill{from{width:0}}
 }
 html[data-theme] body main .personalpage>div>.analysis>.row:has(.link){margin:-8px 0 4px}

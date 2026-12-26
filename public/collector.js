@@ -23,7 +23,7 @@ function personalPage(){
  <div class=metrics>${[['Shelf',bottles.length],['Wishlist',state.Wishlist.length],['Rated',rated.length]].map(([k,n])=>`<button onclick="${k==='Rated'?'showRatings()':"go('"+k+"')"}"><strong>${n}</strong>${k}</button>`).join('')}</div>
  </section>
  <div class=profileTabs role=group aria-label="Profile sections">${['Overview','Taste','Activity'].map(k=>`<button aria-pressed="${profileSection===k}" onclick="viewSection(this.textContent)">${k}</button>`).join('')}</div>
- <div data-section=Overview ${profileSection==='Overview'?'':'hidden'}>${levelCard()}${monthlyReport()}${letterCard()}${friendsLink()}${followingHouses()}</div>
+ <div data-section=Overview ${profileSection==='Overview'?'':'hidden'}>${tasteCard()}${monthlyReport()}${letterCard()}${friendsLink()}${followingHouses()}</div>
  <div data-section=Taste ${profileSection==='Taste'?'':'hidden'}>${dna()}
  ${bottles.length===1?`<section class=analysis><h2>Scent signature</h2><p>Accords in ${inlineScent(bottles[0])}</p><div class="chips wrap">${top.map(([a])=>`<button class=chip onclick="followNote(this.textContent,true)">${esc(a)}</button>`).join('')}</div></section>`:top.length?`<section class=analysis><h2>Scent signature</h2><p>Share of your ${bottles.length} bottles with each accord.</p>
  ${top.map(([a,n])=>`<button class=bar onclick="followNote(this.firstElementChild.textContent,true)"><span>${esc(a)}</span><i><b style="width:${100*n/bottles.length}%;--shade:${accordShade(a)}"></b></i><strong>${Math.round(n/bottles.length*100)}%</strong></button>`).join('')}</section>`:''}

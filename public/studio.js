@@ -71,6 +71,7 @@ function logWear(id=detail,day=localDay()){
  const today=day===localDay(),a=state.wears??=[],i=a.findIndex(x=>x.id===id&&x.day===day)
  if(i>=0)a.splice(i,1)
  else{
+  startLevel(id)
   // Newest day first. A past day has no time or weather, since we don't know them.
   const wear={id,day,...(today?{at:Date.now()}:{}),name:map[id][0],brand:map[id][1],...(today?wearConditions():{})},at=a.findIndex(x=>x.day<=day)
   a.splice(at<0?a.length:at,0,wear)

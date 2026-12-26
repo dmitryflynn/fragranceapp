@@ -342,7 +342,7 @@ async function openLayer(id=detail){
   d.close()
   // The first goes in quietly, so only one moment plays.
   const worn=x=>state.wears.some(w=>w.id===x&&w.day===localDay())
-  if(!worn(pair.first)){state.wears.unshift({id:pair.first,day:localDay(),at:Date.now(),name:map[pair.first][0],brand:map[pair.first][1],...wearConditions()});save('')}
+  if(!worn(pair.first)){startLevel(pair.first);state.wears.unshift({id:pair.first,day:localDay(),at:Date.now(),name:map[pair.first][0],brand:map[pair.first][1],...wearConditions()});save('')}
   if(!worn(pair.then))logWear(pair.then)
   else{message('Logged for today');render()}
  }

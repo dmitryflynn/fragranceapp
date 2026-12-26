@@ -1,4 +1,4 @@
-// The daily loop: morning reminder, nightly check-in, Friday drop and taste levels.
+// The daily loop: morning reminder, nightly check-in, Friday drop and what KOLONE has learned.
 // Nothing here punishes a missed day. There are no streaks to lose.
 // HABITS.md explains the whole system, what is stored where, and how to debug it.
 
@@ -98,48 +98,58 @@ function sheet(title,body){
  return d
 }
 
-// ---------- Taste levels ----------
-// Counted from what is saved, so there is nothing extra to store or fall out of
-// step. The first five ratings are worth 8% each. After that every answer is worth
-// a little less, and check-ins count half as much as ratings.
-const noseLevels=[[0,'New nose','your scores'],[40,'Curious nose','what you love and skip'],[60,'Trained nose','your best house'],[80,'Sharp nose','how well KOLONE knows you'],[95,'Master nose','']]
-function noseProgress(){
- const rated=steadyRatings-ratingsLeft(),answers=state.wears.filter(w=>w.feel!==undefined).length
- const extra=Math.max(0,ratedIds().length-steadyRatings)+answers*.5
- const percent=ratingsLeft()?Math.min(39,rated*8+Math.min(3,answers)):Math.min(100,Math.round(40+60*(1-Math.exp(-extra/22))))
- const at=noseLevels.findLastIndex(([n])=>percent>=n)
- return {percent,level:at+1,name:noseLevels[at][1],next:noseLevels[at+1]||null}
+// ---------- What KOLONE has learned ----------
+// About one bottle, from the nightly answers. It stays quiet until there are enough
+// answers on both sides and a clear difference, so it never reads meaning into luck.
+const learnedMin=5,learnedGap=1.2
+const learnedWhen=[
+ ['on warm days',w=>w.weather&&w.weather==='Warm'],['on cool days',w=>w.weather&&w.weather==='Cool'],['in the rain',w=>w.weather&&w.weather==='Rain'],
+ ['at work',w=>w.occasion&&w.occasion==='Work'],['in the evening',w=>w.occasion&&w.occasion==='Evening'],
+ ['on weekends',w=>[0,6].includes(new Date(w.day+'T12:00:00Z').getUTCDay())]
+]
+function learned(id){
+ const answers=state.wears.filter(w=>w.id===id&&w.feel!==undefined)
+ if(answers.length<learnedMin)return null
+ const loved=list=>list.filter(w=>w.feel===1).length,mean=list=>list.reduce((n,w)=>n+w.feel,0)/list.length
+ const best=learnedWhen.map(([when,test])=>{
+  // An unknown day (undefined or '') belongs to neither side.
+  const known=answers.filter(w=>![undefined,''].includes(test(w))),yes=known.filter(test),no=known.filter(w=>!test(w))
+  return {when,yes,no,gap:yes.length>=learnedMin&&no.length>=learnedMin?mean(yes)-mean(no):0}
+ // On a tie, say the good half.
+ }).sort((a,b)=>Math.abs(b.gap)-Math.abs(a.gap)||b.gap-a.gap)[0]
+ if(Math.abs(best.gap)>=learnedGap)return {line:`You enjoy this ${best.gap>0?'more':'less'} ${best.when}`,proof:`Loved ${loved(best.yes)} of ${best.yes.length} times, and ${loved(best.no)} of ${best.no.length} otherwise`}
+ const n=loved(answers),bad=answers.filter(w=>w.feel===-1).length,all=answers.length
+ if(n/all>=.7)return {line:'You love this almost every time',proof:`${n} of ${all} wears`}
+ if(bad/all>=.6)return {line:'This one rarely feels right',proof:`${bad} of ${all} wears`}
+ return null
 }
-function noseInsights(percent){
- const out=[]
- if(percent>=60){
-  const words=[...tasteWeights()].sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k.slice(1),v])
-  const unique=list=>[...new Set(list.map(x=>x[0]))].slice(0,3).join(', ')
-  const love=unique(words.filter(x=>x[1]>.2)),skip=unique(words.filter(x=>x[1]<-.2).reverse())
-  if(love)out.push(['You go for',love])
-  if(skip)out.push(['You usually skip',skip])
- }
- if(percent>=80){
+function learnedCard(id){
+ const found=learned(id)
+ return found?`<section class="signal learnedCard"><strong>${found.line}</strong><p>${found.proof}</p></section>`:''
+}
+// About someone's taste. Each fact waits for enough ratings of its own. No levels and
+// no percent, because taste is not a score to finish.
+function tasteFacts(){
+ if(learning())return []
+ const out=[],rated=ratedIds().filter(id=>map[id])
+ const words=[...tasteWeights()].sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k.slice(1),v])
+ const unique=list=>[...new Set(list.map(x=>x[0]))].slice(0,3).join(', ')
+ const love=unique(words.filter(x=>x[1]>.2)),skip=unique(words.filter(x=>x[1]<-.2).reverse())
+ if(love)out.push(['You go for',love])
+ if(skip)out.push(['You usually skip',skip])
+ if(rated.length>=8){
   const houses=new Map()
-  for(const id of ratedIds())if(map[id]){const [n,sum]=houses.get(map[id][1])||[0,0];houses.set(map[id][1],[n+1,sum+state['rating'+id]])}
+  for(const id of rated){const [n,sum]=houses.get(map[id][1])||[0,0];houses.set(map[id][1],[n+1,sum+state['rating'+id]])}
   const best=[...houses].filter(([,[n]])=>n>=2).map(([name,[n,sum]])=>[name,sum/n]).sort((a,b)=>b[1]-a[1])[0]
   if(best&&best[1]>=3.5)out.push(['Your best house',best[0]])
  }
- if(percent>=95){
-  // Predict each rating without looking at it. fit() already leaves the scent out.
-  const tests=ratedIds().filter(id=>map[id]&&state['rating'+id]!==3).slice(0,60).map(id=>[fit(map[id])?.score??50,state['rating'+id]>3])
-  if(tests.length>=10)out.push(['KOLONE guesses right',Math.round(100*tests.filter(([s,liked])=>s>50===liked).length/tests.length)+'% of the time'])
- }
  return out
 }
-function levelCard(){
- const {percent,level,name,next}=noseProgress(),insights=noseInsights(percent)
- return `<section class="analysis noseCard" aria-label="Taste level"><div class=row><h2>${name}</h2><span>Level ${level}</span></div>
- <p class=bigNumber>${percent}<small>%</small></p>
- <div class=noseBar role=progressbar aria-valuemin=0 aria-valuemax=100 aria-valuenow=${percent} aria-label="Nose trained"><i style="width:${percent}%"></i></div>
- ${next?`<p>At ${next[0]}% you unlock ${next[2]}.</p>`:''}
- ${insights.map(([k,v])=>`<div class=noseInsight><span>${k}</span><strong>${esc(v)}</strong></div>`).join('')}
- <button class="chip wide" onclick="rateKnown()">Rate scents you know</button></section>`
+function tasteCard(){
+ const facts=tasteFacts(),left=ratingsLeft()
+ return `<section class="analysis tasteCard"><h2>Your taste</h2>
+ ${facts.map(([k,v])=>`<div class=tasteFact><span>${k}</span><strong>${esc(v)}</strong></div>`).join('')}
+ <button class="chip wide" onclick="rateKnown()">${left?`Rate ${left} ${left===1?'scent':'scents'} you know`:'Rate scents you know'}</button></section>`
 }
 
 // ---------- Reminders ----------

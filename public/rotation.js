@@ -43,16 +43,52 @@ function rotationCard(){
 }
 // The card is missing until the first bottle is on the shelf, so there may be nothing to replace.
 function updateRotation(){ const card=$('#rotation');if(card)card.outerHTML=rotationCard() }
+// ---------- How much is left ----------
+// `left` is what someone last typed, and `asOf` is the day they typed it. Wears after
+// that lower the level. Nothing is written when a wear is logged, removed or backdated,
+// so undo and two devices can never leave the level wrong. A spray is about 0.1 ml.
+const usualSprays=()=>state.sprays||4
+function bottleLevel(id){
+ const b=state.inventory[id]
+ if(b?.left==null)return null
+ if(!b.size||!b.asOf||!b.left)return b.left
+ // One wear per bottle per day. `wore` means that day's wear was already counted.
+ const wears=state.wears.filter(w=>w.id===id&&(w.day>b.asOf||w.day===b.asOf&&!b.wore)).length
+ // This is an estimate, so only a person can call a bottle empty.
+ return Math.max(Math.min(1,b.left),b.left-wears*(b.sprays||usualSprays())*10/b.size)
+}
+function wearsLeft(id){
+ const b=state.inventory[id],level=bottleLevel(id)
+ if(!b?.size||level==null)return null
+ const n=level*b.size/10/(b.sprays||usualSprays())
+ return n>=30?Math.round(n/5)*5:Math.round(n)
+}
+// A bottle from before levels moved starts counting at its next wear.
+function startLevel(id){
+ const b=state.inventory[id]
+ if(b?.left!=null&&!b.asOf)Object.assign(b,{asOf:localDay(),wore:wornOn(id,localDay())})
+}
+const wornOn=(id,day)=>state.wears.some(w=>w.id===id&&w.day===day)
+function levelView(id){
+ const level=bottleLevel(id),n=wearsLeft(id)
+ if(n==null)return ''
+ const shown=Math.round(level)
+ return `<p class=bigNumber>${n?`<small>About</small>${n}<small>${n===1?'wear':'wears'} left</small>`:shown?'<span>Almost empty</span>':'<span>Empty</span>'}</p>
+ <div class=levelBar role=img aria-label="${shown}% left"><i style="width:${shown}%"></i></div>`
+}
 function inventoryControls(){
  const owned=state.Shelf.includes(detail),sample=state.Samples.includes(detail),b=state.inventory[detail]||{}
  const count=state.wears.filter(x=>x.id===detail).length
  if(!owned)return `<div id=inventory>${sample?`<p class=muted>${count} ${count===1?'wear':'wears'} logged</p>`:''}</div>`
- const summary=[b.size?b.size+' ml':'',b.left!=null?b.left+'% left':'',b.cost!=null?dollars(b.cost):'',count?count+(count===1?' wear':' wears'):''].filter(Boolean)
- return `<section id=inventory><button class=houseLink onclick="$('#bottleForm').showModal()">My bottle · ${summary.length?'Edit':'Add details'} ${icon('right',16)}</button><p class=muted>${esc([...summary,bottleSummary(detail)].filter(Boolean).join(' · '))}</p>
+ const level=bottleLevel(detail),shown=level==null?'':Math.round(level),each=bottleStats(detail).perWear
+ const facts=[level!=null?shown+'% '+(b.size?'of '+b.size+' ml':'left'):b.size?b.size+' ml':'',count?count+(count===1?' wear':' wears'):'',each!=null?dollars(each)+' a wear':b.cost!=null?dollars(b.cost):''].filter(Boolean)
+ const filled=b.size||b.left!=null||b.cost!=null
+ return `<section id=inventory><button class=houseLink onclick="$('#bottleForm').showModal()">My bottle · ${filled?'Edit':'Add details'} ${icon('right',16)}</button>${levelView(detail)}${facts.length?`<p class=muted>${esc(facts.join(' · '))}</p>`:''}
  <dialog id=bottleForm><form onsubmit="saveBottle(event)"><div class=row><h2>My bottle</h2><button type=button class=circle aria-label="Cancel" onclick="$('#bottleForm').close()">${icon('close',18)}</button></div>
  <div class=dialogScent>${scentRef(map[detail])}</div>
  <label>Size (ml)<input name=sizeMl type=number min=.01 max=100000 step=.01 inputmode=decimal placeholder="100" value="${b.size??''}"></label>
- <label>Remaining (%)<input name=left type=number min=0 max=100 step=1 inputmode=numeric placeholder="100" value="${b.left??''}"></label>
+ <label>Remaining (%)<input name=left type=number min=0 max=100 step=1 inputmode=numeric placeholder="100" value="${filled?shown:100}"></label>
+ <label>Sprays each wear<input name=sprays type=number min=1 max=30 step=1 inputmode=numeric required value="${b.sprays||usualSprays()}"></label>
  <label>Amount paid (USD)<input name=cost type=number min=0 max=10000000 step=.01 inputmode=decimal placeholder="Optional" value="${b.cost??''}"></label>
  <button class="pill wide">Save bottle</button><button class=removeBottle type=button onclick="toggle('Shelf',detail)">Remove from shelf</button></form></dialog></section>`
 }
@@ -65,8 +101,13 @@ function editBottle(){
 function saveBottle(e){
  e.preventDefault()
  const data=new FormData(e.target)
- const value=k=>data.get(k)===''?null:Number(data.get(k))
- state.inventory[detail]={size:value('sizeMl'),left:value('left'),cost:value('cost')}
+ const value=k=>data.get(k)===''||data.get(k)==null?null:Number(data.get(k))
+ const level=bottleLevel(detail),typed=value('left'),sprays=value('sprays')
+ // Saving only a price must not round away part of the level.
+ const left=level!=null&&typed===Math.round(level)?Math.round(level*100)/100:typed
+ state.inventory[detail]={size:value('sizeMl'),left,cost:value('cost'),...(sprays?{sprays}:{}),...(left!=null?{asOf:localDay(),wore:wornOn(detail,localDay())}:{})}
+ // The next bottle starts with the same number.
+ if(sprays)state.sprays=sprays
  save('Bottle saved');$('#bottleForm').close();$('#inventory').outerHTML=inventoryControls()
 }
 function storeGrid(){
@@ -84,8 +125,8 @@ function storeItems(){
  if(storeSort==='Top rated')ids.sort((a,b)=>(state['rating'+b]||0)-(state['rating'+a]||0))
  if(storeSort==='A–Z')ids.sort((a,b)=>map[a][0].localeCompare(map[b][0]))
  return ids.map(id=>{
- const b=state.inventory[id]||{}
- const meta=[page==='Samples'?(state.trials?.[id]?.stage||'').replace('Sampled',''):"",page==='Shelf'&&b.left!=null?b.left+'% left':'',wears(id)?wears(id)+' wear'+(wears(id)===1?'':'s'):page==='Shelf'?'Not worn yet':'',state['rating'+id]?'★ '+state['rating'+id]:''].filter(Boolean)
+ const level=bottleLevel(id)
+ const meta=[page==='Samples'?(state.trials?.[id]?.stage||'').replace('Sampled',''):"",page==='Shelf'&&level!=null?Math.round(level)+'% left':'',wears(id)?wears(id)+' wear'+(wears(id)===1?'':'s'):page==='Shelf'?'Not worn yet':'',state['rating'+id]?'★ '+state['rating'+id]:''].filter(Boolean)
  return `<div class=ownedItem>${card(id)}${meta.length?`<p>${esc(meta.join(' · '))}</p>`:''}</div>`
  }).join('')||'<p class=muted>No matching fragrances.</p>'
 }
