@@ -7,6 +7,15 @@
  const dark=mode==='Dark'||(mode==='System'&&matchMedia('(prefers-color-scheme: dark)').matches)
  document.documentElement.dataset.theme=dark?'Dark':'Light'
  document.querySelector('meta[name=theme-color]').content=dark?'#0c1014':'#f6fbff'
+ // Lets the background run behind the clock on iPhone. iOS reads this when the icon is
+ // added, so an older icon has to be added again. Before iOS 26 it forced a white clock,
+ // which is unreadable in light mode, so those phones keep the plain strip.
+ // vercel/install.mjs does the same on the sign-in page.
+ if('standalone' in navigator&&CSS.supports('anchor-name','--a')){
+  const meta=document.createElement('meta')
+  meta.name='apple-mobile-web-app-status-bar-style';meta.content='black-translucent'
+  document.head.append(meta)
+ }
 })()
 </script>
 <style>

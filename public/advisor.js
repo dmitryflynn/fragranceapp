@@ -12,7 +12,7 @@ const aiReady=()=>!!globalThis.koloneSession?.ai&&navigator.onLine!==false
 async function askServer(job,input,signal){
  if(!aiReady())return {answer:null,reason:'off'}
  try{
-  const late=AbortSignal.timeout({scan:33000,letter:28000}[job]||9500)
+  const late=AbortSignal.timeout({scan:33000,letter:28000,chat:12500}[job]||9500)
   const r=await fetch('/api/ai',{method:'POST',headers:apiHeaders,body:JSON.stringify({job,input}),cache:'no-store',signal:signal?AbortSignal.any?.([signal,late])??late:late})
   return r.ok?await r.json():{answer:null,reason:'down'}
  }catch{return {answer:null,reason:'down'}}
@@ -29,26 +29,84 @@ const partOfDay=(h=new Date().getHours())=>h<5?'late night':h<12?'morning':h<17?
 // sent anywhere, so real help never depends on the AI or a connection.
 const needsCare=/\b(kill(ing)? my ?self|suicid\w*|end(ing)? (my life|it all)|(want|going|ready) to die|wanna die|better off (dead|without me)|(hurt|harm|cut)(ting|ing)? my ?self|self.?harm|don.?t (want|wanna) (to )?(be (here|alive)|live|exist|wake up)|no reason to live|my last (night|day) alive|(he|she|they|dad|father|mom|mother|boyfriend|girlfriend|husband|wife|partner|someone|somebody) (hits|hit|beats|beat|hurts|abuses|abused|raped|molested) me|(being|was|got) (abused|raped|molested))\b/i
 
-// A plan in their own words becomes {status, say, picks}, with up to five of their
-// bottles, best first. `lean` is 'lighter' or 'bolder' than the bottle `than`.
-async function askKolone(text,{lean,than,signal}={}){
+// KOLONE's own answer to a plan, best first, up to five bottles. It is what people get when
+// the AI is off or slow. `lean` is 'lighter' or 'bolder' than the bottle `than`.
+async function askKolone(text,{lean,than}={}){
  if(needsCare.test(text.replace(/[‘’]/g,"'")))return {status:'care',say:'',picks:[]}
  const plan=readPlan(text)
  plannedDay={weather:plan.weather,occasion:plan.occasion}
- let list,own,facts
  try{
-  list=rotationOptions().filter(x=>x.days!==0)
+  let list=rotationOptions().filter(x=>x.days!==0)
   if(plan.forgotten)list=[...list].sort((a,b)=>(b.days??9999)-(a.days??9999))
   if(lean){const from=heft(map[than]);list=list.filter(x=>x.id!==than&&(lean==='lighter'?heft(map[x.id])<from-.2:heft(map[x.id])>from+.2))}
-  own=list.slice(0,5).map(x=>({id:x.id,why:askReason(x)}))
-  facts=list.slice(0,14).map((x,i)=>describe(x.id,{id:'b'+(i+1),...(x.days===null?{}:{lastWorn:agoWords(x.days)}),suits:dayFit(map[x.id]).reasons.map(v=>v.toLowerCase())}))
+  return {status:'pick',say:'',picks:list.slice(0,5).map(x=>({id:x.id,why:askReason(x)}))}
  }finally{plannedDay=null} // Home must not keep this plan.
- if(!own.length)return {status:'pick',say:'',picks:own}
- const {answer}=await askServer('ask',{plan:plan.forgotten&&!text.trim()?'something I forgot':text,now:{day:new Date().toLocaleDateString('en-US',{weekday:'long'}),time:partOfDay(),weather:{Warm:'warm',Cool:'cool',Rain:'rainy'}[plan.weather]},lean,than:than&&map[than][0],bottles:facts},signal)
- if(!answer)return {status:'pick',say:'',picks:own}
- const picks=answer.picks.map(p=>({id:list[Number(p.id.slice(1))-1].id,why:p.why}))
- // The rest of the shortlist stays behind "Something else".
- return {...answer,picks:answer.status==='pick'?[...picks,...own.filter(o=>!picks.some(p=>p.id===o.id))].slice(0,5):[]}
+}
+
+// ---------- The conversation ----------
+// `turns` is [{who:'you'|'kolone', text, ids}], ending with what they just said. Returns
+// {status, say, ids}. Ids may be bottles they own or scents they don't.
+async function answerTalk(turns,signal){
+ const text=turns.at(-1).text
+ if(needsCare.test(text.replace(/[‘’]/g,"'")))return {status:'care',say:'',ids:[]}
+ if(aiReady()){
+  const {input,real}=await talkFacts(turns)
+  const {answer}=await askServer('chat',input,signal)
+  if(answer)return {status:answer.status,say:answer.say,ids:answer.picks.map(id=>real.get(id)).filter(Boolean)}
+ }
+ return ownTalk(turns)
+}
+// Everything it may know. The whole shelf, what they lean toward, a few scents they don't
+// own, and the last few turns. Memories, notes and names are left out.
+async function talkFacts(turns){
+ const text=turns.at(-1).text,plan=readPlan(text),real=new Map(),today=localDay()
+ const give=(id,letter,extra)=>{const short=letter+([...real.keys()].filter(k=>k[0]===letter).length+1);real.set(short,id);return describe(id,{id:short,...extra})}
+ plannedDay={weather:plan.weather,occasion:plan.occasion}
+ let bottles
+ try{
+  const ready=rotationOptions().filter(x=>x.days!==0),fits=new Set(ready.map(x=>x.id))
+  const last=new Map();for(const w of state.wears)if(!last.has(w.id)||last.get(w.id)<w.day)last.set(w.id,w.day)
+  const rest=state.Shelf.filter(id=>map[id]&&!fits.has(id))
+  bottles=[...ready.map(x=>[x.id,'']),...rest.map(id=>[id,last.get(id)===today?'worn today':state.inventory[id]?.left===0?'empty':state['rating'+id]<3?'rated low':'not for this season'])].slice(0,24).map(([id,note])=>{
+   const days=last.has(id)?daysApart(today,last.get(id)):null,wears=state.wears.filter(w=>w.id===id).length
+   return give(id,'b',{...(days===null?{}:{lastWorn:agoWords(days)}),...(wears?{wears}:{}),suits:dayFit(map[id]).reasons.map(v=>v.toLowerCase()),...(note?{note}:{})})
+  })
+ }finally{plannedDay=null}
+ const asked=await namedScents(text),kept=turns.slice(0,-1).flatMap(t=>t.ids||[]).filter(id=>map[id]&&!state.Shelf.includes(id))
+ const ideas=[...new Set([...asked,...kept,...availablePicks(dailySet),...state.Wishlist])].filter(id=>map[id]&&!state.Shelf.includes(id)).slice(0,8).map(id=>give(id,'i',asked.includes(id)?{asked:true}:{}))
+ const likes=[...new Set([...state.prefs,...ranking(state.Shelf.filter(id=>map[id]&&(state['rating'+id]||0)>=4).flatMap(id=>map[id][7].slice(0,3))).map(x=>x[0])])].slice(0,6)
+ return {real,input:{turns:turns.slice(-9).map(({who,text})=>({who,text})),now:{day:new Date().toLocaleDateString('en-US',{weekday:'long'}),time:partOfDay(),weather:{Warm:'warm',Cool:'cool',Rain:'rainy'}[plan.weather||(state.context?.date===today?state.context.weather:'')]},taste:{likes,avoids:(state.avoid||[]).slice(0,6)},bottles,ideas}}
+}
+// Fragrances they named that aren't on the shelf. A name has to match exactly, and a single
+// word also has to be well known, because "Summer" and "Dinner" are perfumes too.
+const plainWords=new Set('about after again always another anything because before better between black bottle brand cologne could different dinner dressing evening every father favorite formal fragrance fresh going green lighter maybe morning mother never night office party people perfume really scent school should smell something spring stronger summer sweet there thing think today tonight tomorrow water wear wedding weekend where which white winter woman women would citrus floral woody amber spicy leather vanilla'.split(' '))
+async function namedScents(text){
+ const tokens=text.replace(/[^\p{L}\p{N}'’&. ]/gu,' ').split(/\s+/).filter(Boolean).slice(0,30),found=[],used=new Set()
+ for(let size=Math.min(4,tokens.length);size&&found.length<2;size--)for(let i=0;i+size<=tokens.length&&found.length<2;i++){
+  const span=[...Array(size)].map((_,n)=>i+n),name=tokens.slice(i,i+size).join(' ').replace(/[.]+$/,'')
+  if(span.some(n=>used.has(n))||labelKey(name).length<(size>1?6:5)||size===1&&plainWords.has(name.toLowerCase()))continue
+  if(state.Shelf.some(id=>map[id]&&labelKey(map[id][0])===labelKey(name))){span.forEach(n=>used.add(n));continue}
+  try{
+   const {out=[]}=await requestCatalog({mode:'search',q:name,start:0,seq:0,custom:state.custom}),row=out.find(r=>labelKey(r[0])===labelKey(name))
+   if(!row)continue
+   const r=await loadRow(row[8])
+   if(size===1&&Number(r[11]||0)<1500)continue
+   found.push(row[8]);span.forEach(n=>used.add(n))
+  }catch{} // It just won't know that one.
+ }
+ return found
+}
+// The same conversation without the AI. It can pick, go lighter or bolder, and move on.
+async function ownTalk(turns){
+ const text=turns.at(-1).text,asked=turns.filter(t=>t.who==='you').map(t=>t.text),shown=turns.flatMap(t=>t.ids||[]).filter(id=>state.Shelf.includes(id)),than=shown.at(-1)
+ const lean=than&&(/\b(lighter|fresher|softer|quieter|subtle)\b/i.test(text)?'lighter':/\b(bolder|stronger|heavier|louder|warmer)\b/i.test(text)?'bolder':'')
+ const next=than&&/\b(something else|another|different|other one|not that|don.?t like)\b/i.test(text)
+ if(!lean&&!next&&/^(why|how|who|what('s| is| are| does| do| makes)|is|are|does|do|can|could|tell|explain|compare)\b/i.test(text)&&!/\bwear\b/i.test(text))return {status:'answer',say:than&&/^why/i.test(text)?(await askKolone(asked[0]||'')).picks.find(p=>p.id===than)?.why||askReason({id:than,days:null}):'I can’t get to that one right now. I can still choose something from your shelf.',ids:[]}
+ const plan=lean||next?[...asked].reverse().find(t=>readPlan(t).occasion||readPlan(t).weather)||asked[0]:text
+ const {status,picks}=await askKolone(plan,{lean,than}),pick=picks.find(p=>!(next?shown:[]).includes(p.id))
+ if(status==='care')return {status,say:'',ids:[]}
+ if(pick)return {status:'answer',say:pick.why,ids:[pick.id]}
+ return {status:'answer',say:lean?`Nothing ${lean} on your shelf suits this. I’d stay with ${map[than][0]}.`:next?'That’s everything on your shelf that suits today.':nothingFits(),ids:[]}
 }
 // Yes, Sample it first or Skip it, with the one reason that decided it.
 // The rules decide. The AI may only write a better reason, and only when the reason
@@ -202,77 +260,103 @@ function askReason({id,days}){
 // One quiet line inside the wear card on Home. It never gets a card of its own.
 const askLine=()=>premiumVisible()&&state.Shelf.length?`<button type=button class=premiumDoor onclick="openAsk()">${premiumMark(14)}<span>Ask KOLONE</span></button>`:''
 // Tapping an idea asks it. Typing works for anything else.
-const askIdeas=[['Dinner','dinner tonight'],['Work','work'],['A date','a date'],['A wedding','a wedding'],['The weekend','a slow weekend'],['Surprise me','']]
-const askGhosts=['dinner by the water','a long day','a quiet wedding','a cold walk','a first date']
+const askIdeas=[['Tonight','What should I wear tonight?'],['Work','What should I wear to work?'],['A date','What should I wear on a date?'],['Surprise me','Something I forgot about'],['What to buy next','What should I buy next?'],['My taste','What do I seem to like?']]
+const askGhosts=['what to wear tonight','what I’m missing','what to buy next','why I like amber','what to layer']
+// One conversation counts as one question, with room to talk it over. It stays open for two
+// hours if they close it, on this screen only. It is never saved.
+const talkLimit=12,talkLife=2*3600000
+let talk=null
 function openAsk(from=null){
  if(!state.Shelf.length)return go('Add')
- if(!mayUse('ask'))return
- const row=shelfRow()
- // One sentence they finish. No box, no form.
- const question=(text='',note='')=>`<form class=askForm><label for=askPlan>${note||'I’m dressing for'}</label><div class=askField><textarea id=askPlan name=plan rows=1 maxlength=160 enterkeyhint=go autocomplete=off autocapitalize=off>${esc(text)}</textarea><span class=askGhost aria-hidden=true></span></div>
+ if(talk&&Date.now()-talk.at>talkLife)talk=null
+ if(!talk&&!mayUse('ask'))return
+ const row=shelfRow(),still=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const question=()=>`<form class=askForm><label for=askPlan>Ask me</label><div class=askField><textarea id=askPlan name=plan rows=1 maxlength=240 enterkeyhint=send autocomplete=off autocapitalize=off></textarea><span class=askGhost aria-hidden=true></span></div>
  <button class=roomMain>Ask</button></form><div class=askIdeas>${askIdeas.map(([label,say])=>`<button type=button data-say="${say}">${label}</button>`).join('')}</div>`
- const d=premiumRoom('Ask KOLONE',question(),row,from),still=matchMedia('(prefers-reduced-motion: reduce)').matches
- d.classList.add('asking')
- d.insertAdjacentHTML('beforeend',roomClose())
- const gone=new AbortController();d.addEventListener('close',()=>gone.abort())
- let picks=[],at=0,busy=false,plan='',ghost=0
+ const d=premiumRoom('Ask KOLONE','',row,from),gone=new AbortController(),body=d.querySelector('.roomBody')
+ d.insertAdjacentHTML('beforeend',roomClose()+'<button type=button class=roomNew data-new>New</button>')
+ d.addEventListener('close',()=>gone.abort())
+ let busy=false,ghost=0,lit=row
  // The examples change slowly behind the caret, and stop once there are words.
  const haunt=()=>{const g=d.querySelector('.askGhost');if(!g)return;g.classList.remove('seen');setTimeout(()=>{g.textContent=askGhosts[ghost++%askGhosts.length];g.classList.add('seen')},still?0:420)}
- haunt();const timer=still?0:setInterval(haunt,3800);d.addEventListener('close',()=>clearInterval(timer))
- const show=(note='')=>{
-  const {id,why}=picks[at],r=map[id]
-  d.words(`<p class=roomBrand>${plan?'For '+esc(plan):'You forgot about this one'}</p><h2 class="${r[0].length>18?'long':''}" aria-label="${esc(r[0]+' by '+r[1])}">${esc(r[0])}</h2><p class=roomLine data-why>${esc(why)}</p>
-  <button type=button class=roomMain data-wear>Wear it</button><div class=askTurn><button type=button data-lean=lighter>Lighter</button><button type=button data-lean=bolder>Bolder</button>${picks.length>1?'<button type=button data-next>Something else</button>':'<button type=button data-again>Ask again</button>'}</div>`)
-  d.classList.remove('asking');d.light([id])
+ const timer=still?0:setInterval(haunt,3800);d.addEventListener('close',()=>clearInterval(timer))
+ const start=()=>{d.classList.remove('talking','typed','reading');d.classList.add('asking');d.words(question());haunt()}
+
+ // Their words small, the reply large, and the bottle it means in the light above.
+ const turnHtml=(said,reply,last)=>{
+  const ids=(reply?.ids||[]).filter(id=>map[id]),one=ids.length===1?map[ids[0]]:null,owned=one&&state.Shelf.includes(ids[0]),worn=owned&&state.wears.some(w=>w.id===ids[0]&&w.day===localDay())
+  if(!reply)return `<p class=askEcho role=status>${esc(said)}</p>`
+  const long=reply.text.split(/\s+/).length>20
+  return `<p class=said>${esc(said)}</p>${one?`<h2 class="${one[0].length>18?'long':''}" aria-label="${esc(one[0]+' by '+one[1])}">${esc(one[0])}</h2><p class=roomLine>${esc(reply.text)}</p>`:`<p class="roomSay ${long?'more':''}">${esc(reply.text)}</p>`}
+  ${last&&one&&!worn?`<button type=button class=roomMain ${owned?'data-wear':'data-see'}="${ids[0]}">${owned?'Wear it':'See it'}</button>`:''}
+  ${last&&owned?'<div class=askTurn><button type=button data-say="Something lighter">Lighter</button><button type=button data-say="Something bolder">Bolder</button><button type=button data-say="Something else">Something else</button></div>':''}`
  }
- // A sentence with no bottle, and a way to ask again.
- const aside=(say,more=true)=>{d.words(`<p class=roomSay>${esc(say)}</p>${more?'<button type=button class=roomMain data-again>Ask something else</button>':''}<div class="roomFoot one"><button type=button data-close>Close</button></div>`);d.classList.remove('asking');d.light(row,1.4)}
- const ask=async(text,surprise=false)=>{
+ const show=(waiting='')=>{
+  const pairs=[]
+  for(const t of talk?.turns||[])t.who==='you'?pairs.push([t.text]):pairs.at(-1)?.push(t)
+  if(waiting)pairs.push([waiting])
+  const full=pairs.length>=talkLimit&&!waiting
+  d.classList.remove('asking','typed');d.classList.add('talking')
+  const draft=d.querySelector('.talkBar textarea')?.value||''
+  body.innerHTML=pairs.map(([said,reply],i)=>`<div class=turn>${turnHtml(said,reply,i===pairs.length-1)}</div>`).join('')+(full?'<footer class="roomFoot one talkEnd"><button type=button data-new>Start a new question</button></footer>':`<form class=talkBar><textarea name=reply rows=1 maxlength=240 enterkeyhint=send autocomplete=off aria-label="Reply to KOLONE" placeholder="Reply or ask anything">${esc(draft)}</textarea><button aria-label=Send ${waiting?'disabled':''}>${icon('up',19)}</button></form>`)
+  d.scrollTop=d.scrollHeight
+ }
+ const send=async text=>{
   text=text.replace(/\s+/g,' ').trim()
-  if(!text&&!surprise||busy)return
-  if(!usesLeft('ask'))return openPremium('ask')
-  // The lights go down while it thinks. The pause is short, and there on purpose.
-  busy=true;document.activeElement?.blur?.();d.words(`<p class=askEcho role=status>${surprise?'Surprise me':esc(text)}</p>`);d.classList.add('thinking')
-  try{
-   const [found]=await Promise.all([askKolone(surprise?'something I forgot':text,{signal:gone.signal}),new Promise(r=>setTimeout(r,still?0:1300))])
-   if(!d.isConnected)return
-   // Only a real pick counts toward the month.
-   if(found.status==='care')careWords(d)
-   else if(found.status!=='pick')aside(found.say)
-   else if(!found.picks.length)aside(nothingFits(),false)
-   else{picks=found.picks;at=0;plan=surprise?'':text.replace(/^for /i,'').replace(/[.?!]+$/,'');countUse('ask');show()} // Counted only when it worked.
-  }catch{if(d.isConnected){d.words(question(text,'That didn’t work. Try once more for'));d.classList.add('typed')}issue('Ask KOLONE')}
-  finally{busy=false;d.classList.remove('thinking')}
- }
- // A change of mind is part of the same question, so it isn't counted.
- const lean=async way=>{
-  if(busy)return
+  if(!text||busy)return
+  if(!talk&&!usesLeft('ask'))return openPremium('ask')
   busy=true
+  // The lights go down while it thinks. The pause is short, and there on purpose.
+  const field=d.querySelector('.talkBar textarea');if(field)field.value=''
+  document.activeElement?.blur?.();show(text);d.classList.add('thinking')
+  const turns=[...(talk?.turns||[]),{who:'you',text}]
   try{
-   d.classList.add('thinking')
-   const {status,picks:found}=await askKolone(plan||'something I forgot',{lean:way,than:picks[at].id,signal:gone.signal})
+   const [reply]=await Promise.all([answerTalk(turns,gone.signal),new Promise(r=>setTimeout(r,still?0:1100))])
    if(!d.isConnected)return
-   if(status==='pick'&&found.length){picks=found;at=0;show()}
-   else{const line=d.querySelector('[data-why]');line.textContent=`Nothing ${way} on your shelf suits this. I’d stay with ${map[picks[at].id][0]}.`;d.querySelector(`[data-lean=${way}]`)?.remove()}
-  }catch{issue('Ask KOLONE')}
-  finally{busy=false;d.classList.remove('thinking')}
+   if(reply.status==='care'){d.querySelector('.roomNew')?.remove();return careWords(d)}
+   // The first answer is what counts. Talking it over is part of the same question.
+   if(!talk){countUse('ask');talk={turns:[]}}
+   talk={turns:[...turns,{who:'kolone',text:reply.say,ids:reply.ids}],at:Date.now()}
+   if(reply.ids.length)lit=reply.ids
+   show();d.light(lit,reply.ids.length?0:1.4)
+  }catch{
+   issue('Ask KOLONE')
+   if(!d.isConnected)return
+   // Their words go back in the box, so nothing has to be typed twice.
+   if(talk){show();d.querySelector('.talkBar textarea').value=text}
+   else{start();d.querySelector('#askPlan').value=text;d.classList.add('typed')}
+  }finally{busy=false;d.classList.remove('thinking')}
  }
- d.addEventListener('submit',e=>{e.preventDefault();ask(e.target.plan.value)})
- // Pressing Ask must not close the keyboard first. The words would move down and the tap
+ d.addEventListener('submit',e=>{e.preventDefault();send(e.target.querySelector('textarea').value)})
+ // Pressing Send must not close the keyboard first. The words would move down and the tap
  // would land on nothing.
- d.addEventListener('mousedown',e=>{if(e.target.closest('.askForm .roomMain'))e.preventDefault()})
+ d.addEventListener('mousedown',e=>{if(e.target.closest('form button'))e.preventDefault()})
  d.addEventListener('input',e=>{const t=e.target;t.style.height='auto';t.style.height=t.scrollHeight+'px';d.classList.toggle('typed',!!t.value.trim())})
- d.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.name==='plan'){e.preventDefault();ask(e.target.value)}})
+ d.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.target.tagName==='TEXTAREA'){e.preventDefault();send(e.target.value)}})
+ // Earlier turns read over a dimmer room.
+ d.addEventListener('scroll',()=>d.classList.toggle('reading',d.classList.contains('talking')&&d.scrollHeight-d.clientHeight-d.scrollTop>90),{passive:true})
+ // On iPhone the keyboard covers the page instead of shrinking it, so lift the line by hand.
+ const view=globalThis.visualViewport,lift=()=>{
+  const keys=Math.max(0,Math.round(innerHeight-view.height-view.offsetTop))
+  d.style.setProperty('--keys',(keys>80?keys:0)+'px')
+  if(keys>80&&d.classList.contains('talking'))d.scrollTop=d.scrollHeight
+ }
+ if(view){view.addEventListener('resize',lift);view.addEventListener('scroll',lift);d.addEventListener('close',()=>{view.removeEventListener('resize',lift);view.removeEventListener('scroll',lift)})}
  d.addEventListener('click',e=>{
   const b=e.target.closest('button')
   if(!b)return
-  if('say' in b.dataset)ask(b.dataset.say,!b.dataset.say)
-  if('lean' in b.dataset)lean(b.dataset.lean)
-  if('next' in b.dataset){at=(at+1)%picks.length;show()}
-  if('again' in b.dataset){d.classList.remove('typed');plan='';d.classList.add('asking');d.words(question());haunt();d.light(row,1.4)}
+  if('say' in b.dataset)send(b.dataset.say)
+  if('new' in b.dataset&&!busy){
+   talk=null
+   if(!usesLeft('ask')){d.close();return mayUse('ask')}
+   lit=row;start();d.light(row,1.4)
+  }
   // The advice turns into a wear, with the same moment as any other.
-  if('wear' in b.dataset){d.close();logWear(picks[at].id)}
+  if('wear' in b.dataset){d.close();logWear(b.dataset.wear)}
+  if('see' in b.dataset){d.close();openItem(b.dataset.see)}
  })
+ if(talk){show();lit=[...talk.turns].reverse().find(t=>t.ids?.length)?.ids||row;d.light(lit,1.4)}
+ else{start();d.light(row,from?2.2:0)}
 }
 
 const nothingFits=()=>state.Shelf.length&&state.Shelf.every(id=>state.wears.some(w=>w.id===id&&w.day===localDay()))?`You’ve already worn ${state.Shelf.length===1?'your only bottle':'everything you own'} today.`:'Nothing left on your shelf suits today. The ones you rated low or marked empty stay out of the way.'
@@ -281,7 +365,7 @@ function careWords(d){
  d.words(`<h2 class=long>I’m glad you said something.</h2><p class=roomLine>You deserve a real person for this, not an app. In the US you can call or text 988 at any hour, free. If you’re in danger right now, call 911. If there’s someone you trust nearby, tell them too.</p>
  <a class=roomMain href="tel:988">Call 988</a><div class=roomFoot><a href="sms:988">Text 988</a><a href="https://findahelpline.com" target=_blank rel=noreferrer>Outside the US</a><button type=button data-close>Close</button></div>`)
  // The bottles step back. This isn't the moment for them.
- d.classList.remove('asking');d.classList.add('care')
+ d.classList.remove('asking','talking');d.classList.add('care')
 }
 
 // ---------- On a scent page ----------

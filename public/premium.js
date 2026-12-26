@@ -107,7 +107,7 @@ function premiumRoom(label,html,ids=[],from=null){
    clear()
    const canvas=document.createElement('canvas');photo.append(canvas)
    // Stand the bottle just above the words, however many there are.
-   const h=photo.clientHeight,top=(body.firstElementChild?.getBoundingClientRect().top??h)-photo.getBoundingClientRect().top
+   const h=photo.clientHeight,top=((body.querySelector('.turn:last-of-type')||body).firstElementChild?.getBoundingClientRect().top??h)-photo.getBoundingClientRect().top
    const ground=Math.max(.30,Math.min(.62,(top-46)/h))
    const draw=film(canvas,image,{ground,most:Math.min(list.length>2?.3:.47,ground-.115),across:list.length>2?.94:list.length>1?.8:.62,spread:list.length>2?1.9:1}),start=performance.now()-head*1000
    canvas.film=draw;photo.classList.add('lit')

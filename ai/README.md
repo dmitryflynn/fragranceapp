@@ -16,7 +16,7 @@ The server uses this folder through `vercel/ai.mjs`. Only the owner can reach it
 
 | Job | First choice | Backup |
 |---|---|---|
-| Ask, buy, layer, letter | `nvidia/nemotron-3.5-lightning-30b-a3b`, thinking off | `minimaxai/minimax-m3.1-flash` |
+| Chat, buy, layer, letter | `nvidia/nemotron-3.5-lightning-30b-a3b`, thinking off | `minimaxai/minimax-m3.1-flash` |
 | Scan | `nvidia/nemotron-3.5-super-vl-120b-a12b` | `minimaxai/minimax-m3.1-flash` |
 
 NVIDIA retires models often. Set `NVIDIA_MODEL` or `NVIDIA_VISION_MODEL` in Vercel to change one without new code.
@@ -30,6 +30,7 @@ NVIDIA retires models often. Set `NVIDIA_MODEL` or `NVIDIA_VISION_MODEL` in Verc
 ## Rules
 
 1. The browser's message is never passed on as it is. `cleanInput` copies known fields only and cuts them to size.
+   In a conversation that means the last few messages only, and nothing from earlier chats.
 2. Send short ids like `b1`, not real ones. Leave out names, emails, codes and photos of people.
 3. If calendars are added, send a title and a start time for today only, on a paid service only. Don't save or log them.
 4. Nothing here may touch store links or anything that earns money.

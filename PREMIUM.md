@@ -23,11 +23,13 @@ Settings, Premium, "Preview as" switches between Free, Trial, Trial with 3 days 
 
 | Tool | The rules do | The AI does |
 |---|---|---|
-| `askKolone` | Shortlist up to 14 bottles that suit the day | Picks up to 3 and says why, or says no scent fits |
+| `answerTalk` | Pick, go lighter or bolder, move on, and say when it can't answer (`ownTalk`) | Hold the conversation about their whole shelf, what to buy and fragrance in general |
 | `buyVerdict` | Decide yes, sample or skip | Writes the reason |
 | `layerPair` | Choose the pair and the order | Says why they work |
 | `monthLetter` | Collect the facts and a plain letter | Writes the letter once, then it is kept on the phone |
 | `readBottles` | Match labels to the catalog | Reads the labels in the photo |
+
+A conversation counts as one question, on its first answer, with up to 12 messages. It is kept in memory for two hours and never saved. The app sends the last few turns, the shelf, their taste, KOLONE's current suggestions and any fragrance they named (`namedScents`).
 
 Messages about self harm, abuse or danger are caught on the phone by `needsCare`, before anything is sent, and show `careWords()`. They are never counted.
 

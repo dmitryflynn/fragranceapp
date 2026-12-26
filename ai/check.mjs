@@ -13,6 +13,9 @@ const claims=[
 // Straight and curly apostrophes are fine. The rest is not in KOLONE's voice.
 const marks=/[;:!*_#`~<>{}\[\]|–—]|\p{Extended_Pictographic}/u
 const clean=(s,most)=>typeof s==='string'&&s.trim().length>0&&words(s)<=most&&s.length<=most*12&&!marks.test(s)&&!claims.some(rx=>rx.test(plain(s)))
+// In a conversation it may talk about staying power and cost in general, because people
+// ask. Hours, prices and promises are still out.
+const chatClaims=[claims[1],claims[2],/\b(pheromones?|seduc\w*|sexy|irresistible|turn (heads|them on))\b/,/[$€£¥]|\b(discount|on sale|dupes?|clones?)\b/,...claims.slice(5),/\b[bi]\d{1,2}\b/]
 // A number in a reason has to come from the input.
 const known=(s,input)=>{const given=JSON.stringify(input);return (s.match(/\d+/g)||[]).every(n=>new RegExp('(^|\\D)'+n+'(\\D|$)').test(given))}
 // People and places from the calendar stay out of the reply. Everyday words are fine.
@@ -37,6 +40,13 @@ const rules={
   const seen=new Set(),picks=a.picks.filter(p=>p&&ids.has(p.id)&&!seen.has(p.id)&&seen.add(p.id)&&clean(p.why,34)&&known(p.why,input)&&!leaks(p.why,input)&&!exposes(p.why,input)).slice(0,3).map(p=>({id:p.id,why:p.why.trim()}))
   // If its first choice was thrown out, the rest were only ever runners up.
   return picks.length&&picks[0].id===a.picks[0]?.id?{status:'pick',picks,say:''}:null
+ },
+ chat(a,input){
+  if(a.status==='care')return {status:'care',say:'',picks:[]}
+  if(!['answer','check'].includes(a.status)||typeof a.say!=='string'||!Array.isArray(a.picks))return null
+  if(!a.say.trim()||words(a.say)>75||marks.test(a.say)||chatClaims.some(rx=>rx.test(plain(a.say)))||!known(a.say,input))return null
+  const ids=new Set([...input.bottles,...(input.ideas||[])].map(b=>b.id))
+  return {status:a.status,say:a.say.trim(),picks:a.status==='check'?[]:[...new Set(a.picks)].filter(id=>ids.has(id)).slice(0,2)}
  },
  buy:(a,input)=>clean(a.why,38)&&known(a.why,input)&&!/\b(stores?|shops?|deals?|links?)\b/.test(plain(a.why))?{why:a.why.trim()}:null,
  layer:(a,input)=>clean(a.why,36)&&known(a.why,input)?{why:a.why.trim()}:null,

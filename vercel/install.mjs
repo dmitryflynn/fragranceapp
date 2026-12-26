@@ -7,7 +7,9 @@
 export const installHead='<link rel=manifest href=/app.webmanifest><link rel=apple-touch-icon href=/icon.png><meta name=apple-mobile-web-app-title content=KOLONE><meta name=apple-mobile-web-app-capable content=yes>'
 export const installStyle='#install,.adding>:not(#install,h1,script){display:none}.adding #install{display:block}#install ol{padding-left:22px}#install li{margin:12px 0}#install svg{width:20px;height:20px;vertical-align:-4px}#code{font-weight:700;letter-spacing:.04em;overflow-wrap:anywhere}'
 export const installBody='<section id=install hidden><h2>Add KOLONE to your Home Screen</h2><p>On a phone, KOLONE opens from your Home Screen.</p><ol></ol><button id=add hidden>Install KOLONE</button><div id=keep hidden><p>Copy your code now. You will need it to sign in.</p><p id=code></p><button id=copy>Copy code</button></div></section>'
+// The first lines let the app background run behind the clock. See public/index.html.
 export const installScript=`(()=>{
+if('standalone' in navigator&&CSS.supports('anchor-name','--a')){const m=document.createElement('meta');m.name='apple-mobile-web-app-status-bar-style';m.content='black-translucent';document.head.append(m)}
 const ua=navigator.userAgent,apple=/iPhone|iPad|iPod/.test(ua)||/Macintosh/.test(ua)&&navigator.maxTouchPoints>1,phone=apple||/Android/.test(ua)
 if(!phone||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||window.webkit?.messageHandlers?.feedback)return
 const $=s=>document.querySelector(s),inApp=apple?!/Safari\\//.test(ua)||/Instagram|FBAN|FBAV|Snapchat|TikTok|musical_ly/.test(ua):/; wv\\)|Instagram|FBAN|FBAV|Snapchat|TikTok|musical_ly/.test(ua)

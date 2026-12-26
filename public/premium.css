@@ -9,6 +9,8 @@ html body dialog.premiumRoom[open]{display:flex;flex-direction:column}
 .roomPhoto{position:sticky;top:0;flex:none;height:100dvh;margin-bottom:-100dvh;opacity:0}
 .roomPhoto.lit{opacity:1}
 .roomPhoto canvas{display:block;width:100%;height:100%}
+/* Meets the phone's own black strip at the top without a line. */
+.roomPhoto:after{content:'';position:absolute;inset:0 0 auto;height:72px;background:linear-gradient(#050506,#05050600)}
 .roomMark{position:absolute;z-index:1;left:50%;top:max(22px,calc(env(safe-area-inset-top) + 10px));width:84px;height:auto;margin-left:-42px;color:var(--ivory);opacity:.62}
 .roomBody{position:relative;margin-top:auto;padding:36dvh 28px max(16px,env(safe-area-inset-bottom));background:linear-gradient(#05050600 24dvh,#050506b8 44dvh,#050506 66dvh)}
 html[data-theme] body .roomBody h2{font:570 clamp(33px,10vw,44px)/1.04 DM,system-ui,sans-serif;letter-spacing:-.045em;margin:0;color:var(--ivory)!important;text-wrap:balance;overflow-wrap:anywhere}
@@ -50,8 +52,34 @@ html[data-theme] body .premiumRoom :is(.askIdeas,.askTurn) button{flex:none;min-
 html[data-theme] body .roomBody p.askEcho{font:570 clamp(31px,9.2vw,40px)/1.12 DM,system-ui,sans-serif;letter-spacing:-.045em;margin:0 0 9dvh;color:var(--ivory)!important;overflow-wrap:anywhere}
 html[data-theme] body .roomBody p.roomBrand:first-child{margin:0 0 7px}
 .asking .roomBody{padding-bottom:max(26px,calc(env(safe-area-inset-bottom) + 10px))}
+/* ---------- The conversation ----------
+   No bubbles. The latest reply stands under its bottle, and earlier ones wait above it. */
+.talking .roomBody{padding:max(80px,calc(env(safe-area-inset-top) + 64px)) 28px var(--keys,0px);background:none}
+.talking .roomBody:has(.turn:first-child:last-of-type){padding-top:0}
+.turn{padding-bottom:34px}
+.turn:not(:last-of-type){opacity:.62}
+/* The newest turn fills the screen, so older ones never run into its bottle. */
+.turn:last-of-type{display:flex;flex-direction:column;justify-content:flex-end;box-sizing:border-box;min-height:calc(100dvh - 72px - env(safe-area-inset-bottom));padding:36dvh 28px 10px;margin-inline:-28px;background:linear-gradient(#05050600 46dvh,#050506b8 62dvh,#050506 78dvh)}
+html[data-theme] body .premiumRoom .turn p.said{margin:0 0 8px;font:450 16px/1.35 DM,system-ui,sans-serif;letter-spacing:-.015em;color:var(--gold)!important;overflow-wrap:anywhere}
+html[data-theme] body .premiumRoom .turn:not(:last-of-type) :is(h2,.roomSay){font-size:22px;line-height:1.22;letter-spacing:-.03em}
+html[data-theme] body .roomBody p.roomSay.more{font:500 21px/1.36 DM,system-ui,sans-serif;letter-spacing:-.025em}
+html[data-theme] body .premiumRoom .turn p.askEcho{margin:0 0 5dvh}
+.talkBar{position:sticky;z-index:1;bottom:var(--keys,0px);display:flex;align-items:flex-end;gap:10px;margin:0 -28px;padding:8px 28px max(16px,calc(env(safe-area-inset-bottom) + 6px));background:linear-gradient(#05050600,#050506 26%)}
+html[data-theme] body .premiumRoom .talkBar textarea{flex:1;min-width:0;box-sizing:border-box;height:46px;min-height:46px;max-height:118px;margin:0;padding:12px 0 10px;resize:none;border:0!important;border-bottom:1px solid #f7f2ea33!important;border-radius:0;background:none!important;box-shadow:none!important;outline:0!important;font:450 17px/1.35 DM,system-ui,sans-serif;letter-spacing:-.018em;color:var(--ivory)!important;caret-color:var(--gold)}
+html[data-theme] body .premiumRoom .talkBar textarea::placeholder{color:#f7f2ea80}
+html[data-theme] body .premiumRoom .talkBar textarea:focus{border-bottom-color:var(--gold)!important}
+html[data-theme] body .premiumRoom .talkBar button{flex:none;display:grid;place-items:center;width:46px;height:46px;padding:0;border:0;border-radius:50%;background:#f7f2ea1a!important;box-shadow:none;color:#f7f2ea99!important;transition:background .25s,color .25s}
+html[data-theme] body .premiumRoom.typed .talkBar button{background:var(--ivory)!important;color:#0b0a09!important}
+/* Earlier words fade out before they reach the buttons at the top. */
+.premiumRoom.talking:after{content:'';position:fixed;z-index:1;top:0;left:max(0px,calc(50vw - 255px));width:min(100vw,510px);height:calc(env(safe-area-inset-top) + 92px);pointer-events:none;opacity:0;transition:opacity .25s;background:linear-gradient(#050506 58%,#05050600)}
+.premiumRoom.reading:after{opacity:1}
+.said:first-letter{text-transform:uppercase}
+.talkEnd{padding-bottom:max(16px,env(safe-area-inset-bottom))}
+.reading .roomPhoto.lit{opacity:.16}
+.premiumRoom.premiumRoom .roomNew{display:none;position:fixed;z-index:2;top:max(10px,env(safe-area-inset-top));left:max(28px,calc(50vw - 227px));height:44px;min-width:44px;padding:0;border:0;background:none!important;box-shadow:none;font:450 16px DM,system-ui,sans-serif;letter-spacing:-.015em;text-align:left;color:var(--ivory)!important}
+.premiumRoom.talking .roomNew{display:block}
 /* The keyboard covers the bottom half, so the sentence moves up while typing. */
-.premiumRoom:has(textarea:focus) .roomBody{margin-top:0;padding-top:max(92px,calc(env(safe-area-inset-top) + 76px));background:none}
+.premiumRoom.asking:has(textarea:focus) .roomBody{margin-top:0;padding-top:max(92px,calc(env(safe-area-inset-top) + 76px));background:none}
 .premiumRoom:has(textarea:focus) .roomPhoto{opacity:.16}
 .thinking .roomPhoto.lit{opacity:.3}
 @media(prefers-reduced-motion:no-preference){
@@ -64,6 +92,7 @@ html[data-theme] body .roomBody p.roomBrand:first-child{margin:0 0 7px}
 html[data-theme] body .roomBody p.letterLine{font-size:20px;line-height:1.45;letter-spacing:-.026em;margin-top:17px;color:#f7f2eae0!important}
 
 @media(max-height:640px){
+ .talking .roomBody{padding-inline:22px}.turn:last-of-type,.talkBar{margin-inline:-22px;padding-inline:22px}.turn:last-of-type{padding-top:24dvh;background:linear-gradient(#05050600 32dvh,#050506b8 48dvh,#050506 64dvh)}
  .roomBody{padding-inline:22px;padding-top:26dvh}
  .askIdeas{margin-inline:-22px;padding-inline:22px}html[data-theme] body .premiumRoom :is(.askForm label,.askField textarea,.askGhost,.askEcho){font-size:28px}
  html[data-theme] body .roomBody h2{font-size:28px}html[data-theme] body .roomBody p{font-size:15px;margin-top:8px}
@@ -76,6 +105,10 @@ html[data-theme] body .roomBody p.letterLine{font-size:20px;line-height:1.45;let
  /* The words follow the light, one after another. Buttons work from the start. */
  .roomBody>*{animation:roomWords 1.15s cubic-bezier(.3,0,.2,1) .25s both}
  .roomBody>:nth-child(2){animation-delay:.42s}.roomBody>:nth-child(3){animation-delay:.56s}.roomBody>:nth-child(n+4){animation-delay:.68s}
+ /* Only the newest turn arrives. The rest are already there. */
+ .talking .roomBody>*{animation:none}
+ .turn:last-of-type>*{animation:roomWords .8s ease both}.turn:last-of-type>:nth-child(2){animation-delay:.12s}.turn:last-of-type>:nth-child(3){animation-delay:.26s}.turn:last-of-type>:nth-child(n+4){animation-delay:.38s}
+ .turn:last-of-type>.askEcho{animation:askEcho 1.5s ease-in-out infinite alternate}
  @keyframes roomWords{from{opacity:0}}
 }
 
