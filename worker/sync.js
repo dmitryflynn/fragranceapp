@@ -142,13 +142,13 @@ function catalogQuery(m){
  if(m.mode==='similar')return Array.isArray(m.seed)&&catalogRow(m.seed[0])?{...out,seed:[m.seed[0]],taste:cleanTaste(m.taste||{})}:null
  if(m.taste!=null&&!obj(m.taste))return null
  out.taste=cleanTaste(m.taste||m)
+ out.shelf=texts(m.shelf,150)
  if(m.mode==='daily'||m.mode==='drop'){
   if(!Number.isFinite(m.day)||!optional(m.season))return null
   out.season=m.season||undefined
   out.day=m.day
   out.recent=texts(m.recent,28)
   out.seen=texts(m.seen,120)
-  out.shelf=texts(m.shelf,150)
   out.context=texts(m.context,12)
  }
  return out

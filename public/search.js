@@ -118,6 +118,7 @@ function recommendations(m){
  const skip=new Set(m.exclude),shops=[],finds=[],owned=new Map()
  const recent=new Set(m.recent),seen=new Set(m.seen),shelf=new Set(m.shelf),collection=[]
  const context=m.context||[]
+ const ownHouses=new Set(rows.filter(x=>shelf.has(x.r[8])).map(x=>x.r[1]))
  const hidden=new Set(m.hidden),lean=(m.taste||m).lean
  const stageReady=profile.stages.size>0
  const own=(r,notes)=>{const line=lineOf(r,notes);owned.has(line.house)?owned.get(line.house).push(line):owned.set(line.house,[line])}
@@ -165,7 +166,7 @@ function recommendations(m){
    if(ease===2)quality+=4
    else if(!ease&&(!Number(x.r[2])||shortRun.test(x.r[0])))quality-=4
   }
-  if(!similar)quality-=leanPenalty(lean,x.r[9])
+  if(!similar)quality-=leanPenalty(lean,x.r[9])+(everydayHouses.has(x.r[1])&&!ownHouses.has(x.r[1])?14:0)
   const list=ease?shops:finds
   if(list.length===shortlist&&quality<=list[shortlist-1].quality)continue
   const line=lineOf(x.r,x.notes)

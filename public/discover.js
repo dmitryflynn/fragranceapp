@@ -19,7 +19,7 @@ async function discoverPicks(){
  const taste=tasteProfile(),mine=[...new Set([...state.Shelf,...state.Wishlist,...state.Samples])]
  let rows=[],why={},personal=false
  if(hasTaste(taste)){
-  const d=await requestCatalog({mode:'taste',taste,custom:[],hidden:historyList('hiddenPicks'),exclude:[...new Set([...mine,...dailySet,...excludedPicks()])]})
+  const d=await requestCatalog({mode:'taste',taste,shelf:state.Shelf.slice(0,150),custom:[],hidden:historyList('hiddenPicks'),exclude:[...new Set([...mine,...dailySet,...excludedPicks()])]})
   if(d.error)throw Error('picks')
   rows=d.out.map(x=>x.r);personal=rows.length>0
   for(const x of d.out)why[x.r[8]]=[learning()?'':x.score+'/100',...[...new Set(x.shared)].slice(0,1)].filter(Boolean).join(' · ')
@@ -54,7 +54,7 @@ function landingNotes(notes){
  return shown.length?`<h2 class=section>Notes on the rise</h2><p class=muted>Showing up more in new releases</p><div class="ingredients noteRail">${shown.slice(0,8).map(n=>`<button class=ingredient data-note="${esc(n)}" onclick="followNote(this.dataset.note,false,this.dataset.note)">${noteArt(n)}<span>${esc(n)}</span></button>`).join('')}</div>`:''
 }
 function landingHouses(){
- return `<h2 class=section>Brands</h2><div class=houseGrid>${discoverHouses().map(name=>`<button data-house="${esc(name)}" aria-label="${esc(tidyName(name))}" onclick="visitHouse(this.dataset.house)">${wordmark(name)}</button>`).join('')}</div>`
+ return `<div class="sectionHead section"><h2>Brands</h2><button class=link onclick="brandDirectory()">See all</button></div><div class=houseGrid>${discoverHouses().map(name=>`<button data-house="${esc(name)}" aria-label="${esc(tidyName(name))}" onclick="visitHouse(this.dataset.house)">${wordmark(name)}</button>`).join('')}</div>`
 }
 const waiting='<div class=skeleton role=status aria-label="Loading"></div>'
 function showLanding(host){

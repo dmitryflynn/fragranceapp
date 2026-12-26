@@ -11,8 +11,8 @@ html[data-theme=Light] body{background-image:radial-gradient(ellipse 90% 36vh at
 html[data-theme=Dark] body{background-image:radial-gradient(ellipse 90% 34vh at 0 0,#16222d,transparent);background-color:var(--page)}
 
 /* ---------- The card ---------- */
-html[data-theme] body main :is(#rotation,.signal,.shelfSpotlight,.letterCard,.monthCard,.premiumNote,.toolRow,.collector,.settingsPage>.analysis,.accordChart,.notesCard,.seasonGallery,.sourcing,.impressionCard,.similarCard,.tasteCard,.linkCard,.stat,.mostWorn,.house .analysis,.personalpage>div>.analysis:not(.monthly)){background:var(--card)!important;border:0!important;border-radius:24px;box-shadow:var(--lift)}
-html[data-theme] body main :is(.accordChart,.notesCard,.seasonGallery,.sourcing,.impressionCard,.similarCard,.tasteCard,.house .analysis,.personalpage>div>.analysis:not(.monthly)){padding:18px;margin:12px 0}
+html[data-theme] body main :is(#rotation,.signal,.shelfSpotlight,.letterCard,.monthCard,.premiumNote,.toolRow,.collector,.settingsPage>.analysis,.accordChart,.notesCard,.seasonGallery,.sourcing,.impressionCard,.similarCard,.linkCard,.stat,.mostWorn,.house .analysis,.personalpage>div>.analysis:not(.monthly)){background:var(--card)!important;border:0!important;border-radius:24px;box-shadow:var(--lift)}
+html[data-theme] body main :is(.accordChart,.notesCard,.seasonGallery,.sourcing,.impressionCard,.similarCard,.house .analysis,.personalpage>div>.analysis:not(.monthly)){padding:18px;margin:12px 0}
 html[data-theme] body main :is(.analysis,.monthCard,#ratingRows)>.wide:last-child{margin-bottom:0}
 html[data-theme] body main .personalpage>div>.analysis>.row{min-height:0;margin:0 0 10px}
 html[data-theme] body main :is(.notesCard,.sourcing,.similarCard,.accordChart){padding-bottom:8px}
@@ -29,7 +29,7 @@ html[data-theme] body main .monthCard{padding:18px;background-image:none!importa
 html[data-theme] body main #rotation{padding:16px 18px 10px;margin:0 0 12px}
 html[data-theme] body main .settingsPage>.analysis{padding:18px;margin:0 0 12px}
 html[data-theme] body main .campaign{border-radius:24px;box-shadow:var(--lift)}
-html[data-theme] body main :is(.accordChart,.notesCard,.seasonGallery,.sourcing,.impressionCard,.similarCard,.tasteCard,.diary,.monthCard,.personalpage .analysis,.settingsPage .analysis) h2{margin-top:0;font-size:20px;letter-spacing:-.03em}
+html[data-theme] body main :is(.accordChart,.notesCard,.seasonGallery,.sourcing,.impressionCard,.similarCard,.diary,.monthCard,.personalpage .analysis,.settingsPage .analysis) h2{margin-top:0;font-size:20px;letter-spacing:-.03em}
 html[data-theme] body main #rotation h2{margin:0;font-size:20px;letter-spacing:-.03em}
 html[data-theme] body main .sourcing .detailHeading{margin:0}
 html[data-theme] body main :is(.sourcing a:last-child,.similarCard .list:last-child,.wearItem:last-child,.linkCard>:last-child){border-bottom:0}
@@ -63,9 +63,6 @@ html[data-theme] body main #inventory .bigNumber>small{margin:0 7px 0 0;font-siz
 html[data-theme] body main #inventory .bigNumber>small:last-child{margin:0 0 0 7px}
 .levelBar{height:8px;margin-bottom:10px;border-radius:5px;background:var(--fill);overflow:hidden}
 .levelBar i{display:block;height:100%;border-radius:5px;background:var(--text);opacity:.82}
-html[data-theme] body main .tasteCard h2{margin-bottom:6px}
-.tasteCard h2+.tasteFact{border-top:0}
-.tasteFact span{flex:none}
 html[data-theme] body main .learnedCard strong{font-size:17px;font-weight:570;letter-spacing:-.025em}
 html[data-theme] body main .learnedCard p{margin:3px 0 0;color:var(--quiet)}
 .statRow{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
@@ -213,3 +210,35 @@ html[data-theme] body main .settingsPage .analysis{padding-bottom:16px}
 html[data-theme] body main .analysis>.row>.link{min-width:0;justify-content:flex-end;text-align:right}
 html[data-theme] body main .rotpick p{text-wrap:balance}
 .detail>.houseLink .brandRef:has([data-trim]:not([hidden])){max-width:170px}
+
+/* ---------- Your taste opens Profile ---------- */
+html[data-theme] body main .tasteLead{padding:20px 4px 26px}
+.tasteArt{display:flex;margin-bottom:18px}
+html[data-theme] body main .tasteArt button{width:78px;height:78px;padding:0;border:0;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--card);box-shadow:0 0 0 4px var(--page)}
+.tasteArt button+button{margin-left:-14px}
+html[data-theme] body main .tasteArt :is(.notePhoto,svg){display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;margin:0}
+html[data-theme] body main .tasteArt svg{width:40px;height:40px}
+html[data-theme] body main .tasteLead h2{margin:0;font:570 clamp(28px,8.3vw,34px)/1.12 DM,system-ui,sans-serif;letter-spacing:-.046em;text-wrap:balance;color:var(--text)}
+html[data-theme] body main .tasteLead p{margin:12px 0 0;font-size:17px;line-height:1.4;letter-spacing:-.02em;text-wrap:pretty;color:var(--quiet)!important}
+html[data-theme] body main .tasteLead .chip{margin-top:18px;min-height:46px;padding:0 20px}
+html[data-theme] body main .tasteChoices h3{margin:20px 0 0;font:500 15px DM,system-ui,sans-serif;letter-spacing:-.015em;color:var(--quiet)!important}
+html[data-theme] body main .tasteChoices details{margin-top:18px;border-top:1px solid var(--hair)}
+html[data-theme] body main .tasteChoices summary{min-height:52px}
+html[data-theme] body main .personalpage .bar strong{white-space:nowrap;text-transform:none}
+html[data-theme] body main .personalpage>.gapLink{min-height:58px;margin:12px 0;padding:0 18px;border:0!important;border-radius:24px;background:var(--card)!important;box-shadow:var(--lift)}
+
+/* ---------- The top of Discover ---------- */
+html[data-theme] body main .finder{gap:8px}
+html[data-theme] body main .finder input{flex:1;min-width:0}
+html[data-theme] body main .filterOpen{position:relative;flex:none;display:grid;place-items:center;width:52px;height:52px;padding:0;border:0;border-radius:18px;background:var(--card)!important;box-shadow:var(--thumb);color:var(--text)!important}
+html[data-theme] body main .finder .filterOpen svg{position:static}
+html[data-theme] body main .filterOpen[data-on=true]{background:var(--text)!important;color:var(--page)!important}
+.filterSheet .dayChoices[data-key=gender]{grid-template-columns:repeat(3,minmax(0,1fr))}
+html[data-theme] body dialog.filterSheet .dayChoices[data-key=season] button{min-height:84px}
+.filterSheet .pill.wide{margin-top:16px}
+.sectionHead{display:flex;align-items:center;justify-content:space-between}
+html[data-theme] body main .sectionHead h2{margin:0}
+html[data-theme] body main .sectionHead .link{color:var(--quiet)!important}
+/* The hint is longer than the box on the smallest phones. */
+.finder input::placeholder{text-overflow:ellipsis}
+.finder input:placeholder-shown{text-overflow:ellipsis}

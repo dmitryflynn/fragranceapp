@@ -11,7 +11,7 @@ reminder can be turned off.
 | Morning pick, nightly question, Friday alert | `public/habits.js`, `public/sw.js` | `worker/habits.js`, `vercel/push.mjs` | `habits/reminders` |
 | Nightly check-in | `checkinCard`, `answerWear` | none | `feel` on the wear, in the collection |
 | Friday drop | `planDrop`, `openDrop` | `/api/catalog`, mode `drop` | this device: `drop`, `dropHistory` |
-| Your taste | `tasteCard`, `tasteFacts` | none | nothing, always counted fresh |
+| Your taste | `tasteLead` opens Profile | none | nothing, always counted fresh |
 | What we learned about a bottle | `learned` in `public/habits.js` | none | nothing, always counted fresh |
 | Local weather | `public/weather.js` | `vercel/weather.mjs` | this device: `weatherPlace`, `weather` |
 | Shelf gaps | `public/gaps.js` | `/api/catalog`, mode `drop` with a season | this device: `gap`, `gapRest` |

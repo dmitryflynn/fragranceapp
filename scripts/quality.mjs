@@ -11,7 +11,7 @@ const run=code=>vm.runInContext(code,ctx)
 run(src('data/featured.json')+'.forEach(register)')
 run('picksFailed=true') // Most checks below look at Home with its built-in scents.
 assert.match(run('home()'),/View fragrance/)
-assert.match(run('profile()'),/Scent DNA/)
+assert.match(run('profile()'),/class=tasteLead/)
 run("state.Shelf=['472'];state.inventory[472]={size:100,left:40,cost:125};detail='472'")
 assert.match(run('details()'),/>100<small>wears left/)
 assert.match(run('home()'),/What to wear/)
@@ -86,7 +86,7 @@ assert.equal(memory.get('kolone.test.revision'),'newer')
 assert.equal(memory.get('kolone.test.dirty'),'0')
 run("state.Shelf.push('98765432')")
 assert.match(run('home()'),/What to wear/)
-assert.match(run('profile()'),/Scent DNA/)
+assert.match(run('profile()'),/class=tasteLead/)
 console.log('Previous-save fallback, restore and incomplete shelves passed')
 
 const other=JSON.stringify({...run('state'),name:'More recent edits'})
@@ -321,7 +321,7 @@ assert(activeReport.includes('Most worn accord')&&!activeReport.includes('Log to
 assert.equal(run("noteSymbol('vetyver')"),run("noteSymbol('vetiver')"))
 console.log('Monthly empty, same-day and note fallback checks passed')
 assert(!/offlineAction|Collection backup|Device diagnostics|seasonPref|Haptics/.test(run('profile()')))
-assert(run("['Overview','Taste','Activity'].every(k=>profile().includes('data-section='+k))"))
+assert(run("['Taste','Activity'].every(k=>profile().includes('data-section='+k))"))
 assert.match(run('settingsPage()'),/role=switch aria-label="Haptics"/)
 assert.match(run('settingsPage()'),/role=switch aria-label="Backup"/)
 assert.match(run('settingsPage()'),/seasonPref/)
@@ -500,7 +500,7 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  }
  // Taste has facts, never a level, percent or unlock.
  for(let n=0;n<12;n++)run(`state.rating${9000+n}=4`)
- assert(!/level|unlock|\d%/i.test(run('tasteCard()')))
+ assert(!/level|unlock|\d%/i.test(run('tasteLead()')))
  run('state=JSON.parse('+JSON.stringify(kept)+')')
  // Reminder lists hold ids and names only, and leave the real weather alone.
  const plan=run('reminderPlan()');assert.deepEqual(Object.keys(plan.picks),['Any','Warm','Cool','Rain']);assert(plan.picks.Any.length<=4&&plan.picks.Any.every(x=>x.length===2));assert.equal(run('plannedDay'),null)

@@ -510,9 +510,6 @@ dialog.sheet{width:min(94vw,455px);max-width:94vw;border-radius:29px;padding:18p
 .dropBottles{display:flex;flex:none}
 .dropBottles .bottle{width:50px;height:58px;margin:0 0 0 -20px;border-radius:13px;box-shadow:0 0 0 2px var(--surface)}
 .dropBottles .bottle:first-child{margin-left:0}
-.tasteFact{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-top:1px solid var(--rule)}
-.tasteFact strong{text-align:right;text-transform:capitalize}
-.tasteCard .chip.wide{margin-top:12px}
 .friendsStrip button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;text-align:left}
 .friendsStrip span{flex:1;opacity:.85}
 .friendRow button{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:12px 0;border-bottom:1px solid var(--rule)}
