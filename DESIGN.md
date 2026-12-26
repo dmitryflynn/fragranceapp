@@ -1,0 +1,14 @@
+# How KOLONE should look
+
+`public/calm.css` loads last and decides how every card looks. Change it there, not screen by screen.
+
+1. **One card.** White on a soft page in light mode, one step lighter than the page in dark. No outlines. If a section isn't a photo or a heading, it sits in a card.
+2. **One idea per card.** A heading, one thing to read, at most one main button.
+3. **Plain labels.** Sentence case, 14px, gray. No small capitals.
+4. **Big numbers, small units.** Use `bigNumber`, with the unit in `<small>`.
+5. **Color means something.** It belongs to photos and accord bars (`accordShade` in `public/detail.js`). Buttons stay black, white and gray, or pale blue in dark mode.
+6. **Quiet buttons** (`chip`) are white on the page and gray inside a card, so they always show.
+7. **Motion is small.** Bars fill once. Cards give slightly under a finger. All of it stops when the phone asks for less motion.
+8. **Premium stays quiet** until it is opened. See `PREMIUM.md`.
+
+To add a new kind of card, add its class to the first list in `calm.css`.

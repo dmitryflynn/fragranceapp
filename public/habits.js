@@ -135,8 +135,9 @@ function noseInsights(percent){
 function levelCard(){
  const {percent,level,name,next}=noseProgress(),insights=noseInsights(percent)
  return `<section class="analysis noseCard" aria-label="Taste level"><div class=row><h2>${name}</h2><span>Level ${level}</span></div>
+ <p class=bigNumber>${percent}<small>%</small></p>
  <div class=noseBar role=progressbar aria-valuemin=0 aria-valuemax=100 aria-valuenow=${percent} aria-label="Nose trained"><i style="width:${percent}%"></i></div>
- <p>Your nose is ${percent}% trained${next?`. At ${next[0]}% you unlock ${next[2]}.`:'.'}</p>
+ ${next?`<p>At ${next[0]}% you unlock ${next[2]}.</p>`:''}
  ${insights.map(([k,v])=>`<div class=noseInsight><span>${k}</span><strong>${esc(v)}</strong></div>`).join('')}
  <button class="chip wide" onclick="rateKnown()">Rate scents you know</button></section>`
 }

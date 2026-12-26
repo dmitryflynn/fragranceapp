@@ -340,6 +340,6 @@ function wearingCard(){
  if(!w)return ''
  const r=map[w.id]
  // The evening question sits in this card, so one bottle never fills two.
- return `<section id=rotation class=wearing><div class=row><small>Today</small><span><button class=link onclick="logWear('${w.id}')">Undo</button><button class=link onclick="openLogger()">Wear another</button></span></div>
- <h2>On you now</h2><button class=rotpick onclick="openItem('${w.id}')">${bottleImage(w.id,r)}<span>${scentRef(r)}<p>${esc(w.line)}</p></span></button>${wearAsks()?`<div class=wearAsk role=group aria-label="How was ${esc(r[0])}?"><p>How was it?</p>${feelingButtons(openCheckin())}</div>`:''}${askLine()}</section>`
+ return `<section id=rotation class=wearing><div class=row><h2>On you now</h2><span><button class=link onclick="logWear('${w.id}')">Undo</button><button class=link onclick="openLogger()">Wear another</button></span></div>
+ <button class=rotpick onclick="openItem('${w.id}')">${bottleImage(w.id,r)}<span>${scentRef(r)}<p>${esc(w.line)}</p></span></button>${wearAsks()?`<div class=wearAsk role=group aria-label="How was ${esc(r[0])}?"><p>How was it?</p>${feelingButtons(openCheckin())}</div>`:''}${askLine()}</section>`
 }
