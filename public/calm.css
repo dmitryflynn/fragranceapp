@@ -32,11 +32,11 @@ html[data-theme] body main .campaign{border-radius:24px;box-shadow:var(--lift)}
 html[data-theme] body main :is(.accordChart,.notesCard,.seasonGallery,.sourcing,.impressionCard,.similarCard,.diary,.monthCard,.personalpage .analysis,.settingsPage .analysis) h2{margin-top:0;font-size:20px;letter-spacing:-.03em}
 html[data-theme] body main #rotation h2{margin:0;font-size:20px;letter-spacing:-.03em}
 html[data-theme] body main .sourcing .detailHeading{margin:0}
-html[data-theme] body main :is(.sourcing a:last-child,.similarCard .list:last-child,.wearItem:last-child,.linkCard>:last-child){border-bottom:0}
+html[data-theme] body main :is(.similarCard .list:last-child,.wearItem:last-child,.linkCard>:last-child){border-bottom:0}
 html[data-theme] body main .similarCard h2{margin-bottom:2px}
 
 /* Lines inside a card are barely there. */
-html[data-theme] body main :is(.sourcing a,.list.scentRow,.settingsPage .gapLink,.wearItem,.linkCard>*,.facts){border-color:var(--hair)!important}
+html[data-theme] body main :is(.list.scentRow,.settingsPage .gapLink,.wearItem,.linkCard>*,.facts){border-color:var(--hair)!important}
 
 /* ---------- Today ---------- */
 html[data-theme] body main .dayHead{margin:4px 2px 16px;font:570 clamp(25px,7.4vw,30px)/1.12 DM,system-ui,sans-serif;letter-spacing:-.042em;color:var(--text)}
@@ -192,7 +192,6 @@ html[data-theme] body dialog .wearMemo{margin:0 0 18px;font:570 21px/1.28 DM,sys
 /* ---------- Home's pick for today ---------- */
 html[data-theme] body main .campaign{border:0}
 html[data-theme] body main .campaign .pick{border:0;box-shadow:none}
-html[data-theme] body main .campaign .skipPick{box-shadow:none;font-weight:500}
 
 /* ---------- Profile and settings ---------- */
 html[data-theme] body main .collector .coverphoto{display:flex;align-items:center;gap:14px;padding:18px 74px 8px 18px}
@@ -242,3 +241,22 @@ html[data-theme] body main .sectionHead .link{color:var(--quiet)!important}
 /* The hint is longer than the box on the smallest phones. */
 .finder input::placeholder{text-overflow:ellipsis}
 .finder input:placeholder-shown{text-overflow:ellipsis}
+
+/* Saying no to a pick is a quiet line under it. */
+html[data-theme] body main .campaign .skipPick{display:block;min-height:44px;margin:4px auto -10px;padding:0 18px;border:0;background:none!important;box-shadow:none;pointer-events:auto;font:500 15px DM,system-ui,sans-serif;letter-spacing:-.015em;color:var(--quiet)!important}
+
+/* ---------- Explore on a fragrance page ---------- */
+html[data-theme] body main .shelfSpotlight{padding:18px}
+html[data-theme] body main .shelfSpotlight .row{display:flex;justify-content:space-between;width:100%}
+html[data-theme] body main .shelfSpotlight h2{margin:0;font-size:20px;letter-spacing:-.03em}
+html[data-theme] body main .shelfSpotlight .row .link{display:block;width:auto;margin:0;padding:0;border:0;color:var(--quiet)!important}
+html[data-theme] body main .shelfSpotlight .closest{border:0;margin-top:6px;padding:0}
+html[data-theme] body main .shelfSpotlight .closest h3{margin:0 0 4px}
+.storeTiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 10px}
+html[data-theme] body main .storeTiles a{display:grid;justify-items:center;align-content:center;gap:4px;min-height:112px;padding:12px 4px;border:0;border-radius:18px;background:var(--fill);color:var(--text);text-align:center;text-decoration:none;font:560 15px/1.2 DM,system-ui,sans-serif;letter-spacing:-.02em}
+html[data-theme] body main .storeTiles a svg{margin-bottom:5px}
+html[data-theme] body main .storeTiles a small{margin:0;font-size:13px;white-space:nowrap}
+html[data-theme] body main .ownedItem .tileCopy p{text-transform:none}
+.storeTiles a{transition:transform .28s cubic-bezier(.2,.8,.2,1)}.storeTiles a:active{transform:scale(.975)}
+.moreMatches:not([hidden]){border-top:1px solid var(--hair)}
+#matches>.chip.wide{margin:12px 0 10px}

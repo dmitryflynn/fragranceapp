@@ -201,11 +201,7 @@ html .brandRef .refLogo,.houseMark,.cardMark img{mix-blend-mode:normal}
 .sourcing{--divider:#cbd9e2;--hint:#435c6b;overflow-wrap:anywhere;padding-bottom:22px}
 html[data-theme=Dark] .sourcing{--divider:#3c4d59;--hint:var(--quiet)}
 .detail .sourcing p,.sourcing small{font:450 14px/1.45 DM,system-ui,sans-serif;color:var(--hint);margin:0 0 10px}
-.sourcing a{display:flex;align-items:center;justify-content:space-between;gap:12px;color:inherit;font-weight:620;text-decoration:none;text-align:left;padding:13px 0;border-bottom:1px solid var(--divider);width:100%}
-.sourcing a svg{transform:rotate(-45deg)}
-.sourcing svg{flex:none}
 .sourcing :is(a,button) small{display:block;margin:2px 0 0}
-.sourcing summary{font-weight:600;padding:16px 0;cursor:pointer}
 .sourcing :is(a,summary,input):focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .sourcing :is(a,button) small{letter-spacing:normal}
 
@@ -442,8 +438,6 @@ img[data-trim]{object-fit:cover!important}
 .tileImage .cardMark img[data-trim]{inset:0 auto auto 0}
 
 /* Discovery controls */
-.campaign .skipPick{position:absolute;top:9px;right:12px;z-index:2;min-height:44px;min-width:48px;padding:0 8px;color:#162735;font:600 13px DM,system-ui,sans-serif}
-html[data-theme=Dark] .campaign .skipPick{color:#fff;background:#101a25ed;border-radius:24px}
 .campaign .pick{max-width:calc(100% - 88px);line-height:1.4;letter-spacing:.03em}
 .stageVotes>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 12px;padding:12px 0;border-bottom:1px solid var(--rule)}
 .stageVotes small{grid-column:1;overflow-wrap:anywhere;color:var(--quiet,#466070);text-transform:none;letter-spacing:0}
@@ -528,7 +522,6 @@ dialog.sheet{width:min(94vw,455px);max-width:94vw;border-radius:29px;padding:18p
 
 /* --safe (mobile.css) is the space kept clear of the iPhone home bar. The dock
    already floats 12px up, so only the part of that area it would touch is added. */
-.campaign .skipPick{display:grid;place-items:center;text-align:center;padding:0 12px}
 /* Overlap by a hair. A photo that ends on a part pixel left a pale line here. */
 html[data-theme=Dark] .campaign .caption{margin-top:-2px;position:relative;background:var(--ink-wash,var(--surface))}
 .invitation .circle,.sheet [data-close]{font-size:22px;line-height:1}

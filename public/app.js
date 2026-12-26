@@ -86,8 +86,14 @@ function related(){
  host.innerHTML='<div class=skeleton aria-label="Finding matches" role=status></div>'
  ask({mode:'similar',seed:[map[detail]],taste,hidden:historyList('hiddenPicks'),exclude:[detail]},d=>{
  if(d.error){host.innerHTML='<button class=chip onclick="related()">Retry matches</button>';return}
- host.innerHTML=d.out.length?d.out.map(x=>preview(x.r,(comparedWith(detail).includes(x.r[8])?'Often compared · ':'Shared · ')+[...new Set(x.shared)].slice(0,3).join(' · '))).join(''):'<p>No close matches yet.</p>'
+ // The three closest come first. The rest wait behind one button.
+ const rows=d.out.map(x=>preview(x.r,(comparedWith(detail).includes(x.r[8])?'Often compared · ':'Shared · ')+[...new Set(x.shared)].slice(0,3).join(' · ')))
+ host.innerHTML=rows.length?rows.slice(0,3).join('')+(rows.length>3?`<div class=moreMatches hidden>${rows.slice(3).join('')}</div><button class="chip wide" onclick="showMatches(this)">Show ${rows.length-3} more</button>`:''):'<p>No close matches yet.</p>'
  })
+}
+function showMatches(button){
+ const more=button.previousElementSibling
+ more.hidden=false;button.remove();more.querySelector('button')?.focus({preventScroll:true})
 }
 function results(){
  refreshPresets()
@@ -196,7 +202,6 @@ function details(){
  <section class=impressionCard><h2>My impressions</h2><div class="personal" role=group aria-label="My rating">${[1,2,3,4,5].map(v=>`<button aria-label="${v} ${v===1?'star':'stars'}" aria-pressed="${(state['rating'+detail]||0)===v}" class="${state['rating'+detail]>=v?'lit':''}" onclick="rate(${v})">★</button>`).join('')}<span class=muted>${state['rating'+detail]?state['rating'+detail]+' / 5':'Rate this scent'}</span></div><textarea aria-label="My impressions" placeholder="How did it wear on your skin?" rows=3 onchange="state['note'+detail]=this.value;save('Notes saved')">${esc(state['note'+detail]||'')}</textarea></section><div id=tuneRating>${feedbackPanel(detail)}</div>
  </section>
  <section data-scent-panel="Explore" ${detailSection==='Explore'?'':'hidden'}>
- <button class="chip wide" onclick="pickSecond()">Compare with another scent ${icon('right',16)}</button>
  ${shelfSpotlight(r)}
  ${owned?'':whereToGet(r)}<section class=similarCard><h2>Similar fragrances</h2><div id=matches></div></section>${owned?whereToGet(r):''}</section></div>`
 }
