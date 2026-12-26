@@ -2,7 +2,7 @@
 // expires. Closing an offer means nothing else is offered until tomorrow.
 function homePrompt(){
  if(wearAsks())return ''
- return checkinCard()||(local.get('promptRest')===localDay()?'':welcome()||weatherPrompt()||reminderPrompt())
+ return checkinCard()||(local.get('promptRest')===localDay()?'':welcome()||reminderPrompt())
 }
 function restPrompt(button,key){
  local.put(key,'yes');local.put('promptRest',localDay())

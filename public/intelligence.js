@@ -285,13 +285,7 @@ function contextKeys(){
  const base=new Date().getHours()>=18?['amber','woody','vanilla']:['fresh','citrus','green']
  return [...base,...({Warm:['citrus','fresh','aquatic','green'],Cool:['amber','woody','vanilla','spicy'],Rain:['green','woody','aromatic']}[current.weather]||[]),...({Work:['fresh','musky','powdery'],Casual:['citrus','green','fruity'],Evening:['amber','vanilla','woody'],Formal:['leather','woody','floral']}[current.occasion]||[])]
 }
-function contextPicker(){
- const ctx=todayContext()
- const menu=(key,options)=>`<select aria-label="${key}" onchange="setContext('${key}',this.value)">${options}</select>`
- return `<div class="duo conditions">${menu('weather',weatherOptions())}${menu('occasion',['Occasion','Work','Casual','Evening','Formal'].map(x=>`<option ${ctx.occasion===x?'selected':''}>${x}</option>`).join(''))}</div>`
-}
 function setContext(k,v){
- if(v==='locate')return askWeather()
  state.context={...(state.context?.date===localDay()?state.context:{}),date:localDay(),[k]:v}
  save('Today’s pick updated');rotationIndex=0;updateRotation()
  planDaily().catch(()=>issue('Daily picks'))

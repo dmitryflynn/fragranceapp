@@ -59,7 +59,8 @@ someone picks them on Home that day. Weekends are always known.
 
 ## Local weather
 
-Off until someone taps Use my location. The phone rounds the place to about 11 km and
+It lives in What to Wear, never in a card of its own. Off until someone taps Use my
+location. The phone rounds the place to about 11 km and
 keeps it on that device. `todayContext` is the one place that decides what today is
 like. A choice by hand wins. The free Open-Meteo service is for non-commercial use
 only, so KOLONE needs their paid plan before it charges anyone or earns from links.

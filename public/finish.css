@@ -673,3 +673,20 @@ html body #rotation.wearing h2{margin-bottom:14px}
 
 .gapRest{display:block;min-height:44px;margin:4px auto 0}
 #gapCard{margin-top:18px}
+
+/* Weather and occasion are part of the pick, so they are buttons on its card. */
+html[data-theme] body main .conditions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+html[data-theme] body main .conditions button{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:46px;padding:0 10px;border:0;border-radius:16px;background:var(--fill)!important;color:var(--quiet)!important;font-size:15px;font-weight:500;letter-spacing:-.015em;white-space:nowrap}
+html[data-theme] body main .conditions button[data-set=true]{color:var(--text)!important;font-weight:570}
+.conditions svg{flex:none}
+.dayChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0 4px}
+.skySheet .dayChoices{grid-template-columns:repeat(3,minmax(0,1fr))}
+html[data-theme] body dialog .dayChoices button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:62px;border:0;border-radius:20px;background:var(--fill)!important;color:var(--text)!important;font-size:16px;font-weight:550;letter-spacing:-.02em}
+html[data-theme] body dialog.skySheet .dayChoices button{min-height:104px}
+html[data-theme] body dialog .dayChoices button[aria-pressed=true]{background:var(--text)!important;color:var(--page)!important}
+.skySheet [data-local]{display:flex;align-items:center;justify-content:center;gap:9px;margin:16px 0 0}
+html[data-theme] body dialog .skyNote{margin:10px 0 0;text-align:center;font-size:14px;color:var(--quiet)}
+html[data-theme] body dialog .skyNote:empty{display:none}
+html[data-theme] body dialog .skyNow{display:flex;align-items:center;gap:12px;margin:18px 2px 22px;color:var(--text)!important}
+.skyNow strong{font-size:44px;font-weight:570;line-height:1;letter-spacing:-.055em}
+.skyNow span{font-size:16px;letter-spacing:-.02em;color:var(--quiet)}

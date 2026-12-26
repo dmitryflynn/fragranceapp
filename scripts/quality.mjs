@@ -482,11 +482,11 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  run('state.wears=[];state.inventory={}')
  // Weather fills in by itself, but a choice made by hand wins, even a blank one.
  run("state.context=null;weatherNow={day:localDay(),kind:'Cool',high:48}")
- assert.equal(run('todayContext().weather'),'Cool');assert.match(run('contextPicker()'),/value=Cool selected>Cool · \d+°/);assert.equal(run('wearConditions().weather'),'Cool')
+ assert.equal(run('todayContext().weather'),'Cool');assert.match(run('contextPicker()'),/data-set="true"[^>]*>.*\d+° Cool/);assert.equal(run('wearConditions().weather'),'Cool')
  run("state.context={date:localDay(),occasion:'Work'}");assert.equal(run('todayContext().weather+todayContext().occasion'),'CoolWork')
  for(const v of ['Rain','Weather']){run(`state.context={date:localDay(),weather:'${v}'}`);assert.equal(run('todayContext().weather'),v)}
  assert.equal(run('wearConditions().weather'),undefined)
- run("state.context=null;weatherNow={day:localDay(),kind:'Any',high:64}");assert.equal(run('todayContext().weather'),undefined);assert.match(run('contextPicker()'),/Mild · /)
+ run("state.context=null;weatherNow={day:localDay(),kind:'Any',high:64}");assert.equal(run('todayContext().weather'),undefined);assert.match(run('contextPicker()'),/\d+° Mild/)
  run("weatherNow={day:'2020-01-01',kind:'Warm',high:90}");assert.equal(run('todayContext().weather'),undefined,'yesterday is over');run('weatherNow=null')
  // A gap needs four bottles, all of them known.
  {

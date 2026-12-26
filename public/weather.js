@@ -1,6 +1,6 @@
 // Today's weather for What to Wear, so nobody has to pick it by hand.
 //
-// It is off until someone taps "Use my location". The phone rounds the place to about
+// It is off until someone taps "Use my location" in the weather sheet. The phone rounds the place to about
 // 11 km first, and keeps it on this device only. It is not part of the collection, so it
 // is never backed up. The server looks up one forecast a day and stores nothing.
 // A choice made by hand always wins for that day.
@@ -22,11 +22,47 @@ function todayContext(){
  return !('weather' in chosen)&&weatherKinds.includes(auto?.kind)?{...chosen,weather:auto.kind}:chosen
 }
 const degrees=high=>(defaultReminders().unit==='C'?Math.round((high-32)/1.8):Math.round(high))+'°'
-function weatherOptions(){
- const chosen=todayContext().weather,auto=autoWeather(),byHand=state.context?.date===localDay()&&'weather' in state.context
- const label=k=>!byHand&&auto?.kind===k?k+' · '+degrees(auto.high):k
- const blank=!byHand&&auto?.kind==='Any'?'Mild · '+degrees(auto.high):'Weather'
- return `<option value=Weather>${blank}</option>${weatherKinds.map(k=>`<option value=${k} ${chosen===k?'selected':''}>${label(k)}</option>`).join('')}${canLocate()&&!weatherPlace()?'<option value=locate>Use my location</option>':''}`
+const byHand=()=>state.context?.date===localDay()&&'weather' in state.context
+const skyPaths={
+ Warm:'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4',
+ Cool:'M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.6 4.6 12 7l2.4-2.4M9.6 19.4 12 17l2.4 2.4',
+ Rain:'M7 14.5a4 4 0 0 1 .6-7.9 5 5 0 0 1 9.5 1.3 3.4 3.4 0 0 1-.4 6.6M9 17l-1 3M13 17l-1 3M17 17l-1 3',
+ Any:'M7 18a4.2 4.2 0 0 1 .6-8.3 5.2 5.2 0 0 1 9.9 1.4A3.5 3.5 0 0 1 17 18Z',
+ place:'M20 4 4 10.7l7 2.3 2.3 7Z'
+}
+const skyIcon=(name,size=18)=>`<svg width=${size} height=${size} viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.8 stroke-linecap=round stroke-linejoin=round aria-hidden=true><path d="${skyPaths[name]}"/></svg>`
+// The two buttons above a pick. The weather one always says the most it knows.
+function contextPicker(){
+ const ctx=todayContext(),auto=autoWeather(),chosen=weatherKinds.includes(ctx.weather)?ctx.weather:''
+ const mild=!byHand()&&auto?.kind==='Any',local=!byHand()&&auto
+ const look=chosen?[chosen,(local?degrees(auto.high)+' ':'')+chosen]:mild?['Any',degrees(auto.high)+' Mild']:canLocate()&&!weatherPlace()?['place','Local weather']:['Any','Weather']
+ const occasion=occasionFit[ctx.occasion]?ctx.occasion:''
+ return `<div class="duo conditions"><button type=button data-set="${!!(chosen||mild)}" aria-label="Weather, ${look[1]}" onclick="openWeather()">${skyIcon(look[0])}<span>${look[1]}</span></button><button type=button data-set="${!!occasion}" aria-label="Occasion, ${occasion||'not set'}" onclick="openOccasion()"><span>${occasion||'Occasion'}</span></button></div>`
+}
+const choices=(list,on,draw=()=>'')=>`<div class=dayChoices role=group>${list.map(k=>`<button type=button data-pick="${k}" aria-pressed="${on===k}">${draw(k)}<span>${k}</span></button>`).join('')}</div>`
+// Tapping the chosen one again clears it.
+function openOccasion(){
+ if(document.querySelector('dialog[open]'))return
+ const on=todayContext().occasion,d=sheet('Where are you going?',choices(Object.keys(occasionFit),on))
+ d.querySelector('.dayChoices').onclick=e=>{const k=e.target.closest('button')?.dataset.pick;if(k){d.close();setContext('occasion',k===on?'Occasion':k)}}
+}
+function openWeather(){
+ if(document.querySelector('dialog[open]'))return
+ const on=todayContext().weather,auto=autoWeather(),place=weatherPlace()
+ const top=auto&&!byHand()?`<p class=skyNow>${skyIcon(auto.kind,34)}<strong>${degrees(auto.high)}</strong><span>${auto.kind==='Any'?'Mild':auto.kind} where you are</span></p>`
+  :canLocate()?`<button type=button class="pill wide" data-local>${skyIcon('place')}${place?'Use my local weather':'Use my location'}</button><p class=skyNote role=status>${place?'':'KOLONE only sees your general area.'}</p>`:''
+ const d=sheet('Today’s weather',top+choices(weatherKinds,byHand()||!auto?on:'',k=>skyIcon(k,26)))
+ d.classList.add('skySheet')
+ d.querySelector('.dayChoices').onclick=e=>{const k=e.target.closest('button')?.dataset.pick;if(k){d.close();setContext('weather',k===on&&byHand()?'Weather':k)}}
+ const local=d.querySelector('[data-local]')
+ if(local)local.onclick=async()=>{
+  local.disabled=true;local.lastChild.textContent='Finding your weather'
+  const result=await useLocalWeather()
+  if(!d.open)return
+  if(result==='ok')return d.close()
+  local.disabled=false;local.lastChild.textContent='Try again'
+  d.querySelector('.skyNote').textContent=result==='place'?'Location is off for KOLONE. Allow it in your phone settings, or pick one below.':'The weather isn’t loading. Pick one below for now.'
+ }
 }
 // Runs when the app opens or comes back. One good answer lasts the day.
 async function loadWeather(now=false){
@@ -48,29 +84,28 @@ async function loadWeather(now=false){
   weatherNow={day,kind,high};local.put('weather',JSON.stringify(weatherNow))
  }catch{return false}
  // Leave the card alone if someone is already browsing other picks.
- if(!rotationIndex&&!document.querySelector('dialog[open]'))updateRotation()
+ if(!rotationIndex&&!document.querySelector('dialog[open]:not(.skySheet)'))updateRotation()
  return true
 }
-async function askWeather(){
- let place
- try{place=await roughPlace()}catch{updateRotation();return message('Could not get your location. You can still pick the weather.')}
- rememberPlace(place)
+// Returns 'ok', 'place' when the phone says no, or 'offline'.
+async function useLocalWeather(){
+ if(!weatherPlace())try{rememberPlace(await roughPlace())}catch{return 'place'}
  // Asking for it replaces whatever was picked by hand earlier today.
  if(state.context&&'weather' in state.context){const {weather,...rest}=state.context;state.context=rest;save('')}
- weatherNow=null;rotationIndex=0
+ rotationIndex=0
  const found=await loadWeather(true)
- $('#weatherPrompt')?.remove();updateRotation()
- message(found?'Weather fills in by itself now':'Saved. The weather isn’t loading right now.')
+ updateRotation()
+ return found?'ok':'offline'
 }
 async function toggleWeather(button){
- if(!weatherPlace()){button.disabled=true;await askWeather();button.disabled=false}
- else{rememberPlace(null);weatherNow=null;local.put('weather','');message('Local weather is off')}
+ if(weatherPlace()){rememberPlace(null);weatherNow=null;local.put('weather','');message('Local weather is off')}
+ else{
+  button.disabled=true
+  const result=await useLocalWeather()
+  button.disabled=false
+  message({ok:'Local weather is on',place:'Location is off for KOLONE. Allow it in your phone settings.',offline:'Saved. The weather isn’t loading right now.'}[result])
+ }
  button.setAttribute('aria-checked',String(!!weatherPlace()))
 }
 const weatherSwitch=()=>canLocate()?`<button type=button class=hapticRow role=switch aria-label="Local weather" aria-checked="${!!weatherPlace()}" onclick="toggleWeather(this)"><span>Local weather<small>From your general area, by Open‑Meteo</small></span><i aria-hidden=true></i></button>`:''
-// Offered once, after someone has worn something and has bottles to choose between.
-function weatherPrompt(){
- if(!canLocate()||weatherPlace()||local.get('weatherLater')||state.Shelf.length<3||!state.wears.length)return ''
- return `<div class="signal invitation" id=weatherPrompt><button onclick="askWeather()"><strong>Match my weather</strong><br>Uses your general area ${icon('right',15)}</button><button class=circle aria-label=Dismiss onclick="restPrompt(this,'weatherLater')">${icon('close',18)}</button></div>`
-}
 addEventListener('visibilitychange',()=>{if(!document.hidden)loadWeather()})
