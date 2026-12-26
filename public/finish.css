@@ -670,3 +670,6 @@ html body .wearAsk>p{margin:0;font-weight:570}
 html body #rotation.wearing h2{margin-bottom:14px}
 :is(.checkin,.wearAsk) .responses button{white-space:nowrap;padding-inline:2px}
 @media(max-width:350px){html body :is(.checkin,.wearAsk) .responses button{font-size:14px}}
+
+.gapRest{display:block;min-height:44px;margin:4px auto 0}
+#gapCard{margin-top:18px}

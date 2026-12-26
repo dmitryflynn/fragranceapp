@@ -143,7 +143,8 @@ function catalogQuery(m){
  if(m.taste!=null&&!obj(m.taste))return null
  out.taste=cleanTaste(m.taste||m)
  if(m.mode==='daily'||m.mode==='drop'){
-  if(!Number.isFinite(m.day))return null
+  if(!Number.isFinite(m.day)||!optional(m.season))return null
+  out.season=m.season||undefined
   out.day=m.day
   out.recent=texts(m.recent,28)
   out.seen=texts(m.seen,120)

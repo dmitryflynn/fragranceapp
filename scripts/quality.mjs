@@ -480,6 +480,24 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  say(1,-1,{weather:'Warm'});assert.match(run("learnedCard('472')"),/more on cool days|less on warm days/)
  run('state.wears=[]');say(4,1,{});assert.equal(run("learned('472')"),null);say(3,1,{});assert.match(run("learnedCard('472')"),/almost every time/)
  run('state.wears=[];state.inventory={}')
+ // Weather fills in by itself, but a choice made by hand wins, even a blank one.
+ run("state.context=null;weatherNow={day:localDay(),kind:'Cool',high:48}")
+ assert.equal(run('todayContext().weather'),'Cool');assert.match(run('contextPicker()'),/value=Cool selected>Cool · \d+°/);assert.equal(run('wearConditions().weather'),'Cool')
+ run("state.context={date:localDay(),occasion:'Work'}");assert.equal(run('todayContext().weather+todayContext().occasion'),'CoolWork')
+ for(const v of ['Rain','Weather']){run(`state.context={date:localDay(),weather:'${v}'}`);assert.equal(run('todayContext().weather'),v)}
+ assert.equal(run('wearConditions().weather'),undefined)
+ run("state.context=null;weatherNow={day:localDay(),kind:'Any',high:64}");assert.equal(run('todayContext().weather'),undefined);assert.match(run('contextPicker()'),/Mild · /)
+ run("weatherNow={day:'2020-01-01',kind:'Warm',high:90}");assert.equal(run('todayContext().weather'),undefined,'yesterday is over');run('weatherNow=null')
+ // A gap needs four bottles, all of them known.
+ {
+  const old=run('JSON.stringify(state)');run("['Citrus','aquatic','citrus','lemon'].forEach((a,i)=>register(['T'+i,'H','','bergamot','lemon','mint','',['citrus','aquatic','fresh'],String(990000+i),'unisex']));register(['Mystery','H','','','','','',[],'990009','unisex'])")
+  run("state.Shelf=['990000','990001','990002']");assert.equal(run('shelfGap()'),'')
+  run("state.Shelf.push('990003')");const gap=run('shelfGap()');assert(gap&&gap!=='Summer')
+  // Whatever Home calls right for cool weather is not a winter gap.
+  run("local.__g=local.get;local.get=k=>k==='gapRest'?JSON.stringify([shelfGap.first]):local.__g(k);shelfGap.first='"+gap+"'");assert.notEqual(run('shelfGap()'),gap,'I don’t need one is remembered');run('local.get=local.__g;delete local.__g')
+  run("state.Shelf.push('990009')");assert.equal(run('shelfGap()'),'','an unknown bottle might fill it');run("for(let i=0;i<10;i++)delete map[990000+i]")
+  ctx.__old=old;run('state=JSON.parse(__old)')
+ }
  // Taste has facts, never a level, percent or unlock.
  for(let n=0;n<12;n++)run(`state.rating${9000+n}=4`)
  assert(!/level|unlock|\d%/i.test(run('tasteCard()')))

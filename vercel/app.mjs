@@ -6,6 +6,7 @@ import {appPolicy} from './policy.mjs'
 import {installHead,installStyle,installBody,installScript} from './install.mjs'
 import {pushKeys,allowedTick,sendDue} from './push.mjs'
 import {advisor,bodyLimit} from './ai.mjs'
+import {weather} from './weather.mjs'
 const open=new Set(['/app.webmanifest','/icon.png','/icon.svg'])
 const security={'X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'strict-origin-when-cross-origin','Cross-Origin-Opener-Policy':'same-origin','Permissions-Policy':'camera=(), microphone=(), payment=(), usb=(), geolocation=(self)'}
 const plain=(status,extra={})=>new Response(null,{status,headers:{'Cache-Control':'no-store',...extra}})
@@ -48,6 +49,7 @@ export function createApp({worker,internal,bucket,secret,accounts,push={},ai={}}
  const pushKey=auth&&bucket&&internal?pushKeys(secret).publicKey:''
  const ends=bucket&&revocations(bucket,LIFE)
  const advice=advisor(ai)
+ const sky=weather({get:push.get})
  const tries=new Map()
  // One IPv6 customer usually holds a whole /64, so count that as one visitor.
  const visitor=ip=>ip.includes(':')?ip.split('::')[0].split(':').slice(0,4).join(':'):ip
@@ -148,6 +150,11 @@ export function createApp({worker,internal,bucket,secret,accounts,push={},ai={}}
    if(req.method!=='POST'||!same)return plain(403)
    const body=await small(req,bodyLimit)
    return body===null?plain(413):advice.answer(body)
+  }
+  if(path==='/api/weather'){
+   if(req.method!=='POST'||!same)return plain(403)
+   const body=await small(req,200)
+   return body===null?plain(413):sky(session.name,body)
   }
   const result=await worker.fetch(req,{BUCKET:bucket,REQUIRE_SCOPE:true,ACCOUNT:session?.name,OWNER:owner,AI:owner&&advice.on,SESSION:session?.id,PUSH_KEY:pushKey,PRECOMPRESSED:true},{waitUntil(){}})
   if(!session?.renew)return result

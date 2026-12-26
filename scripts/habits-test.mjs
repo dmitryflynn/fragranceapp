@@ -7,6 +7,7 @@ import worker,{internal} from '../dist/vercel/worker.mjs'
 import {createApp} from '../vercel/app.mjs'
 import {hashCode,newCode} from '../vercel/session.mjs'
 import {pushKeys,jobs,tickToken,allowedTick,localTime,messageFor,forecast} from '../vercel/push.mjs'
+import {weather} from '../vercel/weather.mjs'
 import {memoryBucket} from './memory-bucket.mjs'
 const O='https://kolone.test',secret='s'.repeat(40),bucket=memoryBucket(),pushed=[]
 let answer=()=>({}),clock=null
@@ -85,6 +86,22 @@ const phone=device('ann-phone'),save=(s=phone.sub,x={})=>({action:'save',setting
  assert.equal(messageFor({...p,morning:null,evening:null,drop:false},at('2026-12-25',9,'Fri'),null),null)
  assert.equal(await forecast([1,2],async()=>{throw Error('down')}),null)
  console.log('Time zones, clock changes and reminder wording passed')
+}
+// ---- Weather for What to Wear ----
+{
+ const ask=(place,extra)=>ann.call('/api/weather',{place},extra)
+ assert.deepEqual(await (await ask([47.67891,-122.21234])).json(),{high:48,kind:'Cool'})
+ assert.equal((await visit('/api/weather',{method:'POST',body:'{}'})).status,401)
+ assert.equal((await ask([47,-122],{origin:'https://evil.test'})).status,403);assert.equal((await ann.call('/api/weather')).status,403)
+ for(const bad of [null,[],['47&x=1',2],[91,0],[0,181],[1,2,3],[null,1]])assert.equal((await ask(bad)).status,400,JSON.stringify(bad))
+ let calls=[],clock=0
+ const sky=weather({limit:4,now:()=>clock,get:async u=>{calls.push(u);return Response.json({daily:{temperature_2m_max:[90],precipitation_probability_max:[80]}})}}),go=place=>sky('ann',JSON.stringify({place}))
+ assert.deepEqual(await (await go([47.6789,-122.2123])).json(),{high:90,kind:'Rain'});await go([47.71,-122.19])
+ assert.equal(calls.length,1,'one rough area, one lookup');assert.match(calls[0],/latitude=47.7&longitude=-122.2&/)
+ clock=3700000;await go([47.7,-122.2]);assert.equal(calls.length,2)
+ for(let i=0;i<3;i++)await go([1,2]);assert.equal((await go([1,2])).status,429)
+ assert.equal((await weather({get:async()=>{throw Error()}})('x','{"place":[1,2]}')).status,503)
+ console.log('Weather lookups, rounding and limits passed')
 }
 // ---- The hourly job ----
 {
