@@ -84,7 +84,7 @@ function logWear(id=detail,day=localDay()){
 function journal(){
  const log=state.wears||[]
  const top=ranking(log.map(x=>x.id))[0]
- const line=(x,i)=>`<div class=wearItem><div class=wear><button onclick="openItem('${x.id}')">${scentRef([x.name,x.brand],dayLabel(x.day))}</button><button aria-label="Remove wear" onclick="eraseWear(${i})">${icon('close',18)}</button></div>${memoLine(x,i)}</div>`
+ const line=(x,i)=>`<div class=wearItem><button type=button onclick="openWear(${i})">${map[x.id]?bottleImage(x.id,map[x.id]):''}<span><strong>${esc(x.name)}</strong><small>${dayLabel(x.day)}</small>${premiumVisible()&&x.memo?`<em>${esc(x.memo)}</em>`:''}</span></button></div>`
  const scents=new Set(log.map(x=>x.id)).size,best=top?.[1]>1&&map[top[0]]
  return `${log.length?`<div class=statRow><div class=stat><span>Wears</span><p class=bigNumber>${log.length}</p></div><div class=stat><span>${scents===1?'Scent':'Scents'}</span><p class=bigNumber>${scents}</p></div></div>
  ${best?`<button class=mostWorn onclick="openItem('${top[0]}')">${bottleImage(top[0],best)}<span><small>Most worn</small><strong>${esc(best[0])}</strong><small>${top[1]} wears</small></span>${icon('right',18)}</button>`:''}`:''}<section class="analysis diary"><div class=row><h2>Wear diary</h2>${state.Shelf.length||state.Samples.length?'<button class=link onclick="openLogger()">Add</button>':''}</div>${log.length?`${log.slice(0,3).map(line).join('')}${log.length>3?`<details><summary>Earlier wears</summary>${log.length>12?'<input type=search class=diarySearch aria-label="Search your diary" placeholder="Search your diary" autocomplete=off oninput="searchDiary(this)">':''}${log.slice(3).map((x,i)=>line(x,i+3)).join('')}</details>`:''}`:'<p>Tap “Wear today” on a fragrance to start your diary.</p>'}</section>`
@@ -93,6 +93,17 @@ function journal(){
 function searchDiary(input){
  const keys=input.value.trim().split(/\s+/).map(norm)
  for(const row of input.parentElement.querySelectorAll('.wearItem'))row.hidden=!keys.every(k=>norm(row.textContent).includes(k))
+}
+// Everything about one wear in one place, so the diary itself stays a clean list.
+function openWear(i){
+ const w=state.wears[i]
+ if(!w||document.querySelector('dialog[open]'))return
+ const d=sheet(w.name,`<p class=wearWhen>${dayLabel(w.day)}${w.weather?' · '+esc(w.weather):''}${w.occasion?' · '+esc(w.occasion):''}</p>${premiumVisible()&&w.memo?`<p class=wearMemo>${esc(w.memo)}</p>`:''}
+ ${premiumVisible()?`<button type=button class="pill wide" data-memo>${w.memo?'Edit memory':'Add a memory'}</button>`:''}${map[w.id]?'<button type=button class="chip wide" data-open>See fragrance</button>':''}<button type=button class="link wearRemove" data-remove>Remove this wear</button>`)
+ // The diary may have changed on another device, so find this wear again first.
+ const again=()=>state.wears.findIndex(x=>x.id===w.id&&x.day===w.day),then=act=>()=>{d.close();const n=again();if(n>=0)act(n)}
+ const on=(name,act)=>{const b=d.querySelector('[data-'+name+']');if(b)b.onclick=then(act)}
+ on('memo',openMemory);on('open',()=>openItem(w.id));on('remove',eraseWear)
 }
 function eraseWear(i){
  if(confirm('Remove this wear from your diary?')){state.wears.splice(i,1);invalidatePicks();save('Wear removed');render()}

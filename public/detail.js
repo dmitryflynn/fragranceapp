@@ -23,7 +23,7 @@ function seasonGallery(when,r){
  const level=s=>s===first||tied&&s===second?'Best':s===second?'Good':''
  const headline=!first?'':tied?`Best in ${first.toLowerCase()} and ${second.toLowerCase()}`:`Best in ${first.toLowerCase()}${second?`, also good in ${second.toLowerCase()}`:''}`
  const why=r?when.map(s=>[s,seasonReasons(r,s)]).filter(x=>x[1].length):[]
- return `<section class=seasonGallery><h2>When to wear</h2>${first?`<p class=seasonLead>${headline}</p>`:''}
+ return `<section class=seasonGallery aria-label="${headline||'When to wear'}"><h2>When to wear</h2>
  <div class=seasonGrid role=list>${seasons.map((s,i)=>`<div role=listitem class="${when.includes(s)?'ideal':''}" data-level="${level(s)}"><svg width="25" height="25" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${seasonPaths[i]}"/></svg><span>${s}</span>${level(s)?`<b>${level(s)}</b>`:''}</div>`).join('')}</div>
  ${why.length?`<dl class=seasonWhy>${why.map(([s,v])=>`<div><dt>${s}</dt><dd>${v.map(esc).join(', ')}</dd></div>`).join('')}</dl>`:''}${first?'':'<p>Not enough scent data to suggest a season</p>'}</section>`
 }

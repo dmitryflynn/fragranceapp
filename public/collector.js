@@ -29,7 +29,7 @@ function personalPage(){
  ${top.map(([a,n])=>`<button class=bar onclick="followNote(this.firstElementChild.textContent,true)"><span>${esc(a)}</span><i><b style="width:${100*n/bottles.length}%;--shade:${accordShade(a)}"></b></i><strong>${Math.round(n/bottles.length*100)}%</strong></button>`).join('')}</section>`:''}
  <section class=analysis><div class=row><h2>${favorites.length?(bottles.length===1?'On your shelf':'Most collected notes'):'Explore notes'}</h2></div>
  <div class=ingredients>${(favorites.length?favorites.map(x=>x[0]):['bergamot','jasmine','sandalwood','vanilla']).map(noteTile).join('')}</div></section>
- <section class=analysis><div class=row><h2>Preferences</h2><button class=link onclick="editCollector()">Edit ${icon('right',16)}</button></div>
+ <section class=analysis><div class=row><h2>Preferences</h2>${prefs.length?'<button class=link onclick="editCollector()">Edit</button>':''}</div>
  ${prefs.length?`<div class="chips wrap">${prefs.map(f=>`<button class=chip onclick="followNote(this.textContent,true)">${esc(f)}</button>`).join('')}</div>`:'<button class="wide pill" onclick="editCollector()">Choose your accords</button>'}</section>
  </div><div data-section=Activity ${profileSection==='Activity'?'':'hidden'}>${journal()}
  <section class=analysis id=rated><h2>My ratings</h2><div id=ratingRows>${rated.length?'Loading…':'<p>Rate a fragrance to see it here.</p><button class=link onclick="go(\'Discover\')">Explore fragrances '+icon('right',18)+'</button>'}</div></section>

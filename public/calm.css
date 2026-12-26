@@ -138,3 +138,78 @@ html[data-theme] body main .personalpage>div>.analysis>.row:has(.link){margin:-8
 }
 html[data-theme] body main .house .analysis h2{margin-top:0;font-size:20px;letter-spacing:-.03em}
 html[data-theme] body main .house .analysis>small{display:block;margin:16px 0 8px;font:450 14px DM,system-ui,sans-serif;letter-spacing:-.01em!important;color:var(--quiet)!important}
+
+/* ---------- A fragrance fills the top of its page ----------
+   The photo starts at the very top of the phone, behind the clock and the buttons, and
+   fades into the page. In dark mode its edges are dark, so the clock always reads. */
+body[data-page=detail]:has(.detail .portrait) header{position:relative;z-index:3}
+html[data-theme] body main .detail .portrait{--rise:calc(env(safe-area-inset-top) + 70px);z-index:0;margin:calc(-1*var(--rise)) -4.945% 0}
+html[data-theme] body main .detail .portrait .art.bottle{height:calc(var(--rise) + clamp(226px,36dvh,330px));border:0;border-radius:0;background:linear-gradient(transparent 72%,var(--page)),radial-gradient(ellipse 92% 62% at 50% 56%,#fff 8%,var(--wash,#dfeaf3) 100%)}
+html[data-theme=Dark] body main .detail .portrait .art.bottle{background:linear-gradient(transparent 70%,var(--page)),radial-gradient(ellipse 72% 46% at 50% 59%,#f3f7fa 0%,var(--halo,#b5c7d7) 45%,var(--ink-wash,#22303c) 100%)}
+html[data-theme] body main .detail .portrait .art.bottle:after{display:none}
+html[data-theme] body main .detail .portrait .art.bottle img{inset:calc(var(--rise) - 6px) 14% auto;width:72%;height:calc(100% - var(--rise) - 26px)}
+html[data-theme] body main .detail .portrait .bottle.missing{height:calc(var(--rise) + 96px);background:none}
+html[data-theme] body main .detail .portrait .bottle.missing b{margin-top:var(--rise);font-size:56px;color:var(--quiet)}
+html[data-theme] body .detail .portrait .phototools{top:auto;right:4.9%;bottom:14px;display:flex;gap:8px}
+html[data-theme] body .detail .portrait .phototools button{background:color-mix(in srgb,var(--card) 74%,transparent)!important;box-shadow:none;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+html[data-theme] body .detail .portrait .phototools svg{stroke:var(--text)!important}
+html[data-theme] body main .detail .portrait>.onShelf{left:4.9%;bottom:18px;background:color-mix(in srgb,var(--card) 74%,transparent)!important;color:var(--text)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+html[data-theme] body .detail .portrait+.houseLink{position:relative;margin-top:8px}
+html[data-theme] body main .detail .ownerActions{grid-template-columns:1fr 1fr}
+.scentMeta button{min-height:44px;margin-block:-12px;padding:0 6px 0 0;border:0;background:none;color:inherit;font:inherit;font-weight:600}
+html[data-theme=Dark] body main .scentMeta button{color:#ffd88a!important}
+html[data-theme=Light] body main .scentMeta button{color:#8a6100}
+html[data-theme] body main .accordChart .detailHeading{margin:0 0 8px}
+html[data-theme] body main .accordChart .detailHeading h2{font-size:20px}
+.seasonGallery .seasonGrid{margin-top:12px}
+/* Five notes used to leave one alone on its own row. */
+.ingredients:has(>:nth-child(4n+1):last-child):not(:has(>:only-child)){grid-template-columns:repeat(3,minmax(0,1fr))}
+html[data-theme] body main .similarCard .rowCopy>p{text-transform:none}
+.similarCard .rowCopy>p:first-letter{text-transform:uppercase}
+
+/* ---------- Search boxes ---------- */
+html[data-theme] body main .finder{margin:4px 0 10px}
+html[data-theme] body main .finder input{margin:0;border-color:transparent!important;background:var(--card)!important;box-shadow:var(--thumb)}
+html[data-theme] body main .finder input:focus{border-color:var(--quiet)!important}
+html[data-theme] body main .house>input,html[data-theme] body main .house :is(input,select){border-color:transparent!important;background-color:var(--card)!important}
+
+/* ---------- Card titles and their buttons ---------- */
+html[data-theme] body main .analysis>.row{justify-content:space-between}
+html[data-theme] body main .analysis>.row>.link{margin-right:-4px;padding:0 4px;color:var(--quiet)!important}
+html[data-theme] body main #rotation .row>h2{margin-right:0}
+html[data-theme] body main .bell{display:grid;place-items:center;width:44px;height:44px;margin:0 auto 0 -4px;padding:0;border:0;background:none!important;color:var(--quiet)!important}
+html[data-theme] body main .bell[data-on=true]{color:var(--text)!important}
+
+/* ---------- The diary ---------- */
+html[data-theme] body main .wearItem>button{display:flex;align-items:center;gap:14px;width:100%;min-height:72px;padding:9px 0;border:0;background:none;text-align:left}
+html[data-theme] body main .wearItem .art.bottle{flex:none;width:46px;height:54px;min-height:0;aspect-ratio:auto;margin:0;border-radius:13px}
+html[data-theme=Dark] body main .wearItem .art.bottle{background:radial-gradient(ellipse at 50% 42%,#f7f9fb,#b6c6d4 90%)}
+.wearItem span{min-width:0;flex:1}
+html[data-theme] body main .wearItem strong{display:block;font-size:17px;font-weight:570;letter-spacing:-.025em;color:var(--text)}
+html[data-theme] body main .wearItem small{display:block;margin-top:2px;font:450 14px DM,system-ui,sans-serif;letter-spacing:-.01em;color:var(--quiet)!important}
+.wearItem em{display:block;margin-top:5px;font-style:normal;font-size:15px;line-height:1.35;letter-spacing:-.015em;color:var(--text);overflow-wrap:anywhere}
+.wearWhen{margin:0 0 14px}
+html[data-theme] body dialog .wearMemo{margin:0 0 18px;font:570 21px/1.28 DM,system-ui,sans-serif;letter-spacing:-.034em;color:var(--text)!important}
+.wearRemove{display:block;min-height:44px;margin:4px auto 0}
+
+/* ---------- Home's pick for today ---------- */
+html[data-theme] body main .campaign{border:0}
+html[data-theme] body main .campaign .pick{border:0;box-shadow:none}
+html[data-theme] body main .campaign .skipPick{box-shadow:none;font-weight:500}
+
+/* ---------- Profile and settings ---------- */
+html[data-theme] body main .collector .coverphoto{display:flex;align-items:center;gap:14px;padding:18px 74px 8px 18px}
+html[data-theme] body main .collector .monogram{flex:none;width:54px;height:54px;margin:0;font-size:23px}
+html[data-theme] body main .collector .coverphoto h1{max-width:none;min-width:0;font-size:28px}
+html[data-theme] body main .collector .pencil{top:23px}
+html[data-theme] body main .collector .metrics{padding:8px 18px 18px}
+html[data-theme] body main .collector .metrics button{color:var(--quiet)!important}
+html[data-theme] body main .collector .metrics strong{color:var(--text)}
+html[data-theme] body main .ledger{margin:20px 2px 0;color:var(--quiet)!important;font-size:14px}
+html[data-theme] body main .settingsPage .analysis :is(.gapLink,.hapticRow,summary){min-height:54px;font-size:16px;font-weight:500;letter-spacing:-.018em}
+html[data-theme] body main .settingsPage .analysis .hapticRow{margin-top:0;padding-block:7px}
+html[data-theme] body main .settingsPage .analysis>:last-child{margin-bottom:0;padding-bottom:0}
+html[data-theme] body main .settingsPage .analysis{padding-bottom:16px}
+html[data-theme] body main .analysis>.row>.link{min-width:0;justify-content:flex-end;text-align:right}
+html[data-theme] body main .rotpick p{text-wrap:balance}
+.detail>.houseLink .brandRef:has([data-trim]:not([hidden])){max-width:170px}

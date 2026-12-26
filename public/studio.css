@@ -116,7 +116,6 @@ body>.save.saveBar{gap:8px;box-shadow:none;background:transparent;padding:0}
 .card .brandRef,.compare .bottles .brandRef{gap:5px}
 .card>.wishAction{bottom:0}
 body .fragrance-name[data-type]{overflow-wrap:anywhere;text-wrap:balance}
-.house .fragrance-name[data-type=classic]{font-family:News,Georgia,serif;letter-spacing:-.03em;font-weight:450;line-height:1.09}
 .house .fragrance-name[data-type=bold]{font-weight:760;letter-spacing:-.04em}
 .house .fragrance-name[data-type=spaced]{font-weight:510;letter-spacing:.015em}
 .house .fragrance-name[data-type=label]{font-family:ui-monospace,'Courier New',monospace;letter-spacing:-.045em;font-weight:650}

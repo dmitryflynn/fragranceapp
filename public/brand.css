@@ -55,7 +55,7 @@ nav button.on{color:#132c41}
 .detail .layer{border-color:var(--line)}
 .bare{text-align:center;margin-top:28px;padding:0 0 24px;color:var(--text)}
 .bare h2{margin:22px 0 8px}.bare p{max-width:250px;margin:0 auto 23px;font-size:15px}
-.bottles{gap:24px 15px}.collection .card .art{border-radius:18px 18px 6px 6px;border-bottom:4px solid #dbeaf4;box-shadow:0 5px 8px -5px #4e6f8859}
+.bottles{gap:24px 15px}.collection .card .art{border-radius:20px;border:0}
 .passport{padding:24px 21px 18px;border-radius:25px;background:radial-gradient(ellipse at 100% 0%,#cfe9ff,transparent 75%),#eff7fd;margin-top:10px}
 .passport .row:first-child{justify-content:start}.passport h2{margin-top:6px;font-size:30px;overflow-wrap:anywhere}
 .passport .row:nth-child(2){margin-top:24px;border-top:1px solid #19425b17;padding-top:19px;text-align:center}
