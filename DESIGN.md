@@ -12,5 +12,8 @@
 8. **The background runs to the very top of the phone**, behind the clock. iPhone decides this when the icon is added, from a tag set in `public/index.html` and `vercel/install.mjs`. Anything pinned to the top needs `env(safe-area-inset-top)`.
 9. **Premium stays quiet** until it is opened. See `PREMIUM.md`.
 10. **Someone's own words are never small.** A memory sits on the page in large type, with no box.
+11. **A fragrance page opens on its photo**, edge to edge and behind the clock, in that bottle's own color.
+12. **Features live where they are used.** Weather and reminders sit on What to Wear. Nothing useful gets a card with an X.
+13. **Lists stay clean.** Editing and removing happen in a sheet, not with buttons on every row.
 
 To add a new kind of card, add its class to the first list in `calm.css`.

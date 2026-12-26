@@ -216,6 +216,8 @@ const defaultReminders=()=>({tz:Intl.DateTimeFormat().resolvedOptions().timeZone
 function reminderPanel(){
  return `<section class=analysis id=reminders><h2>Reminders</h2>${reminderBody()}</section>`
 }
+// The sheet on Home already has its own title.
+const reminderTitle=host=>'sheet' in host.dataset?'':'<h2>Reminders</h2>'
 function reminderBody(note=''){
  const say=text=>`<p>${text}</p>`,alert=note?`<p role=alert>${esc(note)}</p>`:''
  if(!globalThis.koloneSession?.pushKey)return say('Reminders are not available on this site yet.')
@@ -244,7 +246,7 @@ async function changeReminders(control,change){
   }
   message(change===null?'Reminders off':'Reminders saved')
  }catch(e){note=e.message==='denied'?'Notifications were not allowed, so reminders are still off.':e.message==='place'?'Could not get your area. Check location access and try again.':'Could not save. Check your connection and try again.'}
- if(host.isConnected)host.innerHTML='<h2>Reminders</h2>'+reminderBody(note)
+ if(host.isConnected)host.innerHTML=reminderTitle(host)+reminderBody(note)
 }
 // Rounded to one decimal, about 11 km, before it leaves the phone.
 const roughPlace=()=>new Promise((resolve,reject)=>{
@@ -258,13 +260,22 @@ async function checkReminders(){
   const answer=await callReminders(),device=await thisDevice()
   reminderState=answer
   if(!answer.on||!device)local.put('reminders','off')
-  const host=$('#reminders');if(host)host.innerHTML='<h2>Reminders</h2>'+reminderBody()
+  const host=$('#reminders');if(host)host.innerHTML=reminderTitle(host)+reminderBody()
  }catch{}
 }
-// Offered once, after the first logged wear, when a reminder has something to say.
-function reminderPrompt(){
- if(local.get('reminders')==='on'||local.get('remindersLater')||!globalThis.koloneSession?.pushKey||!state.wears.length||!state.Shelf.length)return ''
- return `<div class="signal invitation" id=reminderPrompt><button onclick="go('Settings');document.querySelector('#reminders')?.scrollIntoView({block:'center'})"><strong>Get a morning pick</strong><br>What to wear, before you leave ${icon('right',15)}</button><button class=circle aria-label=Dismiss onclick="restPrompt(this,'remindersLater')">${icon('close',18)}</button></div>`
+// The bell on What to Wear. Reminders belong to the pick, so they are set up from it.
+const bellPath='M6 9.5a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4s2-1.5 2-6.5ZM10 19.5a2.2 2.2 0 0 0 4 0'
+function reminderBell(){
+ if(!globalThis.koloneSession?.pushKey||!pushReady()&&!(applePhone()&&!homeScreen()))return ''
+ const on=local.get('reminders')==='on'
+ return `<button type=button class=bell data-on="${on}" aria-label="${on?'Reminders are on':'Get a morning pick'}" onclick="openReminders()"><svg width=20 height=20 viewBox="0 0 24 24" fill="${on?'currentColor':'none'}" stroke=currentColor stroke-width=1.8 stroke-linecap=round stroke-linejoin=round aria-hidden=true><path d="${bellPath}"/></svg></button>`
+}
+function openReminders(){
+ if(document.querySelector('dialog[open]'))return
+ const d=sheet('Reminders','<div id=reminders data-sheet></div>')
+ $('#reminders').innerHTML=reminderBody()
+ checkReminders()
+ d.addEventListener('close',()=>{if(page==='Home'&&!detail)updateRotation()})
 }
 
 // ---------- Opening from a reminder or link ----------

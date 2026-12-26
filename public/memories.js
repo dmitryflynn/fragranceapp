@@ -23,8 +23,6 @@ function openMemory(i){
  const clear=d.querySelector('[data-clear]')
  if(clear)clear.onclick=()=>keep('')
 }
-// The line under a wear in the diary.
-const memoLine=(wear,i)=>premiumVisible()?`<button type=button class=memoLine onclick="openMemory(${i})">${wear.memo?esc(wear.memo):'Add a memory'}</button>`:''
 // The most recent earlier year that has a memory on this date.
 function memoryToday(today=localDay()){
  return state.wears.filter(w=>w.memo&&w.day<today&&w.day.slice(5)===today.slice(5)&&w.day.slice(0,4)<today.slice(0,4)).sort((a,b)=>b.day.localeCompare(a.day))[0]||null

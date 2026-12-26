@@ -25,8 +25,8 @@ function rotationOptions(today=localDay()){
  const date=last.get(id),days=date?Math.round((Date.parse(today)-Date.parse(date))/86400000):null
  const match=map[id][7].filter(v=>state.prefs.includes(v))
  const ctx=typeof contextBonus==="function"?contextBonus(map[id],intensity):{boost:0,explanation:""}
- const reason=days===0?'Worn today':days===null?'No wears logged':days===1?'Worn yesterday':`Last worn ${days} days ago`
- return {id,reason:[reason,...new Set([...(ctx.explanation?ctx.explanation.split(' · '):[]),...match])].slice(0,3).join(' · '),days,points:ctx.boost+Math.max(-12,Math.min(8,4*(moods.get(id)||0)))+(days===null?10:10*(1-Math.exp(-days/10)))+Math.min(2,match.length)*2+4*((state['rating'+id]||3)-3)}
+ const reason=days===0?'Worn today':days===null?'Not worn yet':days===1?'Worn yesterday':`Last worn ${days} days ago`
+ return {id,reason:[...new Set([...(ctx.explanation?ctx.explanation.split(' · '):[]),reason,...match])].slice(0,2).join(' · '),days,points:ctx.boost+Math.max(-12,Math.min(8,4*(moods.get(id)||0)))+(days===null?10:10*(1-Math.exp(-days/10)))+Math.min(2,match.length)*2+4*((state['rating'+id]||3)-3)}
  }).sort((a,b)=>Number(a.days===0)-Number(b.days===0)||b.points-a.points)
 }
 function rotationCard(){
@@ -36,7 +36,7 @@ function rotationCard(){
  if(!items.length)return ''
  const done=items.filter(x=>x.days===0)
  const {id,days,reason}=items[rotationIndex%items.length],r=map[id]
- return `<section id=rotation><div class=row><h2>What to wear</h2>${items.length>1?`<button class="link anotherPick" onclick="rotationIndex++;updateRotation()">Another pick ${icon('again',15)}</button>`:''}</div>
+ return `<section id=rotation><div class=row><h2>What to wear</h2>${reminderBell()}${items.length>1?`<button class="link anotherPick" onclick="rotationIndex++;updateRotation()">Another pick ${icon('again',15)}</button>`:''}</div>
  ${contextPicker()}<button class=rotpick onclick="openItem('${id}')">${bottleImage(id,r)}<span>${scentRef(r)}<p>${esc(reason)}</p></span></button>
  <button class="pill wide" onclick="logWear('${id}')">${days===0?'Worn today · Undo':'Wear today'}</button>
  ${done.length&&days!==0?`<button class=logged onclick="go('Profile')">Worn today · ${done.map(x=>inlineScent(map[x.id])).join(', ')} ${icon('right',18)}</button>`:''}${askLine()}</section>`
@@ -114,7 +114,7 @@ function storeGrid(){
  const ids=state[page],priced=ids.map(i=>state.inventory[i]?.cost).filter(n=>n!=null)
  const summary=page==='Shelf'&&priced.length?`<p class=ledger>${dollars(priced.reduce((a,b)=>a+b,0))} paid · ${priced.length} of ${ids.length} priced</p>`:''
  // A search bar over six bottles only gets in the way.
- return `${summary}${ids.length>6?`<div class=sortbar><input type=search aria-label="Search collection" placeholder="Search ${page.toLowerCase()}" value="${esc(storeQuery)}" oninput="storeQuery=this.value;refreshGrid()"><select aria-label="Sort collection" onchange="storeSort=this.value;refreshGrid()">${['Recent','Most worn','Least worn','Top rated','A–Z'].map(v=>`<option ${storeSort===v?'selected':''}>${v}</option>`).join('')}</select></div>`:''}<div class="grid bottles" id=storeItems>${storeItems()}</div>`
+ return `${ids.length>6?`<div class=sortbar><input type=search aria-label="Search collection" placeholder="Search ${page.toLowerCase()}" value="${esc(storeQuery)}" oninput="storeQuery=this.value;refreshGrid()"><select aria-label="Sort collection" onchange="storeSort=this.value;refreshGrid()">${['Recent','Most worn','Least worn','Top rated','A–Z'].map(v=>`<option ${storeSort===v?'selected':''}>${v}</option>`).join('')}</select></div>`:''}<div class="grid bottles" id=storeItems>${storeItems()}</div>${summary}`
 }
 function refreshGrid(){$('#storeItems').innerHTML=storeItems()}
 function storeItems(){

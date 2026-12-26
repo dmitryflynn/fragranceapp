@@ -401,7 +401,7 @@ html body main .fitHint{font-size:13px;line-height:1.5;margin-top:14px}
 .brandRef .refText{font:560 13px/1.3 News,Georgia,serif;letter-spacing:.005em;text-transform:none}
 .brandRef.display .refText{font-size:17px;letter-spacing:-.005em}
 .inlineScent .refText,.card .brandRef .refText{font-size:12px;letter-spacing:0}
-.house .househead h1:not(:has(img)){font:520 clamp(30px,9vw,42px)/1.08 News,Georgia,serif;letter-spacing:-.025em}
+.house .househead h1:not(:has(img)){font:570 clamp(30px,9vw,42px)/1.08 DM,system-ui,sans-serif;letter-spacing:-.025em}
 html[data-theme=Dark] body main .house .analysis{padding:18px;border-radius:22px}
 
 /* Dark house pages show the bottle alone. The photo stays in place, unseen, for its alt text. */

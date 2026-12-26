@@ -236,10 +236,6 @@ function fitRows(r,match){
  if(match.projectionPoints)add('Strength',match.projectionPoints,'Based on how far you like a scent to project')
  return rows
 }
-// Your own rating beats any prediction, so a rated scent never shows a guess.
-function ratedCard(r,stars){
- return `<div class="signal fitExplain ratedCard"><div><small>Your rating</small><strong aria-label="${stars} out of 5 stars">${'★'.repeat(stars)}<i>${'★'.repeat(5-stars)}</i></strong></div><button class=chip onclick="openRating()">Change</button></div>`
-}
 function openRating(){
  const tab=[...document.querySelectorAll('.fragranceTabs button')].find(b=>b.textContent==='My log')
  if(tab)switchDetail(tab)
@@ -247,7 +243,8 @@ function openRating(){
 }
 function fitCard(r){
  const stars=state['rating'+r[8]]
- if(stars)return ratedCard(r,stars)
+ // Their own rating beats any prediction, so a rated scent never shows a guess.
+ if(stars)return ''
  const match=fit(r)
  if(!match)return `<div class="signal fitExplain"><strong>Build your scent fit</strong><p>Tap a note below to love or avoid it.</p><button class=chip onclick="rateKnown()">Rate scents you know ${icon('right',17)}</button></div>`
  const score=match.score,left=ratingsLeft()

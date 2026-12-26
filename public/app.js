@@ -136,8 +136,9 @@ function rate(n){
  const key='rating'+detail;changeRating(detail,n)
  $('#tuneRating').innerHTML=feedbackPanel(detail,state[key]<=2)
  save(state[key]?'Rating saved':'Rating cleared')
- const fitHost=$('.fitExplain')
- if(fitHost)fitHost.outerHTML=fitCard(map[detail])
+ const fitHost=$('.fitHost'),meta=$('.scentMeta')
+ if(fitHost)fitHost.innerHTML=fitCard(map[detail])
+ if(meta)meta.outerHTML=scentMeta(map[detail])
  deck=null
  const buttons=document.querySelectorAll('.personal button')
  buttons.forEach((b,i)=>{b.classList.toggle('lit',i<state[key]);b.setAttribute('aria-pressed',i+1===state[key])})
@@ -150,17 +151,22 @@ function switchDetail(tab){
  for(const panel of document.querySelectorAll('[data-scent-panel]'))panel.hidden=panel.dataset.scentPanel!==detailSection
  if(detailSection==='Explore'&&!$('#matches').childElementCount)related()
 }
+// Someone's own rating sits with the basics. Tapping it opens the stars in My log.
+function scentMeta(r){
+ const stars=state['rating'+r[8]],basics=[r[9],r[2]].filter(Boolean).map(esc).join(' · ')
+ return `<p class="scentMeta muted">${basics}${stars?`${basics?' · ':''}<button type=button onclick="openRating()" aria-label="Your rating, ${stars} out of 5. Change">★ ${stars}</button>`:''}</p>`
+}
 function details(){
  let r=map[detail],owned=state.Shelf.includes(detail),when=seasonOf(r)
  let facts=[['Gender',r[9]||'Unlisted'],['Released',r[2]||'Unlisted'],['Rating',Number(r[10])?Number(r[10]).toFixed(2)+' / 5':'Unrated']]
  return `<div class="panel detail">
  <div class="portrait" style="position:relative">${art(detail)}${owned?onShelf():''}${photoControls()}</div>
  <button class=houseLink onclick="visitHouse(map[detail][1])">${brandRef(r[1],'display')}${icon("right",15)}</button>${scentTitle(r[0],r[1],'h1')}
- <p class="scentMeta muted">${[r[9],r[2]].filter(Boolean).map(esc).join(' · ')}</p>
+ ${scentMeta(r)}
  ${studio(r)}${advisorRow(r)}
  <div class="profileTabs fragranceTabs" role=group aria-label="Fragrance sections">${['Scent','My log','Explore'].map(t=>`<button aria-pressed="${detailSection===t}" onclick="switchDetail(this)">${t}</button>`).join('')}</div>
  <section data-scent-panel="Scent" ${detailSection==='Scent'?'':'hidden'}>
- ${fitCard(r)}${learnedCard(detail)}${discoveryContext(r)}${accordChart(r)}
+ <div class=fitHost>${fitCard(r)}</div>${learnedCard(detail)}${discoveryContext(r)}${accordChart(r)}
  <section class=notesCard><h2>Notes</h2>${pyramid(r)}</section>${seasonGallery(when,r)}
  <details class=signal><summary>About this fragrance</summary>${r[6]?'<p>By '+esc(r[6])+'</p>':''}
  <div class=facts>${facts.map(([a,b])=>'<div><small>'+a+'</small>'+esc(b)+'</div>').join('')}</div>

@@ -588,8 +588,12 @@ function markSource(name){
  if(Object.hasOwn(externalMarks,name))return '/brand-art/store/'+encodeURIComponent(name)
  return Object.hasOwn(catalogMarks,name)?'/brand-art/'+catalogMarks[name][0]:''
 }
+// These logos are square files with the name on a thin strip across the middle, so they
+// showed up as specks. Shape of that strip, and how far down it sits.
+const externalTrim={"Sean John":[11.45,50],"Anne Klein":[1.28,50],"Borouj":[2.14,42],"Jay Z":[5.61,50],"Jean-Louis Scherrer":[2.93,50],"Jessica Simpson":[2.92,50],"Justin Bieber":[5.86,50],"Katy Perry":[3.03,50],"Kim Kardashian":[3.8,45],"Mariah Carey":[1.91,39],"Max Factor":[5.44,49],"Michael Buble":[3.94,50],"Michael Jordan":[2.76,51],"Missoni":[2.5,42],"One Direction":[5.61,50],"Orientica":[5.99,51],"Original Penguin":[1.4,50],"Orlov Paris":[2.85,50],"Ormonde Jayne":[5.86,50],"Orto Parisi":[7.87,50],"Pino Silvestre":[3.14,47],"Rihanna":[4.36,49],"Royal Copenhagen":[3.12,46],"Sofia Vergara":[7.12,48],"Taylor Swift":[3.05,51],"Van Cleef Arpels":[6.94,51],"Vera Wang":[6.51,50],"Vertus":[1.33,49],"Viktor Rolf":[7.53,51],"Vilhelm Parfumerie":[3.16,42],"Vince Camuto":[3.22,50],"Yardley":[4.15,52],"Yves De Sistelle":[5.33,49],"Zadig Voltaire":[2.26,58]}
 // Catalog marks sit on paper of uneven size. Trim it with the measured shape and position of the artwork.
 function markTrim(name){
+ if(!Object.hasOwn(houseMarks,name)&&Object.hasOwn(externalTrim,name))return ` data-trim style="aspect-ratio:${externalTrim[name][0]};object-position:50% ${externalTrim[name][1]}%"`
  if(Object.hasOwn(houseMarks,name)||Object.hasOwn(externalMarks,name)||!Object.hasOwn(catalogMarks,name))return ''
  const [,shape,x=50,y=50]=catalogMarks[name]
  return ` data-trim style="aspect-ratio:${shape};object-position:${x}% ${y}%"`
@@ -636,7 +640,7 @@ const titleStyle=new Map(Object.entries(titleGroups).flatMap(([style,names])=>na
 function compactSource(name){return name==='Sean John'?'':markSource(name)}
 // Tall catalog marks turn into specks on one line of text, so the name stands in or beside them.
 const squareMarks=new Set(["50 Cent","Adyan by Anfar","Agar Olfactory","Ahuja","Ainash Parfums","Akro","American Crew","Apothia","Arif Perfumes","Astrophil Stella","Auraa Desire by Rasasi","BMW Fragrances","Betsey Johnson","Bruno Acampora","Cage","Caroline Duó","Chasense","Christopher DiCas","Christopher Dicas","ChuJian 初柬","Contradictions In Ilk","Courvoisier Cognac","DOCUMENTS 闻献","Dede Arte Profumata","Dita Von Teese","EYS","Emporio Body Store","Enrico Coveri","Evyan","FO'AH","Fiat 500","Flower Knows","For Them","Francesca Dell Oro","Fukudo 浮香堂","Gas Bijoux","Geparlys Parfums","Giardino Benessere","Graham Pott","H M","HUNQ","Helan","Henry Jacques","Hint","House Of Bo","Ibrahim Al Qurashi","Impulse","In Astra","Ineke","J.U.S Parfums","Jean Louis Vermeil","Jivi Parfums","Joie","Jonah Hogden Parfum","Koto Parfums","L'Essence des Notes","Les Folies Du Parfum","Ligne St. Barth","Lood","Luigi Borrelli","Lussur","MTV Perfumes","Madeleine Vionnet","Maison IRFÉ","Maison Jannobi","Mdci Parfums","MegaCosm","Meleg Perfumes","Miguel Matos","Mystikum","Méjana Fragrances","NOMR","Nabeel","New York Yankees","Nonfiction","Norell","Odette Parfum Co","Orens","Papillon Artisan Perfumes","Parfums d'Elmar","Pastor Fragrances","Perris Portofino","Pineider","Pink MahogHany Fragrances","Precious Liquid","Private Mood","Profumi di Pantelleria","Risala Elite","Rocawear","SAP Perfume","SYD Botanica","Shauran","Skybottle","Tartine Et Chocolat","Tauer Perfumes","Tauerville","The House Of MIRAJ","The Lab Fragrances","The Vagabond Prince","Thipos","Toni Cabal","Tutti Délices","Udjat","Uttori 五朵里","VLH","Van De Zotte","Veld's","Venezia 1920","Viage","Vinci","Whitney Houston","Zhufu 竹浮"])
-function tallMark(name){return squareMarks.has(name)||!!markTrim(name)&&catalogMarks[name][1]<1.7}
+function tallMark(name){return squareMarks.has(name)||!!markTrim(name)&&(externalTrim[name]?.[0]??catalogMarks[name][1])<1.7}
 function brandRef(name,mode='compact',meta=''){
  const file=compactSource(name)
  const showName=!file||mode==='inline'||(mode!=='display'&&tallMark(name))||(mode!=='display'&&compactEmblems.has(houseMarks[name]))||['Louis Vuitton','Maison Alhambra','Lattafa Perfumes','Dolce Gabbana'].includes(name)

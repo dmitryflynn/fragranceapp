@@ -516,7 +516,7 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  // Your rating beats a prediction, names read properly, and notes never contradict.
  const kept=run('JSON.stringify(state)')
  run("state={Shelf:[],Samples:[],Wishlist:[],custom:[],inventory:{},prefs:[],lovedNotes:['vetiver'],name:'T',feedback:{},wears:[],rating472:5,rating430:4,rating9828:2,rating33519:1,rating3865:4}")
- assert(/Your rating/.test(run("fitCard(map['472'])"))&&!/\/100/.test(run("fitCard(map['472'])")));assert(/\/100/.test(run("fitCard(map['6458'])")))
+ assert.equal(run("fitCard(map['472'])"),'');assert.match(run("scentMeta(map['472'])"),/Your rating/);assert(/\/100/.test(run("fitCard(map['6458'])")))
  assert.match(run("compareInsights([map['472'],map['9828']],(l,f)=>l+[0,1].map(i=>f(map[['472','9828'][i]],i)))"),/You rated it 5\/5/)
  run("map.hv=['X','H','','haitian vetiver, oud','','','',['woody'],'99'];state.rating99=1;map[99]=map.hv")
  const w=run('[...tasteWeights()]'),of=k=>w.find(x=>x[0]===k)?.[1]
@@ -551,7 +551,7 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  assert.equal(count(owned),1);assert.match(owned,/Rate scents you know/)
  run("koloneSession.pushKey='k';state.wears=[{id:'472',day:dayBefore(localDay()),name:'a',brand:'b'}]")
  assert.equal(count(run('home()')),1);assert.match(run('homePrompt()'),/id=checkin/)
- run("state.wears[0].feel=1;local.put('knownLater','yes')");assert.match(run('homePrompt()'),/reminderPrompt/)
+ run("state.wears[0].feel=1;local.put('knownLater','yes')");assert(!/Dismiss/.test(run('homePrompt()')),'nothing asks to be dismissed once setup is done')
  run("local.put('promptRest',localDay())");assert.equal(run('homePrompt()'),'','a closed offer rests until tomorrow')
  run("delete koloneSession.pushKey")
  // Discover
@@ -735,7 +735,7 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  const month=n=>{ctx.__n=n;run("(()=>{const d=new Date(),k=i=>localDay(new Date(d.getFullYear(),d.getMonth()-1,i+1));state.wears=Array.from({length:__n},(_,i)=>({id:i<3?'472':'6458',day:k(i),name:'a',brand:'b'})).reverse()})()");return run('monthLetter()')}
  assert.equal(month(4),null);assert.match(month(6).lines[0],/no single favorite/);assert.match(month(5).lines[0],/belonged to .* three times/)
  // Memories: kept in the diary, limited, joined across devices, escaped on screen.
- run("state.wears=[{id:'472',day:'2024-02-01',name:'a',brand:'b',memo:'<b>Snow'}]");assert(run('validState(state)'));assert.match(run('memoLine(state.wears[0],0)'),/&lt;b&gt;Snow/)
+ run("state.wears=[{id:'472',day:'2024-02-01',name:'a',brand:'b',memo:'<b>Snow'}]");assert(run('validState(state)'));assert.match(run('journal()'),/&lt;b&gt;Snow/)
  assert(!run("validState({...state,wears:[{...state.wears[0],memo:5}]})")&&!run("validState({...state,wears:[{...state.wears[0],memo:'x'.repeat(241)}]})"))
  assert.equal(run("memoryToday('2026-02-01').memo"),'<b>Snow');assert.equal(run("memoryToday('2024-02-01')"),null);assert.equal(run("memoryToday('2026-02-02')"),null)
  assert.equal(run("combineCollections({...state,wears:[{...state.wears[0],memo:undefined}]},state).wears[0].memo"),'<b>Snow')
