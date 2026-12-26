@@ -42,7 +42,7 @@ function hidePick(id){
  const ids=[id,...historyList('hiddenPicks').filter(v=>v!==id)].slice(0,300)
  if(!local.put('hiddenPicks',JSON.stringify(ids)))return message('Device storage unavailable')
  deck=null;slide=0;invalidatePicks();render()
- message('Hidden from picks. Restore in Settings.')
+ message('We won’t suggest it again. Undo in Settings.')
 }
 function resetHidden(){
  if(!local.put('hiddenPicks','[]'))return message('Device storage unavailable')

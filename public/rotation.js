@@ -125,9 +125,13 @@ function storeItems(){
  if(storeSort==='Top rated')ids.sort((a,b)=>(state['rating'+b]||0)-(state['rating'+a]||0))
  if(storeSort==='A–Z')ids.sort((a,b)=>map[a][0].localeCompare(map[b][0]))
  return ids.map(id=>{
- const level=bottleLevel(id)
- const meta=[page==='Samples'?(state.trials?.[id]?.stage||'').replace('Sampled',''):"",page==='Shelf'&&level!=null?Math.round(level)+'% left':'',wears(id)?wears(id)+' wear'+(wears(id)===1?'':'s'):page==='Shelf'?'Not worn yet':'',state['rating'+id]?'★ '+state['rating'+id]:''].filter(Boolean)
- return `<div class=ownedItem>${card(id)}${meta.length?`<p>${esc(meta.join(' · '))}</p>`:''}</div>`
+  // One line under the name, two facts at most. How full the bottle is matters more than
+  // how often it was worn, unless the shelf is sorted by wears.
+  const level=page==='Shelf'?bottleLevel(id):null,stars=state['rating'+id],worn=wears(id)
+  const first=page==='Samples'&&(state.trials?.[id]?.stage||'').replace('Sampled','')
+   ||(level!=null&&!/worn/.test(storeSort)?Math.round(level)+'% left':'')
+   ||(worn?worn+' wear'+(worn===1?'':'s'):page==='Shelf'?'Not worn yet':'')
+  return `<div class=ownedItem>${card(id,false,[first,stars?'★ '+stars:''].filter(Boolean).join(' · '))}</div>`
  }).join('')||'<p class=muted>No matching fragrances.</p>'
 }
 

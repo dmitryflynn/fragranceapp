@@ -28,16 +28,14 @@ function seasonGallery(when,r){
  <div class=seasonGrid role=list>${seasons.map((s,i)=>`<div role=listitem class="${when.includes(s)?'ideal':''}" data-level="${level(s)}">${seasonIcon(s)}<span>${s}</span>${level(s)?`<b>${level(s)}</b>`:''}</div>`).join('')}</div>
  ${why.length?`<dl class=seasonWhy>${why.map(([s,v])=>`<div><dt>${s}</dt><dd>${v.map(esc).join(', ')}</dd></div>`).join('')}</dl>`:''}${first?'':'<p>Not enough scent data to suggest a season</p>'}</section>`
 }
+// The bottle someone owns that smells closest. Tapping it opens the full comparison.
 function shelfSpotlight(r){
- const {closest,newNotes,valid,overlap}=shelfCheck(r)
- if(!valid)return ''
- const other=map[closest]
- const line=newNotes.length?`${newNotes.length} of ${valid} listed notes ${newNotes.length===1?'is':'are'} unique to this scent on your shelf.`:'All listed notes appear in your other bottles.'
- return `<section class=shelfSpotlight><small>${state.Shelf.includes(detail)?'Among your bottles':'Compared with your shelf'}</small>
- <p>${state.Shelf.includes(detail)?line:newNotes.length?`${newNotes.length} of ${valid} listed notes would be new to your shelf.`:'You already own scents with all of these notes.'}</p>
- ${other?`<button onclick="compareTo('${closest}')">${bottleImage(closest,other)}<span><small>${overlapPercent(r)}% note overlap · ${overlap.length} shared</small>${scentTitle(other[0],other[1])}${brandRef(other[1])}</span>${icon('right',18)}</button>`:''}</section>`
+ const {closest,newNotes,valid,overlap}=shelfCheck(r),other=map[closest]
+ if(!valid||!other)return `<button class="chip wide" onclick="pickSecond()">Compare with another scent ${icon('right',16)}</button>`
+ const facts=[overlap.length+' shared '+(overlap.length===1?'note':'notes'),newNotes.length&&!state.Shelf.includes(detail)?newNotes.length+' new':''].filter(Boolean).join(' · ')
+ return `<section class=shelfSpotlight><div class=row><h2>Closest you own</h2><button class=link onclick="pickSecond()" aria-label="Compare with another scent">Compare</button></div>
+ <button class=closest onclick="compareTo('${closest}')">${bottleImage(closest,other)}<span>${scentTitle(other[0],other[1])}<small>${facts}</small></span>${icon('right',18)}</button></section>`
 }
-
 
 // The catalog lost its apostrophes. Put them back so stores recognize the name.
 function shopName([title,brand]){
@@ -48,13 +46,14 @@ function shopName([title,brand]){
 function whereToGet(r){
  const name=shopName(r)
  const owned=state.Shelf.includes(r[8])
+ // Label, store, link, search words, drawing. The drawings are KOLONE's own.
  const stores=[
-  ['Compare prices','Google Shopping · many stores','https://www.google.com/search?udm=28&q=',name+' fragrance'],
-  ['Samples & decants','Google Shopping · try before a bottle','https://www.google.com/search?udm=28&q=',name+' sample decant'],
-  ['FragranceX','Full bottles','https://www.fragrancex.com/search/search_results?stext=',name.replace(/\bJ'(\p{L})/gu,(_,c)=>'J'+c.toLowerCase())]
+  ['Prices','Google','https://www.google.com/search?udm=28&q=',name+' fragrance','M4 4h7l9 9-7 7-9-9ZM8.2 8.2h.01'],
+  ['Samples','Google','https://www.google.com/search?udm=28&q=',name+' sample decant','M9.5 3h5M10.5 3v4M13.5 3v4M9 7h6v12q0 2-2 2h-2q-2 0-2-2ZM9 13h6'],
+  ['Bottles','FragranceX','https://www.fragrancex.com/search/search_results?stext=',name.replace(/\bJ'(\p{L})/gu,(_,c)=>'J'+c.toLowerCase()),'M9.5 3h5v5h-5ZM7 8h10q2 0 2 2v9q0 2-2 2H7q-2 0-2-2v-9q0-2 2-2ZM8.5 13h7v4h-7Z']
  ]
  if(owned||state.Samples.includes(r[8]))stores.push(...stores.splice(1,1))
  return `<section class=sourcing aria-labelledby=whereHeading>
  <div class=detailHeading><h2 id=whereHeading>Where to get</h2></div>
- ${stores.map(([label,type,url,query])=>`<a href="${url}${encodeURIComponent(query)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(label)}: search for ${esc(name)} in a new tab"><span>${esc(label)}<small>${type}</small></span>${icon('right',19)}</a>`).join('')}</section>`
+ <div class=storeTiles>${stores.map(([label,store,url,query,path])=>`<a href="${url}${encodeURIComponent(query)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(label)} on ${store}: search for ${esc(name)} in a new tab"><svg width=26 height=26 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.5 stroke-linecap=round stroke-linejoin=round aria-hidden=true><path d="${path}"/></svg><span>${esc(label)}</span><small>${store}</small></a>`).join('')}</div></section>`
 }

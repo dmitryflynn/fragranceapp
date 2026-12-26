@@ -274,6 +274,14 @@ assert.equal((sourcing.match(/rel="noopener noreferrer"/g)||[]).length>=3,true)
 const shop=(title,brand)=>{ctx.__shop=[title,brand];return run('shopName(__shop)')}
 for(const [title,brand,want] of [['J Adore','Dior',"Dior J'Adore"],['Terre D Hermes','Hermes',"Terre D'Hermes"],['La Nuit De L Homme','Yves Saint Laurent',"Yves Saint Laurent La Nuit De L'Homme"],['Halfeti','Penhaligon S',"Penhaligon's Halfeti"],['Dior Homme Intense 2011','Dior','Dior Homme Intense'],['D G Anthology','Dolce Gabbana','Dolce Gabbana D G Anthology'],['1881','Cerruti','Cerruti 1881'],['Bal d’Afrique','Byredo','Byredo Bal d’Afrique']])assert.equal(shop(title,brand),want)
 assert(sourcing.includes('google.com/search?udm=28'))
+// Shelf items carry one line, two facts at most. Saying no to a pick never sits on the photo.
+{
+ const lines=run("(()=>{const was=page;page='Shelf';const had=state.Shelf;state.Shelf=[detail];const html=storeItems();state.Shelf=had;page=was;return html})()").match(/<span class=tileCopy>.*?<\/span><\/button>/gs)||[]
+ assert(lines.length&&lines.every(v=>(v.match(/<p>/g)||[]).length===1&&(v.match(/ · /g)||[]).length<=1))
+ const level=run("(()=>{const was=page,had=state.Shelf,kept=state.inventory[detail];page='Shelf';state.Shelf=[detail];state.inventory[detail]={left:42};const html=storeItems();state.Shelf=had;page=was;if(kept)state.inventory[detail]=kept;else delete state.inventory[detail];return html})()")
+ assert(level.includes('42% left'))
+ const cover=run('todaysCover()');if(cover.includes('skipPick'))assert(cover.indexOf('skipPick')>cover.indexOf('heroActions'))
+}
 assert(run('brandNotice()').includes('not affiliated with, sponsored by or endorsed by'))
 assert(run("wordmark('Chanel',true).includes('class=initial hidden')"))
 assert(!run("cardMark('Sean John').includes('<img')"))
