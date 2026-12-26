@@ -11,7 +11,7 @@ html[data-theme=Light] body{background-image:radial-gradient(ellipse 90% 36vh at
 html[data-theme=Dark] body{background-image:radial-gradient(ellipse 90% 34vh at 0 0,#16222d,transparent);background-color:var(--page)}
 
 /* ---------- The card ---------- */
-html[data-theme] body main :is(#rotation,.memoryCard,.signal,.shelfSpotlight,.letterCard,.monthCard,.premiumNote,.toolRow,.collector,.settingsPage>.analysis,.accordChart,.notesCard,.seasonGallery,.sourcing,.impressionCard,.similarCard,.tasteCard,.linkCard,.stat,.mostWorn,.house .analysis,.personalpage>div>.analysis:not(.monthly)){background:var(--card)!important;border:0!important;border-radius:24px;box-shadow:var(--lift)}
+html[data-theme] body main :is(#rotation,.signal,.shelfSpotlight,.letterCard,.monthCard,.premiumNote,.toolRow,.collector,.settingsPage>.analysis,.accordChart,.notesCard,.seasonGallery,.sourcing,.impressionCard,.similarCard,.tasteCard,.linkCard,.stat,.mostWorn,.house .analysis,.personalpage>div>.analysis:not(.monthly)){background:var(--card)!important;border:0!important;border-radius:24px;box-shadow:var(--lift)}
 html[data-theme] body main :is(.accordChart,.notesCard,.seasonGallery,.sourcing,.impressionCard,.similarCard,.tasteCard,.house .analysis,.personalpage>div>.analysis:not(.monthly)){padding:18px;margin:12px 0}
 html[data-theme] body main :is(.analysis,.monthCard,#ratingRows)>.wide:last-child{margin-bottom:0}
 html[data-theme] body main .personalpage>div>.analysis>.row{min-height:0;margin:0 0 10px}
@@ -23,7 +23,7 @@ html[data-theme] body main #inventory:has(.houseLink){padding:8px 18px 14px}
 html[data-theme] body main #inventory .houseLink{width:100%;margin:0;color:var(--text)!important}
 html[data-theme] body main #inventory .houseLink svg{margin-left:auto}
 html[data-theme] body main #inventory .muted{margin:0}
-html[data-theme] body main :is(.memoryCard,.signal,.letterCard,.shelfSpotlight,.premiumNote,.toolRow){margin-block:12px}
+html[data-theme] body main :is(.signal,.letterCard,.shelfSpotlight,.premiumNote,.toolRow){margin-block:12px}
 html[data-theme] body main .monthly{margin:12px 0;padding:0;background:none!important}
 html[data-theme] body main .monthCard{padding:18px;background-image:none!important}
 html[data-theme] body main #rotation{padding:16px 18px 10px;margin:0 0 12px}
@@ -48,7 +48,7 @@ html[data-theme] body main #rotation .rotpick .bottle{flex:none;width:104px;heig
 
 /* ---------- Labels and numbers ---------- */
 html[data-theme] body :is(main,dialog) :is(small,.pick,.rowMeta small,.brandRef .refText,.list small,.tier small,.sourcing small,.shelfSpotlight small,.dropCard small){text-transform:none}
-html[data-theme] body :is(main,dialog) :is(.rowMeta small,.list.scentRow .rowMeta small,.tier>small,.sourcing small,.shelfSpotlight small,.dropCard small,.checkin small,.memoryCard small){font:450 14px/1.35 DM,system-ui,sans-serif;letter-spacing:-.01em!important;color:var(--quiet)!important;opacity:1}
+html[data-theme] body :is(main,dialog) :is(.rowMeta small,.list.scentRow .rowMeta small,.tier>small,.sourcing small,.shelfSpotlight small,.dropCard small,.checkin small){font:450 14px/1.35 DM,system-ui,sans-serif;letter-spacing:-.01em!important;color:var(--quiet)!important;opacity:1}
 html[data-theme] body :is(main,dialog) .rowMeta small{display:inline-block}
 html[data-theme] body :is(main,dialog) .rowMeta small:first-letter{text-transform:uppercase}
 html[data-theme] body main .tier>small{display:block;margin:14px 0 8px}

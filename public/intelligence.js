@@ -277,16 +277,13 @@ function fitCard(r){
 </details>`
 }
 
+// By hand only. Picks for the day must not change a moment after they appear, which is
+// what would happen when the weather loads.
 function contextKeys(){
  const ctx=state.context||{}
  const current=ctx.date===localDay()?ctx:{}
  const base=new Date().getHours()>=18?['amber','woody','vanilla']:['fresh','citrus','green']
  return [...base,...({Warm:['citrus','fresh','aquatic','green'],Cool:['amber','woody','vanilla','spicy'],Rain:['green','woody','aromatic']}[current.weather]||[]),...({Work:['fresh','musky','powdery'],Casual:['citrus','green','fruity'],Evening:['amber','vanilla','woody'],Formal:['leather','woody','floral']}[current.occasion]||[])]
-}
-function contextPicker(){
- const ctx=state.context?.date===localDay()?state.context:{}
- const menu=(key,values)=>`<select aria-label="${key}" onchange="setContext('${key}',this.value)">${values.map(x=>`<option ${ctx[key]===x?'selected':''}>${x}</option>`).join('')}</select>`
- return `<div class="duo conditions">${menu('weather',['Weather','Warm','Cool','Rain'])}${menu('occasion',['Occasion','Work','Casual','Evening','Formal'])}</div>`
 }
 function setContext(k,v){
  state.context={...(state.context?.date===localDay()?state.context:{}),date:localDay(),[k]:v}
@@ -409,15 +406,20 @@ const occasionFit={
  Evening:[/amber|vanilla|sweet|warm spicy|leather|\boud\b|tobacco|rum|cacao|coffee/,/citrus|aquatic|marine|green|ozonic/],
  Formal:[/woody|iris|leather|aromatic|powdery|earthy|white floral/,/fruity|sweet|aquatic|coconut|caramel/]
 }
+// From -1 to 1, how well a scent's character suits a kind of weather.
+function weatherSuits(r,kind){
+ const scores=seasonScores(r),total=scores.reduce((n,x)=>n+x[1],0)
+ return total?scores.reduce((n,[name,v])=>n+v/total*weatherFit[kind][name],0):0
+}
 // Points for wearing a scent today, with the reasons people see.
 function dayFit(r){
- const ctx=plannedDay||(state.context?.date===localDay()?state.context:{}),reasons=[]
+ const ctx=plannedDay||todayContext(),reasons=[]
  const scores=seasonScores(r),total=scores.reduce((n,x)=>n+x[1],0)
  let points=0
  if(total){
   // Real weather beats the calendar, which only nudges.
   const now=currentSeason(),target=weatherFit[ctx.weather]
-  const suits=scores.reduce((n,[name,v])=>n+v/total*(target?target[name]:name===now?1:name===oppositeSeason[now]?-1:0),0)
+  const suits=target?weatherSuits(r,ctx.weather):scores.reduce((n,[name,v])=>n+v/total*(name===now?1:name===oppositeSeason[now]?-1:0),0)
   points+=(target?30:12)*suits
   if(suits>.2)reasons.push(target?'Suits '+{Warm:'warm weather',Cool:'cool weather',Rain:'a rainy day'}[ctx.weather]:'Suits '+now.toLowerCase())
  }
@@ -507,7 +509,7 @@ function monthlyReport(){
  for(const w of state.wears)if(!lastWear.has(w.id)||lastWear.get(w.id)<w.day)lastWear.set(w.id,w.day)
  const cutoff=Date.parse(localDay())-30*86400000
  const idle=state.Shelf.filter(id=>map[id]&&(!lastWear.has(id)||Date.parse(lastWear.get(id))<=cutoff)).map(id=>({id,reason:lastWear.has(id)?'Last worn '+lastWear.get(id):'No wears logged'}))
- const gap=seasons.filter(s=>!state.Shelf.some(id=>map[id]&&seasonOf(map[id]).includes(s)))
+ const gap=[shelfGap()].filter(Boolean)
  const tests=Object.keys(state.trials||{}).filter(id=>map[id])
  const today=new Date(),days=new Date(today.getFullYear(),today.getMonth()+1,0).getDate()
  const active=new Set(recent.map(w=>Number(w.day.slice(-2))))
@@ -625,7 +627,7 @@ function useSeason(value){
 
 function discoveryContext(r){
  const shelf=shelfCheck(r)
- const ctx=state.context?.date===localDay()?state.context:{}
+ const ctx=todayContext()
  // Speak about the day only once someone has said what it is like.
  const asked=!!(weatherFit[ctx.weather]||occasionFit[ctx.occasion]),reasons=asked?dayFit(r).reasons:[]
  if(!shelf.valid&&!asked)return ''

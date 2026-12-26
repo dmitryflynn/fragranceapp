@@ -75,7 +75,7 @@ async function talkFacts(turns){
  const asked=await namedScents(text),kept=turns.slice(0,-1).flatMap(t=>t.ids||[]).filter(id=>map[id]&&!state.Shelf.includes(id))
  const ideas=[...new Set([...asked,...kept,...availablePicks(dailySet),...state.Wishlist])].filter(id=>map[id]&&!state.Shelf.includes(id)).slice(0,8).map(id=>give(id,'i',asked.includes(id)?{asked:true}:{}))
  const likes=[...new Set([...state.prefs,...ranking(state.Shelf.filter(id=>map[id]&&(state['rating'+id]||0)>=4).flatMap(id=>map[id][7].slice(0,3))).map(x=>x[0])])].slice(0,6)
- return {real,input:{turns:turns.slice(-9).map(({who,text})=>({who,text})),now:{day:new Date().toLocaleDateString('en-US',{weekday:'long'}),time:partOfDay(),weather:{Warm:'warm',Cool:'cool',Rain:'rainy'}[plan.weather||(state.context?.date===today?state.context.weather:'')]},taste:{likes,avoids:(state.avoid||[]).slice(0,6)},bottles,ideas}}
+ return {real,input:{turns:turns.slice(-9).map(({who,text})=>({who,text})),now:{day:new Date().toLocaleDateString('en-US',{weekday:'long'}),time:partOfDay(),weather:{Warm:'warm',Cool:'cool',Rain:'rainy'}[plan.weather||todayContext().weather]},taste:{likes,avoids:(state.avoid||[]).slice(0,6)},bottles,ideas}}
 }
 // Fragrances they named that aren't on the shelf. A name has to match exactly, and a single
 // word also has to be well known, because "Summer" and "Dinner" are perfumes too.
@@ -244,7 +244,7 @@ const planWords={
 }
 function readPlan(text){
  const said=String(text).toLowerCase(),find=k=>planWords[k].find(([,rx])=>rx.test(said))?.[0]
- return {occasion:find('occasion'),weather:find('weather')||(state.context?.date===localDay()?state.context.weather:undefined),forgotten:/forg[oe]t|haven.?t worn|lately|neglect|in a while|dust/.test(said)}
+ return {occasion:find('occasion'),weather:find('weather')||todayContext().weather,forgotten:/forg[oe]t|haven.?t worn|lately|neglect|in a while|dust/.test(said)}
 }
 const timeAgo=days=>days<14?days+' days':days<60?Math.floor(days/7)+' weeks':Math.floor(days/30)+' months'
 function askReason({id,days}){

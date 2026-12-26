@@ -138,6 +138,8 @@ function recommendations(m){
  for(let i=0;i<rows.length;i++){
   const x=rows[i],id=x.r[8],ease=x.ease??=shopEase(x.r)
   if(starts[i]===starts[i+1]||skip.has(id)||hidden.has(id))continue
+  // Filling a gap needs scents made for that season first, not just passable in it.
+  if(m.season&&(x.seasons??=seasonOf([...x.r.slice(0,3),x.notes.join(', '),...x.r.slice(4)]))[0]!==m.season)continue
   let quality,base=50
   if(similar){
    quality=0

@@ -43,7 +43,7 @@ vm.runInContext(iconCode,notesCtx)
 for(const i of new Set(items.flatMap(item=>item[6])))assert(notesCtx.noteTile(words[i]).includes("<svg"))
 
 const user={Shelf:['472','6458','3865','33519'],prefs:['woody'],wears:[{id:'472',day:'2026-12-21'}],inventory:{'3865':{left:0}},rating33519:2,Samples:[]}
-const rotation=vm.createContext({state:user,map:Object.fromEntries(user.Shelf.map(k=>[k,row(k)]))})
+const rotation=vm.createContext({todayContext:()=>({}),state:user,map:Object.fromEntries(user.Shelf.map(k=>[k,row(k)]))})
 vm.runInContext(['model','studio','rotation'].map(k=>fs.readFileSync('public/'+k+'.js','utf8')).join('\n'),rotation)
 const picks=rotation.rotationOptions('2026-12-21')
 assert.deepStrictEqual(Array.from(picks,x=>x.id),['6458','472'])

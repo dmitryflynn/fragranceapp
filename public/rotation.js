@@ -19,7 +19,7 @@ function rotationOptions(today=localDay()){
  const vote=id=>state.feedback?.[id]?.seasons?.[currentSeason()]
  const last=new Map()
  for(const x of state.wears)if(!last.has(x.id)||last.get(x.id)<x.day)last.set(x.id,x.day)
- const moods=wearMoods(plannedDay?.weather||(state.context?.date===localDay()?state.context.weather:''))
+ const moods=wearMoods((plannedDay||todayContext()).weather)
  return state.Shelf.filter(id=>map[id]&&!excludedByTaste(map[id],state)&&state.inventory[id]?.left!==0&&vote(id)!==-1&&(vote(id)===1||(state['rating'+id]||3)>=3))
  .map(id=>{
  const date=last.get(id),days=date?Math.round((Date.parse(today)-Date.parse(date))/86400000):null

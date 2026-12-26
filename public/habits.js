@@ -9,7 +9,7 @@ const feelings=[[1,'Love it'],[0,'It’s fine'],[-1,'Not today']]
 let askNow=false // Set when someone opens the evening reminder.
 // What today was like, saved with a wear so an answer can be tied to the weather.
 function wearConditions(){
- const ctx=state.context?.date===localDay()?state.context:{}
+ const ctx=todayContext()
  return {...(['Warm','Cool','Rain'].includes(ctx.weather)?{weather:ctx.weather}:{}),...(['Work','Casual','Evening','Formal'].includes(ctx.occasion)?{occasion:ctx.occasion}:{})}
 }
 const dayBefore=(day,n=1)=>new Date(Date.parse(day)-n*86400000).toISOString().slice(0,10)
@@ -237,7 +237,7 @@ async function changeReminders(control,change){
  try{
   if(change===null)await stopReminders()
   else{
-   if(change.place==='ask')change={place:await roughPlace()}
+   if(change.place==='ask'){change={place:await roughPlace()};rememberPlace(change.place);loadWeather(true)}
    // Time zone and units follow the phone, in case someone moved.
    const {tz,unit}=defaultReminders()
    await saveReminders({...(reminderState?.settings||defaultReminders()),...change,tz,unit})
@@ -292,7 +292,7 @@ async function confirmWear(id){
  d.querySelector('[data-other]').onclick=()=>{d.close();$('#rotation')?.scrollIntoView({block:'center'})}
 }
 function startHabits(){
- planDrop().catch(()=>issue('Friday drop'));habitsChanged();loadFriends().catch(()=>issue('Friends'))
+ loadWeather();planDrop().catch(()=>issue('Friday drop'));habitsChanged();loadFriends().catch(()=>issue('Friends'))
 }
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener?.('message',e=>{if(e.data?.kolone==='open'&&new URL(e.data.url).origin===location.origin)arrive(e.data.url)})
 

@@ -13,6 +13,8 @@ reminder can be turned off.
 | Friday drop | `planDrop`, `openDrop` | `/api/catalog`, mode `drop` | this device: `drop`, `dropHistory` |
 | Your taste | `tasteCard`, `tasteFacts` | none | nothing, always counted fresh |
 | What we learned about a bottle | `learned` in `public/habits.js` | none | nothing, always counted fresh |
+| Local weather | `public/weather.js` | `vercel/weather.mjs` | this device: `weatherPlace`, `weather` |
+| Shelf gaps | `public/gaps.js` | `/api/catalog`, mode `drop` with a season | this device: `gap`, `gapRest` |
 | Bottle levels | `bottleLevel` in `public/rotation.js` | none | `left`, `asOf`, `sprays` on the bottle, usual `sprays` in the collection |
 | Monthly recap | `public/recap.js` | none | nothing, drawn on the device |
 | Friends | `public/friends.js` | `worker/friends.js` | `friends/people/*`, `friends/links/*` |
@@ -54,6 +56,19 @@ There are no levels or percentages for taste. People are not meant to finish it.
 `learned` compares answers in one situation with answers outside it. It needs five on
 each side and a clear gap, or it says nothing. Weather and occasion are only known when
 someone picks them on Home that day. Weekends are always known.
+
+## Local weather
+
+It lives in What to Wear, never in a card of its own. Off until someone taps Use my
+location. The phone rounds the place to about 11 km and
+keeps it on that device. `todayContext` is the one place that decides what today is
+like. A choice by hand wins. The free Open-Meteo service is for non-commercial use
+only, so KOLONE needs their paid plan before it charges anyone or earns from links.
+
+## Shelf gaps
+
+`shelfGap` speaks only with four or more bottles, all of them with known notes. The
+three picks hold until Friday. "I don't need one" hides that season for good.
 
 ## Bottle levels
 

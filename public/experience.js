@@ -24,7 +24,7 @@ function settingsPage(){
  ${reminderPanel()}
  <section class=analysis><h2>Your picks</h2><button class=gapLink onclick="buildProfile()"><span>Update my taste</span>${icon('right',18)}</button>
  <div class=leanPick role=group aria-label="Scents you lean toward"><strong>I lean toward</strong>${leanChips(v=>`onclick="setLean(this,'${v}')"`,v=>state.lean?.includes(v))}</div>
- <label class=seasonPref>Season<select onchange="useSeason(this.value)"><option value="">Automatic · ${calendarSeason()}</option>${seasons.map(n=>`<option ${state.fitSeason===n?'selected':''}>${n}</option>`).join('')}</select></label>
+ <label class=seasonPref>Season<select onchange="useSeason(this.value)"><option value="">Automatic · ${calendarSeason()}</option>${seasons.map(n=>`<option ${state.fitSeason===n?'selected':''}>${n}</option>`).join('')}</select></label>${weatherSwitch()}
  ${hidden?`<button class="chip wide" onclick="resetHidden()">Restore hidden picks (${hidden})</button>`:''}</section>
  <section class=analysis><h2>Appearance</h2>
  <label>Theme<select onchange="setAppearance(this.value)">${['System','Light','Dark'].map(k=>`<option ${k===(local.get('appearance')||'System')?'selected':''}>${k}</option>`).join('')}</select></label>
@@ -37,7 +37,7 @@ function helpPanel(){
  const recent=error&&Date.now()-error.time<7*86400000
  return `<details><summary>Search offline</summary><p><span id=offlineStatus role=status></span>Saves the catalog to this device. Photos and details still need a connection.</p>
  <button id=offlineAction class="chip wide" onclick="prepareOffline(this)">Save catalog for offline search</button></details>
- <details><summary>Credits &amp; sources</summary><p>Private, noncommercial preview. Original catalog from Martin Carossino’s <a href="https://github.com/MartinCarossino/analisis-perfumes-fragrantica" rel=noreferrer>Fragrantica snapshot</a>. Additional records and note identifiers adapted from <a href="https://www.kaggle.com/datasets/ledecanteur/fragrantica-perfumes" rel=noreferrer>ledecanteur’s September 2026 dataset</a> under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel=noreferrer>CC BY-NC-SA 4.0</a>. Names, tiers and accord lists normalized. Catalog photos via Fragrantica. Botanical photographs from Wikimedia Commons under CC0. Images remain with their respective owners.</p></details>
+ <details><summary>Credits &amp; sources</summary><p>Private, noncommercial preview. Original catalog from Martin Carossino’s <a href="https://github.com/MartinCarossino/analisis-perfumes-fragrantica" rel=noreferrer>Fragrantica snapshot</a>. Additional records and note identifiers adapted from <a href="https://www.kaggle.com/datasets/ledecanteur/fragrantica-perfumes" rel=noreferrer>ledecanteur’s September 2026 dataset</a> under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel=noreferrer>CC BY-NC-SA 4.0</a>. Names, tiers and accord lists normalized. Catalog photos via Fragrantica. Botanical photographs from Wikimedia Commons under CC0. Images remain with their respective owners. Weather data by <a href="https://open-meteo.com/" rel=noreferrer>Open-Meteo</a> under <a href="https://creativecommons.org/licenses/by/4.0/" rel=noreferrer>CC BY 4.0</a>.</p></details>
  <details><summary>Brands &amp; trademarks</summary>${brandTerms}</details>
  ${recent?`<details><summary>Something not working?</summary><p>Last problem · ${esc(error.kind)}, ${dayLabel(localDay(new Date(error.time)))}</p><button class="chip wide" onclick="location.reload()">Reload KOLONE</button></details>`:''}`
 }
