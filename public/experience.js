@@ -49,22 +49,9 @@ function toggleHaptics(button){
 function setAppearance(theme){
  local.put('appearance',theme)
  document.documentElement.dataset.theme=theme==='System'?(matchMedia('(prefers-color-scheme: dark)').matches?'Dark' :'Light'):theme
- tintTop()
+ const chrome=document.querySelector('meta[name=theme-color]')
+ if(chrome)chrome.content=document.documentElement.dataset.theme==='Dark'?'#0c1014':'#f6fbff'
 }
-// The strip behind the clock belongs to the phone, not the page. It takes one color, so it
-// gets whatever color the page has at its top edge right now. Black in a full dark room.
-const topColors={Light:[[220,236,251],[241,245,249]],Dark:[[20,32,43],[11,15,19]]}
-let topTint=''
-function tintTop(){
- const [sky,page]=topColors[document.documentElement.dataset.theme]||topColors.Light,far=Math.round(Math.min(1,Math.max(0,(globalThis.scrollY||0)/340))*20)/20
- const color=document.querySelector('dialog:is(.premiumRoom,.moment)[open]')?'#050506':'#'+sky.map((v,i)=>Math.round(v+(page[i]-v)*far).toString(16).padStart(2,'0')).join('')
- if(color===topTint)return
- topTint=color;document.documentElement.style?.setProperty('background-color',color)
- const chrome=document.querySelector('meta[name=theme-color]');if(chrome)chrome.content=color
-}
-globalThis.addEventListener?.('scroll',tintTop,{passive:true})
-// Full screen rooms open and close from many places, so watch for them here once.
-if(globalThis.MutationObserver&&document.body)new MutationObserver(tintTop).observe(document.body,{childList:true})
 setAppearance(local.get('appearance')||'System')
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setAppearance(local.get('appearance')||'System'))
 document.addEventListener('click',e=>{

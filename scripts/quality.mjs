@@ -231,9 +231,17 @@ const startup=src('index.html').match(/<script>([\s\S]*?)<\/script>/)[1]
 for(const [saved,system,expected] of [['Dark',false,'Dark'],['Light',true,'Light'],['System',true,'Dark'],[null,false,'Light'],['denied',true,'Dark']]){
  const root={dataset:{}},meta={}
  vm.runInNewContext(startup,{document:{documentElement:root,querySelector:()=>meta},
-  localStorage:{getItem(){if(saved==='denied')throw Error();return saved}},matchMedia:()=>({matches:system})})
+  localStorage:{getItem(){if(saved==='denied')throw Error();return saved}},matchMedia:()=>({matches:system}),navigator:{}})
  assert.equal(root.dataset.theme,expected)
- assert.equal(meta.content,expected==='Dark'?'#14202b':'#dcecfb')
+ assert.equal(meta.content,expected==='Dark'?'#0c1014':'#f6fbff')
+}
+// The background may run behind the clock on iOS 26 and later only.
+for(const [phone,modern,tags] of [[{standalone:false},true,1],[{standalone:false},false,0],[{},true,0]]){
+ const added=[]
+ vm.runInNewContext(startup,{navigator:phone,CSS:{supports:()=>modern},localStorage:{getItem:()=>null},matchMedia:()=>({matches:false}),
+  document:{documentElement:{dataset:{}},querySelector:()=>({}),createElement:()=>({}),head:{append:m=>added.push(m)}}})
+ assert.equal(added.length,tags)
+ if(tags)assert.equal(added[0].content,'black-translucent')
 }
 assert.match(run("family='woody';browse()"),/aria-pressed="true" data-family="woody"/)
 assert.match(run("profile()"),/dialog id=settings aria-labelledby=profileTitle/)

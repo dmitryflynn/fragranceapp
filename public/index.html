@@ -1,12 +1,21 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-title" content="KOLONE"><title>KOLONE</title><link rel=icon href=icon.svg><link rel=apple-touch-icon href=icon.png><link rel=manifest href=app.webmanifest>
-<meta name=theme-color content="#dcecfb">
+<meta name=theme-color content="#f6fbff">
 <script>
 (function(){
  let mode='System'
  try{mode=localStorage.getItem('appearance')||mode}catch{}
  const dark=mode==='Dark'||(mode==='System'&&matchMedia('(prefers-color-scheme: dark)').matches)
  document.documentElement.dataset.theme=dark?'Dark':'Light'
- document.querySelector('meta[name=theme-color]').content=dark?'#14202b':'#dcecfb'
+ document.querySelector('meta[name=theme-color]').content=dark?'#0c1014':'#f6fbff'
+ // Lets the background run behind the clock on iPhone. iOS reads this when the icon is
+ // added, so an older icon has to be added again. Before iOS 26 it forced a white clock,
+ // which is unreadable in light mode, so those phones keep the plain strip.
+ // vercel/install.mjs does the same on the sign-in page.
+ if('standalone' in navigator&&CSS.supports('anchor-name','--a')){
+  const meta=document.createElement('meta')
+  meta.name='apple-mobile-web-app-status-bar-style';meta.content='black-translucent'
+  document.head.append(meta)
+ }
 })()
 </script>
 <style>
@@ -16,7 +25,7 @@ nav{position:fixed;bottom:0;left:0;width:100%;background:#fffe;backdrop-filter:b
 .hero>.eyebrow{position:absolute;top:8%;left:5%}.copy{padding-top:9%}.copy h1{max-width:450px}.photo{background-size:cover;background-position:center}.card img.art{aspect-ratio:1;object-fit:cover}
 @media(max-width:760px){.hero>.eyebrow{top:14px;left:12px}.copy{padding-top:0}.photo{height:min(73vw,430px);background-size:100% 100%}}
 .firstPaint>div,.firstPaint i,.firstPaint b{display:block;background:#eaf2f8;border-radius:24px}.firstPaint>div{height:min(110vw,485px)}.firstPaint i{width:40%;height:24px;margin:36px 0 16px}.firstPaint section{display:flex;gap:12px}.firstPaint b{height:170px;flex:1}
-html[data-theme=Dark],html[data-theme=Dark] body{color-scheme:dark;background:#14202b;color:#f3f7fa}html[data-theme=Dark] body{background:linear-gradient(#14202b,#0b0f13 340px) #0b0f13}
+html[data-theme=Dark],html[data-theme=Dark] body{color-scheme:dark;background:#0c1014;color:#f3f7fa}
 html[data-theme=Dark] .firstPaint :is(div,i,b){background:#151b22}
 </style><link rel=stylesheet href=mobile.css><link rel=stylesheet href=brand.css><link rel=stylesheet href=collector.css>
 <svg aria-hidden="true" width="0" height="0" style="position:absolute;pointer-events:none"><defs>

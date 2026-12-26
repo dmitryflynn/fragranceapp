@@ -4,12 +4,11 @@
    2. Labels are plain sentences. No small capitals.
    3. Numbers are large, their units small and quiet.
    4. Color belongs to photos and accord bars. Controls stay black, white and gray. */
-html[data-theme=Light]{--page:#f1f5f9;--sky-top:#dcecfb;--card:#fff;--fill:#f0f4f8;--hair:#1530480f;--lift:0 1px 1px #1430480a,0 10px 30px -18px #14304833;--thumb:0 1px 3px #14304821}
-html[data-theme=Dark]{--page:#0b0f13;--sky-top:#14202b;--card:#161c23;--fill:#222b34;--hair:#ffffff12;--lift:inset 0 1px 0 #ffffff0b;--thumb:none}
-/* iPhone fills the strip behind the clock with one flat color, so the glow has to start as
-   one even color too. tintTop() in experience.js keeps the strip in step while scrolling. */
-html[data-theme]{background:var(--sky-top)}
-html[data-theme] body{background:linear-gradient(var(--sky-top),var(--page) 340px) var(--page)}
+html[data-theme=Light]{--page:#f1f5f9;--card:#fff;--fill:#f0f4f8;--hair:#1530480f;--lift:0 1px 1px #1430480a,0 10px 30px -18px #14304833;--thumb:0 1px 3px #14304821}
+html[data-theme=Dark]{--page:#0b0f13;--card:#161c23;--fill:#222b34;--hair:#ffffff12;--lift:inset 0 1px 0 #ffffff0b;--thumb:none}
+html[data-theme=Light],html[data-theme=Light] body{background-color:var(--page)}
+html[data-theme=Light] body{background-image:radial-gradient(ellipse 90% 36vh at 0 0,#d9ecfd,transparent)}
+html[data-theme=Dark] body{background-image:radial-gradient(ellipse 90% 34vh at 0 0,#16222d,transparent);background-color:var(--page)}
 
 /* ---------- The card ---------- */
 html[data-theme] body main :is(#rotation,.memoryCard,.signal,.shelfSpotlight,.letterCard,.monthCard,.premiumNote,.toolRow,.collector,.settingsPage>.analysis,.accordChart,.notesCard,.seasonGallery,.sourcing,.impressionCard,.similarCard,.noseCard,.linkCard,.stat,.mostWorn,.house .analysis,.personalpage>div>.analysis:not(.monthly)){background:var(--card)!important;border:0!important;border-radius:24px;box-shadow:var(--lift)}
