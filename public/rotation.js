@@ -36,7 +36,7 @@ function rotationCard(){
  if(!items.length)return ''
  const done=items.filter(x=>x.days===0)
  const {id,days,reason}=items[rotationIndex%items.length],r=map[id]
- return `<section id=rotation><div class=row><small>From your shelf</small>${items.length>1?'<button class=link onclick="rotationIndex++;updateRotation()">Another pick ↻</button>':''}</div>
+ return `<section id=rotation><div class=row><small>From your shelf</small>${items.length>1?`<button class="link anotherPick" onclick="rotationIndex++;updateRotation()">Another pick ${icon('again',15)}</button>`:''}</div>
  <h2>What to wear</h2>${contextPicker()}<button class=rotpick onclick="openItem('${id}')">${bottleImage(id,r)}<span>${scentRef(r)}<p>${esc(reason)}</p></span></button>
  <button class="pill wide" onclick="logWear('${id}')">${days===0?'Worn today · Undo':'Wear today'}</button>
  ${done.length&&days!==0?`<button class=logged onclick="go('Profile')">Worn today · ${done.map(x=>inlineScent(map[x.id])).join(', ')} ${icon('right',18)}</button>`:''}</section>`
@@ -49,7 +49,7 @@ function inventoryControls(){
  if(!owned)return `<div id=inventory>${sample?`<p class=muted>${count} ${count===1?'wear':'wears'} logged</p>`:''}</div>`
  const summary=[b.size?b.size+' ml':'',b.left!=null?b.left+'% left':'',b.cost!=null?dollars(b.cost):'',count?count+(count===1?' wear':' wears'):''].filter(Boolean)
  return `<section id=inventory><button class=houseLink onclick="$('#bottleForm').showModal()">My bottle · ${summary.length?'Edit':'Add details'} ${icon('right',16)}</button><p class=muted>${esc([...summary,bottleSummary(detail)].filter(Boolean).join(' · '))}</p>
- <dialog id=bottleForm><form onsubmit="saveBottle(event)"><div class=row><h2>My bottle</h2><button type=button class=circle aria-label="Cancel" onclick="$('#bottleForm').close()">×</button></div>
+ <dialog id=bottleForm><form onsubmit="saveBottle(event)"><div class=row><h2>My bottle</h2><button type=button class=circle aria-label="Cancel" onclick="$('#bottleForm').close()">${icon('close',18)}</button></div>
  <div class=dialogScent>${scentRef(map[detail])}</div>
  <label>Size (ml)<input name=sizeMl type=number min=.01 max=100000 step=.01 inputmode=decimal placeholder="100" value="${b.size??''}"></label>
  <label>Remaining (%)<input name=left type=number min=0 max=100 step=1 inputmode=numeric placeholder="100" value="${b.left??''}"></label>

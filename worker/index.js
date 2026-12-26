@@ -188,7 +188,7 @@ async function route(req,env,ctx){
  if(path==='/client-session.js'){
   const id=await scopeFor(req,env)
   if(!id)return fail(401)
-  return new Response('globalThis.koloneSession='+JSON.stringify({id,gateway:trustGateway,owner:!!env.OWNER,pushKey:env.PUSH_KEY||''}),{headers:{'Content-Type':'application/javascript','Cache-Control':'private, no-store','Cross-Origin-Resource-Policy':'same-origin'}})
+  return new Response('globalThis.koloneSession='+JSON.stringify({id,gateway:trustGateway,owner:!!env.OWNER,ai:!!env.AI,pushKey:env.PUSH_KEY||''}),{headers:{'Content-Type':'application/javascript','Cache-Control':'private, no-store','Cross-Origin-Resource-Policy':'same-origin'}})
  }
  if(['/api/vault','/api/reminders','/api/friends'].includes(path)||path.startsWith('/bottle/')){
   const tag=req.headers.get('X-Kolone-Account')

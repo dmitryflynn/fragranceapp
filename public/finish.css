@@ -64,11 +64,11 @@ html[data-theme=Dark]{--icon:#a7bdce;color-scheme:dark;background:#0c1014;--text
 
 /* The visible control and the system picker share a single select element. */
 :root{
- --chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 8 5 5 5-5' stroke='%23395466' stroke-width='1.7' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+ --chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 8 5 5 5-5' stroke='%23395466' stroke-width='2.3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
  --control:#f3f8fc;--control-line:#233c5117;--selected:#152d3e;--selected-ink:#eff9ff
 }
 :root[data-theme=Dark]{
- --chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 8 5 5 5-5' stroke='%23c4deed' stroke-width='1.7' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+ --chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 8 5 5 5-5' stroke='%23c4deed' stroke-width='2.3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
  --control:#202a34;--control-line:#deefff21;--selected:#b9e2ff;--selected-ink:#12283b
 }
 html body :is(main,dialog) select,html body main :is(.filters,.sortbar,.conditions,.signal,.analysis,.house) select{
@@ -667,3 +667,4 @@ html[data-theme=Dark] .logGrid button[aria-pressed=true]:before{box-shadow:inset
 .logGrid .muted{grid-column:1/-1}
 .logger>.chip.wide{flex:none;margin-top:14px}
 @media(max-height:640px){html body dialog.logger{max-height:88dvh;padding:12px 14px}html body .logger h2{font-size:20px}.logger .profileTabs,.logger .logSearch{margin-bottom:8px}.logger .profileTabs button,html body .logger .logSearch{min-height:40px;height:40px}.logger>.chip.wide{margin-top:8px}}
+.anotherPick{display:inline-flex;align-items:center;gap:6px}

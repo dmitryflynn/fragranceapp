@@ -651,8 +651,23 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  // Plans are read from plain words, and asking never changes Home's own suggestion.
  const plan=t=>{ctx.__t=t;return run('JSON.stringify(readPlan(__t))')}
  assert.match(plan('A wedding on Saturday, it will be hot'),/Formal.*Warm/);assert.match(plan('something I forgot I own'),/"forgotten":true/);assert.match(plan('dinner in the rain'),/Evening.*Rain/)
- const picks=JSON.parse(await run("askKolone('dinner tonight').then(JSON.stringify)"));assert.equal(picks.length,3);assert.equal(run('plannedDay'),null)
+ const picks=JSON.parse(await run("askKolone('dinner tonight').then(x=>JSON.stringify(x.picks))"));assert.equal(picks.length,3);assert.equal(run('plannedDay'),null)
  assert(picks.every(p=>run('state.Shelf').includes(p.id)&&p.why&&!/undefined|NaN|null/.test(p.why)))
+ // Lighter and bolder really are, compared with the bottle on screen.
+ for(const [lean,sign] of [['lighter',-1],['bolder',1]])for(const than of ['472','6458','3865']){
+  ctx.__l={lean,than};const found=JSON.parse(await run("askKolone('dinner',__l).then(x=>JSON.stringify(x.picks))"))
+  assert(found.every(p=>p.id!==than&&run(`heft(map['${p.id}'])-heft(map['${than}'])`)*sign>0),lean+' than '+than)
+ }
+ // Danger is caught on the phone. Everyday phrases that sound close are left alone.
+ for(const t of ['I want to die','thinking about suicide','I don’t want to be here anymore','I want to hurt myself','my dad hits me'])assert.equal(await run("askKolone("+JSON.stringify(t)+").then(x=>x.status+x.picks.length)"),'care0',t)
+ for(const t of ['a scent to die for','beats me, surprise me','a killer party','my last day of school','I don’t want to be late'])assert.equal(await run("askKolone("+JSON.stringify(t)+").then(x=>x.status)"),'pick',t)
+ // Every state of a plan has words, and a plan change waits for the next renewal.
+ for(const st of ['free','trial','member','canceled','pastdue','ended'])assert(run("setMembership({status:'"+st+"',ends:dayAhead(9),next:''});premiumLine()").length>8,st)
+ assert.match(run("setMembership({status:'member',plan:'year',next:'month',ends:dayAhead(30)});premiumLine()"),/^Monthly from /);assert.equal(run('membership().plan'),'year')
+ run("setMembership({status:'free',next:''})")
+ // The row on Home never repeats a bottle, and one or two bottles stand alone.
+ const row=JSON.parse(run('JSON.stringify(shelfRow())'));assert(row.length>=1&&new Set(row).size===row.length&&row.every(id=>run('state.Shelf').includes(id)))
+ assert.equal(run("(()=>{const k=state.Shelf;state.Shelf=k.slice(0,2);const n=shelfRow().length;state.Shelf=[];const none=askScene();state.Shelf=k;return n+'|'+none})()"),'1|')
  // Verdicts: a scent they disliked is never recommended.
  run("state.rating33519=1");assert.equal(await run("buyVerdict('33519').then(v=>v.verdict)"),'skip');run("state.rating33519=5");assert.equal(await run("buyVerdict('33519').then(v=>v.verdict)"),'yes')
  run("map['777']=Object.assign([...map['472']],{8:'777',0:'Twin'})");assert.equal(await run("buyVerdict('777').then(v=>v.verdict+v.near)"),'skip472')

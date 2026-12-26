@@ -18,7 +18,7 @@ function retryPhoto(img){
 function photoControls(){
  return `<div class=phototools><button aria-label="View photo" onclick="document.querySelector('#viewer').showModal()"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><button aria-label="Add my photo" onclick="document.querySelector('#photoFile').click()"><svg viewBox="0 0 24 24"><path d="M3 7h5l2-3h4l2 3h5v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></button></div>
  <input hidden id=photoFile type=file accept="image/jpeg,image/png,image/webp,image/heic,image/heif" onchange="preparePhoto(this.files[0])">
- <dialog id=viewer aria-label="Fragrance photo" tabindex=-1 autofocus>${bottleImage(detail,map[detail]).replace('/768?','/1536?')}<div class=viewerInfo><div>${scentRef(map[detail])}</div><button class=circle aria-label="Close photo" onclick="this.closest('dialog').close()">×</button></div></dialog>
+ <dialog id=viewer aria-label="Fragrance photo" tabindex=-1 autofocus>${bottleImage(detail,map[detail]).replace('/768?','/1536?')}<div class=viewerInfo><div>${scentRef(map[detail])}</div><button class=circle aria-label="Close photo" onclick="this.closest('dialog').close()">${icon('close',18)}</button></div></dialog>
  <dialog id=review aria-labelledby=reviewTitle><h2 id=reviewTitle>Use this photo?</h2><img id=preview alt="Bottle preview"><p>Replaces the photo for ${inlineScent(map[detail])} in this private app. Use a photo you own or have permission to use.</p><button class="pill wide" id=upload>Save photo</button><button class=wide onclick="this.parentElement.close()">Cancel</button></dialog>`
 }
 async function preparePhoto(file){

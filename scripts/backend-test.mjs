@@ -182,6 +182,16 @@ assert.equal((await visit('/api/vault',{headers:{...staleHeaders,'x-kolone-accou
  assert.equal((await (await visit('/api/vault',{headers:{cookie:sam}})).json()).record,null,'a guest starts empty')
  assert.match(await (await visit('/client-session.js',{headers:{cookie}})).text(),/"owner":true/)
  assert.match(await (await visit('/client-session.js',{headers:{cookie:sam}})).text(),/"owner":false/)
+ // The AI runs on a testing service, so only the owner may reach it. The key never leaves.
+ {
+  let asked=0;const key='nvapi-test-only',smart=createApp({worker,bucket,secret,accounts,ai:{key,send:async()=>{asked++;return Response.json({choices:[{message:{content:'{"why":"It suits you."}'}}]})}}})
+  const send=(headers,body=JSON.stringify({job:'layer',input:{first:{name:'A'},then:{name:'B'}}}),method='POST')=>visit('/api/ai',{method,headers,...(method==='POST'?{body}:{})},smart)
+  for(const [headers,want] of [[{origin:O},401],[{cookie:sam,origin:O},404],[{cookie:bobCookie,origin:O},404],[{cookie,origin:'https://evil.test'},403],[{cookie},403]])assert.equal((await send(headers)).status,want)
+  assert.equal((await send(owner,undefined,'GET')).status,403);assert.equal((await send(owner,'x'.repeat(250000))).status,413);assert.equal((await send(owner,'nope')).status,400);assert.equal(asked,0)
+  const r=await send(owner),text=await r.text();assert.equal(JSON.parse(text).answer.why,'It suits you.');assert(!text.includes(key)&&asked===1);assert.match(r.headers.get('cache-control'),/no-store/)
+  const mine=await (await visit('/client-session.js',{headers:{cookie}},smart)).text(),hers=await (await visit('/client-session.js',{headers:{cookie:sam}},smart)).text()
+  assert(mine.includes('"ai":true')&&hers.includes('"ai":false')&&!mine.includes(key));assert.match(await (await visit('/client-session.js',{headers:{cookie}})).text(),/"ai":false/)
+ }
  // A fresh server instance knows guests too.
  assert.equal(await reachAs(sam,'/api/vault',createApp({worker,bucket,secret,accounts})),200)
  const id=JSON.parse(bucket.data.get('access/invites').raw).people[0].name,hash=JSON.parse(bucket.data.get('access/invites').raw).people[0].hash
