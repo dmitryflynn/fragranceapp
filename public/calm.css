@@ -263,3 +263,86 @@ html[data-theme] body main .ownedItem .tileCopy p{text-transform:none}
 
 /* One bright button at a time. Beside "Add to shelf", a choice already made stays gray. */
 html[data-theme=Dark] body main .saveBar .chip[aria-pressed=true]{background:#ffffff24!important;color:var(--text)!important}
+
+/* ---------- Pages and trays (surface.js) ----------
+   Nothing floats. A page fills the screen on the app's own background. A tray is
+   attached to the bottom edge. */
+html[data-theme] body dialog.surface{box-sizing:border-box;width:100%;max-width:510px;border:0;overflow:hidden auto;overscroll-behavior:contain;color:var(--text)}
+html[data-theme] body dialog.surface:focus{outline:none}
+.surface .row>h2,.surface form>.row>h2{margin:0}
+html[data-theme] body dialog.page{height:100dvh!important;max-height:none!important;width:100%!important;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 5% calc(env(safe-area-inset-bottom) + 32px)!important;border-radius:0;background-color:var(--page)!important;box-shadow:none}
+html[data-theme=Light] body dialog.page{background-image:radial-gradient(ellipse 90% 36vh at 0 0,#d9ecfd,transparent)!important}
+html[data-theme=Dark] body dialog.page{background-image:radial-gradient(ellipse 90% 34vh at 0 0,#16222d,transparent)!important}
+dialog.page::backdrop{background:none;backdrop-filter:none}
+/* Stays in reach however far down the page someone is. */
+html[data-theme] body dialog .surfaceBack{position:sticky;top:0;z-index:6;display:grid;place-items:center;flex:none;width:44px;height:44px;margin:0 0 14px;padding:0;border:0!important;border-radius:50%;background:var(--card)!important;box-shadow:var(--thumb);color:var(--text)!important}
+html[data-theme] body dialog.page>.row,html[data-theme] body dialog.page>form>.row{display:block;margin:0 0 12px}
+html[data-theme] body dialog.page>.row h2,html[data-theme] body dialog.page>form>.row h2{margin:0;font:570 34px/1.08 DM,system-ui,sans-serif;letter-spacing:-.05em;text-wrap:balance}
+html[data-theme] body dialog.tray{height:fit-content;max-height:min(88dvh,780px);margin:auto auto 0;padding:30px 20px calc(max(env(safe-area-inset-bottom),10px) + 16px);border-radius:32px 32px 0 0;background:var(--card)!important;box-shadow:0 -18px 60px -20px #0006}
+.tray:before{content:'';position:absolute;top:10px;left:50%;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:var(--text);opacity:.2}
+html[data-theme] body dialog.tray>.row h2{font-size:26px;letter-spacing:-.042em;line-height:1.12}
+html[data-theme] body dialog.tray>.row{margin:0 0 14px}
+dialog.tray::backdrop{background:#05080c80;backdrop-filter:none}
+html[data-theme] body dialog .trayClose:not(:focus-visible){position:absolute;width:1px;height:1px;min-width:0;min-height:0;overflow:hidden;clip-path:inset(50%)}
+@media(prefers-reduced-motion:no-preference){
+ dialog.page[open]{animation:pageIn .42s cubic-bezier(.32,.72,0,1)}
+ dialog.tray[open]{animation:trayIn .42s cubic-bezier(.32,.72,0,1)}
+ dialog.tray[open]::backdrop{animation:dimIn .3s}
+ dialog.surface::backdrop{transition:opacity .26s}
+ dialog.leaving::backdrop{opacity:0}
+}
+@keyframes pageIn{from{transform:translateX(100%)}}
+@keyframes trayIn{from{transform:translateY(100%)}}
+@keyframes dimIn{from{opacity:0}}
+/* The ones with their own layout */
+html[data-theme] body dialog.logger[open]{flex-direction:column;overflow:hidden}
+html[data-theme] body dialog.compare .pair{padding:14px 0;border-color:var(--hair)!important;background:none!important}
+html[data-theme] body dialog.compare small{font:450 14px/1.35 DM,system-ui,sans-serif;letter-spacing:-.01em;color:var(--quiet)}
+html[data-theme] body dialog.compare .insight{border:0;border-radius:24px;background:var(--card)!important;box-shadow:var(--lift)}
+html[data-theme] body dialog.joinFlow.page{padding:calc(env(safe-area-inset-top) + 4px) 0 env(safe-area-inset-bottom)!important;overflow:hidden}
+html[data-theme] body dialog.joinFlow>form>.row{display:flex}
+html[data-theme] body dialog.directory>input{margin:0 0 14px}
+html[data-theme] body dialog.lens .lensHead{grid-template-columns:72px minmax(0,1fr);gap:16px}
+html[data-theme] body dialog.lens :is(.lensArt,.lensArt .notePhoto){width:72px;height:72px;margin:0}
+html[data-theme] body dialog#viewer[open]{display:flex;flex-direction:column;border-radius:0}
+html[data-theme] body dialog#viewer .surfaceBack{align-self:flex-start;width:44px;border-radius:50%}
+html[data-theme] body dialog#viewer .art.bottle{flex:1;min-height:0;height:auto;width:100%;border-radius:28px}
+/* A memory is written the way it is read, in large type on the page. */
+html[data-theme] body dialog.memory textarea{min-height:38dvh;margin:10px 0 0;padding:0;border:0!important;border-radius:0;background:none!important;box-shadow:none;resize:none;font:570 27px/1.24 DM,system-ui,sans-serif;letter-spacing:-.04em;color:var(--text)!important;outline:none}
+html[data-theme] body dialog.memory textarea::placeholder{color:var(--quiet);opacity:.6}
+
+/* ---------- Your month ---------- */
+html[data-theme] body dialog.recap{display:none;flex-direction:column;background:#0b1016!important;color:#fff!important}
+html[data-theme] body dialog.recap[open]{display:flex}
+.recapSky{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.recapSky i{position:absolute;width:150vw;max-width:780px;aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,var(--light),transparent)}
+.recapSky i:nth-child(1){left:-62%;top:4%}
+.recapSky i:nth-child(2){right:-78%;top:16%}
+.recapSky i:nth-child(3){left:-46%;top:34%;opacity:.8}
+.recapSky:after{content:'';position:absolute;inset:0;background:linear-gradient(#0b1016 0,#0b101600 20%,#0b101600 46%,#0b1016c7 74%,#0b1016f5)}
+html[data-theme] body dialog.recap>*:not(.recapSky){position:relative;z-index:1}
+html[data-theme] body dialog.recap .surfaceBack{background:#0b10168c!important;color:#fff!important;box-shadow:none}
+html[data-theme] body dialog.recap>.row{position:absolute;top:calc(env(safe-area-inset-top) + 23px);left:80px;right:80px;margin:0;text-align:center}
+html[data-theme] body dialog.recap .row h2{font:500 17px/1.3 DM,system-ui,sans-serif;letter-spacing:-.02em;color:#ffffffc7!important}
+.recapWords{margin-top:auto}
+html[data-theme] body dialog .recapWords p{margin:0;font-size:17px;line-height:1.35;letter-spacing:-.02em;color:#ffffffc7!important}
+html[data-theme] body dialog .recapWords h3{margin:2px 0 30px;font:570 clamp(52px,17vw,76px)/.94 DM,system-ui,sans-serif;letter-spacing:-.062em;color:#fff!important}
+.recapTop{display:block;width:100%;text-align:left}
+html[data-theme] body dialog .recapTop strong{display:block;font:570 28px/1.12 DM,system-ui,sans-serif;letter-spacing:-.045em;color:#fff}
+html[data-theme] body dialog .recapTop span{display:block;margin-top:5px;font-size:15px;color:#ffffffc7}
+.recapStats{display:flex;gap:34px;margin:26px 0 18px}
+.recapStats span{font-size:15px;color:#ffffffc7}
+.recapStats b{display:block;font:570 40px/1 DM,system-ui,sans-serif;letter-spacing:-.05em;color:#fff}
+html[data-theme] body dialog .recapWords .recapAccords{font-size:15px}
+.recapAccords:first-letter{text-transform:uppercase}
+html[data-theme] body dialog.recap .pill.wide{flex:none;margin-top:26px;background:#f1f2f3!important;color:#10161c!important}
+@media(max-height:640px){html[data-theme] body dialog .recapWords h3{font-size:46px;margin-bottom:16px}.recapStats{margin:16px 0 10px}html[data-theme] body dialog.recap .pill.wide{margin-top:16px}}
+@media(prefers-reduced-motion:no-preference){
+ .recapSky i{animation:drift 16s ease-in-out infinite alternate}
+ .recapSky i:nth-child(2){animation-duration:21s;animation-direction:alternate-reverse}
+ .recapSky i:nth-child(3){animation-duration:26s}
+ .recapWords>*{animation:wordsIn .8s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(.25s + var(--i,0)*.09s)}
+ .recapWords>:nth-child(2){--i:1}.recapWords>:nth-child(3){--i:3}.recapWords>:nth-child(4){--i:4}.recapWords>:nth-child(5){--i:6}.recapWords>:nth-child(6){--i:7}
+}
+@keyframes drift{from{transform:translate(-3%,-2%) scale(1)}to{transform:translate(7%,6%) scale(1.12)}}
+@keyframes wordsIn{from{opacity:0;transform:translateY(14px)}}

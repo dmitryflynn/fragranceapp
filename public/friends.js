@@ -65,7 +65,7 @@ function compareFriend(i){
  const both=words((t,m)=>t>.15&&m>.15),split=words((t,m)=>t*m<0&&Math.min(Math.abs(t),Math.abs(m))>.12),skip=words((t,m)=>t<-.15&&m<-.15)
  const d=sheet('You and '+f.name,`${match==null?'<p>Rate a few more scents to compare taste.</p>':`<p class=matchScore><strong>${match}%</strong> taste match</p>`}
  ${both?`<h3>You both like</h3><p>${both}</p>`:''}${skip?`<h3>You both skip</h3><p>${skip}</p>`:''}${split?`<h3>You disagree on</h3><p>${split}</p>`:''}
- ${wearingToday(f)?`<button class="chip wide" data-open>See ${esc(f.wear.name)}</button>`:''}<button class=link data-remove>Remove ${esc(f.name)}</button>`)
+ ${wearingToday(f)?`<button class="chip wide" data-open>See ${esc(f.wear.name)}</button>`:''}<button class=link data-remove>Remove ${esc(f.name)}</button>`,'page')
  const open=d.querySelector('[data-open]');if(open)open.onclick=()=>{d.close();openItem(f.wear.id)}
  d.querySelector('[data-remove]').onclick=async e=>{
   if(e.target.dataset.sure!=='yes'){e.target.dataset.sure='yes';e.target.textContent='Tap again to remove';return}

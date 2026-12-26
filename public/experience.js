@@ -137,7 +137,7 @@ function noteLens(label){
   const target=$('.fitExplain')
   if(target)target.outerHTML=fitCard(map[detail])
  }else if(!detail&&page==='Profile')render()
- };d.showModal()
+ };present(d)
 }
 
 // People who already set up can still answer the same five questions from Home.
@@ -245,7 +245,7 @@ function rateKnown(){
   planDrop().catch(()=>issue('Friday drop'))
  }
  dialog.onclose=()=>dialog.remove()
- document.body.append(dialog);dialog.showModal();dialog.querySelector('h2').focus()
+ document.body.append(dialog);present(dialog,'page');dialog.querySelector('h2').focus()
 }
 
 // Keep the draft separate until the collector explicitly saves it.
@@ -324,7 +324,7 @@ function buildProfile(){
   local.put('offered','yes');dialog.remove()
   if(!detail&&page==='Home'&&dailySet.length&&!slide&&scrollY<30){deck=null;advance(0)}
  }
- document.body.append(dialog);paint();dialog.showModal()
+ document.body.append(dialog);paint();present(dialog,'page')
  // Start warming the small photo set while the collector enters a name.
  const sources=new Set([...families.map(familyArt),...starterNotes.map(n=>noteArt(n))].map(html=>html.match(/src="([^"]+)"/)?.[1]).filter(Boolean))
  for(const src of sources){const image=new Image();image.fetchPriority='low';image.src=src}

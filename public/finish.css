@@ -35,7 +35,7 @@ body dialog{max-height:88dvh;overscroll-behavior:contain}
 body .analysis details .list{width:100%}
 main,button,input,select,textarea{touch-action:manipulation}
 .skeleton{height:86px;border-radius:18px;margin:10px 0;background:var(--tint)}
-@media(prefers-reduced-motion:no-preference){.skeleton{animation:breathe 1s ease-in-out infinite alternate}@keyframes breathe{to{opacity:.38}}dialog[open]{animation:showAdd .2s ease-out}}
+@media(prefers-reduced-motion:no-preference){.skeleton{animation:breathe 1s ease-in-out infinite alternate}@keyframes breathe{to{opacity:.38}}}
 html[data-theme=Dark]{--icon:#a7bdce;color-scheme:dark;background:#0c1014;--text:#f3f7fa;--quiet:#b3c2cf;--paper:#151b22;--sky:#293e50;--line:#ffffff1f}
 [data-theme=Dark] body{--tint:#1d2b37;--surface:#151b22;--rule:#ffffff20;background:#0c1014;color:var(--text)}
 [data-theme=Dark] :is(.analysis,.signal,.collector,.insight,:where(#rotation),.shelfSpotlight,dialog,.personal,.sortbar,.firstPaint>div,.firstPaint b,.firstPaint i,.househead,.coverphoto,.compare,.facts,.bar,.pair){background:var(--surface)!important;color:var(--text)!important;border-color:var(--rule)}
@@ -284,12 +284,11 @@ html body .detail .portrait .phototools button{display:grid;place-items:center;p
 .ownerActions button{white-space:normal;line-height:1.25;padding:9px 6px;min-height:50px;justify-content:center}
 .fragranceTabs button{padding:6px;overflow-wrap:anywhere}
 .settingsPage>a,.settingsPage>.chip{margin-bottom:12px}
-body dialog.joinFlow[open]{padding:0;width:min(94vw,455px);max-width:94vw;border-radius:29px;overflow:hidden}
-.joinFlow form{margin:0;display:flex;flex-direction:column;gap:12px;padding:14px 21px 21px;max-height:86dvh;box-sizing:border-box}
+.joinFlow form{margin:0;display:flex;flex-direction:column;gap:12px;padding:14px 21px 21px;height:100%;box-sizing:border-box}
 .joinFlow form>.row{margin:0;flex-shrink:0}
 .joinSteps{display:flex;gap:5px;flex:none}
 .joinSteps i{flex:1;border-radius:3px;height:4px;background:var(--rule)}
-.joinSteps .done{background:#5897c6}
+.joinSteps .done{background:var(--selected)}
 .joinBody{min-height:0;overflow:auto;overscroll-behavior:contain;padding:6px 2px}
 .joinBody h2{font-size:clamp(1.5rem,7vw,2rem);line-height:1.1;letter-spacing:-.045em;margin:5px 0 12px;outline:none}
 .joinBody p{line-height:1.5;margin:8px 0 18px}
@@ -422,10 +421,7 @@ html[data-theme=Dark] .seasonGallery .seasonGrid [data-level=Best]{background:va
 html[data-theme=Dark] .seasonGallery p:not(.seasonLead){color:var(--quiet)}
 
 /* Brand directory */
-html[data-theme=Dark] .compare .row{background:#151b22}
-.directory{display:flex;flex-direction:column;padding-top:0!important}
 .directory:not([open]){display:none}
-.directory>.row{top:0;padding:14px 0 10px;flex:none}
 .branditem i{width:76px;height:48px;flex:none}
 .branditem i .houseMark{width:72px;height:38px}
 .branditem i .initial{display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--rule);border-radius:50%;font:600 16px DM,system-ui,sans-serif;letter-spacing:.02em;color:var(--text,#24384a)}
@@ -487,7 +483,6 @@ html body .signal .chip{text-transform:none}
 html body .detail .portrait+.houseLink{margin-top:20px}
 
 /* ---------- Habits, recap and friends ---------- */
-dialog.sheet{width:min(94vw,455px);max-width:94vw;border-radius:29px;padding:18px 20px 22px;overflow:auto;box-sizing:border-box}
 .sheet>.row{margin:0 0 8px}.sheet h2{margin:0}
 .sheet .wide{margin-top:12px}.sheet h3{margin:18px 0 4px}.sheet p{margin:6px 0 12px;line-height:1.5}
 .sheet input[readonly]{width:100%;box-sizing:border-box;font-size:15px}
@@ -512,7 +507,6 @@ dialog.sheet{width:min(94vw,455px);max-width:94vw;border-radius:29px;padding:18p
 .friendsPage .link{margin-top:18px}.friendCode{margin-top:28px}.friendCode .chip{margin-top:10px}
 .friendCodeText{text-align:center;letter-spacing:.08em;font-weight:600}
 .matchScore strong{font-size:2.6rem;letter-spacing:-.04em}
-.recapImage{display:block;width:min(100%,280px);margin:4px auto 6px;border-radius:20px}
 .sheet a.wide{display:flex;justify-content:center;text-decoration:none;box-sizing:border-box}
 
 :is(.checkin,.wearAsk) .responses button{background:var(--control);border:1px solid var(--control-line);text-align:center}
@@ -576,7 +570,7 @@ html[data-theme=Dark] #installGate{background:#0c1014;color:var(--text)}
 #installGate [hidden]{display:none!important}
 
 /* Setup: the search stays in reach while the list scrolls */
-.knownSearch{position:sticky;top:-6px;z-index:3;background:var(--surface);padding:6px 0 10px;margin:-6px 0 0}
+.knownSearch{padding:6px 0 10px;margin:-6px 0 0}
 html body .joinFlow .knownSearch input{margin:0}
 .knownGrid>:is(.knownNone,.knownAdd,.knownForm){grid-column:1/-1}
 html body .leanPick strong{display:block;margin:18px 0 9px;font-weight:600;font-size:1rem;text-transform:none}
@@ -638,7 +632,6 @@ html body .momentEnd button{min-height:44px;padding:0;background:none!important;
 }
 
 /* The quick logger. It sits low, where a thumb already is after tapping plus. */
-html body dialog.logger{margin:auto auto max(14px,var(--safe));width:min(94vw,456px);max-height:min(82dvh,720px);padding:18px 18px 18px;display:none;flex-direction:column}
 html body dialog.logger[open]{display:flex}
 .logger .profileTabs{margin:6px 0 12px;flex:none}
 .logger .logSearch{width:100%;box-sizing:border-box;font-size:16px;margin:0 0 12px;flex:none}
@@ -649,11 +642,11 @@ html body .logGrid .art.bottle{height:auto;aspect-ratio:1;border-radius:18px;mar
 /* A clear mark on bottles already logged for the chosen day. */
 .logGrid button[aria-pressed=true]:before{content:'';position:absolute;z-index:3;inset:0 0 auto;aspect-ratio:1;border-radius:18px;box-shadow:inset 0 0 0 2.5px #101820;pointer-events:none}
 .logGrid button[aria-pressed=true]:after{content:'';position:absolute;z-index:4;top:7px;right:7px;width:24px;height:24px;border-radius:50%;background:#101820 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 12.4 3.4 3.4L17 9'/%3E%3C/svg%3E") center/100%;pointer-events:none}
-html[data-theme=Dark] .logGrid button[aria-pressed=true]:before{box-shadow:inset 0 0 0 2.5px #7cc4f5}
+html[data-theme=Dark] .logGrid button[aria-pressed=true]:before{box-shadow:inset 0 0 0 2.5px var(--selected)}
 .logGrid button:active .art.bottle{opacity:.75}
 .logGrid .muted{grid-column:1/-1}
 .logger>.chip.wide{flex:none;margin-top:14px}
-@media(max-height:640px){html body dialog.logger{max-height:88dvh;padding:12px 14px}html body .logger h2{font-size:20px}.logger .profileTabs,.logger .logSearch{margin-bottom:8px}.logger .profileTabs button,html body .logger .logSearch{min-height:40px;height:40px}.logger>.chip.wide{margin-top:8px}}
+@media(max-height:640px){html body .logger h2{font-size:20px}.logger .profileTabs,.logger .logSearch{margin-bottom:8px}.logger .profileTabs button,html body .logger .logSearch{min-height:40px;height:40px}.logger>.chip.wide{margin-top:8px}}
 .anotherPick{display:inline-flex;align-items:center;gap:6px}
 .wearAsk{margin-top:18px}
 html body .wearAsk>p{margin:0;font-weight:570}

@@ -51,7 +51,7 @@ function openGap(){
  if(!g||document.querySelector('dialog[open]'))return
  g.rows.forEach(register)
  const words=gapWords[g.season]
- const d=sheet('For '+words,`${g.rows.map(r=>preview(r,seasonReasons(r,g.season).join(' · '))).join('')}<button type=button class="chip wide" data-all>All ${g.season.toLowerCase()} scents</button><button type=button class="link gapRest" data-rest>I don’t need one</button>`)
+ const d=sheet('For '+words,`${g.rows.map(r=>preview(r,seasonReasons(r,g.season).join(' · '))).join('')}<button type=button class="chip wide" data-all>All ${g.season.toLowerCase()} scents</button><button type=button class="link gapRest" data-rest>I don’t need one</button>`,'page')
  d.addEventListener('click',e=>{if(e.target.closest('.scentRow'))d.close()})
  d.querySelector('[data-all]').onclick=()=>{d.close();go('Discover');season=g.season;render()}
  d.querySelector('[data-rest]').onclick=()=>{local.put('gapRest',JSON.stringify([...(stored('gapRest')||[]),g.season]));d.close();const host=$('#gapCard');if(host)host.outerHTML=gapCard()}

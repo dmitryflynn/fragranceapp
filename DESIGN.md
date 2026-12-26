@@ -15,5 +15,6 @@
 11. **A fragrance page opens on its photo**, edge to edge and behind the clock, in that bottle's own color.
 12. **Features live where they are used.** Weather and reminders sit on What to Wear. Nothing useful gets a card with an X.
 13. **Lists stay clean.** Editing and removing happen in a sheet, not with buttons on every row.
+14. **Nothing floats.** A feature opens as a full page with a back arrow. A quick choice is a tray on the bottom edge, swiped away. Never a card in the middle with an X. Use `present()` or `sheet()` in `public/surface.js`.
 
 To add a new kind of card, add its class to the first list in `calm.css`.
