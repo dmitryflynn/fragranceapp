@@ -667,7 +667,13 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  run("setMembership({status:'free',next:''})")
  // The row on Home never repeats a bottle, and one or two bottles stand alone.
  const row=JSON.parse(run('JSON.stringify(shelfRow())'));assert(row.length>=1&&new Set(row).size===row.length&&row.every(id=>run('state.Shelf').includes(id)))
- assert.equal(run("(()=>{const k=state.Shelf;state.Shelf=k.slice(0,2);const n=shelfRow().length;state.Shelf=[];const none=askScene();state.Shelf=k;return n+'|'+none})()"),'1|')
+ assert.equal(run("(()=>{const k=state.Shelf;state.Shelf=k.slice(0,2);const n=shelfRow().length;state.Shelf=[];const none=askLine();state.Shelf=k;return n+'|'+none})()"),'1|')
+ // Premium is one quiet line on Home. One bottle never fills two cards, and nothing else is
+ // asked while its question is open.
+ {
+  const page=run("(()=>{const k=state.wears;askNow=true;state.wears=[{id:'33519',day:localDay(),at:Date.now(),name:'a',brand:'b'}];const h=home();state.wears=k;askNow=false;return h})()")
+  assert.equal(page.split('Ask KOLONE').length,2);assert(page.includes('How was it?')&&!page.includes('id=checkin')&&!page.includes('signal invitation'))
+ }
  // Verdicts: a scent they disliked is never recommended.
  run("state.rating33519=1");assert.equal(await run("buyVerdict('33519').then(v=>v.verdict)"),'skip');run("state.rating33519=5");assert.equal(await run("buyVerdict('33519').then(v=>v.verdict)"),'yes')
  run("map['777']=Object.assign([...map['472']],{8:'777',0:'Twin'})");assert.equal(await run("buyVerdict('777').then(v=>v.verdict+v.near)"),'skip472')

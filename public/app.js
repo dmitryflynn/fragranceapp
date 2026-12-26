@@ -220,10 +220,8 @@ function card(id,list=false,why=''){
 // question or offer, today's picks, and then friends and the Friday drop.
 function home(){
  const wear=rotationCard(),prompt=homePrompt()
- const scene=askScene()
- // Members ask first. Everyone else meets it after today's suggestion.
  // A plan that is about to change is worth saying first, even beside another question.
- return `${premiumPrompt()}${scene&&isPremium()?scene:''}${wear}${state.Shelf.length?(isPremium()?'':scene):`<button type=button class=toolRow onclick="go('Add')">${icon('Add',22)}<span>Add your first bottle</span>${icon('right',18)}</button>`}${memoryCard()}${wear?prompt:''}<div id=cover>${todaysCover()}</div>${wear?'':prompt}${friendsStrip()}${dropCard()}`
+ return `${premiumPrompt()}${wear}${state.Shelf.length?'':`<button type=button class=toolRow onclick="go('Add')">${icon('Add',22)}<span>Add your first bottle</span>${icon('right',18)}</button>`}${memoryCard()}${wear?prompt:''}<div id=cover>${todaysCover()}</div>${wear?'':prompt}${friendsStrip()}${dropCard()}`
 }
 function todaysCover(){
 const profile=makeProfile(tasteProfile())
