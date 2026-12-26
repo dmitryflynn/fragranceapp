@@ -222,6 +222,6 @@ html[data-theme=Dark] body .addOne[aria-pressed=true]{background:var(--selected)
 .detail .saveBar .chip{flex:none;min-height:50px;padding-inline:16px}
 .collection .discoverTitle .chip{display:inline-flex;align-items:center;gap:6px;min-height:44px}
 /* The small message was see-through, which turned gray and muddy on dark screens. */
-html[data-theme=Dark] body #toast{background:#e9f4fc;color:#102030;border-color:transparent}
+html[data-theme=Dark] body #toast{background:var(--selected);color:var(--selected-ink);border-color:transparent}
 .detail .saveBar .pill{white-space:nowrap}
 @media(max-width:360px){.detail .saveBar :is(.pill,.chip){padding-inline:12px;font-size:15px}}

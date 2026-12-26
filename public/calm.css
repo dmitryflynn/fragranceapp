@@ -263,4 +263,3 @@ html[data-theme] body main .ownedItem .tileCopy p{text-transform:none}
 
 /* One bright button at a time. Beside "Add to shelf", a choice already made stays gray. */
 html[data-theme=Dark] body main .saveBar .chip[aria-pressed=true]{background:#ffffff24!important;color:var(--text)!important}
-html[data-theme=Dark] body .toast{background:var(--selected);color:var(--selected-ink)}
