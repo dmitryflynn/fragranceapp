@@ -27,6 +27,25 @@ async function ask(m){await ctx.onmessage({data:{mode:'search',custom:[],q:'',st
  assert.equal(studio.shelfCheck(row('6458')).closest,'472')
  assert(!studio.shelfCheck(row('472')).closest)
  console.log('Checked brands and shelf comparison',houses.out.length)
+ // Supermarket and drugstore brands step back in suggestions, unless someone owns one.
+ {
+  const everyday=vm.runInContext('everydayHouses',ctx),known=new Set(houses.out.map(v=>v[0]))
+  for(const name of everyday)assert(known.has(name),'Unknown everyday brand '+name)
+  const accords=['woody','citrus','aromatic','sweet','fresh spicy','warm spicy','vanilla','musky','aquatic','floral','amber','powdery']
+  const count=async shelf=>{
+   let n=0
+   for(const a of accords)for(const b of accords)if(a<b){
+    const d=await ask({mode:'taste',taste:{weights:[['a'+a,2],['a'+b,1.4]],prefs:[a,b]},shelf,hidden:[],exclude:shelf})
+    n+=d.out.filter(x=>everyday.has(x.r[1])).length
+   }
+   return n
+  }
+  const names=[...everyday],after=await count([])
+  // One bottle from each of these brands lifts the rule, which shows it is the rule at work.
+  const lifted=await count(names.map(name=>items.find(i=>words[i[2]]===name)[0]))
+  console.log('Everyday brands in 66 sets of picks',after,'and when owned',lifted)
+  assert(after===0)
+ }
  const exact=await ask({q:'rose',exactNote:'rose'});assert(exact.out.length===30&&exact.out.every(r=>ctx.notesOf(row(r[8])).includes('rose')))
  const a=await ask({q:'creed aventus',gender:'men'}),id=a.out[0][8]
  assert.equal(row(id)[0],'Aventus')

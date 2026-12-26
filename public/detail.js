@@ -17,6 +17,7 @@ const seasonPaths=[
  'M3 21 16 8M6 18C1 6 13 7 20 3c1 10-3 19-14 15ZM10 14h5m-3-2V8',
  'M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M3 10l4-1-1-4m12 14-1-4 4-1M3 14l4 1-1 4M18 5l-1 4 4 1'
 ]
+const seasonIcon=s=>`<svg width=25 height=25 viewBox="0 0 24 24" stroke=currentColor fill=none stroke-width=1.5 stroke-linejoin=round stroke-linecap=round aria-hidden=true><path d="${seasonPaths[seasons.indexOf(s)]}"/></svg>`
 function seasonGallery(when,r){
  const [first,second]=when
  const scores=r?new Map(seasonScores(r)):null,tied=second&&scores?.get(first)===scores?.get(second)
@@ -24,7 +25,7 @@ function seasonGallery(when,r){
  const headline=!first?'':tied?`Best in ${first.toLowerCase()} and ${second.toLowerCase()}`:`Best in ${first.toLowerCase()}${second?`, also good in ${second.toLowerCase()}`:''}`
  const why=r?when.map(s=>[s,seasonReasons(r,s)]).filter(x=>x[1].length):[]
  return `<section class=seasonGallery aria-label="${headline||'When to wear'}"><h2>When to wear</h2>
- <div class=seasonGrid role=list>${seasons.map((s,i)=>`<div role=listitem class="${when.includes(s)?'ideal':''}" data-level="${level(s)}"><svg width="25" height="25" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${seasonPaths[i]}"/></svg><span>${s}</span>${level(s)?`<b>${level(s)}</b>`:''}</div>`).join('')}</div>
+ <div class=seasonGrid role=list>${seasons.map((s,i)=>`<div role=listitem class="${when.includes(s)?'ideal':''}" data-level="${level(s)}">${seasonIcon(s)}<span>${s}</span>${level(s)?`<b>${level(s)}</b>`:''}</div>`).join('')}</div>
  ${why.length?`<dl class=seasonWhy>${why.map(([s,v])=>`<div><dt>${s}</dt><dd>${v.map(esc).join(', ')}</dd></div>`).join('')}</dl>`:''}${first?'':'<p>Not enough scent data to suggest a season</p>'}</section>`
 }
 function shelfSpotlight(r){

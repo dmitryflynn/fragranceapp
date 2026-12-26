@@ -57,7 +57,7 @@ function returnProfile(){
 // Adding can start from any of the three lists, and Back returns to where it started.
 let addTo='Shelf',addFrom='Home'
 function go(p,list='Shelf'){if(p==='Add'){addTo=list;if(!['Add','Custom'].includes(page))addFrom=page}
- if(p==='Profile'&&page!=='Settings')profileSection='Overview'
+ if(p==='Profile'&&page!=='Settings')profileSection='Taste'
  if(p==='Custom'){if(page!=='Custom')customFrom=page}else{customName='';customSearch=null}
   browseAll=false;rotationIndex=0;offset=0;storeQuery='';storeSort='Recent';compareId="";deck=null;slide=0;exactNote="";pending++;trail=[];page=p;detail=q=family=gender=season='';limit=30;render();scrollTo(0,0);enter()}
 async function openItem(id){
@@ -101,7 +101,7 @@ function results(){
  searchTimer=setTimeout(()=>{if(!host.isConnected||$('.directory[open]'))return
  ask({mode:'search',skip:compareId,exactNote,q,family,gender,season,start:limit-30},d=>{
  if(d.error){host.innerHTML='<button class=chip onclick="results()">Retry search</button>';return}
- host.innerHTML=`<p role=status aria-live=polite class=muted>${d.count?`${d.count.toLocaleString()} fragrance${d.count===1?'':'s'} · ${limit-29}–${Math.min(limit,d.count)}`:'No matches. Check the spelling, or add it yourself.'}</p>${brandHit(d.out)}${d.out.map(r=>page==='Add'?addRow(r):preview(r)).join('')}<div class="row section">${limit>30?'<button class=chip onclick="paginate(-30)">Previous</button>':''}${limit<d.count?'<button class=pill onclick="paginate(30)">Next 30</button>':''}</div>${!d.count&&page!=='Add'?manual():''}`
+ host.innerHTML=`<p role=status aria-live=polite class=muted>${d.count?`${d.count.toLocaleString()} fragrance${d.count===1?'':'s'} · ${limit-29}–${Math.min(limit,d.count)}${[gender,season].filter(Boolean).map(v=>' · '+v[0].toUpperCase()+v.slice(1)).join('')}`:'No matches. Check the spelling, or add it yourself.'}</p>${brandHit(d.out)}${d.out.map(r=>page==='Add'?addRow(r):preview(r)).join('')}<div class="row section">${limit>30?'<button class=chip onclick="paginate(-30)">Previous</button>':''}${limit<d.count?'<button class=pill onclick="paginate(30)">Next 30</button>':''}</div>${!d.count&&page!=='Add'?manual():''}`
  if(!d.count)$('#presets [onclick^=saveFilter]')?.remove() // Nothing worth saving.
  if(offset){scrollTo(0,offset);offset=0}
  })
@@ -130,7 +130,26 @@ async function quickAdd(id,button){
  button.setAttribute('aria-pressed',String(has));button.setAttribute('aria-label',(has?'Added ':'Add ')+map[id][0]+' by '+map[id][1]);button.innerHTML=addMark(has)
 }
 function paginate(n){limit+=n;scrollTo(0,0);results()}
-function filters(){return '<div class="row filters">'+[['gender','All genders',gender,['women','men','unisex']],['season','All seasons',season,seasons]].map(([key,label,current,values])=>`<select aria-label="${key}" onchange="${key}=this.value;limit=30;results()"><option value="">${label}</option>${values.map(v=>`<option value="${v}" ${v===current?'selected':''}>${v[0].toUpperCase()+v.slice(1)}</option>`).join('')}</select>`).join('')+'</div>'}
+// Gender and season live behind one button beside the search, so bottles come first.
+function filterButton(){
+ const on=[gender,season].filter(Boolean)
+ return `<button type=button class=filterOpen data-on="${!!on.length}" aria-label="Filter${on.length?', '+esc(on.join(', ')):''}" onclick="openFilters()"><svg width=22 height=22 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.8 stroke-linecap=round aria-hidden=true><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx=16 cy=8 r=2.6 /><circle cx=8 cy=16 r=2.6 /></svg></button>`
+}
+function openFilters(){
+ if(document.querySelector('dialog[open]'))return
+ const audiences={women:'Women’s',men:'Men’s',unisex:'Unisex'},pick={gender,season}
+ const tiles=(key,list,text=v=>v,draw=()=>'')=>`<div class=dayChoices role=group data-key="${key}">${list.map(v=>`<button type=button data-pick="${v}" aria-pressed="${pick[key]===v}">${draw(v)}<span>${text(v)}</span></button>`).join('')}</div>`
+ const d=sheet('Filter',`${tiles('gender',Object.keys(audiences),v=>audiences[v])}${tiles('season',seasons,v=>v,v=>seasonIcon(v))}<button type=button class="pill wide" data-done>Show fragrances</button>`)
+ d.classList.add('filterSheet')
+ // Tapping a chosen tile clears it.
+ for(const group of d.querySelectorAll('.dayChoices'))group.onclick=e=>{
+  const button=e.target.closest('button'),key=group.dataset.key
+  if(!button)return
+  pick[key]=pick[key]===button.dataset.pick?'':button.dataset.pick
+  for(const b of group.children)b.setAttribute('aria-pressed',String(b.dataset.pick===pick[key]))
+ }
+ d.querySelector('[data-done]').onclick=()=>{d.close();({gender,season}=pick);limit=30;render()}
+}
 function followNote(v,accord=false,exact=""){pending++;browseAll=false;offset=0;compareId="";exactNote=exact;page='Discover';trail=[];detail=gender=season='';limit=30;family=accord?v:'';q=family?'':v;render();scrollTo(0,0)}
 function rate(n){
  const key='rating'+detail;changeRating(detail,n)
@@ -268,7 +287,7 @@ function selectFamily(button){
   chip.setAttribute('aria-pressed',String(chip===button))
  }
 }
-function browse(){return `<div class=panel><div class=discoverTitle><h1>${compareId?'Choose a scent':page==='Add'?'Add to '+addTo.toLowerCase():'Discover'}</h1>${page==='Discover'&&!compareId?'<button class=chip onclick="brandDirectory()">Brands '+icon('right',18)+'</button>':''}</div>${compareBanner()}<div class=finder>${icon("search",20)}<input type=search placeholder="Fragrance, brand or note" aria-label="Search" value="${esc(q)}" oninput="exactNote='';q=this.value;limit=30;results()"></div>${page==='Add'?`${addTo==='Shelf'?scanRow():''}<button class="link addOwn" onclick="customSearch={page,filter:currentFilter()};addCustom(q)">Can’t find it? Add it yourself</button>`:`${filters()}<div class="chips filterRail">${['',...(family&&!families.includes(family)?[family]:[]),...families].map(f=>`<button class="chip ${family===f?'active':''}" aria-pressed="${family===f}" data-family="${esc(f)}" onclick="family=this.dataset.family;browseAll=!family;limit=30;selectFamily(this);results()">${esc(f||'All')}</button>`).join('')}</div>`}<div id=presets></div><div id=results></div></div>`}
+function browse(){return `<div class=panel><div class=discoverTitle><h1>${compareId?'Choose a scent':page==='Add'?'Add to '+addTo.toLowerCase():'Discover'}</h1></div>${compareBanner()}<div class=finder>${icon("search",20)}<input type=search placeholder="Fragrance, brand or note" aria-label="Search" value="${esc(q)}" oninput="exactNote='';q=this.value;limit=30;results()">${page==='Add'?'':filterButton()}</div>${page==='Add'?`${addTo==='Shelf'?scanRow():''}<button class="link addOwn" onclick="customSearch={page,filter:currentFilter()};addCustom(q)">Can’t find it? Add it yourself</button>`:`<div class="chips filterRail">${['',...(family&&!families.includes(family)?[family]:[]),...families].map(f=>`<button class="chip ${family===f?'active':''}" aria-pressed="${family===f}" data-family="${esc(f)}" onclick="family=this.dataset.family;browseAll=!family;limit=30;selectFamily(this);results()">${esc(f||'All')}</button>`).join('')}</div>`}<div id=presets></div><div id=results></div></div>`}
 function profile(){return `<div class="panel personalpage">${personalPage()}</div>`}
 // Only the name and brand are needed. The rest helps scores and can wait, so it is
 // folded away. `create` reads fields by name, so their order here is free to change.

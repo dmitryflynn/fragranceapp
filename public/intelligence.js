@@ -527,19 +527,17 @@ function monthlyReport(){
  ${recapButton()}${start}</div>
  ${(rows=>rows?`<div class=linkCard>${rows}</div>`:'')(`${state.Shelf.length&&gap.length?`<button class=gapLink onclick="go('Discover');season='${gap[0]}';render()"><span>Explore ${gap[0]} scents</span>${icon('right',18)}</button>`:''}${idle.length?`<details><summary>Unworn in 30 days · ${idle.length}</summary>${idle.map(x=>preview(map[x.id],x.reason)).join('')}</details>`:''}${tests.length?`<details><summary>Wear tests · ${tests.length}</summary>${tests.map(id=>preview(map[id],state.trials[id].stage)).join('')}</details>`:''}`)}</section>`
 }
+// What they told KOLONE, and the notes it can't place. The rest is in tasteLead().
 function dna(){
- const mixedNotes=[]
- const weights=[...tasteWeights('',mixedNotes)].filter(([k])=>k.startsWith('n')).sort((a,b)=>b[1]-a[1])
- const named=new Set(weights.filter(x=>x[1]>0).slice(0,12).map(x=>noteKin(x[0].slice(1))))
- const picks=weights.filter(x=>x[1]>0&&!mixedNotes.includes(x[0].slice(1))&&(!named.has(x[0].slice(1))||state.lovedNotes?.includes(x[0].slice(1)))).slice(0,Math.max(4,state.lovedNotes?.length||0))
- const avoid=weights.filter(x=>x[1]<0&&!mixedNotes.includes(x[0].slice(1))&&!state.avoidedNotes?.includes(x[0].slice(1))).reverse().slice(0,3)
- return `<section class=analysis><div class=row><h2>Scent DNA</h2><button class=link onclick="editCollector()">Tune</button></div>
- ${picks.length?'':'<p>Choose favorite accords or rate a few scents to build your profile.</p>'}
- <div class=ingredients>${picks.map(([k])=>noteTile(k.slice(1))).join('')}</div>
- ${avoid.length?'<p>Less often a match</p><div class=ingredients>'+avoid.map(([k])=>noteTile(k.slice(1))).join('')+'</div>':''}
- ${mixedNotes.length?'<p>Mixed reactions</p><p>These appear in scents you liked and disliked. Tap a note to set a preference, or leave it open.</p><div class=ingredients>'+mixedNotes.map(noteTile).join('')+'</div>':''}
- ${state.avoidedNotes?.length?`<p>Excluded from picks</p><div class=ingredients>${state.avoidedNotes.map(noteTile).join('')}</div>`:''}
- ${state.avoid?.length?'<p>Show less · '+esc(state.avoid.join(', '))+'</p>':''}</section>`
+ const mixedNotes=[],prefs=state.prefs
+ tasteWeights('',mixedNotes)
+ const loved=state.lovedNotes||[],avoided=state.avoidedNotes||[],avoid=state.avoid||[],any=prefs.length||loved.length||avoided.length||avoid.length
+ return `<section class="analysis tasteChoices"><div class=row><h2>Your choices</h2>${any?'<button class=link onclick="editCollector()">Edit</button>':''}</div>
+ ${any?'':'<p>Pick the accords you love, or tap any note to love or avoid it.</p><button class="chip wide" onclick="editCollector()">Choose your accords</button>'}
+ ${prefs.length?`<div class="chips wrap">${prefs.map(f=>`<button class=chip onclick="followNote(this.textContent,true)">${esc(f)}</button>`).join('')}</div>`:''}
+ ${loved.length?'<h3>Notes you love</h3><div class=ingredients>'+loved.map(noteTile).join('')+'</div>':''}
+ ${avoided.length||avoid.length?`<h3>Kept out of your picks</h3>${avoided.length?'<div class=ingredients>'+avoided.map(noteTile).join('')+'</div>':''}${avoid.length?'<p>'+esc(avoid.join(', '))+'</p>':''}`:''}
+ ${mixedNotes.length?`<details><summary>Mixed reactions · ${mixedNotes.length}</summary><p>In scents you liked and scents you didn’t. Tap one to decide.</p><div class=ingredients>${mixedNotes.map(noteTile).join('')}</div></details>`:''}</section>`
 }
 
 // These observations describe one bottle. They never change global exclusions.

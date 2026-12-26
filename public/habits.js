@@ -127,29 +127,30 @@ function learnedCard(id){
  const found=learned(id)
  return found?`<section class="signal learnedCard"><strong>${found.line}</strong><p>${found.proof}</p></section>`:''
 }
-// About someone's taste. Each fact waits for enough ratings of its own. No levels and
-// no percent, because taste is not a score to finish.
-function tasteFacts(){
- if(learning())return []
- const out=[],rated=ratedIds().filter(id=>map[id])
- const words=[...tasteWeights()].sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k.slice(1),v])
- const unique=list=>[...new Set(list.map(x=>x[0]))].slice(0,3).join(', ')
- const love=unique(words.filter(x=>x[1]>.2)),skip=unique(words.filter(x=>x[1]<-.2).reverse())
- if(love)out.push(['You go for',love])
- if(skip)out.push(['You usually skip',skip])
- if(rated.length>=8){
-  const houses=new Map()
-  for(const id of rated){const [n,sum]=houses.get(map[id][1])||[0,0];houses.set(map[id][1],[n+1,sum+state['rating'+id]])}
-  const best=[...houses].filter(([,[n]])=>n>=2).map(([name,[n,sum]])=>[name,sum/n]).sort((a,b)=>b[1]-a[1])[0]
-  if(best&&best[1]>=3.5)out.push(['Your best house',best[0]])
- }
- return out
+// About someone's taste, said in words. It opens Profile, on the page and in large type.
+// Each part waits for enough ratings of its own. No levels and no percent, because taste
+// is not a score to finish.
+function tasteWords(){
+ const words=[...tasteWeights()].sort((a,b)=>b[1]-a[1]),seen=new Set()
+ // "Amber" can be a note and an accord. Say it once.
+ const first=list=>list.filter(([k])=>!seen.has(k.slice(1))&&seen.add(k.slice(1))).slice(0,3).map(([k])=>({name:k.slice(1),accord:k[0]==='a'}))
+ return {love:first(words.filter(x=>x[1]>.2)),skip:first(words.filter(x=>x[1]<-.2).reverse())}
 }
-function tasteCard(){
- const facts=tasteFacts(),left=ratingsLeft()
- return `<section class="analysis tasteCard"><h2>Your taste</h2>
- ${facts.map(([k,v])=>`<div class=tasteFact><span>${k}</span><strong>${esc(v)}</strong></div>`).join('')}
- <button class="chip wide" onclick="rateKnown()">${left?`Rate ${left} ${left===1?'scent':'scents'} you know`:'Rate scents you know'}</button></section>`
+function bestHouse(){
+ const rated=ratedIds().filter(id=>map[id]),houses=new Map()
+ if(rated.length<8)return ''
+ for(const id of rated){const [n,sum]=houses.get(map[id][1])||[0,0];houses.set(map[id][1],[n+1,sum+state['rating'+id]])}
+ const best=[...houses].filter(([,[n]])=>n>=2).map(([name,[n,sum]])=>[name,sum/n]).sort((a,b)=>b[1]-a[1])[0]
+ return best&&best[1]>=3.5?best[0]:''
+}
+function tasteLead(){
+ const left=ratingsLeft(),{love,skip}=left?{love:[],skip:[]}:tasteWords(),house=left?'':bestHouse()
+ const names=list=>listed(list.map(x=>x.name)),chosen=state.prefs.slice(0,3)
+ const say=love.length?'You go for '+names(love)+'.':left?(chosen.length?'You like '+listed(chosen)+'.':'Your taste starts here.'):'You keep an open mind.'
+ const more=left?`Rate ${left} ${left===1?'scent':'scents'} you know and this page fills in.`:[skip.length?'You usually skip '+names(skip)+'.':'',house?tidyName(house)+' is your best house.':''].filter(Boolean).join(' ')
+ const art=love.length?love:chosen.map(name=>({name,accord:true}))
+ return `<section class=tasteLead aria-label="Your taste">${art.length?`<div class=tasteArt>${art.map(x=>`<button type=button data-word="${esc(x.name)}" aria-label="${esc(x.name)}" onclick="${x.accord?'followNote(this.dataset.word,true)':'browseIngredient(this.dataset.word)'}">${x.accord?familyArt(x.name):noteArt(x.name,44)}</button>`).join('')}</div>`:''}
+ <h2>${esc(say)}</h2>${more?`<p>${esc(more)}</p>`:''}<button type=button class=chip onclick="rateKnown()">Rate scents you know</button></section>`
 }
 
 // ---------- Reminders ----------
