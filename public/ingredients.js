@@ -17,7 +17,7 @@ function noteSymbol(label,size=30){
 }
 const pictureAliases={tagetes:'marigold',fruity:'fruity notes',syringa:'lilac','maple sap':'maple','ocotea quixos':'ishpink, ocotea quixos','mountain tea':'sideritis, mountain tea',cupuacu:'cupuacu, cupuassu, copoasu','orange blossom absolute':'orange blossom','skeleton flower (diphylleia grayi)':'skeleton flower'}
 // A family is represented by a familiar ingredient, never by an invented note.
-const familyExamples={woody:'cedar',citrus:'grapefruit',floral:'jasmine',sweet:'honey',fresh:'mint',aromatic:'lavender',green:'green tea',musky:'musk',fruity:'peach',powdery:'iris',aquatic:'sea water'}
+const familyExamples={woody:'cedar',citrus:'grapefruit',floral:'jasmine',sweet:'honey',fresh:'mint',aromatic:'lavender',green:'green tea',musky:'musk',fruity:'peach',powdery:'iris',aquatic:'sea water','warm spicy':'cinnamon','fresh spicy':'ginger','soft spicy':'nutmeg','white floral':'gardenia','yellow floral':'ylang-ylang',earthy:'patchouli',mossy:'oakmoss',tropical:'mango',balsamic:'benzoin',animalic:'ambergris',marine:'sea notes',salty:'sea salt',smoky:'incense',lactonic:'milk',herbal:'sage',nutty:'almond',mineral:'mineral notes',wine:'red wine',soapy:'soap'}
 function familyArt(label){
  return noteArt(Object.hasOwn(familyExamples,label)?familyExamples[label]:label)
 }

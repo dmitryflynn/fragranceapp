@@ -514,8 +514,8 @@ function monthlyReport(){
  const unique=new Set(recent.map(w=>w.id)).size
  const previous=favorite(prev),current=favorite(recent)
  const start=!state.Shelf.length?`<button class=reportAction onclick="go('Add')">Add your first bottle ${icon('right',17)}</button>`:''
- return `<section class="analysis monthly" aria-labelledby=reportTitle>
- <div class=monthCard tabindex="-1">
+ const color=recapData(),poster=color?.now?monthPoster(color):''
+ return `<section class="analysis monthly" aria-labelledby=reportTitle>${poster||`<div class=monthCard tabindex="-1">
  <div class=monthTitle><h2 id=reportTitle>${today.toLocaleString('en',{month:'long'})} report</h2><span>${today.getFullYear()}</span></div>
  <div class=monthStats>
  <div><strong>${recent.length}</strong><span>${recent.length===1?'Wear':'Wears'}</span></div>
@@ -524,7 +524,7 @@ function monthlyReport(){
  </div>
  ${current!=='—'?`<div class=monthLead>${familyArt(current)}<div>Most worn accord<strong>${esc(current)}</strong></div></div>`:!recent.length?`<p>${state.Shelf.length?'Log a wear to see which accords you reach for most.':'Your first wear starts your monthly scent diary.'}</p>`:''}
  ${prev.length?`<p>Last month · ${prev.length} ${prev.length===1?'wear':'wears'}${previous!=='—'?' · '+esc(previous):''}</p>`:''}
- ${recapButton()}${start}</div>
+ ${recapButton()}${start}</div>`}
  ${(rows=>rows?`<div class=linkCard>${rows}</div>`:'')(`${state.Shelf.length&&gap.length?`<button class=gapLink onclick="go('Discover');season='${gap[0]}';render()"><span>Explore ${gap[0]} scents</span>${icon('right',18)}</button>`:''}${idle.length?`<details><summary>Unworn in 30 days · ${idle.length}</summary>${idle.map(x=>preview(map[x.id],x.reason)).join('')}</details>`:''}${tests.length?`<details><summary>Wear tests · ${tests.length}</summary>${tests.map(id=>preview(map[id],state.trials[id].stage)).join('')}</details>`:''}`)}</section>`
 }
 // What they told KOLONE, and the notes it can't place. The rest is in tasteLead().

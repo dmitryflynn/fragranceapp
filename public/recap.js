@@ -25,7 +25,7 @@ function recapData(now=new Date()){
  const top=ranking(wears.map(w=>w.id))[0],row=map[top[0]]||[wears.find(w=>w.id===top[0]).name,'']
  const accords=ranking(wears.flatMap(w=>map[w.id]?.[7].slice(0,3)||[])).slice(0,3).map(x=>x[0])
  const [,type,colors]=recapTypes.find(([rx])=>rx.test(accords[0]||''))||recapTypes[8]
- return {month,type,colors,accords,top:row[0],house:row[1],times:top[1],wears:wears.length,scents:new Set(wears.map(w=>w.id)).size,loved:wears.filter(w=>w.feel===1).length}
+ return {now:wears===current.wears,month,type,colors,accords,top:row[0],house:row[1],times:top[1],wears:wears.length,scents:new Set(wears.map(w=>w.id)).size,loved:wears.filter(w=>w.feel===1).length}
 }
 const recapButton=()=>recapData()?`<button class="chip wide" onclick="openRecap()">See my month</button>`:''
 // The KOLONE mark from the header, for pictures people share.
@@ -60,12 +60,15 @@ async function drawRecap(d){
  line(d.accords.join('  ·  '),90,1810,40,500,quiet)
  return c
 }
+// The same colors on Profile, as a poster that opens the page.
+const recapSky=d=>`<span class=recapSky aria-hidden=true>${d.colors.map(c=>`<i style="--light:${c}"></i>`).join('')}</span>`
+const monthPoster=d=>`<button class="monthCard monthPoster" onclick="openRecap()">${recapSky(d)}<span id=reportTitle>${esc(d.month)}</span><strong>${esc(d.type)}</strong><span>${d.wears} wears · ${d.scents} ${d.scents===1?'scent':'scents'} ${icon('right',19)}</span></button>`
 // Their month as a whole screen of color, made from the accords they wore. The picture
 // people share is drawn behind it, ready by the time they reach the button.
 function openRecap(){
  const data=recapData();if(!data||document.querySelector('dialog[open]'))return
  const id=map&&Object.values(map).find(r=>r[0]===data.top&&r[1]===data.house)?.[8]
- const d=sheet(data.month,`<div class=recapSky aria-hidden=true>${data.colors.map(c=>`<i style="--light:${c}"></i>`).join('')}</div>
+ const d=sheet(data.month,`${recapSky(data)}
  <div class=recapWords><p>Your scent type</p><h3>${esc(data.type)}</h3>
  <p>Most worn</p><button type=button class=recapTop ${id?'':'disabled'}><strong>${esc(data.top)}</strong><span>${esc([data.house&&tidyName(data.house),data.times+(data.times===1?' wear':' wears')].filter(Boolean).join(' · '))}</span></button>
  <div class=recapStats>${[[data.wears,'wears'],[data.scents,data.scents===1?'scent':'scents'],...data.loved?[[data.loved,'loved']]:[]].map(([n,text])=>`<span><b>${n}</b>${text}</span>`).join('')}</div>

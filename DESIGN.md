@@ -16,5 +16,8 @@
 12. **Features live where they are used.** Weather and reminders sit on What to Wear. Nothing useful gets a card with an X.
 13. **Lists stay clean.** Editing and removing happen in a sheet, not with buttons on every row.
 14. **Nothing floats.** A feature opens as a full page with a back arrow. A quick choice is a tray on the bottom edge, swiped away. Never a card in the middle with an X. Use `present()` or `sheet()` in `public/surface.js`.
+15. **One hero per page.** Home opens on today's bottle, a fragrance page on its photo, Profile on the taste line. One bright button on screen at a time. The rest are gray or plain words.
+16. **The bottle carries you.** Tapping a photo grows it into its page and Back returns it (`grow` in `public/app.js`). Never add a second animation on top.
+17. **Say a number once.** If the month poster has it, no tile repeats it.
 
 To add a new kind of card, add its class to the first list in `calm.css`.
