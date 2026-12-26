@@ -446,11 +446,7 @@ function contextBonus(r,intensity=projectionTaste()){
 }
 function bottleStats(id){
  const b=state.inventory[id]||{},count=state.wears.filter(x=>x.id===id).length
- return {perMl:b.size&&b.cost!=null?b.cost/b.size:null,perWear:count&&b.cost!=null?b.cost/count:null,sprays:b.size&&b.left!=null?Math.round(b.left*b.size/10):null}
-}
-function bottleSummary(id){
- const b=bottleStats(id)
- return [b.perWear!=null?dollars(b.perWear)+' per logged wear':'',b.sprays!=null?'~'+b.sprays+' sprays at 10/ml':''].filter(Boolean).join(' · ')
+ return {perMl:b.size&&b.cost!=null?b.cost/b.size:null,perWear:count&&b.cost!=null?b.cost/count:null}
 }
 function overlapPercent(r){
  const s=shelfCheck(r)

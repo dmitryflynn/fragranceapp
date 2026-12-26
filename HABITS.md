@@ -11,7 +11,9 @@ reminder can be turned off.
 | Morning pick, nightly question, Friday alert | `public/habits.js`, `public/sw.js` | `worker/habits.js`, `vercel/push.mjs` | `habits/reminders` |
 | Nightly check-in | `checkinCard`, `answerWear` | none | `feel` on the wear, in the collection |
 | Friday drop | `planDrop`, `openDrop` | `/api/catalog`, mode `drop` | this device: `drop`, `dropHistory` |
-| Taste levels | `noseProgress`, `noseInsights` | none | nothing, always counted fresh |
+| Your taste | `tasteCard`, `tasteFacts` | none | nothing, always counted fresh |
+| What we learned about a bottle | `learned` in `public/habits.js` | none | nothing, always counted fresh |
+| Bottle levels | `bottleLevel` in `public/rotation.js` | none | `left`, `asOf`, `sprays` on the bottle, usual `sprays` in the collection |
 | Monthly recap | `public/recap.js` | none | nothing, drawn on the device |
 | Friends | `public/friends.js` | `worker/friends.js` | `friends/people/*`, `friends/links/*` |
 
@@ -45,8 +47,20 @@ explains that. The Home Screen copy has its own sign-in.
 - `rotationOptions` uses them for What to Wear. Answers from the same kind of weather
   count 1.6 times.
 
-Levels: the first five ratings are worth 8% each. After that each answer adds less,
-and a check-in counts half as much as a rating. Time passing never lowers a level.
+There are no levels or percentages for taste. People are not meant to finish it.
+
+## What we learned about a bottle
+
+`learned` compares answers in one situation with answers outside it. It needs five on
+each side and a clear gap, or it says nothing. Weather and occasion are only known when
+someone picks them on Home that day. Weekends are always known.
+
+## Bottle levels
+
+A bottle stores what someone last typed and the day. Every wear after that takes
+`sprays` x 0.1 ml off when the level is shown. Nothing is saved per wear, so undo,
+a backdated wear or a second device can't break it. The estimate stops at 1%, because
+0% hides a bottle from What to Wear and only a person should decide that.
 
 ## Security rules
 

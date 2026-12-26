@@ -18,7 +18,7 @@ function validState(s){try{
  list(s.lovedNotes||[])&&list(s.avoidedNotes||[])&&list(s.houses||[])&&list(s.avoid||[])&&Array.isArray(s.presets||[])&&(s.presets||[]).every(x=>obj(x)&&list(Object.values(x)))&&
  (!s.fitSeason||seasons.includes(s.fitSeason))&&(s.lean===undefined||list(s.lean)&&s.lean.every(x=>audiences.includes(x)))&&
  obj(s.feedback||{})&&Object.entries(s.feedback||{}).every(([k,f])=>id(k)&&obj(f)&&obj(f.stages??{})&&Object.entries(f.stages??{}).every(([j,v])=>['0','1','2'].includes(j)&&[1,-1].includes(v))&&(f.projection===undefined||['','Intimate','Moderate','Strong'].includes(f.projection))&&list(f.notes||[])&&list(f.loud||[])&&list(f.reasons||[])&&(f.reasons||[]).every(x=>['Blend','Sweetness','Intensity'].includes(x))&&obj(f.seasons||{})&&Object.entries(f.seasons||{}).every(([season,v])=>seasons.includes(season)&&[-1,0,1].includes(v)))&&
- obj(s.inventory)&&Object.entries(s.inventory).every(([k,b])=>id(k)&&obj(b)&&[b.size,b.cost,b.left].every(numeric))&&
+ obj(s.inventory)&&Object.entries(s.inventory).every(([k,b])=>id(k)&&obj(b)&&[b.size,b.cost,b.left,b.sprays].every(numeric)&&[undefined,true,false].includes(b.wore)&&(b.asOf===undefined||typeof b.asOf==='string'))&&numeric(s.sprays)&&
  obj(s.trials||{})&&Object.entries(s.trials||{}).every(([k,b])=>id(k)&&obj(b)&&numeric(b.hours)&&list([b.stage,b.opening,b.dry,b.projection]))&&
  Object.entries(s).every(([k,v])=>!k.startsWith('rating')||Number.isInteger(v)&&v>=0&&v<=5)
 }catch{return false}}

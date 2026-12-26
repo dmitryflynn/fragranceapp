@@ -144,7 +144,7 @@ function noteLens(label){
 function knownPrompt(){
  const left=ratingsLeft()
  if(!left||local.get('knownLater'))return ''
- return `<div class="signal invitation"><button onclick="rateKnown()"><strong>Rate scents you know</strong><br>${left} more to unlock your scores ${icon('right',15)}</button><button class=circle aria-label="Dismiss" onclick="restPrompt(this,'knownLater')">${icon('close',18)}</button></div>`
+ return `<div class="signal invitation"><button onclick="rateKnown()"><strong>Rate scents you know</strong><br>${left} more to see your scores ${icon('right',15)}</button><button class=circle aria-label="Dismiss" onclick="restPrompt(this,'knownLater')">${icon('close',18)}</button></div>`
 }
 // The three answers are ordinary star ratings, so everything else already
 // understands them and people can fine-tune one later on its page.

@@ -160,7 +160,7 @@ function details(){
  ${studio(r)}${advisorRow(r)}
  <div class="profileTabs fragranceTabs" role=group aria-label="Fragrance sections">${['Scent','My log','Explore'].map(t=>`<button aria-pressed="${detailSection===t}" onclick="switchDetail(this)">${t}</button>`).join('')}</div>
  <section data-scent-panel="Scent" ${detailSection==='Scent'?'':'hidden'}>
- ${fitCard(r)}${discoveryContext(r)}${accordChart(r)}
+ ${fitCard(r)}${learnedCard(detail)}${discoveryContext(r)}${accordChart(r)}
  <section class=notesCard><h2>Notes</h2>${pyramid(r)}</section>${seasonGallery(when,r)}
  <details class=signal><summary>About this fragrance</summary>${r[6]?'<p>By '+esc(r[6])+'</p>':''}
  <div class=facts>${facts.map(([a,b])=>'<div><small>'+a+'</small>'+esc(b)+'</div>').join('')}</div>
