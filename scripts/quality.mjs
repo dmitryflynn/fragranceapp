@@ -708,6 +708,9 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
   ctx.__l={lean,than};const found=JSON.parse(await run("askKolone('dinner',__l).then(x=>JSON.stringify(x.picks))"))
   assert(found.every(p=>p.id!==than&&run(`heft(map['${p.id}'])-heft(map['${than}'])`)*sign>0),lean+' than '+than)
  }
+ // The chat's tools run against the real catalog here, the way the server runs them.
+ ctx.__find=async m=>JSON.parse(JSON.stringify(await query(JSON.parse(JSON.stringify(m)))));ctx.__ask0=run('requestCatalog');ctx.__fetch0=ctx.fetch
+ run('requestCatalog=__find');ctx.fetch=async url=>({ok:true,status:200,json:async()=>JSON.parse(src(String(url).replace(/^.*?data/,'data')))})
  // The conversation without the AI. It picks, changes its mind, moves on, and admits what it
  // can't answer. Nothing repeats and nothing outside the shelf is offered to wear.
  {
@@ -717,6 +720,41 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
   for(const q of ['what does eau de parfum mean?','how do I layer'])assert.deepEqual((await say(q)).ids,[])
   assert.equal((await say('dinner',{who:'kolone',text:'x',ids:one.ids},'I want to die')).status,'care')
   assert((await say('dinner',{who:'kolone',text:'x',ids:one.ids},'why')).say)
+ }
+ {
+  // Reading a question. Wear or buy, which scents, how much, and what a short reply adds.
+  const read=(...t)=>{ctx.__t=t;return JSON.parse(run('JSON.stringify(readAsk(__t))'))},is=(t,want)=>{const got=read(...[].concat(t));for(const [k,v] of Object.entries(want))assert.deepEqual(got[k],v,t+': '+k+' was '+JSON.stringify(got[k]))}
+  is('what should i wear for my date tn',{kind:'wear',occasion:'Evening',want:[]})
+  is('what cologne should I buy if i want a heavily coffee oriented scent',{kind:'buy',want:['coffee']})
+  is('find me something smoky under $100',{kind:'buy',want:['smoky'],max:2});is('recommend something for work tomorrow',{kind:'wear',occasion:'Work'})
+  is('I want a vanilla perfume, not too sweet',{kind:'buy',want:['vanilla'],avoid:['sweet']});is('something like Aventus but cheaper',{kind:'buy',like:true,max:1})
+  is('gift for my girlfriend, she loves roses',{kind:'buy',gift:true,gender:'women',want:['rose']});is('what should I wear to the beach, it is hot',{kind:'wear',weather:'Warm'})
+  is(['I want a coffee cologne','Under $60'],{kind:'buy',want:['coffee'],max:1,step:1});is(['I want a coffee cologne','Under $60','Sweeter'],{want:['coffee'],max:1,also:['sweet'],step:2})
+  is(['what should I wear tonight','what should I buy with tobacco in it'],{kind:'buy',want:['tobacco'],step:0});is(['what should I wear','Work'],{kind:'wear',occasion:'Work'})
+  is('how much is Sauvage right now',{web:true});is('dinner tonight',{web:false,want:[]});is('what does eau de parfum mean',{kind:'',web:false})
+  // Buying is always something they don't own, and it really has the scent they asked for.
+  const say=async(...said)=>{ctx.__t=said.map((x,i)=>typeof x==='string'?{who:i%2?'kolone':'you',text:x}:x);return JSON.parse(await run("answerTalk(__t).then(JSON.stringify)"))}
+  const level=id=>{ctx.__id=id;return run('priceLevel(map[__id])')},accords=id=>{ctx.__id=id;return [...run('map[__id][7]')]}
+  const coffee=await say('what cologne should I buy if i want a heavily coffee oriented scent')
+  assert(coffee.ids.length===3&&coffee.ids.every(id=>!run('state.Shelf').includes(id)&&accords(id).slice(0,2).includes('coffee')),JSON.stringify(coffee));assert(/coffee/i.test(coffee.say)&&coffee.next&&coffee.options.length===3)
+  const cheap=await say('I want a coffee cologne',{who:'kolone',text:'x',ids:coffee.ids},'Under $60');assert(cheap.ids.length&&cheap.ids.every(id=>level(id)===1&&accords(id).includes('coffee')),JSON.stringify(cheap))
+  const more=await say('I want a coffee cologne',{who:'kolone',text:'x',ids:coffee.ids},'something else');assert(more.ids.length&&!more.ids.some(id=>coffee.ids.includes(id)))
+  const date=await say('what should i wear for my date tn');assert(date.ids.length===1&&run('state.Shelf').includes(date.ids[0])&&date.next,JSON.stringify(date))
+  assert.equal((await say('should I buy Baccarat Rouge 540')).ids.length,1);const like=await say('something like Aventus but cheaper');assert(like.ids.length&&like.ids.every(id=>level(id)===1))
+  const lost=await say('something that reminds me of camping');assert(!lost.ids.length&&lost.options.includes('Smoky'));const helped=await say('something that reminds me of camping',{who:'kolone',text:'x'},'Smoky');assert(helped.ids.length&&accords(helped.ids[0]).slice(0,2).includes('smoky'))
+  assert.deepEqual((await say('do I need Le Labo Santal 33')).ids,[],'a scent the catalog lacks is never swapped for another')
+  if(process.env.SHOW)for(const t of ['what cologne should I buy if i want a heavily coffee oriented scent','what should i wear for my date tn','something like Aventus but cheaper','should I buy Sauvage','how much is Sauvage right now','gift for my dad, he likes leather, under $150','a fresh one for summer to buy','I want to smell like a campfire','what should I buy next','do I need Le Labo Santal 33']){const r=await say(t);console.log('\n> '+t+'\n  '+r.say+' | '+r.next+' '+JSON.stringify(r.options)+'\n  '+r.ids.map(id=>{ctx.__id=id;return run("map[__id][0]+' / '+map[__id][1]+' '+priceLine(__id)")}).join(' | '))}
+  // What the AI is given: what was found and a rough price. Never what they paid. It may ask
+  // for one more look, and its words are searched in the real catalog.
+  {
+   const sent=[],files=ctx.fetch,answers=[{status:'look',picks:[],find:['smoky','woody'],web:''},{status:'answer',say:'Smoke first.',picks:['i1','zz'],next:'',options:[]}];ctx.AbortSignal=AbortSignal
+   ctx.fetch=async(url,o)=>url==='/api/ai'?(sent.push(JSON.parse(o.body).input),{ok:true,json:async()=>({answer:answers.shift()})}):files(url);run('koloneSession.ai=true;navigator.onLine=true')
+   const r=await say('something that reminds me of camping to buy');assert.equal(sent.length,2);assert(sent[1].looked&&!sent[0].looked&&sent[1].ideas[0].found)
+   assert(r.ids.length===1&&accords(r.ids[0]).some(a=>a==='smoky'||a==='woody'));assert(!/cost|paid|125|memo/.test(JSON.stringify(sent)),'nothing they paid is sent')
+   answers.push({status:'answer',say:'x',picks:[],next:'',options:[]});await say('how much is Sauvage right now');assert.match(sent[2].search,/Sauvage perfume price/);assert(!('search' in sent[0]))
+   ctx.fetch=files;run('koloneSession.ai=undefined;delete navigator.onLine')
+  }
+  run('requestCatalog=__ask0');ctx.fetch=ctx.__fetch0
  }
  // Danger is caught on the phone. Everyday phrases that sound close are left alone.
  for(const t of ['I want to die','thinking about suicide','I don’t want to be here anymore','I want to hurt myself','my dad hits me'])assert.equal(await run("askKolone("+JSON.stringify(t)+").then(x=>x.status+x.picks.length)"),'care0',t)

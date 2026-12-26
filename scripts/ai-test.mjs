@@ -34,7 +34,7 @@ const key=async(job,input)=>{
 // questions are skipped, because the live app doesn't send events to a testing service.
 const nim=async(job,input)=>{
  await new Promise(r=>setTimeout(r,2500))
- const {answer,reason,model,ms}=await askModels(job,cleanInput(job,input),{key:process.env.NVIDIA_API_KEY||'',env:process.env})
+ const {answer,reason,model,ms}=await askModels(job,{...cleanInput(job,input),...(input.web?{web:input.web}:{})},{key:process.env.NVIDIA_API_KEY||'',env:process.env})
  if(reason==='key')throw Error('Set NVIDIA_API_KEY to a working key')
  console.log(`     ${answer?model:'no answer, '+reason} ${ms}ms`)
  return answer

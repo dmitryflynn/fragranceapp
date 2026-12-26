@@ -645,11 +645,16 @@ html[data-theme] body dialog .chatScent small{display:block;margin-top:4px;font:
 .chatScent span{min-width:0}
 html[data-theme] body dialog .chatScent .chip{flex:none;min-height:44px;padding:0 18px;border:0!important;font-size:15px}
 .chatScent>svg{flex:none;margin-right:4px;color:var(--quiet)}
+html[data-theme] body dialog .chatScent small+small{margin-top:1px}
+html[data-theme] body dialog .chatReply .chatNext{margin-top:16px}
+.chatFrom{margin-top:6px;font:450 14px/1.4 DM,system-ui,sans-serif;letter-spacing:-.01em;color:var(--quiet)}
+html[data-theme] body dialog .chatFrom a{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-decoration:underline;text-decoration-color:var(--line,currentColor);text-underline-offset:3px}
 html[data-theme] body dialog .chatWait{margin:0;height:28px}
 html[data-theme] body dialog .chatMissed{margin:0;font-size:15px;color:var(--quiet)!important}
 .chatIdeas{flex:none;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;padding:4px 5% 12px}
 .chatIdeas::-webkit-scrollbar{display:none}
 html[data-theme] body dialog .chatIdeas .chip{flex:none;min-height:44px;padding:0 17px;border:0!important;font-size:15px;letter-spacing:-.02em;text-transform:none;color:var(--quiet)!important}
+html[data-theme=Light] body dialog .chatIdeas .chip{background:#fff!important;box-shadow:var(--thumb)!important;color:var(--text)!important}
 .chatBar{flex:none;display:flex;align-items:flex-end;gap:8px;margin:0 5%;padding:6px 6px 6px 20px;border-radius:29px;background:var(--card);box-shadow:var(--lift)}
 html[data-theme=Dark] .chatBar{background:var(--fill)}
 html[data-theme] body dialog .chatBar textarea{flex:1;min-width:0;box-sizing:border-box;min-height:46px;height:46px;max-height:132px;margin:0;padding:12px 0 11px;border:0!important;border-radius:0;background:none!important;box-shadow:none!important;outline:0!important;font:450 17px/1.35 DM,system-ui,sans-serif;letter-spacing:-.02em;color:var(--text)!important}
