@@ -14,12 +14,8 @@ function personalPage(){
  const bottles=state.Shelf.map(i=>map[i]).filter(Boolean)
  const top=ranking(bottles.flatMap(r=>r[7])).slice(0,5)
  const rated=ratedIds()
- return `<section class=collector>
- <div class=coverphoto><button class=pencil aria-label="Edit profile" onclick="editCollector()"><svg viewBox="0 0 24 24" width="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4"/></svg></button>
- <div class=monogram>${state.name?esc(state.name.trim().split(/\s+/).slice(0,2).map(v=>v[0]).join('').toUpperCase()):'<img src="icon.svg" alt="" width=64>'}</div>
- <h1>${esc(state.name||'My profile')}</h1></div>
- <div class=metrics>${[['Shelf',bottles.length],['Wishlist',state.Wishlist.length],['Rated',rated.length]].map(([k,n])=>`<button onclick="${k==='Rated'?'showRatings()':"go('"+k+"')"}"><strong>${n}</strong>${k}</button>`).join('')}</div>
- </section>
+ return `<section class=me><h1>${esc(state.name||'My profile')}</h1><button class="circle pencil" aria-label="Edit profile" onclick="editCollector()"><svg viewBox="0 0 24 24" width="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden=true><path d="M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4"/></svg></button>
+ <p>${[['Shelf',bottles.length,bottles.length===1?'bottle':'bottles'],['Rated',rated.length,'rated'],...state.Wishlist.length?[['Wishlist',state.Wishlist.length,'wanted']]:[]].map(([k,n,text])=>`<button onclick="${k==='Rated'?'showRatings()':"go('"+k+"')"}"><b>${n}</b> ${text}</button>`).join('')}</p></section>
  <div class=profileTabs role=group aria-label="Profile sections">${['Taste','Activity'].map(k=>`<button aria-pressed="${profileSection===k}" onclick="viewSection(this.textContent)">${k}</button>`).join('')}</div>
  <div data-section=Taste ${profileSection==='Taste'?'':'hidden'}>${tasteLead()}
  ${top.length?`<section class=analysis><h2>On your shelf</h2>${top.map(([a,n])=>`<button class=bar onclick="followNote(this.firstElementChild.textContent,true)"><span>${esc(a)}</span><i><b style="width:${100*n/bottles.length}%;--shade:${accordShade(a)}"></b></i><strong>${n===bottles.length?'All':n} of ${bottles.length}</strong></button>`).join('')}</section>`:''}

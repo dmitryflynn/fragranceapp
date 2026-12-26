@@ -24,7 +24,7 @@ function showHouse(name){
  const dates=[...new Set(years)].sort((a,b)=>a-b)
  const counts=['Shelf','Wishlist'].map(k=>houseView.filter(r=>state[k].includes(r[8])).length)
  el.innerHTML=`<div class="metrics">${[[houseView.length,'Catalog'],[counts[0],'On shelf'],[counts[1],'Wishlist']].map(([n,k],i)=>`<button onclick="houseFilter(${i})"><strong>${n}</strong>${k}</button>`).join('')}</div>
- <section class=analysis><h2>House signature</h2><p>${dates.length?'Listed releases · '+dates[0]+(dates.length>1?' – '+dates.at(-1):''):''}</p>
+ <section class=analysis><h2>House signature</h2>${dates.length?`<p>Releases from ${dates[0]}${dates.length>1?' to '+dates.at(-1):''}</p>`:''}
  <div class="chips wrap">${d.accords.map(v=>`<button class=chip onclick="houseSearch(this.textContent)">${esc(v)}</button>`).join('')}</div>
  ${d.notes.length?`<small>Most listed notes</small><div class=ingredients>${d.notes.map(noteTile).join('').replaceAll('browseIngredient','houseSearch')}</div>`:''}
  ${d.noses.length?`<small>Featured perfumers</small><p>${esc(d.noses.join(' · '))}</p>`:''}</section>
@@ -85,9 +85,8 @@ function journal(){
  const log=state.wears||[]
  const top=ranking(log.map(x=>x.id))[0]
  const line=(x,i)=>`<div class=wearItem><button type=button onclick="openWear(${i})">${map[x.id]?bottleImage(x.id,map[x.id]):''}<span><strong>${esc(x.name)}</strong><small>${dayLabel(x.day)}</small>${premiumVisible()&&x.memo?`<em>${esc(x.memo)}</em>`:''}</span></button></div>`
- const scents=new Set(log.map(x=>x.id)).size,best=top?.[1]>1&&map[top[0]]
- return `${log.length?`<div class=statRow><div class=stat><span>Wears</span><p class=bigNumber>${log.length}</p></div><div class=stat><span>${scents===1?'Scent':'Scents'}</span><p class=bigNumber>${scents}</p></div></div>
- ${best?`<button class=mostWorn onclick="openItem('${top[0]}')">${bottleImage(top[0],best)}<span><small>Most worn</small><strong>${esc(best[0])}</strong><small>${top[1]} wears</small></span>${icon('right',18)}</button>`:''}`:''}<section class="analysis diary"><div class=row><h2>Wear diary</h2>${state.Shelf.length||state.Samples.length?'<button class=link onclick="openLogger()">Add</button>':''}</div>${log.length?`${log.slice(0,3).map(line).join('')}${log.length>3?`<details><summary>Earlier wears</summary>${log.length>12?'<input type=search class=diarySearch aria-label="Search your diary" placeholder="Search your diary" autocomplete=off oninput="searchDiary(this)">':''}${log.slice(3).map((x,i)=>line(x,i+3)).join('')}</details>`:''}`:'<p>Tap “Wear today” on a fragrance to start your diary.</p>'}</section>`
+ const best=top?.[1]>1&&map[top[0]]
+ return `${log.length?`${best?`<button class=mostWorn onclick="openItem('${top[0]}')">${bottleImage(top[0],best)}<span><small>Most worn</small><strong>${esc(best[0])}</strong><small>${top[1]} wears</small></span>${icon('right',18)}</button>`:''}`:''}<section class="analysis diary"><div class=row><h2>Wear diary${log.length?` <small>${log.length}</small>`:''}</h2>${state.Shelf.length||state.Samples.length?'<button class=link onclick="openLogger()">Add</button>':''}</div>${log.length?`${log.slice(0,3).map(line).join('')}${log.length>3?`<details><summary>Earlier wears</summary>${log.length>12?'<input type=search class=diarySearch aria-label="Search your diary" placeholder="Search your diary" autocomplete=off oninput="searchDiary(this)">':''}${log.slice(3).map((x,i)=>line(x,i+3)).join('')}</details>`:''}`:'<p>Tap “Wear today” on a fragrance to start your diary.</p>'}</section>`
 }
 // Finds a scent, brand, date or memory. Rows are hidden, not redrawn, so typing stays quick.
 function searchDiary(input){

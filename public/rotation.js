@@ -1,6 +1,7 @@
 
 let storeSort='Recent',storeQuery='',rotationIndex=0
-const dollars=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n)
+// Whole amounts drop the cents.
+const dollars=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:Math.round(n*100)%100?2:0}).format(n)
 // Reminders ask "what if it is cool tomorrow?" by setting this for one call.
 let plannedDay=null
 // Sum of nightly answers per scent, newest first in weight. An answer given in the
@@ -36,11 +37,14 @@ function rotationCard(){
  if(!items.length)return ''
  const done=items.filter(x=>x.days===0)
  const {id,days,reason}=items[rotationIndex%items.length],r=map[id]
- return `<section id=rotation><div class=row><h2>What to wear</h2>${reminderBell()}${items.length>1?`<button class="link anotherPick" onclick="rotationIndex++;updateRotation()">Another pick ${icon('again',15)}</button>`:''}</div>
- ${contextPicker()}<button class=rotpick onclick="openItem('${id}')">${bottleImage(id,r)}<span>${scentRef(r)}<p>${esc(reason)}</p></span></button>
- <button class="pill wide" onclick="logWear('${id}')">${days===0?'Worn today · Undo':'Wear today'}</button>
- ${done.length&&days!==0?`<button class=logged onclick="go('Profile')">Worn today · ${done.map(x=>inlineScent(map[x.id])).join(', ')} ${icon('right',18)}</button>`:''}${askLine()}</section>`
+ return `<section id=rotation>${wearPhoto(id)}<div class=wearTop><h2>What to wear</h2><span>${reminderBell()}${items.length>1?`<button type=button class=bell aria-label="Another pick" onclick="rotationIndex++;updateRotation()">${icon('again',19)}</button>`:''}</span></div>
+ <div class=wearBody><button class=wearName onclick="openItem('${id}')">${brandRef(r[1])}${scentTitle(r[0],r[1])}<p>${esc(reason)}</p></button>
+ ${contextPicker()}<button class="pill wide" onclick="logWear('${id}')">${days===0?'Worn today · Undo':'Wear today'}</button>
+ ${done.length&&days!==0?`<button class=logged onclick="go('Profile')">Worn today · ${done.map(x=>inlineScent(map[x.id])).join(', ')} ${icon('right',18)}</button>`:''}${askLine()}</div></section>`
 }
+// The bottle of the day fills the top of the card. The name under it says the same thing
+// to a screen reader, so the photo is skipped there.
+const wearPhoto=id=>`<button class=wearPhoto tabindex=-1 aria-hidden=true onclick="openItem('${id}')">${bottleImage(id,map[id])}</button>`
 // The card is missing until the first bottle is on the shelf, so there may be nothing to replace.
 function updateRotation(){ const card=$('#rotation');if(card)card.outerHTML=rotationCard() }
 // ---------- How much is left ----------

@@ -60,15 +60,84 @@ function go(p,list='Shelf'){if(p==='Add'){addTo=list;if(!['Add','Custom'].includ
  if(p==='Profile'&&page!=='Settings')profileSection='Taste'
  if(p==='Custom'){if(page!=='Custom')customFrom=page}else{customName='';customSearch=null}
   browseAll=false;rotationIndex=0;offset=0;storeQuery='';storeSort='Recent';compareId="";deck=null;slide=0;exactNote="";pending++;trail=[];page=p;detail=q=family=gender=season='';limit=30;render();scrollTo(0,0);enter()}
+// The bottle someone taps grows into its page, and shrinks back into its place on the way
+// out. The new photo starts exactly where the old one stood and moves home, so there is
+// only ever one bottle on screen. The rest of the page fades in around it. Browser view
+// transitions would be shorter, but Safari's engine drops the new picture part-way.
+let pressed=null
+document.addEventListener('pointerdown',e=>{pressed={el:e.target.closest?.('button'),at:Date.now()}},{passive:true,capture:true})
+const onScreen=el=>{const r=el?.getBoundingClientRect();return !!r&&r.width>0&&r.bottom>60&&r.top<innerHeight-40}
+function pressedPhoto(){
+ const el=pressed&&Date.now()-pressed.at<2500&&pressed.el?.isConnected&&pressed.el.querySelector('.art.bottle')
+ return el&&onScreen(el)?el:null
+}
+function grow(from,to,change){
+ // Where the bottle itself is, not the empty space its picture is fitted into.
+ const place=(el,shape)=>{
+  const img=el.querySelector('img')
+  if(!img)return null
+  const r=img.getBoundingClientRect(),ratio=shape||img.naturalWidth/img.naturalHeight
+  if(!ratio||!r.height)return null
+  const height=Math.min(r.height,r.width/ratio),down=parseFloat(getComputedStyle(img).objectPosition.split(' ')[1])
+  return {photo:img,ratio,wash:['--wash','--halo','--ink-wash'].map(k=>[k,getComputedStyle(el).getPropertyValue(k)]),box:el.getBoundingClientRect(),img:{left:r.left,width:r.width,top:r.top+(r.height-height)*(Number.isFinite(down)?down:50)/100,height},round:parseFloat(getComputedStyle(el).borderRadius)||0}
+ }
+ const old=from&&onScreen(from)&&from.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&place(from)
+ if(change()===false)return
+ const target=old&&[...document.querySelectorAll(to)].find(onScreen),now=target&&place(target,old.ratio)
+ if(!now)return enter()
+ // Anything that would cut the photo off on its way opens up for a moment. A list that
+ // scrolls sideways can't, so those keep the plain fade.
+ const holders=[]
+ for(let el=target.parentElement;el&&el!==main;el=el.parentElement){
+  if(getComputedStyle(el).overflowX==='visible')continue
+  if(el.scrollWidth>el.clientWidth+1)return enter()
+  holders.push(el)
+ }
+ gsap.killTweensOf(main);gsap.set(main,{clearProps:'transform,opacity'})
+ const scale=old.img.height/now.img.height,middle=r=>[r.left+r.width/2,r.top+r.height/2],[ox,oy]=middle(old.img),[nx,ny]=middle(now.img),[bx,by]=middle(now.box)
+ // Scaling happens around the middle of the photo's box, which is not the middle of the bottle.
+ const x=ox-bx-(nx-bx)*scale,y=oy-by-(ny-by)*scale
+ // Show only as much of the new photo as the old one showed.
+ const cut=edge=>Math.max(0,edge/scale)+'px',left=bx+x-now.box.width*scale/2,top=by+y-now.box.height*scale/2
+ const start=`inset(${cut(old.box.top-top)} ${cut(left+now.box.width*scale-old.box.right)} ${cut(top+now.box.height*scale-old.box.bottom)} ${cut(old.box.left-left)} round ${old.round/scale}px)`
+ const moving={duration:460,easing:'cubic-bezier(.32,.72,0,1)'}
+ // The page uses a larger copy of the photo. Until it arrives, the one already seen stands in.
+ if(!now.photo.complete||!now.photo.naturalWidth){
+  const stand=old.photo.cloneNode();stand.removeAttribute('onload');stand.removeAttribute('onerror');stand.alt='';stand.style.opacity='1'
+  target.prepend(stand)
+  const gone=()=>setTimeout(()=>stand.remove(),220)
+  now.photo.addEventListener('load',gone,{once:true});now.photo.addEventListener('error',gone,{once:true})
+ }
+ for(const [name,value] of old.wash)if(value&&!getComputedStyle(target).getPropertyValue(name))target.style.setProperty(name,value)
+ const kept=[target,...holders].map(el=>[el,el.style.cssText])
+ for(const el of holders)el.style.overflow='visible'
+ for(let el=target;el&&el!==main;el=el.parentElement){
+  if(getComputedStyle(el).position==='static')continue
+  if(el!==target&&!holders.includes(el))kept.push([el,el.style.cssText])
+  el.style.zIndex='2' // Above the page, below the logo.
+ }
+ for(let el=target;el&&el!==main;el=el.parentElement)for(const other of el.parentElement.children)if(other!==el)other.animate([{opacity:0},{opacity:1}],{duration:340,easing:'ease-out'})
+ const tidy=()=>{for(const [el,css] of kept)el.style.cssText=css}
+ target.animate([{transform:`translate(${x}px,${y}px) scale(${scale})`,clipPath:start},{transform:'none',clipPath:`inset(0px 0px 0px 0px round ${now.round}px)`}],moving).finished.then(tidy,tidy)
+}
 async function openItem(id){
  if(compareId&&!detail)return compareTo(id)
  let ticket=++pending
  try{await loadRow(id)}catch{message('Could not load this scent. Check your connection.');return}
  if(ticket!==pending)return
- trail.push([detail,scrollY,detailSection]);detailSection='Scent';detail=id;render();main.focus({preventScroll:true});scrollTo(0,0);enter()
+ grow(pressedPhoto(),'.portrait .art.bottle',()=>{
+  if(ticket!==pending)return false
+  trail.push([detail,scrollY,detailSection]);detailSection='Scent';detail=id;render();main.focus({preventScroll:true});scrollTo(0,0)
+ })
 }
 let customFrom='Shelf'
-function back(){if(['Settings','Friends'].includes(page)&&!detail)return returnProfile();if(page==='Custom'&&!detail)return leaveCustom();if(page==='Add'&&!detail)return go(addFrom);pending++;let [id,y,section='Scent']=trail.pop()||['',0];detailSection=section;detail=id;if(!id&&['Discover','Add'].includes(page))offset=y;render();scrollTo(0,y);enter()}
+function back(){if(['Settings','Friends'].includes(page)&&!detail)return returnProfile();if(page==='Custom'&&!detail)return leaveCustom();if(page==='Add'&&!detail)return go(addFrom)
+ const from=detail,ticket=++pending
+ grow($('.portrait .art.bottle'),`[onclick*="openItem('${from}')"] .art.bottle`,()=>{
+  if(ticket!==pending)return false
+  let [id,y,section='Scent']=trail.pop()||['',0];detailSection=section;detail=id;if(!id&&['Discover','Add'].includes(page))offset=y;render();scrollTo(0,y)
+ })
+}
 function preview(r,why=''){
  const id=r[8],owned=state.Shelf.includes(id)
  const meta=[r[9],r[2]].filter(Boolean).join(' · ')
@@ -107,7 +176,7 @@ function results(){
  searchTimer=setTimeout(()=>{if(!host.isConnected||$('.directory[open]'))return
  ask({mode:'search',skip:compareId,exactNote,q,family,gender,season,start:limit-30},d=>{
  if(d.error){host.innerHTML='<button class=chip onclick="results()">Retry search</button>';return}
- host.innerHTML=`<p role=status aria-live=polite class=muted>${d.count?`${d.count.toLocaleString()} fragrance${d.count===1?'':'s'} · ${limit-29}–${Math.min(limit,d.count)}${[gender,season].filter(Boolean).map(v=>' · '+v[0].toUpperCase()+v.slice(1)).join('')}`:'No matches. Check the spelling, or add it yourself.'}</p>${brandHit(d.out)}${d.out.map(r=>page==='Add'?addRow(r):preview(r)).join('')}<div class="row section">${limit>30?'<button class=chip onclick="paginate(-30)">Previous</button>':''}${limit<d.count?'<button class=pill onclick="paginate(30)">Next 30</button>':''}</div>${!d.count&&page!=='Add'?manual():''}`
+ host.innerHTML=`<p role=status aria-live=polite class=muted>${d.count?`${d.count.toLocaleString()} fragrance${d.count===1?'':'s'}${limit>30?` · ${limit-29} to ${Math.min(limit,d.count)}`:''}${[gender,season].filter(Boolean).map(v=>' · '+v[0].toUpperCase()+v.slice(1)).join('')}`:'No matches. Check the spelling, or add it yourself.'}</p>${brandHit(d.out)}${d.out.map(r=>page==='Add'?addRow(r):preview(r)).join('')}<div class="row section">${limit>30?'<button class=chip onclick="paginate(-30)">Previous</button>':''}${limit<d.count?'<button class=pill onclick="paginate(30)">Next 30</button>':''}</div>${!d.count&&page!=='Add'?manual():''}`
  if(!d.count)$('#presets [onclick^=saveFilter]')?.remove() // Nothing worth saving.
  if(offset){scrollTo(0,offset);offset=0}
  })
