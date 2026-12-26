@@ -6,7 +6,7 @@
 2. **One idea per card.** A heading, one thing to read, at most one main button.
 3. **Plain labels.** Sentence case, 14px, gray. No small capitals.
 4. **Big numbers, small units.** Use `bigNumber`, with the unit in `<small>`.
-5. **Color means something.** It belongs to photos and accord bars (`accordShade` in `public/detail.js`). Buttons stay black, white and gray, or pale blue in dark mode.
+5. **Color means something.** It belongs to photos and accord bars (`accordShade` in `public/detail.js`). Buttons are never blue. The main one is near black in light mode and soft white in dark (`--selected`). A choice already made, like Sample ✓, stays gray beside it.
 6. **Quiet buttons** (`chip`) are white on the page and gray inside a card, so they always show.
 7. **Motion is small.** Bars fill once. Cards give slightly under a finger. All of it stops when the phone asks for less motion.
 8. **The background runs to the very top of the phone**, behind the clock. iPhone decides this when the icon is added, from a tag set in `public/index.html` and `vercel/install.mjs`. Anything pinned to the top needs `env(safe-area-inset-top)`.
