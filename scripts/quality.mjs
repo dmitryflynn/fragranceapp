@@ -233,7 +233,7 @@ for(const [saved,system,expected] of [['Dark',false,'Dark'],['Light',true,'Light
  vm.runInNewContext(startup,{document:{documentElement:root,querySelector:()=>meta},
   localStorage:{getItem(){if(saved==='denied')throw Error();return saved}},matchMedia:()=>({matches:system})})
  assert.equal(root.dataset.theme,expected)
- assert.equal(meta.content,expected==='Dark'?'#0c1014':'#f6fbff')
+ assert.equal(meta.content,expected==='Dark'?'#14202b':'#dcecfb')
 }
 assert.match(run("family='woody';browse()"),/aria-pressed="true" data-family="woody"/)
 assert.match(run("profile()"),/dialog id=settings aria-labelledby=profileTitle/)
@@ -657,6 +657,16 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  for(const [lean,sign] of [['lighter',-1],['bolder',1]])for(const than of ['472','6458','3865']){
   ctx.__l={lean,than};const found=JSON.parse(await run("askKolone('dinner',__l).then(x=>JSON.stringify(x.picks))"))
   assert(found.every(p=>p.id!==than&&run(`heft(map['${p.id}'])-heft(map['${than}'])`)*sign>0),lean+' than '+than)
+ }
+ // The conversation without the AI. It picks, changes its mind, moves on, and admits what it
+ // can't answer. Nothing repeats and nothing outside the shelf is offered to wear.
+ {
+  const say=async(...said)=>{ctx.__t=said.map((x,i)=>typeof x==='string'?{who:i%2?'kolone':'you',text:x}:x);return JSON.parse(await run("answerTalk(__t).then(JSON.stringify)"))}
+  const one=await say('dinner tonight');assert(one.ids.length===1&&run('state.Shelf').includes(one.ids[0])&&one.say)
+  const more=await say('dinner tonight',{who:'kolone',text:'x',ids:one.ids},'something else');assert(!more.ids.includes(one.ids[0]))
+  for(const q of ['what does eau de parfum mean?','how do I layer'])assert.deepEqual((await say(q)).ids,[])
+  assert.equal((await say('dinner',{who:'kolone',text:'x',ids:one.ids},'I want to die')).status,'care')
+  assert((await say('dinner',{who:'kolone',text:'x',ids:one.ids},'why')).say)
  }
  // Danger is caught on the phone. Everyday phrases that sound close are left alone.
  for(const t of ['I want to die','thinking about suicide','I don’t want to be here anymore','I want to hurt myself','my dad hits me'])assert.equal(await run("askKolone("+JSON.stringify(t)+").then(x=>x.status+x.picks.length)"),'care0',t)

@@ -18,8 +18,8 @@ export const lineup=(job,env={})=>job==='scan'
  :[env.NVIDIA_MODEL||'nvidia/nemotron-3.5-lightning-30b-a3b','minimaxai/minimax-m3.1-flash']
 // Milliseconds. If the first model hasn't answered by `backup`, the second starts too and
 // the first good answer wins. At `stop` the app gives up and uses its own rules.
-const pace={ask:{backup:3500,stop:8000},buy:{backup:3000,stop:6500},layer:{backup:3000,stop:6500},letter:{backup:12000,stop:25000},scan:{backup:14000,stop:30000}}
-const room={ask:700,buy:300,layer:300,letter:900,scan:1200}
+const pace={ask:{backup:3500,stop:8000},chat:{backup:4000,stop:11000},buy:{backup:3000,stop:6500},layer:{backup:3000,stop:6500},letter:{backup:12000,stop:25000},scan:{backup:14000,stop:30000}}
+const room={ask:700,chat:500,buy:300,layer:300,letter:900,scan:1200}
 
 // ---------- What may be sent ----------
 // The browser's message is never passed on as it is. Only these fields are copied, and
@@ -29,14 +29,19 @@ const list=(v,most,each)=>Array.isArray(v)?v.slice(0,most).map(each).filter(Bool
 const tidy=o=>Object.fromEntries(Object.entries(o).filter(([,v])=>v!==undefined&&v!==''&&!(Array.isArray(v)&&!v.length)))
 const count=v=>Number.isInteger(v)&&v>=0&&v<100000?v:undefined
 const scent=v=>v&&typeof v==='object'&&words(v.name,140)?tidy({
- id:/^b\d{1,2}$/.test(v.id)?v.id:undefined,name:words(v.name,140),brand:words(v.brand,140),
+ id:/^[bi]\d{1,2}$/.test(v.id)?v.id:undefined,name:words(v.name,140),brand:words(v.brand,140),
  leans:list(v.leans,5,a=>words(a,40)),notes:list(v.notes,8,a=>words(a,40)),
- stars:v.stars>=1&&v.stars<=5?count(v.stars):undefined,lastWorn:words(v.lastWorn,30),suits:list(v.suits,4,a=>words(a,40))
+ stars:v.stars>=1&&v.stars<=5?count(v.stars):undefined,lastWorn:words(v.lastWorn,30),suits:list(v.suits,4,a=>words(a,40)),wears:count(v.wears),note:words(v.note,30),asked:v.asked===true||undefined
 }):null
 const shape={
  ask(v){
   const bottles=list(v.bottles,16,scent).filter(b=>b.id)
   return bottles.length?tidy({plan:words(v.plan,160),now:tidy({day:words(v.now?.day,12),time:words(v.now?.time,12),weather:words(v.now?.weather,20)}),lean:['lighter','bolder'].includes(v.lean)?v.lean:undefined,than:words(v.than,140),bottles}):null
+ },
+ // The last few turns only. The customer always has the last word.
+ chat(v){
+  const turns=list(v.turns,12,t=>['you','kolone'].includes(t?.who)&&words(t.text,1)?{who:t.who,text:words(t.text,t.who==='you'?240:520)}:null),bottles=list(v.bottles,24,scent).filter(b=>b.id?.[0]==='b')
+  return turns.at(-1)?.who==='you'&&bottles.length?tidy({turns,now:tidy({day:words(v.now?.day,12),time:words(v.now?.time,12),weather:words(v.now?.weather,20)}),taste:tidy({likes:list(v.taste?.likes,6,a=>words(a,40)),avoids:list(v.taste?.avoids,6,a=>words(a,40))}),bottles,ideas:list(v.ideas,8,scent).filter(b=>b.id?.[0]==='i')}):null
  },
  buy(v){
   const s=scent(v.scent),f=v.facts||{}
@@ -70,7 +75,7 @@ const simple=new Set()
 async function one(model,job,input,key,signal,send){
  const system=systemPrompt(job)+'\nThe schema: '+JSON.stringify(schemas[job])
  const user=job==='scan'?[{type:'text',text:'Read the bottles in this photo.'},{type:'image_url',image_url:{url:input.photo}}]:userMessage(input)
- const body={model,messages:[{role:'system',content:system},{role:'user',content:user}],max_tokens:room[job],temperature:job==='letter'?.6:.3,stream:false}
+ const body={model,messages:[{role:'system',content:system},{role:'user',content:user}],max_tokens:room[job],temperature:job==='letter'?.6:job==='chat'?.5:.3,stream:false}
  const extra={response_format:{type:'json_schema',json_schema:{name:job,schema:schemas[job]}},...(model.startsWith('nvidia/')?{chat_template_kwargs:{enable_thinking:false}}:{})}
  const post=b=>send(endpoint,{method:'POST',signal,headers:{'Content-Type':'application/json',Accept:'application/json',Authorization:'Bearer '+key},body:JSON.stringify(b)})
  let r=await post(simple.has(model)?{...body,max_tokens:body.max_tokens+1200}:{...body,...extra})

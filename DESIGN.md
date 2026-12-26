@@ -9,6 +9,7 @@
 5. **Color means something.** It belongs to photos and accord bars (`accordShade` in `public/detail.js`). Buttons stay black, white and gray, or pale blue in dark mode.
 6. **Quiet buttons** (`chip`) are white on the page and gray inside a card, so they always show.
 7. **Motion is small.** Bars fill once. Cards give slightly under a finger. All of it stops when the phone asks for less motion.
-8. **Premium stays quiet** until it is opened. See `PREMIUM.md`.
+8. **The top edge is one flat color** (`--sky-top`). iPhone paints the strip behind the clock itself, and `tintTop()` keeps it matching. Never put a corner glow or a photo against the top.
+9. **Premium stays quiet** until it is opened. See `PREMIUM.md`.
 
 To add a new kind of card, add its class to the first list in `calm.css`.
