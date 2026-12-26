@@ -42,10 +42,10 @@ html[data-theme=Dark]{--icon:#a7bdce;color-scheme:dark;background:#0c1014;--text
 [data-theme=Dark] :is(h1,h2,h3,button,summary,.brandRef,.refText,.fragrance-name,.ledger,.houseLink,.ingredient,.link,.accordLine,.seasonGrid .ideal,.detailHeading small,.seasonGrid>div,.tier small,.eyebrow,label,.facts strong,.fact){color:var(--text)!important}
 [data-theme=Dark] :is(p,small,.muted,.rowMeta,.personal span,.accordLine svg,.analysis p,.wear,.bar strong){color:var(--quiet)!important}
 [data-theme=Dark] :is(.chip,.circle,.wishAction,.heart,input,textarea,.monogram){background:var(--control)!important;color:var(--text)!important;border-color:#ffffff17!important;box-shadow:none}
-[data-theme=Dark] :is(.pill,.chip.active,.onShelf){background:#b9e2ff!important;color:#102438!important}
+[data-theme=Dark] :is(.pill,.chip.active,.onShelf){background:var(--selected)!important;color:var(--selected-ink)!important}
 [data-theme=Dark] nav>div{background:#15212bf2;box-shadow:0 4px 28px #0006;border:1px solid #ffffff20}
-[data-theme=Dark] nav button.on,[data-theme=Dark] nav button.on span{color:#0f2438!important}
-[data-theme=Dark] nav button[aria-label=Add] span:first-of-type{background:#eff7fd;color:#132536}
+[data-theme=Dark] nav button.on,[data-theme=Dark] nav button.on span{color:var(--text)!important}
+[data-theme=Dark] nav button[aria-label=Add] span:first-of-type{background:var(--selected);color:var(--selected-ink)}
 [data-theme=Dark] .tileImage .cardMark{color:#142736}
 [data-theme=Dark] :is(.accordLine .track,.bar i){background:#344959}
 [data-theme=Dark] :is(.accordLine .track i,.bar i b){background:#b6d6f0}
@@ -69,7 +69,7 @@ html[data-theme=Dark]{--icon:#a7bdce;color-scheme:dark;background:#0c1014;--text
 }
 :root[data-theme=Dark]{
  --chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 8 5 5 5-5' stroke='%23c4deed' stroke-width='2.3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
- --control:#202a34;--control-line:#deefff21;--selected:#b9e2ff;--selected-ink:#12283b
+ --control:#202a34;--control-line:#deefff21;--selected:#f1f2f3;--selected-ink:#10161c
 }
 html body :is(main,dialog) select,html body main :is(.filters,.sortbar,.conditions,.signal,.analysis,.house) select{
  -webkit-appearance:none;appearance:none;cursor:pointer;
@@ -163,7 +163,7 @@ html[data-theme=Dark] :is(.finder,.conditions,.sortbar,.signal,.analysis) :is(se
 html[data-theme=Dark] .finder{background:#0c1014}
 html[data-theme=Dark] :is(.finder,dialog) :is(input,textarea){border:1px solid #839bb0!important}
 html[data-theme=Dark] .chip[aria-pressed=true]{background:var(--selected)!important;color:var(--selected-ink)!important}
-html[data-theme=Dark] :focus-visible{outline:2px solid #a9dbff;outline-offset:2px}
+html[data-theme=Dark] :focus-visible{outline:2px solid var(--selected);outline-offset:2px}
 html body :is(.circle,.link,.personal button,.phototools button,.close,.steps button){min-height:44px;min-width:44px}
 html body .analysis input[type=checkbox]{min-height:0;width:24px;height:24px;accent-color:#5586ab}
 html body .analysis label:has(input[type=checkbox]){display:flex;align-items:center;gap:10px;min-height:44px}
@@ -250,7 +250,7 @@ html[data-theme=Dark] .monthCard{background:linear-gradient(135deg,#1c3244,#1521
 .monthly>details{margin:0}
 .monthly>details summary{padding:13px 0}
 @media(max-width:355px){body dialog.lens[open]{padding:17px}.lensHead{gap:9px;grid-template-columns:48px minmax(0,1fr) 44px}.lensArt,.lensArt .notePhoto{width:48px;height:48px}.monthCard{padding:15px}}
-html[data-theme=Dark] body .monthly :is(.reportAction){color:#112838!important;background:#bfE4ff}
+html[data-theme=Dark] body .monthly :is(.reportAction){color:var(--selected-ink)!important;background:var(--selected)}
 .monthly :is(.gapLink) small{text-transform:none;letter-spacing:normal}
 
 /* Collector navigation and device preferences */
@@ -267,10 +267,10 @@ body[data-page=Settings] header .circle.return{left:0;right:auto}
 .hapticRow small{display:block;margin-top:4px;color:#425a6a;font:400 .86rem/1.35 DM,system-ui,sans-serif;text-transform:none;letter-spacing:normal}
 .hapticRow i{display:block;flex:none;width:48px;height:28px;border-radius:16px;background:#728392;padding:3px;box-sizing:border-box}
 .hapticRow i:after{content:'';display:block;width:22px;height:22px;background:white;box-shadow:0 1px 3px #0002;border-radius:50%}
-.hapticRow[aria-checked=true] i{background:#106d99}
+.hapticRow[aria-checked=true] i{background:#152d3e}
 .hapticRow[aria-checked=true] i:after{transform:translateX(20px)}
-html[data-theme=Dark] .hapticRow[aria-checked=true] i{background:#a4dcff}
-html[data-theme=Dark] .hapticRow[aria-checked=true] i:after{background:#112838}
+html[data-theme=Dark] .hapticRow[aria-checked=true] i{background:var(--selected)}
+html[data-theme=Dark] .hapticRow[aria-checked=true] i:after{background:var(--selected-ink)}
 @media(prefers-reduced-motion:no-preference){.hapticRow i:after{transition:transform .16s ease}}
 
 /* Fragrance detail and first-run setup */
@@ -309,12 +309,12 @@ html body .joinFlow select{font-size:16px}
 .joinFlow .notePhoto{display:block;width:clamp(74px,21vw,96px);height:auto;aspect-ratio:1;object-fit:cover;border-radius:50%}
 .joinFlow strong{font-size:1rem;line-height:1.2;text-transform:capitalize;font-weight:600;letter-spacing:-.025em;overflow-wrap:anywhere}
 .joinFlow .joinBody{background:transparent}
-.joinFamily[aria-pressed=true],.joinNote:has([aria-pressed=true]){border-color:#6598bd;box-shadow:0 0 0 1px #6598bd;background:var(--tint)}
+.joinFamily[aria-pressed=true],.joinNote:has([aria-pressed=true]){border-color:var(--selected);box-shadow:0 0 0 1px var(--selected);background:var(--tint)}
 .joinFamily[aria-pressed=true]:after,.notePick[aria-pressed=true]:after{content:'✓';position:absolute;right:8px;top:8px;border-radius:50%;background:#173348;color:white;width:25px;line-height:25px;font-size:15px}
 .noteVotes{display:grid;grid-template-columns:1fr 1fr;margin:0 5px 6px;gap:2px}
 .noteVotes button{min-height:44px;font-size:.84rem;padding:3px 0;border-radius:16px;text-align:center;overflow-wrap:anywhere;background:var(--tint)}
 html body .noteVotes button[aria-pressed=true]{background:#163349!important;color:white!important;font-weight:700}
-html[data-theme=Dark] body .noteVotes button[aria-pressed=true]{background:#cceaff!important;color:#10222f!important}
+html[data-theme=Dark] body .noteVotes button[aria-pressed=true]{background:var(--selected)!important;color:var(--selected-ink)!important}
 .noteVotes button[aria-pressed=true]:before{content:'✓ ';font-size:.7rem}
 .chosenList,.chosenList>span{display:flex;align-items:center;flex-wrap:wrap;gap:8px;text-transform:capitalize}
 .chosenList>span{margin-right:6px}
@@ -413,7 +413,7 @@ html[data-theme=Dark] .house .art.bottle.cut canvas{display:block;position:absol
 .seasonGallery .seasonGrid .ideal{background:var(--tint);border-color:transparent}
 .seasonGallery .seasonGrid [data-level=Best]{background:#132536;color:#fff}
 .seasonGallery .seasonGrid b{font-size:12px;font-weight:600}
-html[data-theme=Dark] .seasonGallery .seasonGrid [data-level=Best]{background:#bfe3ff;color:#0f2130!important}
+html[data-theme=Dark] .seasonGallery .seasonGrid [data-level=Best]{background:var(--selected);color:var(--selected-ink)!important}
 .seasonWhy{margin:16px 0 0}
 .seasonWhy div{display:flex;gap:12px;font-size:14px;line-height:1.45;margin-top:6px}
 .seasonWhy dt{flex:0 0 62px;font-weight:620}
@@ -447,9 +447,9 @@ img[data-trim]{object-fit:cover!important}
 
 /* A solid dock. Blurring the page behind it slowed every scroll and tap. */
 nav>div{background:#f8fcff;border:1px solid #14304b14;box-shadow:0 6px 22px #142f491f}
-nav button.on{background:#d8edff}
+nav button.on{background:#e3e9ee}
 [data-theme=Dark] nav>div{background:#15212b}
-[data-theme=Dark] nav button.on{background:#d8edff}
+[data-theme=Dark] nav button.on{background:#ffffff24}
 nav button{transition:none}
 /* Chips and fields sit on a flat page, so a blur behind them only costs time. */
 .chip:not(.active),input,textarea{backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -583,7 +583,7 @@ html body .leanPick strong{display:block;margin:18px 0 9px;font-weight:600;font-
 .leanChips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 html body .leanChips .chip{min-height:46px;padding:10px 6px;justify-content:center;border:1px solid var(--control-line,#c3d2dd)}
 html body .leanChips .chip[aria-pressed=true]{background:#142d44!important;color:#fff!important}
-html[data-theme=Dark] body .leanChips .chip[aria-pressed=true]{background:#cbe9ff!important;color:#102432!important}
+html[data-theme=Dark] body .leanChips .chip[aria-pressed=true]{background:var(--selected)!important;color:var(--selected-ink)!important}
 html body .leanPick small{display:block;margin-top:8px;text-transform:none;letter-spacing:0;font-weight:400}
 .pickLoading .poster{background:var(--tint)}
 .pickLoading h2{margin:18px 0 26px}
