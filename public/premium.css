@@ -199,12 +199,15 @@ html[data-theme] body .letterCard span{display:flex;align-items:center;gap:7px;m
 /* ---------- Memories ---------- */
 html body .memoLine{display:block;width:100%;min-height:40px;padding:0 0 8px;text-align:left;font-size:15px;line-height:1.4;font-weight:450;color:var(--quiet)!important;overflow-wrap:anywhere}
 .memory textarea{font-family:inherit;width:100%;box-sizing:border-box;font-size:16px;line-height:1.45}
-.memoryCard{display:flex;align-items:center;gap:16px;margin:4px 0 22px;padding:15px;border-radius:23px;background:var(--surface);border:1px solid var(--rule)}
-html body .memoryBottle{flex:none;width:84px;padding:0}
-html body .memoryBottle .bottle{height:98px;border-radius:16px;margin:0}
-.memoryCard div:last-child{min-width:0}
-.memoryCard :is(small,span){color:var(--quiet);text-transform:none;letter-spacing:0;font-size:14px!important}
-html body .memoryCard p{margin:3px 0 4px;font-size:18px;line-height:1.35;letter-spacing:-.025em;overflow-wrap:anywhere;color:var(--text)}
+html body main .memoryCard{margin:0;padding:22px 6px 28px}
+html[data-theme] body main .memoryCard p[class]{margin:0;font:570 clamp(23px,6.7vw,27px)/1.22 DM,system-ui,sans-serif;letter-spacing:-.042em;text-wrap:pretty;overflow-wrap:anywhere;color:var(--text)!important;opacity:1}
+html[data-theme] body main .memoryCard p.medium{font-size:21px;line-height:1.28;letter-spacing:-.034em}
+html[data-theme] body main .memoryCard p.long{font-size:18px;line-height:1.36;font-weight:500;letter-spacing:-.024em}
+html[data-theme] body main .memoryCard :is(button,div:not(.art)){display:flex;align-items:center;gap:12px;min-height:44px;margin-top:14px;padding:0;border:0;background:none;text-align:left;font-size:15px;letter-spacing:-.015em;color:var(--quiet)!important}
+html[data-theme] body main .memoryCard span{color:var(--quiet)!important}
+html[data-theme] body main .memoryCard strong{margin-right:5px;font-weight:570;color:var(--text)}
+html body main .memoryCard .art.bottle{flex:none;width:38px;height:44px;min-height:0;aspect-ratio:auto;margin:0;border-radius:11px}
+html[data-theme=Dark] body main .memoryCard .art.bottle{background:radial-gradient(ellipse at 50% 42%,#f7f9fb,#b6c6d4 90%)}
 
 /* ---------- Adding, the diary and the scent page ---------- */
 .addRow{position:relative}

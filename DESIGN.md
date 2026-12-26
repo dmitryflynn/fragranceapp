@@ -11,5 +11,6 @@
 7. **Motion is small.** Bars fill once. Cards give slightly under a finger. All of it stops when the phone asks for less motion.
 8. **The background runs to the very top of the phone**, behind the clock. iPhone decides this when the icon is added, from a tag set in `public/index.html` and `vercel/install.mjs`. Anything pinned to the top needs `env(safe-area-inset-top)`.
 9. **Premium stays quiet** until it is opened. See `PREMIUM.md`.
+10. **Someone's own words are never small.** A memory sits on the page in large type, with no box.
 
 To add a new kind of card, add its class to the first list in `calm.css`.

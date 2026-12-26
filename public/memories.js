@@ -35,5 +35,8 @@ function memoryCard(){
  const years=Number(localDay().slice(0,4))-Number(w.day.slice(0,4))
  // No photo when the card above already shows this bottle.
  const options=rotationOptions(),shown=wearingNow()?.id??options[rotationIndex%options.length]?.id
- return `<section class=memoryCard>${map[w.id]&&w.id!==shown?`<button type=button class=memoryBottle onclick="openItem('${w.id}')" aria-label="${esc(w.name)}">${bottleImage(w.id,map[w.id])}</button>`:''}<div><small>${years===1?'A year':years+' years'} ago today</small><p>${esc(w.memo)}</p><span>${esc(w.name)}</span></div></section>`
+ const when=(years===1?'A year':years+' years')+' ago today',known=map[w.id]
+ const line=`${known&&w.id!==shown?bottleImage(w.id,known):''}<span><strong>${esc(w.name)}</strong> ${when}</span>`
+ // Their words are the picture, so they sit on the page in large type, with no box.
+ return `<section class=memoryCard aria-label="${when}"><p class="${w.memo.length>150?'long':w.memo.length>80?'medium':''}">${esc(w.memo)}</p>${known?`<button type=button onclick="openItem('${w.id}')">${line}</button>`:`<div>${line}</div>`}</section>`
 }
