@@ -11,7 +11,7 @@ The screens are built and the AI is connected for testing. Payments are not. Onl
 
 ## The look
 
-`premiumRoom()` in `public/premium.js` is the dark room every tool opens in. `words()` swaps the text and `light()` swaps the bottle, or two side by side. Managing, switching, canceling and gifts share one `accountRoom()`, where the member's card stays put and only the words change. The ways in are deliberately quiet. Each is one small line with `premiumMark()`, the O from the logo, in the app's own colors (`premiumDoor`). Ask KOLONE sits inside the wear card on Home and never gets a card of its own. The dark room starts only after a tap.
+`premiumRoom()` in `public/premium.js` is the dark room the Premium tools open in, except Ask KOLONE. `words()` swaps the text and `light()` swaps the bottle, or two side by side. Managing, switching, canceling and gifts share one `accountRoom()`, where the member's card stays put and only the words change. The ways in are deliberately quiet. Each is one small line with `premiumMark()`, the O from the logo, in the app's own colors (`premiumDoor`). Ask KOLONE sits inside the wear card on Home and never gets a card of its own. It opens as a plain chat on the app's own page (`openAsk`), because asking should be as quick as texting. Its ideas are optional and leave after the first message. The dark room starts only after a tap.
 
 ## Try it
 

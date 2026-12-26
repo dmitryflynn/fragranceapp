@@ -259,89 +259,78 @@ function askReason({id,days}){
 // ---------- Ask KOLONE ----------
 // One quiet line inside the wear card on Home. It never gets a card of its own.
 const askLine=()=>premiumVisible()&&state.Shelf.length?`<button type=button class=premiumDoor onclick="openAsk()">${premiumMark(14)}<span>Ask KOLONE</span></button>`:''
-// Tapping an idea asks it. Typing works for anything else.
-const askIdeas=[['Tonight','What should I wear tonight?'],['Work','What should I wear to work?'],['A date','What should I wear on a date?'],['Surprise me','Something I forgot about'],['What to buy next','What should I buy next?'],['My taste','What do I seem to like?']]
-const askGhosts=['what to wear tonight','what I’m missing','what to buy next','why I like amber','what to layer']
+// Ideas for someone who doesn't know what to type. They sit above the text box until the
+// first message, and nobody has to use them.
+const askIdeas=['What should I wear tonight?','What should I buy next?','What do I seem to like?','Pick something I forgot about']
 // One conversation counts as one question, with room to talk it over. It stays open for two
 // hours if they close it, on this screen only. It is never saved.
 const talkLimit=12,talkLife=2*3600000
 let talk=null
-function openAsk(from=null){
+// A plain chat on the app's own page. Type anything, read the answer, keep going. There is
+// no film here on purpose, because asking should be as quick as texting someone.
+function openAsk(){
  if(!state.Shelf.length)return go('Add')
  if(talk&&Date.now()-talk.at>talkLife)talk=null
  if(!talk&&!mayUse('ask'))return
- const row=shelfRow(),still=matchMedia('(prefers-reduced-motion: reduce)').matches
- const question=()=>`<form class=askForm><label for=askPlan>Ask me</label><div class=askField><textarea id=askPlan name=plan rows=1 maxlength=240 enterkeyhint=send autocomplete=off autocapitalize=off></textarea><span class=askGhost aria-hidden=true></span></div>
- <button class=roomMain>Ask</button></form><div class=askIdeas>${askIdeas.map(([label,say])=>`<button type=button data-say="${say}">${label}</button>`).join('')}</div>`
- const d=premiumRoom('Ask KOLONE','',row,from),gone=new AbortController(),body=d.querySelector('.roomBody')
- d.insertAdjacentHTML('beforeend',roomClose()+'<button type=button class=roomNew data-new>New</button>')
- d.addEventListener('close',()=>gone.abort())
- let busy=false,ghost=0,lit=row
- // The examples change slowly behind the caret, and stop once there are words.
- const haunt=()=>{const g=d.querySelector('.askGhost');if(!g)return;g.classList.remove('seen');setTimeout(()=>{g.textContent=askGhosts[ghost++%askGhosts.length];g.classList.add('seen')},still?0:420)}
- const timer=still?0:setInterval(haunt,3800);d.addEventListener('close',()=>clearInterval(timer))
- const start=()=>{d.classList.remove('talking','typed','reading');d.classList.add('asking');d.words(question());haunt()}
-
- // Their words small, the reply large, and the bottle it means in the light above.
- const turnHtml=(said,reply,last)=>{
-  const ids=(reply?.ids||[]).filter(id=>map[id]),one=ids.length===1?map[ids[0]]:null,owned=one&&state.Shelf.includes(ids[0]),worn=owned&&state.wears.some(w=>w.id===ids[0]&&w.day===localDay())
-  if(!reply)return `<p class=askEcho role=status>${esc(said)}</p>`
-  const long=reply.text.split(/\s+/).length>20
-  return `<p class=said>${esc(said)}</p>${one?`<h2 class="${one[0].length>18?'long':''}" aria-label="${esc(one[0]+' by '+one[1])}">${esc(one[0])}</h2><p class=roomLine>${esc(reply.text)}</p>`:`<p class="roomSay ${long?'more':''}">${esc(reply.text)}</p>`}
-  ${last&&one&&!worn?`<button type=button class=roomMain ${owned?'data-wear':'data-see'}="${ids[0]}">${owned?'Wear it':'See it'}</button>`:''}
-  ${last&&owned?'<div class=askTurn><button type=button data-say="Something lighter">Lighter</button><button type=button data-say="Something bolder">Bolder</button><button type=button data-say="Something else">Something else</button></div>':''}`
+ for(const open of document.querySelectorAll('dialog[open]'))open.close()
+ const d=document.createElement('dialog'),gone=new AbortController()
+ d.className='chat';d.setAttribute('aria-label','Ask KOLONE')
+ d.innerHTML=`<div class=row><h2>Ask KOLONE</h2><button type=button data-close>Back</button></div><button type=button class=chatNew data-new hidden>New chat</button>
+ <div class=chatThread role=log aria-live=polite></div><p class=chatHello>Ask me anything.</p>
+ <div class=chatIdeas role=group aria-label="Ideas">${askIdeas.map(say=>`<button type=button class=chip data-say="${say}">${say}</button>`).join('')}</div>
+ <form class=chatBar><textarea rows=1 maxlength=240 enterkeyhint=send autocomplete=off aria-label="Message KOLONE" placeholder="Ask anything"></textarea><button aria-label=Send disabled>${icon('up',20)}</button></form>`
+ const thread=d.querySelector('.chatThread'),field=d.querySelector('textarea'),sendButton=d.querySelector('.chatBar button'),ideas=d.querySelector('.chatIdeas')
+ let busy=false
+ const fresh=()=>{sendButton.disabled=busy||!field.value.trim();field.style.height='auto';field.style.height=Math.min(132,field.scrollHeight)+'px'}
+ // A scent it means gets a row under the words. Their own can be worn right there.
+ const scentLine=id=>{
+  const r=map[id],owned=state.Shelf.includes(id),worn=state.wears.some(w=>w.id===id&&w.day===localDay())
+  return `<div class=chatScent><button type=button data-see="${id}">${bottleImage(id,r)}<span><strong>${esc(r[0])}</strong><small>${esc(tidyName(r[1]))}</small></span></button>${owned&&!worn?`<button type=button class=chip data-wear="${id}" aria-label="Wear ${esc(r[0])} today">Wear</button>`:icon('right',18)}</div>`
  }
+ const bubble=t=>t.who==='you'?`<p class=chatYou>${esc(t.text)}</p>`:`<div class=chatReply><p>${esc(t.text)}</p>${(t.ids||[]).filter(id=>map[id]).slice(0,3).map(scentLine).join('')}</div>`
  const show=(waiting='')=>{
-  const pairs=[]
-  for(const t of talk?.turns||[])t.who==='you'?pairs.push([t.text]):pairs.at(-1)?.push(t)
-  if(waiting)pairs.push([waiting])
-  const full=pairs.length>=talkLimit&&!waiting
-  d.classList.remove('asking','typed');d.classList.add('talking')
-  const draft=d.querySelector('.talkBar textarea')?.value||''
-  body.innerHTML=pairs.map(([said,reply],i)=>`<div class=turn>${turnHtml(said,reply,i===pairs.length-1)}</div>`).join('')+(full?'<footer class="roomFoot one talkEnd"><button type=button data-new>Start a new question</button></footer>':`<form class=talkBar><textarea name=reply rows=1 maxlength=240 enterkeyhint=send autocomplete=off aria-label="Reply to KOLONE" placeholder="Reply or ask anything">${esc(draft)}</textarea><button aria-label=Send ${waiting?'disabled':''}>${icon('up',19)}</button></form>`)
-  d.scrollTop=d.scrollHeight
+  const turns=talk?.turns||[],full=turns.length>=talkLimit*2&&!waiting
+  thread.innerHTML=turns.map(bubble).join('')+(waiting?`${bubble({who:'you',text:waiting})}<p class=chatWait role=status aria-label="Thinking">${premiumMark(20)}</p>`:'')+(full?'<button type=button class="chip wide" data-new>Start a new chat</button>':'')
+  const started=!!(turns.length||waiting)
+  ideas.hidden=d.querySelector('.chatHello').hidden=started;d.querySelector('.chatNew').hidden=!turns.length||busy;d.querySelector('.chatBar').hidden=full
+  thread.scrollTop=thread.scrollHeight;fresh()
  }
  const send=async text=>{
   text=text.replace(/\s+/g,' ').trim()
   if(!text||busy)return
   if(!talk&&!usesLeft('ask'))return openPremium('ask')
-  busy=true
-  // The lights go down while it thinks. The pause is short, and there on purpose.
-  const field=d.querySelector('.talkBar textarea');if(field)field.value=''
-  document.activeElement?.blur?.();show(text);d.classList.add('thinking')
+  busy=true;field.value='';show(text)
   const turns=[...(talk?.turns||[]),{who:'you',text}]
+  let missed=''
   try{
-   const [reply]=await Promise.all([answerTalk(turns,gone.signal),new Promise(r=>setTimeout(r,still?0:1100))])
+   // Long enough to see it was heard, and no longer.
+   const [reply]=await Promise.all([answerTalk(turns,gone.signal),new Promise(r=>setTimeout(r,350))])
    if(!d.isConnected)return
-   if(reply.status==='care'){d.querySelector('.roomNew')?.remove();return careWords(d)}
+   if(reply.status==='care')return careWords(d,text)
    // The first answer is what counts. Talking it over is part of the same question.
    if(!talk){countUse('ask');talk={turns:[]}}
    talk={turns:[...turns,{who:'kolone',text:reply.say,ids:reply.ids}],at:Date.now()}
-   if(reply.ids.length)lit=reply.ids
-   show();d.light(lit,reply.ids.length?0:1.4)
-  }catch{
-   issue('Ask KOLONE')
-   if(!d.isConnected)return
-   // Their words go back in the box, so nothing has to be typed twice.
-   if(talk){show();d.querySelector('.talkBar textarea').value=text}
-   else{start();d.querySelector('#askPlan').value=text;d.classList.add('typed')}
-  }finally{busy=false;d.classList.remove('thinking')}
+  }catch{issue('Ask KOLONE');missed=text}
+  finally{busy=false}
+  if(!d.isConnected)return
+  // Their words go back in the box, so nothing has to be typed twice.
+  if(missed){if(!field.value)field.value=missed;show();thread.insertAdjacentHTML('beforeend','<p class=chatMissed role=status>That didn’t go through. Try again.</p>');thread.scrollTop=thread.scrollHeight}
+  else show()
  }
- d.addEventListener('submit',e=>{e.preventDefault();send(e.target.querySelector('textarea').value)})
- // Pressing Send must not close the keyboard first. The words would move down and the tap
+ d.addEventListener('submit',e=>{e.preventDefault();send(field.value)})
+ // Pressing Send must not close the keyboard first. The box would move down and the tap
  // would land on nothing.
- d.addEventListener('mousedown',e=>{if(e.target.closest('form button'))e.preventDefault()})
- d.addEventListener('input',e=>{const t=e.target;t.style.height='auto';t.style.height=t.scrollHeight+'px';d.classList.toggle('typed',!!t.value.trim())})
- d.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.target.tagName==='TEXTAREA'){e.preventDefault();send(e.target.value)}})
- // Earlier turns read over a dimmer room.
- d.addEventListener('scroll',()=>d.classList.toggle('reading',d.classList.contains('talking')&&d.scrollHeight-d.clientHeight-d.scrollTop>90),{passive:true})
- // On iPhone the keyboard covers the page instead of shrinking it, so lift the line by hand.
+ d.addEventListener('mousedown',e=>{if(e.target.closest('.chatBar button'))e.preventDefault()})
+ field.addEventListener('input',fresh)
+ field.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send(field.value)}})
+ // On iPhone the keyboard covers the page instead of shrinking it, so lift the box by hand.
  const view=globalThis.visualViewport,lift=()=>{
   const keys=Math.max(0,Math.round(innerHeight-view.height-view.offsetTop))
-  d.style.setProperty('--keys',(keys>80?keys:0)+'px')
-  if(keys>80&&d.classList.contains('talking'))d.scrollTop=d.scrollHeight
+  d.style.setProperty('--keys',(keys>80?keys:0)+'px');d.style.setProperty('--slid',Math.max(0,Math.round(view.offsetTop))+'px')
+  thread.scrollTop=thread.scrollHeight
  }
- if(view){view.addEventListener('resize',lift);view.addEventListener('scroll',lift);d.addEventListener('close',()=>{view.removeEventListener('resize',lift);view.removeEventListener('scroll',lift)})}
+ if(view){view.addEventListener('resize',lift);view.addEventListener('scroll',lift)}
+ d.onclose=()=>{gone.abort();view?.removeEventListener('resize',lift);view?.removeEventListener('scroll',lift);d.remove()}
  d.addEventListener('click',e=>{
   const b=e.target.closest('button')
   if(!b)return
@@ -349,23 +338,22 @@ function openAsk(from=null){
   if('new' in b.dataset&&!busy){
    talk=null
    if(!usesLeft('ask')){d.close();return mayUse('ask')}
-   lit=row;start();d.light(row,1.4)
+   show();field.focus()
   }
   // The advice turns into a wear, with the same moment as any other.
   if('wear' in b.dataset){d.close();logWear(b.dataset.wear)}
   if('see' in b.dataset){d.close();openItem(b.dataset.see)}
  })
- if(talk){show();lit=[...talk.turns].reverse().find(t=>t.ids?.length)?.ids||row;d.light(lit,1.4)}
- else{start();d.light(row,from?2.2:0)}
+ document.body.append(d);present(d,'page');show()
 }
 
 const nothingFits=()=>state.Shelf.length&&state.Shelf.every(id=>state.wears.some(w=>w.id===id&&w.day===localDay()))?`You’ve already worn ${state.Shelf.length===1?'your only bottle':'everything you own'} today.`:'Nothing left on your shelf suits today. The ones you rated low or marked empty stay out of the way.'
 // Fixed words, never the AI's. Nothing here is counted, saved or sent.
-function careWords(d){
- d.words(`<h2 class=long>I’m glad you said something.</h2><p class=roomLine>You deserve a real person for this, not an app. In the US you can call or text 988 at any hour, free. If you’re in danger right now, call 911. If there’s someone you trust nearby, tell them too.</p>
- <a class=roomMain href="tel:988">Call 988</a><div class=roomFoot><a href="sms:988">Text 988</a><a href="https://findahelpline.com" target=_blank rel=noreferrer>Outside the US</a><button type=button data-close>Close</button></div>`)
- // The bottles step back. This isn't the moment for them.
- d.classList.remove('asking','talking');d.classList.add('care')
+function careWords(d,said){
+ d.querySelector('.chatThread').innerHTML=`<p class=chatYou>${esc(said)}</p><div class="chatReply chatCare"><h3>I’m glad you said something.</h3><p>You deserve a real person for this, not an app. In the US you can call or text 988 at any hour, free. If you’re in danger right now, call 911. If there’s someone you trust nearby, tell them too.</p>
+ <a class="pill wide" href="tel:988">Call 988</a><a class="chip wide" href="sms:988">Text 988</a><a class="chip wide" href="https://findahelpline.com" target=_blank rel=noreferrer>Outside the US</a></div>`
+ // Nothing else on the page. This isn't the moment for perfume.
+ for(const el of d.querySelectorAll('.chatHello,.chatIdeas,.chatBar,.chatNew'))el.hidden=true
 }
 
 // ---------- On a scent page ----------

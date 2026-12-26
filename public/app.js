@@ -71,6 +71,19 @@ function pressedPhoto(){
  const el=pressed&&Date.now()-pressed.at<2500&&pressed.el?.isConnected&&pressed.el.querySelector('.art.bottle')
  return el&&onScreen(el)?el:null
 }
+// The round corners someone sees on a photo, top left first. They often belong to the card
+// that holds it, as on Home, and that card stops cutting while the photo travels.
+function seenCorners(el){
+ const box=el.getBoundingClientRect(),read=(node,corner)=>parseFloat(getComputedStyle(node)['border'+corner+'Radius'])||0
+ return [['TopLeft','top','left'],['TopRight','top','right'],['BottomRight','bottom','right'],['BottomLeft','bottom','left']].map(([corner,y,x])=>{
+  let round=read(el,corner)
+  for(let up=el.parentElement;up&&up!==main;up=up.parentElement){
+   const edge=up.getBoundingClientRect()
+   if(getComputedStyle(up).overflowX!=='visible'&&Math.abs(edge[y]-box[y])<2&&Math.abs(edge[x]-box[x])<2)round=Math.max(round,read(up,corner))
+  }
+  return round
+ })
+}
 function grow(from,to,change){
  // Where the bottle itself is, not the empty space its picture is fitted into.
  const place=(el,shape)=>{
@@ -79,7 +92,7 @@ function grow(from,to,change){
   const r=img.getBoundingClientRect(),ratio=shape||img.naturalWidth/img.naturalHeight
   if(!ratio||!r.height)return null
   const height=Math.min(r.height,r.width/ratio),down=parseFloat(getComputedStyle(img).objectPosition.split(' ')[1])
-  return {photo:img,ratio,wash:['--wash','--halo','--ink-wash'].map(k=>[k,getComputedStyle(el).getPropertyValue(k)]),box:el.getBoundingClientRect(),img:{left:r.left,width:r.width,top:r.top+(r.height-height)*(Number.isFinite(down)?down:50)/100,height},round:parseFloat(getComputedStyle(el).borderRadius)||0}
+  return {photo:img,ratio,wash:['--wash','--halo','--ink-wash'].map(k=>[k,getComputedStyle(el).getPropertyValue(k)]),box:el.getBoundingClientRect(),img:{left:r.left,width:r.width,top:r.top+(r.height-height)*(Number.isFinite(down)?down:50)/100,height},corners:seenCorners(el)}
  }
  const old=from&&onScreen(from)&&from.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&place(from)
  if(change()===false)return
@@ -99,7 +112,7 @@ function grow(from,to,change){
  const x=ox-bx-(nx-bx)*scale,y=oy-by-(ny-by)*scale
  // Show only as much of the new photo as the old one showed.
  const cut=edge=>Math.max(0,edge/scale)+'px',left=bx+x-now.box.width*scale/2,top=by+y-now.box.height*scale/2
- const start=`inset(${cut(old.box.top-top)} ${cut(left+now.box.width*scale-old.box.right)} ${cut(top+now.box.height*scale-old.box.bottom)} ${cut(old.box.left-left)} round ${old.round/scale}px)`
+ const start=`inset(${cut(old.box.top-top)} ${cut(left+now.box.width*scale-old.box.right)} ${cut(top+now.box.height*scale-old.box.bottom)} ${cut(old.box.left-left)} round ${old.corners.map(n=>n/scale+'px').join(' ')})`
  const moving={duration:460,easing:'cubic-bezier(.32,.72,0,1)'}
  // The page uses a larger copy of the photo. Until it arrives, the one already seen stands in.
  if(!now.photo.complete||!now.photo.naturalWidth){
@@ -110,15 +123,25 @@ function grow(from,to,change){
  }
  for(const [name,value] of old.wash)if(value&&!getComputedStyle(target).getPropertyValue(name))target.style.setProperty(name,value)
  const kept=[target,...holders].map(el=>[el,el.style.cssText])
+ // While the card isn't cutting, whatever else fills its corners has to round itself.
+ const beside=[]
+ for(let el=target;el&&el!==main;el=el.parentElement)for(const other of el.parentElement.children)if(other!==el)beside.push([other,holders.includes(el.parentElement)?seenCorners(other):null])
  for(const el of holders)el.style.overflow='visible'
  for(let el=target;el&&el!==main;el=el.parentElement){
   if(getComputedStyle(el).position==='static')continue
   if(el!==target&&!holders.includes(el))kept.push([el,el.style.cssText])
   el.style.zIndex='2' // Above the page, below the logo.
  }
- for(let el=target;el&&el!==main;el=el.parentElement)for(const other of el.parentElement.children)if(other!==el)other.animate([{opacity:0},{opacity:1}],{duration:340,easing:'ease-out'})
+ for(const [other,corners] of beside){
+  const label=getComputedStyle(other).position==='absolute'
+  if(label||corners?.some(Boolean))kept.push([other,other.style.cssText])
+  if(corners?.some(Boolean))other.style.borderRadius=corners.map(n=>n+'px').join(' ')
+  // Labels that sit on the photo stay in front of it.
+  if(label)other.style.zIndex='3'
+  other.animate([{opacity:0},{opacity:1}],{duration:340,easing:'ease-out'})
+ }
  const tidy=()=>{for(const [el,css] of kept)el.style.cssText=css}
- target.animate([{transform:`translate(${x}px,${y}px) scale(${scale})`,clipPath:start},{transform:'none',clipPath:`inset(0px 0px 0px 0px round ${now.round}px)`}],moving).finished.then(tidy,tidy)
+ target.animate([{transform:`translate(${x}px,${y}px) scale(${scale})`,clipPath:start},{transform:'none',clipPath:`inset(0px 0px 0px 0px round ${now.corners.map(n=>n+'px').join(' ')})`}],moving).finished.then(tidy,tidy)
 }
 async function openItem(id){
  if(compareId&&!detail)return compareTo(id)
