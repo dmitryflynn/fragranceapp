@@ -104,21 +104,11 @@ html body .premiumRow small{font-size:14px}
 .premiumRow svg{flex:none}.premiumRow svg:last-child{opacity:.8}
 .premiumPreview{margin-top:6px}
 
-/* The ways in. On Home it is a window into the room. Elsewhere it is one dark line with
-   KOLONE's O at the end. */
-html[data-theme] body .askScene{position:relative;display:block;width:100%;height:clamp(286px,82vw,360px);margin:0 0 22px;padding:0;overflow:hidden;border:0;border-radius:26px;background:#080706;text-align:left;box-shadow:none;transform:translateZ(0)}
-#rotation+.askScene{margin-top:10px}
-.askScene canvas{position:absolute;inset:0;width:100%;height:100%}
-.askScene:after{content:'';position:absolute;inset:48% 0 0;background:linear-gradient(#08070600,#080706e6 62%)}
-html[data-theme] body .sceneWords{position:absolute;z-index:1;inset:auto 22px 20px}
-html[data-theme] body .sceneWords span{display:flex;align-items:center;gap:8px;font:450 15px DM,system-ui,sans-serif;letter-spacing:-.012em;color:#d9bf98!important}
-html[data-theme] body .sceneWords strong{display:block;margin-top:8px;font:570 clamp(27px,7.7vw,33px)/1.08 DM,system-ui,sans-serif;letter-spacing:-.043em;color:#f7f2ea!important;text-wrap:balance}
-html[data-theme] body .premiumDoor{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:62px;margin:12px 0;padding:0 21px;border:0;border-radius:22px;background:#0b0a09;box-shadow:none;text-align:left;font:570 17px DM,system-ui,sans-serif;letter-spacing:-.022em;color:#f7f2ea!important}
-html[data-theme] body .premiumDoor span{color:#f7f2ea!important}
-html[data-theme=Dark] body :is(.premiumDoor,.letterCard){background:#1a1714}
+/* The ways in. A small O and a few words in the app's own colors. The dark room starts
+   only after a tap. */
+html[data-theme] body .premiumDoor{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin:6px 0 0;padding:0;border:0;background:none!important;box-shadow:none;font:500 15px DM,system-ui,sans-serif;letter-spacing:-.012em;color:var(--quiet)!important}
 .premiumMark{flex:none;color:#d9bf98}
-html[data-theme=Light] .settingsPage .premiumMark{color:#8a6a3d}
-@media(prefers-reduced-motion:no-preference){.askScene canvas{animation:sceneIn .9s ease both}@keyframes sceneIn{from{opacity:0}}}
+html[data-theme=Light] body :is(.settingsPage,.premiumDoor,.premiumNote) .premiumMark{color:#8a6a3d}
 
 /* Bottle scan. The empty surface waits, then their photo fills the room. */
 .premiumRoom label:is(.roomMain,.roomQuiet){position:relative;cursor:pointer}
@@ -160,18 +150,17 @@ html[data-theme] body .premiumRoom a.roomMain.roomMain{display:grid;place-items:
 html[data-theme] body .roomFoot a{display:grid;place-items:center;min-height:46px;font:450 15px DM,system-ui,sans-serif;color:var(--ivory)!important;text-decoration:none}
 
 /* A line on Home when the plan is about to change. */
-.premiumNote{position:relative;margin:0 0 16px;border-radius:22px;background:#0b0a09}
-html[data-theme=Dark] .premiumNote{background:#1a1714}
-html[data-theme] body .premiumNote>button:first-child{display:flex;align-items:center;gap:15px;width:100%;min-height:74px;padding:14px 58px 14px 21px;border:0;background:none!important;box-shadow:none;text-align:left}
-html[data-theme] body .premiumNote strong{display:block;font:570 17px/1.2 DM,system-ui,sans-serif;letter-spacing:-.022em;color:#f7f2ea!important}
-html[data-theme] body .premiumNote small{display:block;margin-top:4px;font:450 14px/1.3 DM,system-ui,sans-serif;letter-spacing:-.01em;text-transform:none;color:#f7f2eab0!important}
-html[data-theme] body .premiumNote .noteClose{position:absolute;right:8px;top:50%;width:44px;height:44px;margin-top:-22px;display:grid;place-items:center;padding:0;border:0;background:none!important;box-shadow:none;color:#f7f2ea!important}
+.premiumNote{position:relative;margin:0 0 14px;border:1px solid var(--rule);border-radius:20px;background:var(--surface)}
+html[data-theme] body .premiumNote>button:first-child{display:flex;align-items:center;gap:15px;width:100%;min-height:64px;padding:11px 54px 11px 17px;border:0;background:none!important;box-shadow:none;text-align:left}
+html[data-theme] body .premiumNote strong{display:block;font:570 17px/1.2 DM,system-ui,sans-serif;letter-spacing:-.022em;color:var(--text)!important}
+html[data-theme] body .premiumNote small{display:block;margin-top:4px;font:450 14px/1.3 DM,system-ui,sans-serif;letter-spacing:-.01em;text-transform:none;color:var(--quiet)!important}
+html[data-theme] body .premiumNote .noteClose{position:absolute;right:8px;top:50%;width:44px;height:44px;margin-top:-22px;display:grid;place-items:center;padding:0;border:0;background:none!important;box-shadow:none;color:var(--quiet)!important}
 
 /* The letter on the profile */
-html[data-theme] body .letterCard{display:block;width:100%;text-align:left;padding:22px 22px 16px;margin:18px 0;border:0;border-radius:23px;background:#0b0a09;box-shadow:none;color:#f7f2ea!important}
-html[data-theme] body .letterCard p{font-size:20px;line-height:1.38;letter-spacing:-.028em;margin:9px 0 8px;color:#f7f2ea!important}
-html[data-theme] body .letterCard small{color:#d9bf98!important;text-transform:none;letter-spacing:0;font-size:14px}
-html[data-theme] body .letterCard span{display:flex;align-items:center;gap:7px;min-height:34px;font-weight:570;color:#f7f2ea!important}
+html[data-theme] body .letterCard{display:block;width:100%;text-align:left;padding:17px 18px 9px;margin:16px 0;border:1px solid var(--rule);border-radius:20px;background:var(--surface);box-shadow:none;color:var(--text)!important}
+html[data-theme] body .letterCard p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:16px;line-height:1.4;letter-spacing:-.015em;margin:5px 0 2px;color:var(--text)!important}
+html[data-theme] body .letterCard small{color:var(--quiet)!important;text-transform:none;letter-spacing:0;font-size:14px}
+html[data-theme] body .letterCard span{display:flex;align-items:center;gap:7px;min-height:40px;font-size:15px;font-weight:570;color:var(--text)!important}
 .letterCard.sealed p{-webkit-mask-image:linear-gradient(#000 30%,#0002);mask-image:linear-gradient(#000 30%,#0002)}
 
 /* ---------- Memories ---------- */

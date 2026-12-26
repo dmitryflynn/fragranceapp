@@ -503,8 +503,8 @@ dialog.sheet{width:min(94vw,455px);max-width:94vw;border-radius:29px;padding:18p
 .checkinScent .bottle{width:58px;height:66px;flex:none;border-radius:14px;margin:0}
 .checkinScent small,.dropCard small{display:block;opacity:.75}
 .checkinScent strong,.dropCard strong{font-size:1.08rem}
-.checkin .responses{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
-.checkin .responses button{min-height:46px;border-radius:23px;justify-content:center;padding:6px}
+:is(.checkin,.wearAsk) .responses{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+:is(.checkin,.wearAsk) .responses button{min-height:46px;border-radius:23px;justify-content:center;padding:6px}
 .dropCard button{display:flex;align-items:center;gap:14px;width:100%;text-align:left}
 .dropCard button>span:nth-child(2){flex:1}.dropNext{display:block;opacity:.75;font-size:.9rem}
 .dropBottles{display:flex;flex:none}
@@ -527,7 +527,7 @@ dialog.sheet{width:min(94vw,455px);max-width:94vw;border-radius:29px;padding:18p
 .recapImage{display:block;width:min(100%,280px);margin:4px auto 6px;border-radius:20px}
 .sheet a.wide{display:flex;justify-content:center;text-decoration:none;box-sizing:border-box}
 
-.checkin .responses button{background:var(--control);border:1px solid var(--control-line);text-align:center}
+:is(.checkin,.wearAsk) .responses button{background:var(--control);border:1px solid var(--control-line);text-align:center}
 .sheet .chip,.friendsPage .chip{text-transform:none}
 .friendRow small{text-transform:none;letter-spacing:normal;font-size:.9rem}
 .gapLink{display:flex;align-items:center;justify-content:space-between;width:100%;gap:12px}
@@ -668,3 +668,8 @@ html[data-theme=Dark] .logGrid button[aria-pressed=true]:before{box-shadow:inset
 .logger>.chip.wide{flex:none;margin-top:14px}
 @media(max-height:640px){html body dialog.logger{max-height:88dvh;padding:12px 14px}html body .logger h2{font-size:20px}.logger .profileTabs,.logger .logSearch{margin-bottom:8px}.logger .profileTabs button,html body .logger .logSearch{min-height:40px;height:40px}.logger>.chip.wide{margin-top:8px}}
 .anotherPick{display:inline-flex;align-items:center;gap:6px}
+.wearAsk{margin-top:18px}
+html body .wearAsk>p{margin:0;font-weight:570}
+html body #rotation.wearing h2{margin-bottom:14px}
+:is(.checkin,.wearAsk) .responses button{white-space:nowrap;padding-inline:2px}
+@media(max-width:350px){html body :is(.checkin,.wearAsk) .responses button{font-size:14px}}

@@ -18,11 +18,15 @@ function openCheckin(now=new Date()){
  const today=localDay(now),yesterday=dayBefore(today)
  return state.wears.find(w=>w.feel===undefined&&map[w.id]&&(w.day===today&&(askNow||now.getHours()>=17)||w.day===yesterday))
 }
+// True while the "On you now" card is asking.
+const wearAsks=()=>{const w=openCheckin();return !!w&&w.day===localDay()&&wearingNow()?.id===w.id}
+const feelingButtons=w=>`<div class=responses>${feelings.map(([v,text])=>`<button onclick="answerWear('${w.id}','${w.day}',${v})">${text}</button>`).join('')}</div>`
 function checkinCard(){
  const w=openCheckin()
- if(!w)return ''
+ // The "On you now" card already asks about the bottle it shows.
+ if(!w||wearingNow()?.id===w.id)return ''
  return `<section class="signal checkin" id=checkin aria-label="How was it?"><button class=checkinScent onclick="openItem('${w.id}')">${bottleImage(w.id,map[w.id])}<span><small>${w.day===localDay()?'Today':'Yesterday'}</small><strong>How was ${esc(map[w.id][0])}?</strong></span></button>
- <div class=responses role=group aria-label="Your answer">${feelings.map(([v,text])=>`<button onclick="answerWear('${w.id}','${w.day}',${v})">${text}</button>`).join('')}</div></section>`
+ <div role=group aria-label="Your answer">${feelingButtons(w)}</div></section>`
 }
 function answerWear(id,day,feel){
  const w=state.wears.find(x=>x.id===id&&x.day===day)
@@ -131,8 +135,9 @@ function noseInsights(percent){
 function levelCard(){
  const {percent,level,name,next}=noseProgress(),insights=noseInsights(percent)
  return `<section class="analysis noseCard" aria-label="Taste level"><div class=row><h2>${name}</h2><span>Level ${level}</span></div>
+ <p class=bigNumber>${percent}<small>%</small></p>
  <div class=noseBar role=progressbar aria-valuemin=0 aria-valuemax=100 aria-valuenow=${percent} aria-label="Nose trained"><i style="width:${percent}%"></i></div>
- <p>Your nose is ${percent}% trained${next?`. At ${next[0]}% you unlock ${next[2]}.`:'.'}</p>
+ ${next?`<p>At ${next[0]}% you unlock ${next[2]}.</p>`:''}
  ${insights.map(([k,v])=>`<div class=noseInsight><span>${k}</span><strong>${esc(v)}</strong></div>`).join('')}
  <button class="chip wide" onclick="rateKnown()">Rate scents you know</button></section>`
 }
@@ -265,7 +270,7 @@ function arrive(href=location.href){
  if(page!=='Home'||detail||q.has('checkin'))go('Home')
  if(friend)confirmFriend(friend)
  else if(wear)confirmWear(wear)
- else if(q.has('checkin'))$('#checkin')?.scrollIntoView({block:'center'})
+ else if(q.has('checkin'))$('#checkin,.wearAsk')?.scrollIntoView({block:'center'})
  else planDrop().then(openDrop).catch(()=>issue('Friday drop'))
  return true
 }

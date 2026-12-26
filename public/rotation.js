@@ -36,10 +36,10 @@ function rotationCard(){
  if(!items.length)return ''
  const done=items.filter(x=>x.days===0)
  const {id,days,reason}=items[rotationIndex%items.length],r=map[id]
- return `<section id=rotation><div class=row><small>From your shelf</small>${items.length>1?`<button class="link anotherPick" onclick="rotationIndex++;updateRotation()">Another pick ${icon('again',15)}</button>`:''}</div>
- <h2>What to wear</h2>${contextPicker()}<button class=rotpick onclick="openItem('${id}')">${bottleImage(id,r)}<span>${scentRef(r)}<p>${esc(reason)}</p></span></button>
+ return `<section id=rotation><div class=row><h2>What to wear</h2>${items.length>1?`<button class="link anotherPick" onclick="rotationIndex++;updateRotation()">Another pick ${icon('again',15)}</button>`:''}</div>
+ ${contextPicker()}<button class=rotpick onclick="openItem('${id}')">${bottleImage(id,r)}<span>${scentRef(r)}<p>${esc(reason)}</p></span></button>
  <button class="pill wide" onclick="logWear('${id}')">${days===0?'Worn today · Undo':'Wear today'}</button>
- ${done.length&&days!==0?`<button class=logged onclick="go('Profile')">Worn today · ${done.map(x=>inlineScent(map[x.id])).join(', ')} ${icon('right',18)}</button>`:''}</section>`
+ ${done.length&&days!==0?`<button class=logged onclick="go('Profile')">Worn today · ${done.map(x=>inlineScent(map[x.id])).join(', ')} ${icon('right',18)}</button>`:''}${askLine()}</section>`
 }
 // The card is missing until the first bottle is on the shelf, so there may be nothing to replace.
 function updateRotation(){ const card=$('#rotation');if(card)card.outerHTML=rotationCard() }

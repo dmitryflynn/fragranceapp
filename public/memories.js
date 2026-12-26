@@ -33,5 +33,7 @@ function memoryCard(){
  const w=premiumVisible()&&memoryToday()
  if(!w)return ''
  const years=Number(localDay().slice(0,4))-Number(w.day.slice(0,4))
- return `<section class=memoryCard>${map[w.id]?`<button type=button class=memoryBottle onclick="openItem('${w.id}')" aria-label="${esc(w.name)}">${bottleImage(w.id,map[w.id])}</button>`:''}<div><small>${years===1?'A year':years+' years'} ago today</small><p>${esc(w.memo)}</p><span>${esc(w.name)}</span></div></section>`
+ // No photo when the card above already shows this bottle.
+ const options=rotationOptions(),shown=wearingNow()?.id??options[rotationIndex%options.length]?.id
+ return `<section class=memoryCard>${map[w.id]&&w.id!==shown?`<button type=button class=memoryBottle onclick="openItem('${w.id}')" aria-label="${esc(w.name)}">${bottleImage(w.id,map[w.id])}</button>`:''}<div><small>${years===1?'A year':years+' years'} ago today</small><p>${esc(w.memo)}</p><span>${esc(w.name)}</span></div></section>`
 }

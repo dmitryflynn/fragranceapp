@@ -1,9 +1,13 @@
+// Color only ever means something here. Each family has one muted, natural shade, used
+// for its bar and nowhere else.
+const accordShades=[[/citrus|yellow/,'#d3a63a'],[/fruit|cherry|tropical|coconut|lactonic/,'#cf6f5b'],[/rose|floral|tuberose|violet|iris/,'#c285a0'],[/powder|musk|soap|aldehyd/,'#a99cba'],[/amber|honey|balsam|rum|whiskey|wine|alcohol/,'#c07f35'],[/vanilla|sweet|caramel|chocolate|cacao|coffee|almond|nut/,'#c49a63'],[/fresh spicy|aromatic|herbal|lavender/,'#7f9a72'],[/warm spicy|cinnamon|spicy/,'#b0573d'],[/green|moss|patchouli|earth|conifer/,'#5f8562'],[/aqua|marine|ozon|fresh|salty|mineral/,'#5a9dbd'],[/wood|oud/,'#8d6b4b'],[/leather|tobacco|animal/,'#74503d'],[/smok|metal|camphor/,'#77838c']]
+const accordShade=name=>accordShades.find(([rx])=>rx.test(name.toLowerCase()))?.[1]||'#6f8496'
 function accordChart(r){
  const rows=r[7]
  if(!rows.length)return ''
  const bars=rows.map((name,i)=>{
  const art=familyArt(name)
- return `<button class=accordLine style="--length:${100-62*i/Math.max(1,rows.length-1)}%" onclick="followNote(map[detail][7][${i}],true)">${art}<span>${esc(name)}</span><i class=track><i></i></i>${icon('right',15)}</button>`
+ return `<button class=accordLine style="--length:${100-62*i/Math.max(1,rows.length-1)}%;--shade:${accordShade(name)}" onclick="followNote(map[detail][7][${i}],true)">${art}<span>${esc(name)}</span><i class=track><i></i></i>${icon('right',15)}</button>`
  }).join('')
  return `<section class=accordChart><div class=detailHeading><h2>Main accords</h2></div>${bars}</section>`
 }

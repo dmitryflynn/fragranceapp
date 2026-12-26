@@ -161,19 +161,19 @@ function details(){
  <div class="profileTabs fragranceTabs" role=group aria-label="Fragrance sections">${['Scent','My log','Explore'].map(t=>`<button aria-pressed="${detailSection===t}" onclick="switchDetail(this)">${t}</button>`).join('')}</div>
  <section data-scent-panel="Scent" ${detailSection==='Scent'?'':'hidden'}>
  ${fitCard(r)}${discoveryContext(r)}${accordChart(r)}
- <h2>Fragrance notes</h2>${pyramid(r)}${seasonGallery(when,r)}
+ <section class=notesCard><h2>Notes</h2>${pyramid(r)}</section>${seasonGallery(when,r)}
  <details class=signal><summary>About this fragrance</summary>${r[6]?'<p>By '+esc(r[6])+'</p>':''}
  <div class=facts>${facts.map(([a,b])=>'<div><small>'+a+'</small>'+esc(b)+'</div>').join('')}</div>
  ${r[11]?'<p class=muted>Based on '+Number(r[11]).toLocaleString()+' Fragrantica ratings</p>':''}
  </details></section>
  <section data-scent-panel="My log" ${detailSection==='My log'?'':'hidden'}>
  ${owned?'':`<button class="chip wide" aria-pressed="${state.wears.some(w=>w.id===detail&&w.day===localDay())}" onclick="logWear();render()">${state.wears.some(w=>w.id===detail&&w.day===localDay())?'Worn today ✓':'Wear today'}</button>`}${inventoryControls()}${testPanel(detail)}
- <h2>My impressions</h2><div class="personal" role=group aria-label="My rating">${[1,2,3,4,5].map(v=>`<button aria-label="${v} ${v===1?'star':'stars'}" aria-pressed="${(state['rating'+detail]||0)===v}" class="${state['rating'+detail]>=v?'lit':''}" onclick="rate(${v})">★</button>`).join('')}<span class=muted>${state['rating'+detail]?state['rating'+detail]+' / 5':'Rate this scent'}</span></div><div id=tuneRating>${feedbackPanel(detail)}</div><textarea aria-label="My impressions" placeholder="How did it wear on your skin?" rows=3 onchange="state['note'+detail]=this.value;save('Notes saved')">${esc(state['note'+detail]||'')}</textarea>
+ <section class=impressionCard><h2>My impressions</h2><div class="personal" role=group aria-label="My rating">${[1,2,3,4,5].map(v=>`<button aria-label="${v} ${v===1?'star':'stars'}" aria-pressed="${(state['rating'+detail]||0)===v}" class="${state['rating'+detail]>=v?'lit':''}" onclick="rate(${v})">★</button>`).join('')}<span class=muted>${state['rating'+detail]?state['rating'+detail]+' / 5':'Rate this scent'}</span></div><textarea aria-label="My impressions" placeholder="How did it wear on your skin?" rows=3 onchange="state['note'+detail]=this.value;save('Notes saved')">${esc(state['note'+detail]||'')}</textarea></section><div id=tuneRating>${feedbackPanel(detail)}</div>
  </section>
  <section data-scent-panel="Explore" ${detailSection==='Explore'?'':'hidden'}>
  <button class="chip wide" onclick="pickSecond()">Compare with another scent ${icon('right',16)}</button>
  ${shelfSpotlight(r)}
- ${owned?'':whereToGet(r)}<h2>Similar fragrances</h2><div id=matches></div>${owned?whereToGet(r):''}</section></div>`
+ ${owned?'':whereToGet(r)}<section class=similarCard><h2>Similar fragrances</h2><div id=matches></div></section>${owned?whereToGet(r):''}</section></div>`
 }
 // `stay` leaves the screen as it is, for adding several in a row.
 function toggle(k,id,stay=false){
@@ -218,12 +218,11 @@ function card(id,list=false,why=''){
 }
 // What to wear leads once there is a bottle to wear. Below it come at most one
 // question or offer, today's picks, and then friends and the Friday drop.
+const dayHead=(now=new Date())=>`<h2 class=dayHead>${now.toLocaleDateString('en-US',{weekday:'long'})} <span>${now.toLocaleDateString('en-US',{month:'long',day:'numeric'})}</span></h2>`
 function home(){
  const wear=rotationCard(),prompt=homePrompt()
- const scene=askScene()
- // Members ask first. Everyone else meets it after today's suggestion.
  // A plan that is about to change is worth saying first, even beside another question.
- return `${premiumPrompt()}${scene&&isPremium()?scene:''}${wear}${state.Shelf.length?(isPremium()?'':scene):`<button type=button class=toolRow onclick="go('Add')">${icon('Add',22)}<span>Add your first bottle</span>${icon('right',18)}</button>`}${memoryCard()}${wear?prompt:''}<div id=cover>${todaysCover()}</div>${wear?'':prompt}${friendsStrip()}${dropCard()}`
+ return `${dayHead()}${premiumPrompt()}${wear}${state.Shelf.length?'':`<button type=button class=toolRow onclick="go('Add')">${icon('Add',22)}<span>Add your first bottle</span>${icon('right',18)}</button>`}${memoryCard()}${wear?prompt:''}<div id=cover>${todaysCover()}</div>${wear?'':prompt}${friendsStrip()}${dropCard()}`
 }
 function todaysCover(){
 const profile=makeProfile(tasteProfile())

@@ -199,33 +199,8 @@ function askReason({id,days}){
 }
 
 // ---------- Ask KOLONE ----------
-// On Home this is a window into the room, with their own bottles standing in it.
-const askLine=(hour=new Date().getHours())=>hour<17?'What’s the occasion?':'Where are you going tonight?'
-function askScene(){
- if(!premiumVisible()||!state.Shelf.length)return ''
- setTimeout(paintScene)
- return `<button type=button class=askScene onclick="openAsk(this)"><span class=sceneWords><span>${premiumMark(15)}Ask KOLONE</span><strong>${askLine()}</strong></span></button>`
-}
-// Lit once and kept as a still, so Home never runs the light. Drawn again only when the
-// row of bottles or the width changes.
-const sceneStill={key:'',canvas:null}
-async function paintScene(){
- const host=document.querySelector('.askScene')
- if(!host)return
- const ids=shelfRow(),w=host.clientWidth,h=host.clientHeight,key=[ids,w,h].join('|')
- try{
-  if(sceneStill.key!==key){
-   const image=await roomPhoto(ids),room=document.createElement('canvas')
-   film(room,image,{w,h,ground:.60,most:ids.length>1?.45:.5,across:.9,spread:ids.length>1?1.9:1.3})(30)
-   const still=document.createElement('canvas');still.width=room.width;still.height=room.height;still.getContext('2d').drawImage(room,0,0)
-   room.getContext('webgl')?.getExtension('WEBGL_lose_context')?.loseContext()
-   if(ids.length<3)image?.close?.()
-   Object.assign(sceneStill,{key,canvas:still})
-  }
-  const now=document.querySelector('.askScene')
-  if(now&&!now.querySelector('canvas'))now.prepend(sceneStill.canvas)
- }catch{issue('Ask scene')} // The words still read on black.
-}
+// One quiet line inside the wear card on Home. It never gets a card of its own.
+const askLine=()=>premiumVisible()&&state.Shelf.length?`<button type=button class=premiumDoor onclick="openAsk()">${premiumMark(14)}<span>Ask KOLONE</span></button>`:''
 // Tapping an idea asks it. Typing works for anything else.
 const askIdeas=[['Dinner','dinner tonight'],['Work','work'],['A date','a date'],['A wedding','a wedding'],['The weekend','a slow weekend'],['Surprise me','']]
 const askGhosts=['dinner by the water','a long day','a quiet wedding','a cold walk','a first date']
@@ -313,8 +288,8 @@ function careWords(d){
 // One row. A scent they own can be layered. One they don't can be judged.
 function advisorRow(r){
  if(!premiumVisible())return ''
- if(!state.Shelf.includes(r[8]))return `<button type=button class=premiumDoor onclick="openVerdict()"><span>Should I buy this?</span>${premiumMark(17)}</button>`
- return state.Shelf.length>1?`<button type=button class=premiumDoor onclick="openLayer()"><span>Layer it with</span>${premiumMark(17)}</button>`:''
+ if(!state.Shelf.includes(r[8]))return `<button type=button class=premiumDoor onclick="openVerdict()">${premiumMark(14)}<span>Should I buy this?</span></button>`
+ return state.Shelf.length>1?`<button type=button class=premiumDoor onclick="openLayer()">${premiumMark(14)}<span>Layer it with another</span></button>`:''
 }
 const verdictWords={yes:['Yes.','Add to wishlist'],sample:['Sample it first.','Where to find one'],skip:['Skip it.','See the one you own']}
 // Opens the room at once with the bottle in low light, then brings the answer up. A
@@ -374,7 +349,7 @@ async function openLayer(id=detail){
 }
 
 // ---------- Bottle scan ----------
-const scanRow=()=>premiumVisible()?`<button type=button class=premiumDoor onclick="openScan()"><span>Scan your bottles</span>${premiumMark(17)}</button>`:''
+const scanRow=()=>premiumVisible()?`<button type=button class=premiumDoor onclick="openScan()">${premiumMark(14)}<span>Scan your bottles</span></button>`:''
 function openScan(){
  if(!mayUse('scan'))return
  const d=premiumRoom('Scan your bottles','',[]),gone=new AbortController();let url=''

@@ -1,0 +1,130 @@
+/* One calm surface for the whole app. Loaded last, so this is where cards are decided.
+   The rules, which DESIGN.md explains:
+   1. Every card is the same card. White on a soft page, no outline, one soft shadow.
+   2. Labels are plain sentences. No small capitals.
+   3. Numbers are large, their units small and quiet.
+   4. Color belongs to photos and accord bars. Controls stay black, white and gray. */
+html[data-theme=Light]{--page:#f1f5f9;--card:#fff;--fill:#f0f4f8;--hair:#1530480f;--lift:0 1px 1px #1430480a,0 10px 30px -18px #14304833;--thumb:0 1px 3px #14304821}
+html[data-theme=Dark]{--page:#0b0f13;--card:#161c23;--fill:#222b34;--hair:#ffffff12;--lift:inset 0 1px 0 #ffffff0b;--thumb:none}
+html[data-theme=Light],html[data-theme=Light] body{background-color:var(--page)}
+html[data-theme=Light] body{background-image:radial-gradient(ellipse 90% 36vh at 0 0,#d9ecfd,transparent)}
+html[data-theme=Dark] body{background-image:radial-gradient(ellipse 90% 34vh at 0 0,#16222d,transparent);background-color:var(--page)}
+
+/* ---------- The card ---------- */
+html[data-theme] body main :is(#rotation,.memoryCard,.signal,.shelfSpotlight,.letterCard,.monthCard,.premiumNote,.toolRow,.collector,.settingsPage>.analysis,.accordChart,.notesCard,.seasonGallery,.sourcing,.impressionCard,.similarCard,.noseCard,.linkCard,.stat,.mostWorn,.house .analysis,.personalpage>div>.analysis:not(.monthly)){background:var(--card)!important;border:0!important;border-radius:24px;box-shadow:var(--lift)}
+html[data-theme] body main :is(.accordChart,.notesCard,.seasonGallery,.sourcing,.impressionCard,.similarCard,.noseCard,.house .analysis,.personalpage>div>.analysis:not(.monthly)){padding:18px;margin:12px 0}
+html[data-theme] body main :is(.analysis,.monthCard,#ratingRows)>.wide:last-child{margin-bottom:0}
+html[data-theme] body main .personalpage>div>.analysis>.row{min-height:0;margin:0 0 10px}
+html[data-theme] body main :is(.notesCard,.sourcing,.similarCard,.accordChart){padding-bottom:8px}
+/* Single rows that used to float on the page. */
+html[data-theme] body main :is(.personalpage>div>.gapLink,#inventory:has(.houseLink)){background:var(--card)!important;border:0!important;border-radius:24px;box-shadow:var(--lift);margin:12px 0}
+html[data-theme] body main .personalpage>div>.gapLink{min-height:58px;padding:0 18px}
+html[data-theme] body main #inventory:has(.houseLink){padding:8px 18px 14px}
+html[data-theme] body main #inventory .houseLink{width:100%;margin:0;color:var(--text)!important}
+html[data-theme] body main #inventory .houseLink svg{margin-left:auto}
+html[data-theme] body main #inventory .muted{margin:0}
+html[data-theme] body main :is(.memoryCard,.signal,.letterCard,.shelfSpotlight,.premiumNote,.toolRow){margin-block:12px}
+html[data-theme] body main .monthly{margin:12px 0;padding:0;background:none!important}
+html[data-theme] body main .monthCard{padding:18px;background-image:none!important}
+html[data-theme] body main #rotation{padding:16px 18px 10px;margin:0 0 12px}
+html[data-theme] body main .settingsPage>.analysis{padding:18px;margin:0 0 12px}
+html[data-theme] body main .campaign{border-radius:24px;box-shadow:var(--lift)}
+html[data-theme] body main :is(.accordChart,.notesCard,.seasonGallery,.sourcing,.impressionCard,.similarCard,.noseCard,.diary,.monthCard,.personalpage .analysis,.settingsPage .analysis) h2{margin-top:0;font-size:20px;letter-spacing:-.03em}
+html[data-theme] body main #rotation h2{margin:0;font-size:20px;letter-spacing:-.03em}
+html[data-theme] body main .sourcing .detailHeading{margin:0}
+html[data-theme] body main :is(.sourcing a:last-child,.similarCard .list:last-child,.wearItem:last-child,.linkCard>:last-child){border-bottom:0}
+html[data-theme] body main .similarCard h2{margin-bottom:2px}
+
+/* Lines inside a card are barely there. */
+html[data-theme] body main :is(.sourcing a,.list.scentRow,.settingsPage .gapLink,.wearItem,.linkCard>*,.facts){border-color:var(--hair)!important}
+
+/* ---------- Today ---------- */
+html[data-theme] body main .dayHead{margin:4px 2px 16px;font:570 clamp(25px,7.4vw,30px)/1.12 DM,system-ui,sans-serif;letter-spacing:-.042em;color:var(--text)}
+.dayHead span{color:var(--quiet);opacity:.72;white-space:nowrap}
+#rotation .row{min-height:44px;margin-bottom:6px}
+html[data-theme] body main #rotation .rotpick{display:flex;align-items:center;gap:18px;margin-block:6px 4px}
+html[data-theme] body main #rotation .rotpick>span{flex:1;min-width:0}
+html[data-theme] body main #rotation .rotpick .bottle{flex:none;width:104px;height:122px;border-radius:18px}
+
+/* ---------- Labels and numbers ---------- */
+html[data-theme] body :is(main,dialog) :is(small,.pick,.rowMeta small,.brandRef .refText,.list small,.tier small,.sourcing small,.shelfSpotlight small,.dropCard small){text-transform:none}
+html[data-theme] body :is(main,dialog) :is(.rowMeta small,.list.scentRow .rowMeta small,.tier>small,.sourcing small,.shelfSpotlight small,.dropCard small,.checkin small,.memoryCard small){font:450 14px/1.35 DM,system-ui,sans-serif;letter-spacing:-.01em!important;color:var(--quiet)!important;opacity:1}
+html[data-theme] body :is(main,dialog) .rowMeta small{display:inline-block}
+html[data-theme] body :is(main,dialog) .rowMeta small:first-letter{text-transform:uppercase}
+html[data-theme] body main .tier>small{display:block;margin:14px 0 8px}
+html[data-theme] body main .tier>small:after{display:none}
+html[data-theme] body main .tier{margin:0;padding:0 0 4px}
+html[data-theme] body main .tier+.tier{border-top:1px solid var(--hair)}
+html[data-theme] body main .bigNumber{margin:2px 0 0;font:570 36px/1.1 DM,system-ui,sans-serif;letter-spacing:-.05em;font-variant-numeric:tabular-nums;color:var(--text)!important;opacity:1}
+html[data-theme] body main p.bigNumber>small{display:inline;margin-left:3px;font:500 20px DM,system-ui,sans-serif!important;font-size:20px!important;letter-spacing:-.02em;color:var(--quiet)!important}
+.noseCard .noseBar{margin:12px 0}
+.statRow{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.stat{padding:15px 18px 13px}
+.stat>span{font-size:14px;letter-spacing:-.01em;color:var(--quiet)}
+html[data-theme] body main .mostWorn{display:flex;align-items:center;gap:15px;width:100%;margin-top:12px;padding:13px 18px 13px 13px;text-align:left;color:var(--text)!important}
+html[data-theme] body main button.mostWorn>.art.bottle{flex:none!important;width:58px!important;height:68px!important;min-height:0;aspect-ratio:auto;margin:0;border-radius:15px}
+.mostWorn>span{flex:1;min-width:0}
+html[data-theme] body main .mostWorn small{display:block;font:450 14px DM,system-ui,sans-serif;letter-spacing:-.01em;color:var(--quiet)!important}
+html[data-theme] body main .mostWorn strong{display:block;margin:2px 0;font-size:17px;font-weight:570;letter-spacing:-.025em}
+html[data-theme] body main .linkCard{margin-top:12px;padding:0 18px}
+html[data-theme] body main .linkCard>.gapLink{min-height:56px}
+html[data-theme] body main .linkCard>details{border:0;margin:0}
+html[data-theme] body main .linkCard>details+details,html[data-theme] body main .linkCard>.gapLink+details{border-top:1px solid var(--hair)!important}
+html[data-theme] body main .linkCard summary{min-height:56px}
+
+/* ---------- Bars ---------- */
+html[data-theme] body main .accordLine .track,html[data-theme] body main .bar>i{height:6px;background:var(--fill)!important;overflow:visible}
+html[data-theme] body main .accordLine .track>i,html[data-theme] body main .bar>i>b{position:relative;display:block;height:6px;border-radius:9px;background:var(--shade)!important}
+/* The round end marks where the bar stops, like a slider at rest. */
+html[data-theme] body main .accordLine .track>i:after,html[data-theme] body main .bar>i>b:after{content:'';position:absolute;right:-3px;top:-3px;box-sizing:border-box;width:12px;height:12px;border-radius:50%;border:3px solid var(--shade);background:var(--card)}
+html[data-theme] body main .accordLine>svg:last-child{opacity:.35}
+
+/* ---------- Controls ---------- */
+/* A quiet button is white on the page and gray inside a card, so it always shows. */
+html[data-theme] body main .chip:not([aria-pressed=true]):not(.active){background:var(--card)!important;border-color:transparent!important;box-shadow:var(--thumb)}
+html[data-theme=Dark] body main .chip:not([aria-pressed=true]):not(.active){background:var(--fill)!important}
+html[data-theme] body main :is(.analysis,.signal,.similarCard,.monthCard,.impressionCard) .chip:not([aria-pressed=true]):not(.active){background:var(--fill)!important;box-shadow:none}
+html[data-theme] body main :is(.filters select,.sortbar select,.sortbar input,.search input,.search){border-color:transparent!important;background-color:var(--card)!important;box-shadow:var(--thumb)}
+html[data-theme] body main :is(.profileTabs,.storeTabs,.tabs){background:var(--fill)!important;border:0;box-shadow:none}
+html[data-theme=Light] body main :is(.profileTabs){background:#e4ebf2!important}
+html[data-theme] body main .profileTabs button[aria-pressed=true]{background:var(--card)!important;box-shadow:var(--thumb)}
+html[data-theme=Dark] body main .profileTabs button[aria-pressed=true]{background:#36424d!important}
+html[data-theme] body main :is(#rotation,.settingsPage .analysis,.premiumPreview) select{background-color:var(--fill)!important;border-color:transparent!important;box-shadow:none}
+html[data-theme] body main .impressionCard textarea{background:var(--fill)!important;border-color:transparent!important;box-shadow:none;margin:12px 0 0;padding:13px 15px}
+html[data-theme] body main .wearAsk .responses button{background:var(--fill)!important;border-color:transparent!important}
+html[data-theme] body main .premiumDoor{min-height:44px}
+
+/* ---------- Seasons ---------- */
+html[data-theme] body main .seasonGrid>div{border:0;background:var(--fill)}
+html[data-theme] body main .seasonGrid>div.ideal[data-level=Best]{background:var(--selected);color:var(--selected-ink)}
+html[data-theme] body main .seasonLead{margin-top:2px;color:var(--quiet)}
+
+/* ---------- Profile ---------- */
+html[data-theme] body main .collector .coverphoto{min-height:0;padding:22px 20px 6px;background:none}
+html[data-theme] body main .collector .monogram{margin-bottom:14px;background:var(--fill);border:0;box-shadow:none}
+html[data-theme] body main .collector .coverphoto h1{margin:0;text-shadow:none}
+html[data-theme] body main .collector .pencil{background:var(--fill)!important;color:var(--text)!important}
+html[data-theme] body main .collector .metrics{padding:10px 20px 18px;gap:28px}
+html[data-theme] body main .collector .metrics button{flex:none;text-align:left;border:0;font-size:14px;color:var(--quiet)}
+html[data-theme] body main .collector .metrics strong{font:570 27px/1.15 DM,system-ui,sans-serif;letter-spacing:-.045em}
+
+/* ---------- Touch and motion ---------- */
+@media(prefers-reduced-motion:no-preference){
+ main :is(.mostWorn,.letterCard,.toolRow,.rotpick,.list.scentRow,.ownedItem .tile,.ingredient){transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+ main :is(.mostWorn,.letterCard,.toolRow,.rotpick,.list.scentRow,.ownedItem .tile,.ingredient):active{transform:scale(.975)}
+ main :is(.accordLine .track>i,.bar>i>b,.noseBar>i){transform-origin:left;animation:fill .9s cubic-bezier(.2,.8,.2,1) both}
+ @keyframes fill{from{width:0}}
+}
+html[data-theme] body main .personalpage>div>.analysis>.row:has(.link){margin:-8px 0 4px}
+/* On the smallest phones, words get the room before the padding does. */
+#rotation .row h2{white-space:nowrap}
+@media(max-width:350px){
+ html[data-theme] body main :is(.notesCard,.personalpage>div>.analysis:not(.monthly)){padding-inline:12px}
+ html[data-theme] body main .ingredients{gap:4px}
+ html[data-theme] body main .ingredient{font-size:11.5px;letter-spacing:-.03em;padding-inline:0}
+ html[data-theme] body main #rotation{padding-inline:15px}
+ .wearing .row>span{gap:12px}
+ html[data-theme] body main #rotation .rotpick .bottle{width:88px;height:104px}
+}
+html[data-theme] body main .house .analysis h2{margin-top:0;font-size:20px;letter-spacing:-.03em}
+html[data-theme] body main .house .analysis>small{display:block;margin:16px 0 8px;font:450 14px DM,system-ui,sans-serif;letter-spacing:-.01em!important;color:var(--quiet)!important}
