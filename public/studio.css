@@ -10,8 +10,7 @@
 .wear button:first-child{flex:1;padding-top:10px}.wear button:last-child{flex:0 0 44px;height:44px;font-size:22px;justify-content:center;text-align:center}
 .wear small,.compare small,.insight small{font-size:10px;letter-spacing:1.2px;color:#4b667b}
 .presets{display:flex;gap:6px;overflow:auto;scrollbar-width:none;margin-bottom:10px}
-.compare{padding:17px;max-height:88dvh;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
-.compare .row{position:sticky;top:-17px;background:white;padding:9px 0;z-index:3}
+.compare{overflow-wrap:anywhere}
 .compare .art.bottle{height:122px;aspect-ratio:auto;margin:10px 0}
 .bottles{align-items:start}.bottles button{text-align:center}.bottles h3,.wear h3{font-size:19px}
 .compare .pair{padding:10px 0;border-bottom:1px solid #142f4112}.pair small{display:block;margin-bottom:7px}
@@ -19,7 +18,7 @@
 .compare .ingredients{grid-template-columns:repeat(auto-fit,minmax(60px,1fr))}
 .discoverTitle,.branditem,.houseBottles{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .discoverTitle button{font-size:13px;min-height:44px}.branditem{width:100%;min-height:52px;border-bottom:1px solid #11223310}.branditem span{flex:1}.branditem em{font-style:normal;color:#536c7d;font-size:13px}
-.directory{height:85dvh}.houseBottles{justify-content:center;margin:12px 0 18px}.houseBottles button{width:30%}.houseBottles .art.bottle{margin:0;height:90px;aspect-ratio:auto;background:white;border-radius:15px}.househead{padding:22px 12px}
+.houseBottles{justify-content:center;margin:12px 0 18px}.houseBottles button{width:30%}.houseBottles .art.bottle{margin:0;height:90px;aspect-ratio:auto;background:white;border-radius:15px}.househead{padding:22px 12px}
 #rotation{background:#edf6fc;padding:10px 17px 15px;border-radius:24px;margin:18px 0 24px}
 #rotation .row{min-height:40px}#rotation .link,.logged{min-height:44px;color:#335871;font-size:13px}
 .rotpick{display:grid;grid-template-columns:29% minmax(0,1fr);gap:17px;align-items:center;width:100%;overflow-wrap:anywhere;margin:5px 0}

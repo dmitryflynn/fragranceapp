@@ -82,22 +82,10 @@ function openDrop(){
  const d=savedDrop()
  if(!d||document.querySelector('dialog[open]'))return
  d.rows.forEach(register);local.put('drop',JSON.stringify({...d,seen:true}))
- const dialog=sheet('Friday drop',`<p>Chosen for your taste. They stay here until next Friday.</p>${d.rows.map(r=>preview(r,(shopEase(r)?'Easy to find':'Discovery')+' · '+r[7].slice(0,2).join(' · '))).join('')}`)
+ const dialog=sheet('Friday drop',`<p>Chosen for your taste. They stay here until next Friday.</p>${d.rows.map(r=>preview(r,(shopEase(r)?'Easy to find':'Discovery')+' · '+r[7].slice(0,2).join(' · '))).join('')}`,'page')
  dialog.addEventListener('click',e=>{if(e.target.closest('.scentRow'))dialog.close()})
  const host=$('#dropCard');if(host)host.outerHTML=dropCard()
 }
-// One dialog shape for everything in the habit and friends screens. `body` is HTML,
-// so anything typed by a person must go through esc() first.
-function sheet(title,body){
- const d=document.createElement('dialog')
- d.className='sheet';d.setAttribute('aria-label',title);d.tabIndex=-1;d.autofocus=true
- d.innerHTML=`<div class=row><h2>${esc(title)}</h2><button type=button class=circle aria-label=Close data-close>${icon('close',18)}</button></div>${body}`
- d.querySelector('[data-close]').onclick=()=>d.close()
- d.onclose=()=>d.remove()
- document.body.append(d);d.showModal();d.focus()
- return d
-}
-
 // ---------- What KOLONE has learned ----------
 // About one bottle, from the nightly answers. It stays quiet until there are enough
 // answers on both sides and a clear difference, so it never reads meaning into luck.

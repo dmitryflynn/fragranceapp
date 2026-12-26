@@ -1,0 +1,88 @@
+// KOLONE opens things in two ways, and neither is a floating card with an X.
+//
+//  page  Something worth visiting, like a month, the Friday drop or a comparison. It
+//        slides in over the whole screen on the app's own background, with a back arrow.
+//  tray  A quick choice, like the weather or what you're wearing. It rises from the
+//        bottom edge and is swiped down or tapped away. The Close button is still there
+//        for screen readers and keyboards, and shows itself when it is focused.
+//
+// Always open a <dialog> with present(). quality.mjs fails if a screen calls
+// showModal() itself, apart from the full-screen film rooms in moment.js and premium.js.
+const calmMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
+const surfaceClose='.row>[aria-label^="Close"],.row>[aria-label="Cancel"],.row>.close,.row>[data-close],.lensHead>[aria-label="Close"],.viewerInfo>[aria-label^="Close"]'
+function present(d,kind='tray'){
+ if(!d||d.open)return d
+ if(!d.dataset.surface){
+  d.dataset.surface=kind;d.classList.add('surface',kind)
+  const button=d.querySelector(surfaceClose)
+  if(button){
+   button.removeAttribute('onclick');button.onclick=()=>dismiss(d)
+   if(kind==='page'){
+    // The same arrow, in the same corner, as every other page.
+    button.className='circle surfaceBack';button.innerHTML=icon('back');button.setAttribute('aria-label','Back')
+    d.prepend(button)
+   }else button.classList.add('trayClose')
+  }
+  d.addEventListener('cancel',e=>{if(e.target===d){e.preventDefault();dismiss(d)}})
+  if(kind==='tray')d.addEventListener('click',e=>{if(e.target===d&&e.clientY<d.getBoundingClientRect().top)dismiss(d)})
+  followFinger(d,kind==='tray')
+  d.tabIndex=-1
+ }
+ d.style.translate='';d.classList.remove('leaving')
+ d.showModal();d.scrollTop=0
+ // Focus lands on the page itself, so no button opens with an outline around it.
+ d.focus({preventScroll:true})
+ return d
+}
+// Leaves the way it came. Code that needs the screen gone at once calls close() instead.
+function dismiss(d){
+ if(!d.open||d.classList.contains('leaving'))return
+ if(calmMotion()||!d.animate)return d.close()
+ d.classList.add('leaving')
+ const from=d.style.translate||'0px 0px',to=d.dataset.surface==='tray'?'0px 100%':'100% 0px'
+ // A timer as well, because a phone that sleeps mid-way never finishes the animation.
+ const done=()=>{clearTimeout(late);if(d.open)d.close();d.style.translate='';d.classList.remove('leaving')},late=setTimeout(done,500)
+ d.animate([{translate:from},{translate:to}],{duration:260,easing:'cubic-bezier(.4,0,.7,.4)',fill:'forwards'}).finished.then(a=>{done();a.cancel()}).catch(()=>{})
+}
+// A tray follows a finger down. A page follows one in from the left edge, like the phone's own back swipe.
+function followFinger(d,tray){
+ let start=null,live=false,moved=0
+ d.addEventListener('touchstart',e=>{
+  start=null;live=false;moved=0
+  const t=e.touches[0]
+  if(e.touches.length>1||d.classList.contains('leaving')||e.target.closest('textarea,input,select')||!tray&&t.clientX>32)return
+  // Inside a list that is scrolled down, the finger scrolls the list.
+  for(let el=e.target;tray&&el&&el!==d.parentNode;el=el.parentElement)if(el.scrollTop>0)return
+  start={x:t.clientX,y:t.clientY,at:e.timeStamp}
+ },{passive:true})
+ d.addEventListener('touchmove',e=>{
+  if(!start)return
+  const x=e.touches[0].clientX-start.x,y=e.touches[0].clientY-start.y,along=tray?y:x,across=tray?x:y
+  if(!live){
+   if(Math.hypot(x,y)<7)return
+   if(along<=0||Math.abs(across)>along){start=null;return}
+   live=true
+  }
+  if(e.cancelable)e.preventDefault()
+  moved=Math.max(0,along);d.style.translate=tray?`0px ${moved}px`:moved+'px 0px'
+ },{passive:false})
+ const end=e=>{
+  if(!start||!live){start=null;return}
+  const quick=moved>30&&moved/Math.max(1,e.timeStamp-start.at)>.5
+  start=null;live=false
+  if(e.type==='touchend'&&(moved>110||quick))return dismiss(d)
+  const back=d.style.translate;d.style.translate=''
+  if(!calmMotion())d.animate?.([{translate:back},{translate:'0px 0px'}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'})
+ }
+ d.addEventListener('touchend',end);d.addEventListener('touchcancel',end)
+}
+// The usual way to build one. `body` is HTML, so anything typed by a person must go
+// through esc() first.
+function sheet(title,body,kind='tray'){
+ const d=document.createElement('dialog')
+ d.className='sheet';d.setAttribute('aria-label',title);d.tabIndex=-1;d.autofocus=true
+ d.innerHTML=`<div class=row><h2>${esc(title)}</h2><button type=button class=circle aria-label=Close data-close>${icon('close',18)}</button></div>${body}`
+ d.onclose=()=>d.remove()
+ document.body.append(d);present(d,kind)
+ return d
+}

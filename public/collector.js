@@ -35,7 +35,7 @@ function editCollector(){
  d.querySelector('form').reset()
  for(const b of d.querySelectorAll('.joinFamily'))b.setAttribute('aria-pressed',String(state.prefs.includes(b.dataset.label)))
  for(const b of d.querySelectorAll('.joinFamily'))b.onclick=()=>b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'))
- d.showModal()
+ present(d,'page')
 }
 function saveCollector(e){
  e.preventDefault()

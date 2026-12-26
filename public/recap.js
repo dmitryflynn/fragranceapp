@@ -27,7 +27,7 @@ function recapData(now=new Date()){
  const [,type,colors]=recapTypes.find(([rx])=>rx.test(accords[0]||''))||recapTypes[8]
  return {month,type,colors,accords,top:row[0],house:row[1],times:top[1],wears:wears.length,scents:new Set(wears.map(w=>w.id)).size,loved:wears.filter(w=>w.feel===1).length}
 }
-const recapButton=()=>recapData()?`<button class="chip wide" onclick="openRecap()">Share my month</button>`:''
+const recapButton=()=>recapData()?`<button class="chip wide" onclick="openRecap()">See my month</button>`:''
 // The KOLONE mark from the header, for pictures people share.
 function drawMark(g,x,y,scale,color='#fff'){
  const logo=document.querySelector('header .logo')
@@ -60,17 +60,33 @@ async function drawRecap(d){
  line(d.accords.join('  ·  '),90,1810,40,500,quiet)
  return c
 }
-async function openRecap(){
- const data=recapData();if(!data)return
- try{
-  const canvas=await drawRecap(data),blob=await new Promise(r=>canvas.toBlob(r,'image/png'))
-  const file=new File([blob],'KOLONE '+data.month+'.png',{type:'image/png'}),url=URL.createObjectURL(blob)
-  const d=sheet(data.month,`<img class=recapImage alt="${esc(data.month+'. '+data.type+'. Most worn '+data.top)}"><button class="pill wide">Share</button><a class="chip wide">Save image</a>`)
-  d.querySelector('img').src=url
-  const link=d.querySelector('a');link.href=url;link.download=file.name
-  const share=d.querySelector('.pill')
-  if(!navigator.canShare?.({files:[file]}))share.remove()
-  else share.onclick=()=>navigator.share({files:[file]}).catch(e=>{if(e.name!=='AbortError')message('Could not share. Save the image instead.')})
-  d.addEventListener('close',()=>URL.revokeObjectURL(url))
- }catch{issue('Recap');message('Could not make your card')}
+// Their month as a whole screen of color, made from the accords they wore. The picture
+// people share is drawn behind it, ready by the time they reach the button.
+function openRecap(){
+ const data=recapData();if(!data||document.querySelector('dialog[open]'))return
+ const id=map&&Object.values(map).find(r=>r[0]===data.top&&r[1]===data.house)?.[8]
+ const d=sheet(data.month,`<div class=recapSky aria-hidden=true>${data.colors.map(c=>`<i style="--light:${c}"></i>`).join('')}</div>
+ <div class=recapWords><p>Your scent type</p><h3>${esc(data.type)}</h3>
+ <p>Most worn</p><button type=button class=recapTop ${id?'':'disabled'}><strong>${esc(data.top)}</strong><span>${esc([data.house&&tidyName(data.house),data.times+(data.times===1?' wear':' wears')].filter(Boolean).join(' · '))}</span></button>
+ <div class=recapStats>${[[data.wears,'wears'],[data.scents,data.scents===1?'scent':'scents'],...data.loved?[[data.loved,'loved']]:[]].map(([n,text])=>`<span><b>${n}</b>${text}</span>`).join('')}</div>
+ <p class=recapAccords>${esc(data.accords.join(' · '))}</p></div><button type=button class="pill wide" data-share>Share my month</button>`,'page')
+ d.classList.add('recap')
+ d.querySelector('.recapTop').onclick=()=>{d.close();openItem(id)}
+ const ready=drawRecap(data).then(c=>new Promise((done,fail)=>c.toBlob(b=>b?done(new File([b],'KOLONE '+data.month+'.png',{type:'image/png'})):fail(Error('Card')),'image/png')))
+ ready.catch(()=>issue('Recap'))
+ const share=d.querySelector('[data-share]')
+ share.onclick=async()=>{
+  if(share.disabled)return
+  share.disabled=true
+  try{
+   const file=await ready
+   // The phone's share menu can save the picture too. Without one, download it.
+   if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file]})
+   else{
+    const url=URL.createObjectURL(file),link=document.createElement('a')
+    link.href=url;link.download=file.name;link.click();setTimeout(()=>URL.revokeObjectURL(url),10000);share.textContent='Saved'
+   }
+  }catch(error){if(error.name==='NotAllowedError')share.textContent='Tap to share';else if(error.name!=='AbortError')message('Could not make your picture')}
+  finally{share.disabled=false}
+ }
 }

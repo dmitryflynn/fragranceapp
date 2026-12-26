@@ -159,9 +159,8 @@ async function compareTo(id){
  ${state.prefs.length?pair('Your preferred accords',r=>r[7].filter(f=>state.prefs.includes(f)).join(', ')||'No overlap'):''}
  ${pair('Suggested seasons',r=>seasonOf(r).join(' · '))}
  ${pair('Audience & release',r=>[r[9],r[2]].filter(Boolean).join(' · '))}
- ${pair('Your wears',r=>String((state.wears||[]).filter(x=>x.id===r[8]).length))}
- <button class="pill wide" onclick="this.closest('dialog').close()">Done</button>`
- d.setAttribute('aria-labelledby','compareTitle');document.body.append(d);d.onclose=()=>d.remove();d.showModal()
+ ${pair('Your wears',r=>String((state.wears||[]).filter(x=>x.id===r[8]).length))}`
+ d.setAttribute('aria-labelledby','compareTitle');document.body.append(d);d.onclose=()=>d.remove();present(d,'page')
 }
 function currentFilter(){return {q:q.trim(),gender,season,family,exactNote}}
 function refreshPresets(){
@@ -188,12 +187,12 @@ function brandDirectory(){
  d.className='compare directory'
  d.setAttribute('aria-label','Brands')
  d.innerHTML=`<div class=row><h2 id=brandsTitle>Brands</h2><button class=circle aria-label="Close brands" onclick="this.closest('dialog').close()">${icon('close',18)}</button></div><input type=search placeholder="Search brands" aria-label="Search brands"><div id=directoryList>Loading brands…</div>${brandNotice()}`
- d.setAttribute('aria-labelledby','brandsTitle');document.body.append(d);d.showModal()
+ d.setAttribute('aria-labelledby','brandsTitle');document.body.append(d);present(d,'page')
  const search=d.querySelector('input'),list=d.querySelector('#directoryList')
  d.onclose=()=>{d.remove();if(!detail&&page==='Discover'&&$('#results')?.querySelector('.skeleton'))results()}
  ask({mode:'brands'},data=>{
  if(!d.open)return
- if(data.error){list.textContent='Could not load brands. Close and try again.';return}
+ if(data.error){list.textContent='Could not load brands. Go back and try again.';return}
  function draw(n=40){
  const key=norm(search.value)
  const all=data.out.filter(([name])=>norm(name).includes(key))

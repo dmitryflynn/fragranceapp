@@ -7,7 +7,7 @@ const memoText=text=>String(text??'').replace(/\s+/g,' ').trim().slice(0,memoLim
 function openMemory(i){
  const wear=state.wears[i]
  if(!wear)return
- const d=sheet(wear.memo?'Your memory':'Add a memory',`<p>${esc(wear.name)} · ${esc(dayLabel(wear.day))}</p><textarea rows=4 maxlength=${memoLimit} aria-label="Your memory" placeholder="Where were you? Who were you with?">${esc(wear.memo||'')}</textarea><button type=button class="pill wide" data-save>Save</button>${wear.memo?'<button type=button class="chip wide" data-clear>Remove</button>':''}`)
+ const d=sheet(wear.memo?'Your memory':'Add a memory',`<p>${esc(wear.name)} · ${esc(dayLabel(wear.day))}</p><textarea rows=4 maxlength=${memoLimit} aria-label="Your memory" placeholder="Where were you? Who were you with?">${esc(wear.memo||'')}</textarea><button type=button class="pill wide" data-save>Save</button>${wear.memo?'<button type=button class="chip wide" data-clear>Remove</button>':''}`,'page')
  d.classList.add('premiumSheet','memory')
  const keep=text=>{
   // Find it again by scent and day, in case the diary changed while this was open.

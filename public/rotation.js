@@ -83,7 +83,7 @@ function inventoryControls(){
  const level=bottleLevel(detail),shown=level==null?'':Math.round(level),each=bottleStats(detail).perWear
  const facts=[level!=null?shown+'% '+(b.size?'of '+b.size+' ml':'left'):b.size?b.size+' ml':'',count?count+(count===1?' wear':' wears'):'',each!=null?dollars(each)+' a wear':b.cost!=null?dollars(b.cost):''].filter(Boolean)
  const filled=b.size||b.left!=null||b.cost!=null
- return `<section id=inventory><button class=houseLink onclick="$('#bottleForm').showModal()">My bottle · ${filled?'Edit':'Add details'} ${icon('right',16)}</button>${levelView(detail)}${facts.length?`<p class=muted>${esc(facts.join(' · '))}</p>`:''}
+ return `<section id=inventory><button class=houseLink onclick="present($('#bottleForm'),'page')">My bottle · ${filled?'Edit':'Add details'} ${icon('right',16)}</button>${levelView(detail)}${facts.length?`<p class=muted>${esc(facts.join(' · '))}</p>`:''}
  <dialog id=bottleForm><form onsubmit="saveBottle(event)"><div class=row><h2>My bottle</h2><button type=button class=circle aria-label="Cancel" onclick="$('#bottleForm').close()">${icon('close',18)}</button></div>
  <div class=dialogScent>${scentRef(map[detail])}</div>
  <label>Size (ml)<input name=sizeMl type=number min=.01 max=100000 step=.01 inputmode=decimal placeholder="100" value="${b.size??''}"></label>
@@ -96,7 +96,7 @@ function inventoryControls(){
 function editBottle(){
  const tab=[...document.querySelectorAll('.fragranceTabs button')].find(b=>b.textContent==='My log')
  if(tab)switchDetail(tab)
- $('#bottleForm')?.showModal()
+ present($('#bottleForm'),'page')
 }
 function saveBottle(e){
  e.preventDefault()

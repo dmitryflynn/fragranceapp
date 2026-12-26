@@ -768,3 +768,7 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  ctx.__saved=kept;run("render=__r;enter=__en;state=JSON.parse(__saved);q='';page='Home'")
  console.log('Adding, going back and decluttered screens passed')
 }
+// Pop-ups go through present(), so none can come back as a floating card with an X.
+for(const file of fs.readdirSync('public').filter(f=>f.endsWith('.js')&&!['surface.js','moment.js','premium.js'].includes(f)))
+ assert(!fs.readFileSync('public/'+file,'utf8').includes('showModal('),file+' opens a dialog without present()')
+console.log('Every pop-up is a page or a tray')

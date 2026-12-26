@@ -59,7 +59,5 @@ function openLogger(){
  d.querySelector('[data-new]').onclick=()=>{d.close();customSearch=null;customName='';go('Add')}
  // Yesterday’s wear brings its "How was it?" question to Home.
  d.addEventListener('close',()=>{if(changed&&page==='Home'&&!detail)render()})
- // A tap outside closes it.
- d.addEventListener('click',e=>{if(e.target===d)d.close()})
  draw()
 }
