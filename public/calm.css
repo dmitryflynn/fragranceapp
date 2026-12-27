@@ -629,7 +629,7 @@ html[data-theme] body dialog.chat[open]{display:flex}
 html[data-theme] body dialog.chat .surfaceBack{position:relative;margin:0 0 0 5%}
 html[data-theme] body dialog.chat>.row{position:absolute;top:calc(env(safe-area-inset-top) + 23px + var(--slid,0px));left:110px;right:110px;margin:0;text-align:center;pointer-events:none}
 html[data-theme] body dialog.chat>.row h2{font:570 17px/1.3 DM,system-ui,sans-serif;letter-spacing:-.03em}
-html[data-theme] body dialog .chatNew{position:absolute;top:calc(env(safe-area-inset-top) + 12px + var(--slid,0px));right:5%;min-height:44px;font-size:16px;letter-spacing:-.02em;color:var(--quiet)!important}
+html[data-theme] body dialog .chatNew{position:absolute;top:calc(env(safe-area-inset-top) + 12px + var(--slid,0px));right:5%;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:0!important;border-radius:50%;background:var(--card)!important;box-shadow:var(--thumb);color:var(--text)!important}
 .chat [hidden]{display:none!important}
 .chatThread{flex:1;min-height:0;display:flex;flex-direction:column;gap:18px;overflow:hidden auto;overscroll-behavior:contain;padding:22px 5% 18px}
 html[data-theme] body dialog .chatHello{flex:none;margin:0;padding:0 5% 18px;font:570 clamp(30px,9vw,36px)/1.08 DM,system-ui,sans-serif;letter-spacing:-.05em;color:var(--text)!important}
@@ -671,3 +671,9 @@ html[data-theme] body dialog .chatCare .pill{margin-top:22px}
 }
 @keyframes chatWait{from{opacity:.35}to{opacity:1}}
 @keyframes chatIn{from{opacity:0;transform:translateY(6px)}}
+
+/* The tab bar. The highlight is a soft rounded square, so its corners stay clear of the
+   icon and label. The bar's own corners follow the same curve, 7px further out. */
+html body nav>div{border-radius:24px}
+html body nav button,html body nav button[aria-label=Add]{border-radius:17px}
+@media(max-width:350px){html body nav button span{font-size:11px}}
