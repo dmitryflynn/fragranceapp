@@ -1,8 +1,15 @@
 const revisions={}
+// Each bottle has one color, worked out from its photo the first time it's seen anywhere.
+// Every size of the photo then uses it, so opening a bottle never changes the color
+// behind it. A new photo of their own starts over. `false` means it has no clear color.
+const tones=new Map(),toneKey=id=>id+'.'+(revisions[id]||0)
+const toneVars=t=>t?[['--wash','hsl('+t.hue+' '+t.saturation+'% 92%)'],['--halo','hsl('+t.hue+' '+t.saturation+'% 82%)'],['--ink-wash','hsl('+t.hue+' 24% 15%)']]:[]
+const toneStyle=id=>{const v=toneVars(tones.get(toneKey(id)));return v.length?` style="${v.map(x=>x.join(':')).join(';')}"`:''}
 function bottleImage(id,row,hero=false){
  const w=detail===id?768:page==='Discover'||page==='Add'?128:384
  const alt=esc(row[1]+' '+row[0])
- return `<div class="art bottle"><img src="/bottle/${id}/${w}?v=${revisions[id]||0}" data-id="${id}" decoding="async" loading="${hero||w===768?'eager':'lazy'}" fetchpriority="${hero?'high':'auto'}" alt="${alt}" referrerpolicy="no-referrer" onerror="retryPhoto(this)" onload="revealBottle(this)"><b aria-hidden="true">${esc(row[1].slice(0,1))}</b></div>`
+ // The color found the first time is on the bottle before its photo even loads.
+ return `<div class="art bottle"${toneStyle(id)}><img src="/bottle/${id}/${w}?v=${revisions[id]||0}" data-id="${id}" decoding="async" loading="${hero||w===768?'eager':'lazy'}" fetchpriority="${hero?'high':'auto'}" alt="${alt}" referrerpolicy="no-referrer" onerror="retryPhoto(this)" onload="revealBottle(this)"><b aria-hidden="true">${esc(row[1].slice(0,1))}</b></div>`
 }
 function retryPhoto(img){
  let id=img.dataset.id
@@ -190,19 +197,15 @@ function revealBottle(img){
  if(!art)return
  art.classList.add('ready')
  if(img.closest('.house'))cutBottle(img,art)
- const surface=img.closest('.campaign,.portrait,.tileImage')
- if(!surface)return
+ const surface=img.closest('.campaign,.portrait,.tileImage,.wearPhoto'),id=img.dataset.id,key=toneKey(id)
  // Keep cross-origin fallback images visible even when their pixels aren't readable.
- try{
+ if(!tones.has(key))try{
   const canvas=document.createElement('canvas')
   canvas.width=40;canvas.height=52
   const context=canvas.getContext('2d')
   context.drawImage(img,0,0,40,52)
   const tone=bottleTone(context.getImageData(0,0,40,52).data,40)
-  if(!tone)return
-  const {hue,saturation}=tone
-  surface.style.setProperty('--wash','hsl('+hue+' '+saturation+'% 92%)')
-  surface.style.setProperty('--halo','hsl('+hue+' '+saturation+'% 82%)')
-  surface.style.setProperty('--ink-wash','hsl('+hue+' 24% 15%)')
+  if(id){if(tones.size>600)tones.clear();tones.set(key,tone||false)}
  }catch{/* Neutral surfaces also cover browsers with canvas privacy protection. */}
+ for(const [name,value] of toneVars(tones.get(key))){art.style.setProperty(name,value);surface?.style.setProperty(name,value)}
 }

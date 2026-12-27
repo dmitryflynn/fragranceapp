@@ -55,4 +55,18 @@ for(let i=0;i<128;i++){
  fs.writeFileSync(path,JSON.stringify(shard))
 }
 fs.writeFileSync(dir+'/index.json',JSON.stringify([words,index]))
+// Each brand's list, ready to send, so opening a brand never has to unpack the whole
+// catalog. Brands share 128 small files, picked by the same sum the app uses, and each
+// file carries its own word list. The brand list itself is one more file.
+const houseFile=vm.runInNewContext(fs.readFileSync('public/houses.js','utf8').match(/^const houseFile=.*$/m)[0]+';houseFile')
+const shelves=Array.from({length:128},()=>({words:[],at:new Map(),houses:{}})),counts=new Map()
+for(const [id,name,house,year,gender,accords,notes,perfumer,hints] of index){
+ const brand=words[house]
+ if(!brand)continue
+ counts.set(brand,(counts.get(brand)||0)+1)
+ const shelf=shelves[houseFile(brand)],word=i=>{const w=words[i];if(!shelf.at.has(w)){shelf.at.set(w,shelf.words.length);shelf.words.push(w)}return shelf.at.get(w)}
+ ;(shelf.houses[brand]??=[]).push([id,name,year,gender,accords.map(word),notes.map(word),words[perfumer]?word(perfumer):-1,(hints||[]).map(word)])
+}
+shelves.forEach((s,i)=>fs.writeFileSync(dir+'/brand-'+i+'.json',JSON.stringify([s.words,s.houses])))
+fs.writeFileSync(dir+'/brands.json',JSON.stringify([...counts]))
 console.log('Prominence hints:',Object.keys(prominence).length)

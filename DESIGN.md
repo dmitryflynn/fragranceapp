@@ -21,3 +21,4 @@
 17. **Say a number once.** If the month poster has it, no tile repeats it.
 
 To add a new kind of card, add its class to the first list in `calm.css`.
+18. **One color per bottle.** The glow behind a bottle comes from its own photo and is the same on every screen. Opening it never changes the color.
