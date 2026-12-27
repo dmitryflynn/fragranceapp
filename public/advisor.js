@@ -318,7 +318,7 @@ function openAsk(){
  for(const open of document.querySelectorAll('dialog[open]'))open.close()
  const d=document.createElement('dialog'),gone=new AbortController()
  d.className='chat';d.setAttribute('aria-label','Ask KOLONE')
- d.innerHTML=`<div class=row><h2>Ask KOLONE</h2><button type=button data-close>Back</button></div><button type=button class=chatNew data-new hidden>New chat</button>
+ d.innerHTML=`<div class=row><h2>Ask KOLONE</h2><button type=button data-close>Back</button></div><button type=button class="circle chatNew" data-new hidden aria-label="New chat">${icon('compose',22)}</button>
  <div class=chatThread role=log aria-live=polite></div><p class=chatHello>Ask me anything.</p>
  <div class=chatIdeas role=group aria-label="Quick replies"></div>
  <form class=chatBar><textarea rows=1 maxlength=240 enterkeyhint=send autocomplete=off aria-label="Message KOLONE" placeholder="Ask anything"></textarea><button aria-label=Send disabled>${icon('up',20)}</button></form>`
