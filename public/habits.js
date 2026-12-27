@@ -274,7 +274,8 @@ function arrive(href=location.href){
  const url=new URL(href),q=url.searchParams,friend=/^#friend=([0-9A-Za-z-]{16,24})$/.exec(url.hash)?.[1]
  const wear=/^\d{1,14}$/.test(q.get('wear')||'')?q.get('wear'):''
  if(!friend&&!wear&&!q.has('checkin')&&!q.has('drop')&&!q.has('calendar'))return false
- history.replaceState(null,'','/')
+ // On a computer the app lives at /app, and / is the page about it.
+ history.replaceState(null,'',location.pathname)
  document.querySelector('dialog[open]')?.close()
  if(q.has('calendar')){calendarReturned(q.get('calendar'));return true}
  if(q.has('checkin'))askNow=true

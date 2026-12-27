@@ -1,0 +1,192 @@
+<!doctype html>
+<!-- The page people see at kolone.app on anything bigger than a phone. See SITE.md.
+     Phones go straight to the app. vercel/app.mjs decides which one to send. -->
+<html lang=en>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>KOLONE. Make them lean in.</title>
+<meta name=description content="KOLONE picks what to wear from the fragrances you already own.">
+<meta name=theme-color content="#e9eff6">
+<meta property=og:title content="KOLONE. Make them lean in.">
+<meta property=og:description content="KOLONE picks what to wear from the fragrances you already own.">
+<meta property=og:image content="https://www.kolone.app/site/media/share.jpg">
+<meta property=og:type content=website>
+<meta name=twitter:card content=summary_large_image>
+<link rel=icon href=/icon.svg>
+<link rel=preload href=/site/media/dm.woff2 as=font type=font/woff2 crossorigin>
+<link rel=preload href=/site/media/hero.webp as=image fetchpriority=high>
+<script>
+// The installed app and friend links belong to the app, not to this page.
+if(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||location.hash.startsWith('#friend='))location.replace('/app'+location.search+location.hash)
+</script>
+<style>
+@font-face{font-family:DM;src:url(/site/media/dm.woff2) format("woff2");font-weight:100 1000;font-display:swap}
+:root{--ink:#101a20;--soft:#5b6770;--pale:#e9eff6;--sky:#eef3f8;--night:#0d0e10}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{font:400 20px/1.45 DM,system-ui,sans-serif;letter-spacing:-.015em;color:var(--ink);background:var(--pale);-webkit-font-smoothing:antialiased;overflow-x:clip}
+img,video{display:block;max-width:100%}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+h1,h2,h3{font-weight:570;letter-spacing:-.05em;line-height:1;text-wrap:balance}
+h1{font-size:clamp(56px,8.6vw,148px)}
+h2{font-size:clamp(48px,6.6vw,112px)}
+h3{font-size:clamp(32px,3.1vw,50px)}
+:focus-visible{outline:3px solid currentColor;outline-offset:4px}
+.pill{display:inline-flex;align-items:center;gap:10px;min-height:54px;padding:0 28px;border-radius:60px;background:var(--ink);color:#fff;font-weight:570;font-size:18px;letter-spacing:-.02em;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.pill:hover{transform:scale(1.035)}
+.pill.clear{background:#ffffffc2;color:var(--ink);box-shadow:0 6px 24px -8px #1c304a38;backdrop-filter:blur(18px) saturate(1.5)}
+/* ---------- Top bar ---------- */
+nav{position:fixed;z-index:20;top:18px;left:50%;translate:-50% 0;display:flex;align-items:center;gap:30px;height:60px;padding:0 9px 0 26px;border-radius:60px;background:#fffc;backdrop-filter:blur(22px) saturate(1.6);box-shadow:0 1px 0 #ffffff80 inset,0 14px 40px #1b20281c;white-space:nowrap}
+nav svg{width:112px;display:block}
+nav a:not(.pill){font-size:16px;font-weight:500}
+nav .pill{min-height:42px;padding:0 20px;font-size:16px}
+/* ---------- Opening ---------- */
+.hero{position:relative;height:100svh;min-height:640px;overflow:clip;display:grid;justify-items:center;align-content:start;padding-top:clamp(120px,17vh,190px);text-align:center}
+.hero picture{position:absolute;inset:-3%;z-index:-1}
+.hero img{width:100%;height:100%;object-fit:cover;object-position:50% 100%;will-change:transform}
+.hero p{margin:22px 0 30px;font-size:clamp(20px,1.7vw,26px);max-width:32ch;text-wrap:balance}
+.hero div{display:flex;gap:12px}
+/* ---------- Scenes that hold still while you scroll ---------- */
+.scene{position:relative}
+.hold{position:sticky;top:0;height:100svh;overflow:clip}
+#two{height:300svh;background:var(--night)}
+#two img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#two .shade{--m:0;mask-image:linear-gradient(115deg,#000 calc(var(--m)*150% - 45%),#0000 calc(var(--m)*150%))}
+#two h2{position:absolute;inset:0;padding-top:clamp(108px,15svh,170px);text-align:center}
+/* ---------- Rain, evening, shelf ---------- */
+#pick{height:430svh;background:var(--pale)}
+#pick picture{position:absolute;inset:0;opacity:0}#pick picture:first-child{opacity:1}
+#pick img{width:100%;height:100%;object-fit:cover;object-position:62% 50%;will-change:transform}
+.say{position:absolute;top:0;bottom:0;left:max(6vw,calc(50vw - 660px));width:min(38vw,560px);display:grid;align-content:center;gap:20px;opacity:0;will-change:transform,opacity}
+.say p{font-size:clamp(19px,1.5vw,23px);color:#1f2a31;max-width:26ch}
+.say.lit,.say.lit p{color:#fff}
+/* ---------- What it does ---------- */
+.more{background:#f3f4f5;padding:clamp(110px,17vh,190px) max(24px,calc(50vw - 660px)) clamp(90px,14vh,160px)}
+.more>h2{text-align:center;margin-bottom:clamp(50px,8vh,90px)}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:22px}
+/* Each card is a photo with the words on its clear sky. */
+.box{position:relative;grid-column:span 3;aspect-ratio:1/1.06;border-radius:40px;overflow:clip;padding:46px;isolation:isolate}
+.box img{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover;object-position:50% 100%}
+.box p{margin-top:12px;color:#3d4850;max-width:30ch}
+.box.dusk,.box.dusk p{color:#fff}
+.feel{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.feel button{height:52px;padding:0 22px;border-radius:40px;background:#fff;font-weight:570;font-size:17px;transition:.3s;box-shadow:0 6px 24px -8px #1c304a38}
+.feel button[aria-pressed=true]{background:var(--ink);color:#fff}
+/* ---------- Film ---------- */
+.film{background:var(--night);color:#fff;display:grid;grid-template-columns:1fr auto;align-items:center;gap:60px;padding:clamp(100px,15vh,170px) max(24px,calc(50vw - 620px))}
+.film p{color:#a9adb3;margin:22px 0 30px;max-width:26ch}
+.film .pill{background:#fff;color:var(--ink)}
+.film video{width:min(400px,42svh);aspect-ratio:9/16;border-radius:38px;background:#000;cursor:pointer}
+/* ---------- Last ---------- */
+.last{position:relative;min-height:100svh;display:grid;place-items:center;overflow:clip}
+.last>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.join{position:relative;display:grid;justify-items:center;text-align:center;gap:22px;padding:54px 60px 46px;border-radius:52px;background:#fffffff0;backdrop-filter:blur(20px);box-shadow:0 50px 110px -20px #1c304a59;max-width:620px;margin:120px 24px}
+.join h2{font-size:clamp(44px,4.6vw,72px)}
+.join>svg{width:220px;padding:28px;overflow:visible;background:#fff;border-radius:34px;box-shadow:0 0 0 1px #101a2014}
+.join p{color:var(--soft);max-width:30ch}
+footer{display:flex;justify-content:space-between;gap:30px;padding:34px max(24px,calc(50vw - 660px));background:#e1e8f0;font-size:16px;color:#566370}
+footer a{color:var(--ink);font-weight:570}
+.rise{opacity:0;transform:translateY(40px);transition:opacity .9s,transform 1.1s cubic-bezier(.16,.9,.25,1)}.rise.in{opacity:1;transform:none}
+@media(max-width:900px){
+ .say{left:7vw;right:7vw;width:auto;align-content:start;padding-top:clamp(100px,11svh,150px);text-align:center;justify-items:center;gap:12px}
+ #pick img{object-position:50% 0;transform-origin:50% 0}
+ .say p{max-width:32ch}
+ .box{grid-column:span 6}
+ .film{grid-template-columns:1fr;justify-items:center;text-align:center}
+ nav a.hide{display:none}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.rise{opacity:1;transform:none;transition:none}}
+</style>
+<body>
+<nav aria-label=KOLONE>
+ <a href=#top aria-label="KOLONE, back to the top"><svg viewBox="0 0 344 62" fill=none stroke=currentColor stroke-width=8 aria-hidden=true><path d="M5 17V60M6 44L43 18M21 34L45 58M79 21C50 21 50 56 79 56S108 21 79 21ZM119 17V56H156M233 60V21H236L270 56H273V17M339 21H295V56H339M295 38H335"/><rect x=173 y=21 width=39 height=35 rx=11 /><path fill=currentColor stroke=none d="M180 0H205L201 10H184Z"/></svg></a>
+ <a class=hide href=#pick>How it works</a><a class=hide href=#film>Film</a>
+ <a class=pill id=enter href=/login>Sign in</a>
+</nav>
+<main id=top>
+<header class=hero>
+ <picture><img src=/site/media/hero.webp alt="Fragrance bottles standing in still water on a misty morning" id=heroImg></picture>
+ <h1>Make them lean in.</h1>
+ <p>KOLONE picks what to wear from the bottles you already own.</p>
+ <div><a class=pill href=#film id=watch>Watch the film</a><a class="pill clear" href=#join>Open on your phone</a></div>
+</header>
+
+<section class=scene id=two aria-label="All these bottles. Which one today?">
+ <div class=hold><picture><source media="(max-aspect-ratio:1/1)" srcset=/site/media/all-tall.webp><img src=/site/media/all.webp alt="Twelve fragrance bottles standing in still water" loading=lazy></picture><picture><source media="(max-aspect-ratio:1/1)" srcset=/site/media/two-tall.webp><img class=shade src=/site/media/two.webp alt="" loading=lazy></picture><h2>All these bottles.</h2><h2>Which one today?</h2></div>
+</section>
+
+<section class=scene id=pick>
+ <div class=hold>
+  <picture><source media="(max-aspect-ratio:1/1)" srcset=/site/media/rain-tall.webp><img src=/site/media/rain.webp alt="KOLONE on a phone in the rain, with the bottle it picked standing in front of it" loading=lazy></picture>
+  <picture><source media="(max-aspect-ratio:1/1)" srcset=/site/media/night-tall.webp><img src=/site/media/night.webp alt="The same phone at dusk, now with a darker bottle" loading=lazy></picture>
+  <picture><source media="(max-aspect-ratio:1/1)" srcset=/site/media/shelf-tall.webp><img src=/site/media/shelf.webp alt="Twelve bottles circling a phone that shows a KOLONE shelf" loading=lazy></picture>
+  <div class=say><h2>For the rain.</h2><p>It checks the weather where you are, then looks at what you own.</p></div>
+  <div class="say lit"><h2>For tonight.</h2><p>The one you forgot about, on the night it was made for.</p></div>
+  <div class=say><h2>Your whole shelf.<br>In your pocket.</h2><p>Every bottle you own, always with you.</p></div>
+ </div>
+</section>
+
+<section class=more>
+ <h2 class=rise>Wear the ones you forgot.</h2>
+ <div class=grid>
+  <article class="box dusk rise"><img src=/site/media/moment.webp alt="The moment you wear Plum Noir" loading=lazy><h3>One tap to wear</h3><p>Each wear is remembered, so nothing gets left at the back.</p></article>
+  <article class="box rise"><img src=/site/media/now.webp alt="KOLONE asking how Plum Noir was" loading=lazy><h3>It learns your taste</h3><p aria-live=polite id=felt>Say how it went. The next pick gets better.</p><div class=feel role=group aria-label="How was it?"><button>Love it</button><button>It’s fine</button><button>Not today</button></div></article>
+ </div>
+</section>
+
+<section class=film id=film>
+ <div class=rise><h2>Ten seconds.</h2><p>Turn the sound on.</p><button class=pill id=play>Play the film</button></div>
+ <video id=ad src=/site/media/film.mp4 poster=/site/media/film.webp preload=none playsinline aria-label="The KOLONE film"></video>
+</section>
+
+<section class=last id=join><img src=/site/media/all.webp alt="" loading=lazy>
+ <div class="join rise"><h2>Open it on your phone.</h2><svg viewBox="0 0 25 25" role=img aria-label="Code that opens KOLONE on your phone" shape-rendering=crispEdges><path fill=currentColor d="M0 0h7v1h-7zM13 0h2v1h-2zM18 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM11 1h2v1h-2zM14 1h1v1h-1zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h2v1h-2zM12 2h1v1h-1zM14 2h1v1h-1zM16 2h1v1h-1zM18 2h1v1h-1zM20 2h3v1h-3zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h1v1h-1zM12 3h5v1h-5zM18 3h1v1h-1zM20 3h3v1h-3zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM9 4h1v1h-1zM12 4h2v1h-2zM16 4h1v1h-1zM18 4h1v1h-1zM20 4h3v1h-3zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM9 5h2v1h-2zM13 5h2v1h-2zM16 5h1v1h-1zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h7v1h-7zM8 7h2v1h-2zM12 7h1v1h-1zM15 7h2v1h-2zM0 8h1v1h-1zM6 8h1v1h-1zM8 8h2v1h-2zM11 8h4v1h-4zM17 8h2v1h-2zM21 8h3v1h-3zM1 9h1v1h-1zM3 9h1v1h-1zM5 9h1v1h-1zM9 9h4v1h-4zM14 9h2v1h-2zM17 9h1v1h-1zM19 9h5v1h-5zM0 10h2v1h-2zM3 10h10v1h-10zM15 10h1v1h-1zM17 10h5v1h-5zM23 10h2v1h-2zM8 11h3v1h-3zM12 11h1v1h-1zM14 11h1v1h-1zM16 11h2v1h-2zM19 11h1v1h-1zM21 11h1v1h-1zM24 11h1v1h-1zM0 12h1v1h-1zM2 12h6v1h-6zM10 12h1v1h-1zM12 12h1v1h-1zM16 12h1v1h-1zM18 12h1v1h-1zM24 12h1v1h-1zM0 13h2v1h-2zM3 13h2v1h-2zM7 13h1v1h-1zM14 13h4v1h-4zM19 13h1v1h-1zM23 13h1v1h-1zM0 14h1v1h-1zM2 14h1v1h-1zM5 14h2v1h-2zM8 14h5v1h-5zM15 14h7v1h-7zM23 14h2v1h-2zM0 15h1v1h-1zM3 15h1v1h-1zM5 15h1v1h-1zM11 15h1v1h-1zM14 15h2v1h-2zM17 15h1v1h-1zM19 15h1v1h-1zM21 15h2v1h-2zM24 15h1v1h-1zM0 16h1v1h-1zM2 16h2v1h-2zM6 16h1v1h-1zM11 16h1v1h-1zM13 16h2v1h-2zM16 16h5v1h-5zM22 16h1v1h-1zM8 17h1v1h-1zM12 17h1v1h-1zM14 17h1v1h-1zM16 17h1v1h-1zM20 17h1v1h-1zM0 18h7v1h-7zM10 18h2v1h-2zM13 18h2v1h-2zM16 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM24 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM9 19h2v1h-2zM12 19h1v1h-1zM15 19h2v1h-2zM20 19h1v1h-1zM0 20h1v1h-1zM2 20h3v1h-3zM6 20h1v1h-1zM9 20h1v1h-1zM12 20h1v1h-1zM15 20h6v1h-6zM22 20h3v1h-3zM0 21h1v1h-1zM2 21h3v1h-3zM6 21h1v1h-1zM9 21h1v1h-1zM14 21h2v1h-2zM18 21h1v1h-1zM23 21h2v1h-2zM0 22h1v1h-1zM2 22h3v1h-3zM6 22h1v1h-1zM9 22h4v1h-4zM15 22h2v1h-2zM21 22h2v1h-2zM24 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM9 23h1v1h-1zM11 23h1v1h-1zM16 23h2v1h-2zM19 23h2v1h-2zM24 23h1v1h-1zM0 24h7v1h-7zM8 24h2v1h-2zM12 24h3v1h-3zM16 24h2v1h-2zM21 24h1v1h-1zM24 24h1v1h-1z"/></svg><p>KOLONE is invite only right now. If you have a code, you’re in.</p></div>
+</section>
+</main>
+<footer><span>The bottles and houses on this page are our own designs.</span><a href=/login id=enter2>Sign in</a></footer>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)]
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=x=>(x=clamp(x),x*x*(3-2*x)),ramp=(x,a,b)=>ease((x-a)/(b-a)),lerp=(a,b,t)=>a+(b-a)*t
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches
+// Someone already signed in goes straight in. The server adds this when it knows.
+if(document.documentElement.dataset.in!==undefined)for(const a of [$('#enter'),$('#enter2')]){a.textContent='Open KOLONE';a.href='/app'}
+
+// ---------- Scroll ----------
+const says=$$('.say'),scenes=$$('#pick picture'),lines=$$('#two h2'),shade=$('.shade')
+// When each scene takes over from the one before, as a share of the scroll.
+const turn=[0,.31,.65]
+let seen=0,now=0
+function frame(){
+ requestAnimationFrame(frame)
+ now=scrollY;seen=still?now:lerp(seen,now,.14);if(Math.abs(seen-now)<.3)seen=now
+ const lag=now-seen
+ if(now<innerHeight*1.2)$('#heroImg').style.transform=still?'':`translateY(${seen*.16}px) scale(${1+seen/innerHeight*.07})`
+ const two=$('#two').getBoundingClientRect()
+ if(two.top<innerHeight&&two.bottom>0){
+  const p=clamp((-two.top-lag)/(two.height-innerHeight));shade.style.setProperty('--m',ramp(p,.30,.66).toFixed(4))
+  for(const i of $$('#two img'))i.style.transform=`scale(${1.07-.06*p})`
+  lines[0].style.opacity=ramp(p,-.12,.04)*(1-ramp(p,.36,.46));lines[1].style.opacity=ramp(p,.60,.72)
+ }
+ const pick=$('#pick').getBoundingClientRect()
+ if(pick.top<innerHeight&&pick.bottom>0){
+  const p=clamp((-pick.top-lag)/(pick.height-innerHeight))
+  scenes.forEach((s,k)=>{
+   const inn=k?ramp(p,turn[k]-.035,turn[k]+.035):1,gone=k<2?ramp(p,turn[k+1]-.035,turn[k+1]+.035):0
+   s.style.opacity=inn;s.style.visibility=gone===1?'hidden':'visible';s.querySelector('img').style.transform=still?'':`scale(${1.02+.07*clamp((p-turn[k]+.05)/.42)})`
+   const w=(k?ramp(p,turn[k]+.01,turn[k]+.08):ramp(p,-.06,.02))*(k<2?1-ramp(p,turn[k+1]-.09,turn[k+1]-.03):1);says[k].style.opacity=w;says[k].style.transform=`translateY(${(1-w)*(p<turn[k]+.1?40:-40)}px)`
+  })
+ }
+}
+requestAnimationFrame(frame)
+
+// ---------- Small things ----------
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.18});$$('.rise').forEach(e=>io.observe(e))
+const said=['More nights like that one.','Good to know. It stays in the mix.','It will wait for a better day.']
+$$('.feel button').forEach((b,k)=>b.onclick=()=>{$$('.feel button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#felt').textContent=said[k]})
+const ad=$('#ad'),toggle=()=>ad.paused?ad.play():ad.pause()
+ad.onclick=toggle;$('#play').onclick=toggle
+for(const e of ['play','pause','ended'])ad.addEventListener(e,()=>$('#play').textContent=ad.ended?'Play it again':ad.paused?'Play the film':'Pause')
+// The button at the top starts the film as well as going to it. The tap is what allows sound.
+$('#watch').onclick=()=>ad.play().catch(()=>{})
+</script>
