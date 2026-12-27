@@ -8,6 +8,7 @@
 // The key lives in Vercel as NVIDIA_API_KEY. It is never sent to the browser or logged.
 // If anything goes wrong the answer is null, and the app uses KOLONE's own rules.
 import {checkAnswer} from '../ai/check.mjs'
+import {searchWeb} from './web.mjs'
 import {schemas,systemPrompt,userMessage} from '../ai/prompt.mjs'
 
 const endpoint='https://integrate.api.nvidia.com/v1/chat/completions'
@@ -19,7 +20,7 @@ export const lineup=(job,env={})=>job==='scan'
 // Milliseconds. If the first model hasn't answered by `backup`, the second starts too and
 // the first good answer wins. At `stop` the app gives up and uses its own rules.
 const pace={ask:{backup:3500,stop:8000},chat:{backup:4000,stop:11000},buy:{backup:3000,stop:6500},layer:{backup:3000,stop:6500},letter:{backup:12000,stop:25000},scan:{backup:14000,stop:30000}}
-const room={ask:700,chat:500,buy:300,layer:300,letter:900,scan:1200}
+const room={ask:700,chat:600,buy:300,layer:300,letter:900,scan:1200}
 
 // ---------- What may be sent ----------
 // The browser's message is never passed on as it is. Only these fields are copied, and
@@ -31,7 +32,7 @@ const count=v=>Number.isInteger(v)&&v>=0&&v<100000?v:undefined
 const scent=v=>v&&typeof v==='object'&&words(v.name,140)?tidy({
  id:/^[bi]\d{1,2}$/.test(v.id)?v.id:undefined,name:words(v.name,140),brand:words(v.brand,140),
  leans:list(v.leans,5,a=>words(a,40)),notes:list(v.notes,8,a=>words(a,40)),
- stars:v.stars>=1&&v.stars<=5?count(v.stars):undefined,lastWorn:words(v.lastWorn,30),suits:list(v.suits,4,a=>words(a,40)),wears:count(v.wears),note:words(v.note,30),asked:v.asked===true||undefined
+ stars:v.stars>=1&&v.stars<=5?count(v.stars):undefined,lastWorn:words(v.lastWorn,30),suits:list(v.suits,4,a=>words(a,40)),wears:count(v.wears),note:words(v.note,30),price:/^((under|over) )?\$\d{2,3}( to \$\d{2,3})?$/.test(v.price)?v.price:undefined,asked:v.asked===true||undefined,found:v.found===true||undefined
 }):null
 const shape={
  ask(v){
@@ -41,7 +42,7 @@ const shape={
  // The last few turns only. The customer always has the last word.
  chat(v){
   const turns=list(v.turns,12,t=>['you','kolone'].includes(t?.who)&&words(t.text,1)?{who:t.who,text:words(t.text,t.who==='you'?240:520)}:null),bottles=list(v.bottles,24,scent).filter(b=>b.id?.[0]==='b')
-  return turns.at(-1)?.who==='you'&&bottles.length?tidy({turns,now:tidy({day:words(v.now?.day,12),time:words(v.now?.time,12),weather:words(v.now?.weather,20)}),taste:tidy({likes:list(v.taste?.likes,6,a=>words(a,40)),avoids:list(v.taste?.avoids,6,a=>words(a,40))}),bottles,ideas:list(v.ideas,8,scent).filter(b=>b.id?.[0]==='i')}):null
+  return turns.at(-1)?.who==='you'&&bottles.length?tidy({turns,now:tidy({day:words(v.now?.day,12),time:words(v.now?.time,12),weather:words(v.now?.weather,20)}),taste:tidy({likes:list(v.taste?.likes,6,a=>words(a,40)),avoids:list(v.taste?.avoids,6,a=>words(a,40))}),ask:tidy({wants:['wear','buy'].includes(v.ask?.wants)?v.ask.wants:undefined,scents:list(v.ask?.scents,4,a=>words(a,40)),without:list(v.ask?.without,4,a=>words(a,40)),spend:words(v.ask?.spend,20),occasion:words(v.ask?.occasion,20),step:count(v.ask?.step)}),bottles,ideas:list(v.ideas,8,scent).filter(b=>b.id?.[0]==='i'),search:words(v.search,120),looked:v.looked===true||undefined}):null
  },
  buy(v){
   const s=scent(v.scent),f=v.facts||{}
@@ -130,7 +131,18 @@ export function advisor({key='',env={},send=fetch,limit={minute:20,day:400}}={})
    if(!input)return reply({answer:null,reason:'input'},400)
    if(!key)return reply({answer:null,reason:'off'})
    if(full())return reply({answer:null,reason:'busy'})
+   // A search runs first, on the server, so the page never talks to another company. The
+   // browser can ask for one but can't supply its own results.
+   let sites
+   if(input.search){
+    const web=await searchWeb(input.search,{key:env.TAVILY_API_KEY?.trim(),send})
+    delete input.search
+    input.web=web?web.map(({site,title,text})=>({site,title,text})):'unavailable'
+    sites=web?.map(({site,url})=>({site,url})).filter((s,i,all)=>all.findIndex(o=>o.site===s.site)===i).slice(0,2)
+    console.log('Web',web?'ok':'none')
+   }
    const result=await askModels(body.job,input,{key,env,send})
+   if(sites&&result.answer?.status==='answer')result.sites=sites
    // What was asked and answered is never written down. Only how it went.
    console.log('AI',body.job,result.answer?'ok':result.reason,result.model||'',result.ms+'ms')
    return reply(result)

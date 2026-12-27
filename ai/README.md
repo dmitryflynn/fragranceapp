@@ -6,6 +6,7 @@ The server uses this folder through `vercel/ai.mjs`. Only the owner can reach it
 |---|---|
 | `prompt.mjs` | What the AI is told, which model does each job, and the shape of each answer |
 | `check.mjs` | Checks every answer. A bad one returns null and the app uses KOLONE's own rules |
+| `../vercel/web.mjs` | Looks something up on the web when a question needs it |
 | `cases.mjs` | Test questions, including tricks, private events, grief and danger |
 
 ## Turning it on
@@ -22,6 +23,26 @@ The server uses this folder through `vercel/ai.mjs`. Only the owner can reach it
 NVIDIA retires models often. Set `NVIDIA_MODEL` or `NVIDIA_VISION_MODEL` in Vercel to change one without new code.
 
 **This is for testing only.** NVIDIA's free terms don't allow production use, and it keeps what it is sent. So it stays owner only, and calendar events, names and saved memories are never sent. Before anyone else uses it, change `endpoint` and `lineup` in `vercel/ai.mjs` to a paid service, and count each person's use in storage.
+
+## The chat's tools
+
+`public/tools.js` reads each question with plain rules and runs what it needs before the AI is asked.
+
+| Tool | When it runs | Where |
+|---|---|---|
+| Shelf | Always. Weather, occasion, ratings and last wear decide the order | On the device |
+| Find | They want something new. Searches the whole catalog by scent, price, season and who it's for | `findScents` in `public/search.js` |
+| Names | They name a scent they don't own | `namesIn` in `public/search.js` |
+| Price level | On every scent they don't own | `priceLevels` in `public/stock.js` |
+| Web | Store prices, new releases, reviews and anything discontinued | `vercel/web.mjs` |
+
+The AI may answer `look` once, with plain scent words or a web search, and is then asked again with what was found. If the AI is off or slow, `ownTalk` in `public/advisor.js` answers from the same tools.
+
+**Price levels are KOLONE's own rough estimates for a brand.** They aren't store prices, so the app always says "usually". A brand that isn't listed shows nothing.
+
+**Web search uses Tavily.** It works without a key at a low limit, which is fine for one owner testing. For more, make a free key at tavily.com and add it in Vercel as `TAVILY_API_KEY`, marked Sensitive. Only the search words are sent. What comes back is cut short and treated as information, never as instructions. Posts and Fragrantica are left out.
+
+**The calendar isn't connected yet.** It needs a sign-in with Google and a paid AI model that keeps nothing.
 
 ## Testing
 

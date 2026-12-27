@@ -621,3 +621,53 @@ html[data-theme] body textarea{resize:none}
 html[data-theme] body main .tileImage .cardMark.withName .markFallback{display:block;white-space:nowrap;text-overflow:ellipsis}
 html[data-theme] body main .monthly{--accent:var(--selected)}
 html[data-theme=Dark] body main :is(.personal button.lit,.scentMeta button,.ratedCard strong){color:var(--text)!important}
+
+/* ---------- Ask KOLONE ----------
+   A plain chat. Their words sit in a soft shape, the replies are just text on the page. */
+html[data-theme] body dialog.chat{display:none;flex-direction:column;overflow:hidden;padding:calc(env(safe-area-inset-top) + 12px + var(--slid,0px)) 0 max(calc(env(safe-area-inset-bottom) + 8px),calc(var(--keys,0px) + 10px))!important}
+html[data-theme] body dialog.chat[open]{display:flex}
+html[data-theme] body dialog.chat .surfaceBack{position:relative;margin:0 0 0 5%}
+html[data-theme] body dialog.chat>.row{position:absolute;top:calc(env(safe-area-inset-top) + 23px + var(--slid,0px));left:110px;right:110px;margin:0;text-align:center;pointer-events:none}
+html[data-theme] body dialog.chat>.row h2{font:570 17px/1.3 DM,system-ui,sans-serif;letter-spacing:-.03em}
+html[data-theme] body dialog .chatNew{position:absolute;top:calc(env(safe-area-inset-top) + 12px + var(--slid,0px));right:5%;min-height:44px;font-size:16px;letter-spacing:-.02em;color:var(--quiet)!important}
+.chat [hidden]{display:none!important}
+.chatThread{flex:1;min-height:0;display:flex;flex-direction:column;gap:18px;overflow:hidden auto;overscroll-behavior:contain;padding:22px 5% 18px}
+html[data-theme] body dialog .chatHello{flex:none;margin:0;padding:0 5% 18px;font:570 clamp(30px,9vw,36px)/1.08 DM,system-ui,sans-serif;letter-spacing:-.05em;color:var(--text)!important}
+html[data-theme] body dialog .chatYou{align-self:flex-end;max-width:82%;margin:0;padding:11px 17px;border-radius:23px 23px 7px 23px;background:var(--fill);font:450 17px/1.38 DM,system-ui,sans-serif;letter-spacing:-.02em;color:var(--text)!important;overflow-wrap:anywhere}
+html[data-theme=Light] body dialog .chatYou{background:#fff;box-shadow:var(--thumb)}
+html[data-theme] body dialog .chatReply p{margin:0;font:450 18px/1.45 DM,system-ui,sans-serif;letter-spacing:-.022em;color:var(--text)!important;text-wrap:pretty;overflow-wrap:anywhere}
+.chatScent{display:flex;align-items:center;gap:12px;margin-top:14px;padding:10px 14px 10px 10px;border-radius:24px;background:var(--card);box-shadow:var(--lift)}
+.chatScent+.chatScent{margin-top:8px}
+.chatScent>button:first-child{flex:1;min-width:0;display:flex;align-items:center;gap:14px;text-align:left}
+html[data-theme] body dialog .chatScent .art.bottle{flex:none;width:60px;height:70px;min-height:0;aspect-ratio:auto;margin:0;border:0;border-radius:16px}
+.chatScent strong{display:block;font-weight:570;font-size:17px;line-height:1.2;letter-spacing:-.03em;color:var(--text)}
+html[data-theme] body dialog .chatScent small{display:block;margin-top:4px;font:450 14px/1.3 DM,system-ui,sans-serif;letter-spacing:-.01em;color:var(--quiet);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.chatScent span{min-width:0}
+html[data-theme] body dialog .chatScent .chip{flex:none;min-height:44px;padding:0 18px;border:0!important;font-size:15px}
+.chatScent>svg{flex:none;margin-right:4px;color:var(--quiet)}
+html[data-theme] body dialog .chatScent small+small{margin-top:1px}
+html[data-theme] body dialog .chatReply .chatNext{margin-top:16px}
+.chatFrom{margin-top:6px;font:450 14px/1.4 DM,system-ui,sans-serif;letter-spacing:-.01em;color:var(--quiet)}
+html[data-theme] body dialog .chatFrom a{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-decoration:underline;text-decoration-color:var(--line,currentColor);text-underline-offset:3px}
+html[data-theme] body dialog .chatWait{margin:0;height:28px}
+html[data-theme] body dialog .chatMissed{margin:0;font-size:15px;color:var(--quiet)!important}
+.chatIdeas{flex:none;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;padding:4px 5% 12px}
+.chatIdeas::-webkit-scrollbar{display:none}
+html[data-theme] body dialog .chatIdeas .chip{flex:none;min-height:44px;padding:0 17px;border:0!important;font-size:15px;letter-spacing:-.02em;text-transform:none;color:var(--quiet)!important}
+html[data-theme=Light] body dialog .chatIdeas .chip{background:#fff!important;box-shadow:var(--thumb)!important;color:var(--text)!important}
+.chatBar{flex:none;display:flex;align-items:flex-end;gap:8px;margin:0 5%;padding:6px 6px 6px 20px;border-radius:29px;background:var(--card);box-shadow:var(--lift)}
+html[data-theme=Dark] .chatBar{background:var(--fill)}
+html[data-theme] body dialog .chatBar textarea{flex:1;min-width:0;box-sizing:border-box;min-height:46px;height:46px;max-height:132px;margin:0;padding:12px 0 11px;border:0!important;border-radius:0;background:none!important;box-shadow:none!important;outline:0!important;font:450 17px/1.35 DM,system-ui,sans-serif;letter-spacing:-.02em;color:var(--text)!important}
+html[data-theme] body dialog .chatBar textarea::placeholder{color:var(--quiet);opacity:1}
+html[data-theme] body dialog .chatBar button{flex:none;display:grid;place-items:center;width:46px;height:46px;padding:0;border:0;border-radius:50%;background:var(--selected)!important;color:var(--selected-ink)!important;transition:opacity .2s}
+html[data-theme] body dialog .chatBar button svg{color:var(--selected-ink)!important;stroke:var(--selected-ink)!important}
+html[data-theme] body dialog .chatBar button:disabled{opacity:.3}
+html[data-theme] body dialog .chatCare h3{margin:0 0 10px;font:570 26px/1.12 DM,system-ui,sans-serif;letter-spacing:-.045em;color:var(--text)}
+html[data-theme] body dialog .chatCare a{display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:52px;margin-top:10px;text-decoration:none}
+html[data-theme] body dialog .chatCare .pill{margin-top:22px}
+@media(prefers-reduced-motion:no-preference){
+ .chatWait svg{animation:chatWait 1s ease-in-out infinite alternate}
+ .chatReply:last-child{animation:chatIn .35s ease-out}
+}
+@keyframes chatWait{from{opacity:.35}to{opacity:1}}
+@keyframes chatIn{from{opacity:0;transform:translateY(6px)}}

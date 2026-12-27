@@ -242,6 +242,49 @@ function recommendations(m){
  if(m.mode==='taste')out.sort((a,b)=>b.score-a.score)
  return {seq:m.seq,out}
 }
+// Scents that match what someone asked for in words, like coffee under a price. Leading
+// with the scent counts far more than listing it, and scents people can find come first.
+function findScents(m){
+ const profile=makeProfile(m.taste||{}),known=profile.stages.size||profile.pairs.size||profile.neighbors.length||profile.loves.size||profile.evidence.size,fit=known?fastFit(profile):null
+ const want=m.want||[],also=m.also||[],skip=new Set(m.exclude),hidden=new Set(m.hidden),owned=[],list=[]
+ for(const x of rows)if(skip.has(x.r[8]))owned.push(lineOf(x.r,x.notes))
+ const avoid=new Set([...(m.avoid||[]),...avoidedAccords(profile)].filter(w=>!want.includes(w))),avoidNotes=[...(m.avoid||[]),...avoidedNotes(profile)].filter(w=>!want.includes(w))
+ const listsNote=(x,w)=>x.notes.some(n=>canonicalNote(n)===canonicalNote(w)||n.endsWith(' '+w))
+ for(let i=0;i<rows.length;i++){
+  const x=rows[i],r=x.r,id=r[8]
+  if(skip.has(id)||hidden.has(id)||!r[7].length||!x.notes.length)continue
+  if(m.gender&&r[9]!==m.gender&&r[9]!=='unisex')continue
+  const level=priceLevel(r)
+  if(m.max&&level>m.max)continue
+  if(r[7].slice(0,3).some(a=>avoid.has(a))||avoidNotes.length&&hasNote(x.notes,avoidNotes))continue
+  let quality=0,missing=0
+  for(const w of want){
+   const place=r[7].indexOf(w),listed=listsNote(x,w)
+   if(place<0&&!listed){missing++;continue}
+   quality+=(place<0?0:56-14*place)+(listed?16:0)+(new RegExp('\\b'+w+'\\b','i').test(r[0])?8:0)
+  }
+  if(want.length&&missing===want.length)continue
+  if(want.length)quality=quality/want.length-missing*22
+  if(m.season&&!(x.seasons??=seasonOf([...r.slice(0,3),x.notes.join(', '),...r.slice(4)])).includes(m.season))continue
+  for(const w of also)if(r[7].slice(0,4).includes(w)||listsNote(x,w))quality+=12
+  const value=fit?fit(i):0
+  if(!want.length&&fit&&value<50)continue
+  quality+=value?(value-50)*(want.length?.25:1):0
+  const ease=x.ease??=shopEase(r)
+  quality+=ease===2?18:ease?10:!Number(r[2])||shortRun.test(r[0])?-26:level?0:-16
+  quality-=(everydayHouses.has(r[1])?14:0)+(m.max&&!level?14:0)+leanPenalty(m.gender?[]:(m.taste||{}).lean,r[9])
+  if(list.length<120||quality>list[list.length-1].quality){list.push({x,quality,level});list.sort((a,b)=>b.quality-a.quality);if(list.length>120)list.pop()}
+ }
+ const out=[],lines=[...owned],houses=new Map()
+ while(list.length&&out.length<6){
+  let best=0;const rank=c=>c.quality-12*(houses.get(c.x.r[1])||0)
+  for(let i=1;i<list.length;i++)if(rank(list[i])>rank(list[best]))best=i
+  const {x}=list.splice(best,1)[0],line=lineOf(x.r,x.notes)
+  if(lines.some(o=>o.house===line.house&&sameLine(o,line)))continue
+  lines.push(line);houses.set(x.r[1],(houses.get(x.r[1])||0)+1);out.push({r:x.r})
+ }
+ return {seq:m.seq,out}
+}
 const avoidedNotes=p=>p.avoidedNotes??=[...p.avoids].filter(k=>k[0]==='n').map(k=>k.slice(1))
 const avoidedAccords=p=>p.avoidedAccords??=[...p.avoids].filter(k=>k[0]==='a').map(k=>k.slice(1))
 
@@ -271,11 +314,30 @@ function risingNotes(){
  return rising.out
 }
 
+// Fragrance names inside a sentence, longest first, found in one pass. If they said the
+// house too, that one wins. `known` skips words that are also ordinary English.
+let nameTable
+async function namesIn(m){
+ if(nameTable?.rows!==rows)nameTable={rows,names:new Set(rows.map(x=>clean(x.r[0])))}
+ const tokens=m.q.replace(/[^\p{L}\p{N}'’&. ]/gu,' ').split(/\s+/).map(w=>w.replace(/^[.'’]+|[.'’]+$/g,'')).filter(Boolean).slice(0,40),said=clean(m.q),out=[],used=new Set()
+ for(let size=Math.min(6,tokens.length);size&&out.length<8;size--)for(let i=0;i+size<=tokens.length&&out.length<8;i++){
+  const span=Array.from({length:size},(_,n)=>i+n),name=tokens.slice(i,i+size).join(' '),key=clean(name)
+  if(key.length<(size>1?6:4)||span.some(n=>used.has(n))||!nameTable.names.has(key)||size===1&&m.known?.includes(name.toLowerCase()))continue
+  const same=(await queryCatalog({mode:'search',q:name,start:0,custom:[]})).out.filter(r=>clean(r[0])===key)
+  const r=same.find(r=>said.includes(clean(r[1])))||same[0]
+  if(!r)continue
+  if(size>1)span.forEach(n=>used.add(n))
+  out.push({r,size,house:said.includes(clean(r[1]))})
+ }
+ return {seq:m.seq,out}
+}
 async function queryCatalog(m){
  try{
  await (ready??=init())
  let extra=m.custom.map(r=>entry(r)),out=[]
  if(['daily','drop','similar','taste'].includes(m.mode))return recommendations(m)
+ if(m.mode==='find')return findScents(m)
+ if(m.mode==='named')return namesIn(m)
  if(m.mode==='trends')return {seq:m.seq,out:risingNotes()}
  if(m.mode==='brands'){
  const counts=new Map()
