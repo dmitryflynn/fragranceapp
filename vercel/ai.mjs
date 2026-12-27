@@ -36,7 +36,7 @@ const scent=v=>v&&typeof v==='object'&&words(v.name,140)?tidy({
  stars:v.stars>=1&&v.stars<=5?count(v.stars):undefined,lastWorn:words(v.lastWorn,30),suits:list(v.suits,4,a=>words(a,40)),wears:count(v.wears),note:words(v.note,30),price:/^((under|over) )?\$\d{2,3}( to \$\d{2,3})?$/.test(v.price)?v.price:undefined,asked:v.asked===true||undefined,found:v.found===true||undefined
 }):null
 // From the calendar, only a word off KOLONE's own list and a time. Never an event's name.
-const planOnly=v=>{const m=/^([a-z ]{3,20}) (?:today|at \d{1,2}(?::\d\d)? [AP]M)$/.exec(words(v,40));return m&&planWord.test(m[1])?m[0]:undefined}
+const planOnly=v=>{const m=/^([a-z ]{3,20}) (?:today|now|at \d{1,2}(?::\d\d)? [AP]M)$/.exec(words(v,40));return m&&planWord.test(m[1])?m[0]:undefined}
 const shape={
  ask(v){
   const bottles=list(v.bottles,16,scent).filter(b=>b.id)

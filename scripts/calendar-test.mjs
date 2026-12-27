@@ -11,8 +11,8 @@ const la=(k,t)=>k+';TZID=America/Los_Angeles:'+t,read=(...e)=>readFeed(cal(...e)
 let n=0;const at=(title,start,...more)=>ev('UID:u'+n++,la('DTSTART',start),'DURATION:PT1H','SUMMARY:'+title,...more)
 // ---- Names become kinds, and private things disappear ----
 {
- for(const [title,want] of [['Dinner with Mia at Canlis','Evening dinner'],['date night','Evening date'],['Date with Mia','Evening date'],['Team sync','Work meeting'],['AP Bio final exam','Work school'],['Lunch w/ Sam','Casual lunch'],['Jake’s wedding','Formal wedding'],['Winter Formal','Formal formal event'],['Shift 4-9','Work work'],['Soccer practice','Casual workout'],['Interview at Boeing','Formal '],['Grandpa’s funeral','Formal ']]){const p=readPlanName(title);assert.equal(p&&p.kind+' '+p.what,want,title);assert(!p.what||planWord.test(p.what),p.what)}
- for(const title of ['Therapy','Dr. Osei','Dentist','Court date','Divorce lawyer dinner','AA meeting','Blood test','Essay due date','Trash day','Release date','','Sat plans','Canceled: Dinner'])assert.equal(readPlanName(title),null,title)
+ for(const [title,want] of [['Dinner with Mia at Canlis','Evening dinner'],['date night','Evening date'],['Date with Mia','Evening date'],['Team sync','Work meeting'],['AP Bio final exam','Work school'],['Lunch w/ Sam','Casual lunch'],['Jake’s wedding','Formal wedding'],['Winter Formal','Formal formal event'],['Shift 4-9','Work work'],['Soccer practice','Casual workout'],['Interview at Boeing','Formal '],['Grandpa’s funeral','Formal '],['Date @ Canlis','Evening date'],['Date 💙','Evening date'],['Recovery run','Casual workout'],['Squadron meeting','Work meeting'],['Baby shower','Casual time with friends']]){const p=readPlanName(title);assert.equal(p&&p.kind+' '+p.what,want,title);assert(!p.what||planWord.test(p.what),p.what)}
+ for(const title of ['Therapy','Lab results','Physical','Chemo','Dr. Osei','Dentist','Court date','Divorce lawyer dinner','AA meeting','Blood test','Essay due date','Trash day','Release date','','Sat plans','Canceled: Dinner'])assert.equal(readPlanName(title),null,title)
  console.log('Calendar names, private events and plan words passed')
 }
 // ---- Files: repeats, moved and canceled events, clock changes, other zones ----
@@ -64,7 +64,7 @@ const good='https://calendar.google.com/calendar/ical/me%40gmail.com/private-012
  const jar=who=>{const kept=new Map();const visit=async(path,o={},on=app)=>{const r=await on(new Request(O+path,{redirect:'manual',...o,headers:{origin:O,cookie:[...kept].map(([k,v])=>k+'='+v).join('; '),'x-real-ip':String(Math.random()),...o.headers}}));for(const c of r.headers.getSetCookie()){const [k,...v]=c.split(';')[0].split('=');/Max-Age=0/.test(c)?kept.delete(k):kept.set(k,v.join('='))}return r};return {kept,visit,ask:(body,on,headers)=>visit('/api/calendar',{method:'POST',body:JSON.stringify({tz:'UTC',...body}),headers},on),in:()=>visit('/login',{method:'POST',body:new URLSearchParams({code:codes[who]})})}}
  const log=console.log,lines=[];console.log=(...x)=>lines.push(x.join(' '))
  const ann=jar('ann'),bob=jar('bob'),out=jar('ann');await ann.in();await bob.in()
- assert.equal((await out.ask({do:'today'})).status,401);assert.equal((await bob.ask({do:'today'})).status,404,'owner only');assert.equal((await bob.visit('/api/calendar/google')).status,404)
+ assert.equal((await out.ask({do:'today'})).status,401);assert.equal((await bob.ask({do:'today'})).status,404,'owner only');for(const path of ['google','back?code=good&state=x']){assert.equal((await bob.visit('/api/calendar/'+path)).headers.get('location'),'/');assert.equal((await out.visit('/api/calendar/'+path)).headers.get('location'),'/login','an ended session never strands the app')}
  assert.equal((await ann.ask({do:'today'},app,{origin:'https://evil.test'})).status,403);assert.equal((await ann.visit('/api/calendar')).status,403)
  for(const bad of [{do:'x'},{do:'today',tz:'Nowhere/City'},{do:'link',url:'https://evil.test/a.ics'}])assert.equal((await ann.ask(bad)).status,400)
  assert.deepEqual(await (await ann.ask({do:'today'})).json(),{on:''});assert(!calls.length,'nothing is fetched for a bad link')
@@ -79,7 +79,7 @@ const good='https://calendar.google.com/calendar/ical/me%40gmail.com/private-012
  assert.equal((await (await ann.ask({do:'off'})).json()).on,'');assert(!ann.kept.has(key))
  // Google. Off without keys, and only the way back that started here is accepted.
  const session=async on=>JSON.parse((await (await ann.visit('/client-session.js',{},on)).text()).split('=').slice(1).join('=')).calendar
- assert.equal(await session(app),'google');assert.equal(await session(plainApp),'link');assert.equal((await ann.visit('/api/calendar/google',{},plainApp)).status,404)
+ assert.equal(await session(app),'google');assert.equal(await session(plainApp),'link');assert.equal((await ann.visit('/api/calendar/google',{},plainApp)).headers.get('location'),'/')
  const begin=await ann.visit('/api/calendar/google'),to=new URL(begin.headers.get('location')),state=to.searchParams.get('state')
  assert.equal(to.origin,'https://accounts.google.com');assert.equal(to.searchParams.get('redirect_uri'),O+'/api/calendar/back');assert(!to.href.includes('gsecret'))
  const stepCookies=new Map(ann.kept),back=q=>ann.visit('/api/calendar/back?'+new URLSearchParams(q)).then(x=>x.headers.get('location'))
@@ -94,6 +94,9 @@ const good='https://calendar.google.com/calendar/ical/me%40gmail.com/private-012
  await back({code:'good',state:await step()});mode='gone';const later=calendar({secret,get,google:{id:'gid',secret:'gsecret'}}),lost=await later.answer('ann',new Request(O,{headers:{cookie:key+'='+ann.kept.get(key)}}),'{"do":"today","tz":"UTC"}');assert.deepEqual(await lost.json(),{on:'',error:'gone'});assert.match(lost.headers.get('set-cookie'),/Max-Age=0/);mode='ok'
  // Signing out clears it, so a shared phone doesn't keep it.
  await ann.visit('/logout',{method:'POST',body:new URLSearchParams({})});assert(!ann.kept.has(key))
+ // Opening the page looks again, but not over and over.
+ {let t=0;const seen=calls.length,quick=calendar({secret,get,now:()=>Date.now()+t}),link=await quick.answer('ann',new Request(O),JSON.stringify({do:'link',tz:'UTC',url:good})),held={cookie:link.headers.get('set-cookie').split(';')[0]},look=fresh=>quick.answer('ann',new Request(O,{headers:held}),JSON.stringify({do:'today',tz:'UTC',fresh}));await look();await look(true);assert.equal(calls.length-seen,1);t=30000;await look();assert.equal(calls.length-seen,1);await look(true);assert.equal(calls.length-seen,2)}
+ assert.equal(feedUrl(good.replace(/private-\w+/,'public')).error,'public')
  const few=calendar({secret,get,limit:2}),hit=()=>few.answer('ann',new Request(O),'{"do":"today","tz":"UTC"}');await hit();await hit();assert.equal((await hit()).status,429)
  console.log=log;assert(!lines.some(l=>/Mia|Canlis|Dinner|Concert|private-|secret/i.test(l)),'nothing private is logged');assert(calls.every(c=>c.o.redirect==='error'),'never follows a redirect')
  console.log('Calendar links, Google sign-in, locked cookies and sign out passed')

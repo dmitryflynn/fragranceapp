@@ -15,7 +15,7 @@ import {createCipheriv,createDecipheriv,createHash,createHmac,randomBytes} from 
 import ICAL from 'ical.js'
 
 // ---------- Words into plans ----------
-const secretPlans=/\b(therap\w*|counsel\w*|psych\w*|doctor|dr\.?|dentist|orthodont\w*|hospital|clinic|surgery|scan|mri|blood|test results|obgyn|prenatal|court|lawyer|attorney|legal|rehab|recovery|aa|na|al-?anon|divorce|custody|bank|loan|tax(es)?|parole|probation|visa|immigration|confession|vet|meds?|medication|pharmacy|std|sti)\b/i
+const secretPlans=/\b(therap\w*|counsel\w*|psych\w*|doctor|dr\.?|dentist|orthodont\w*|hospital|clinic|surgery|scan|mri|blood|(test|lab) results|check ?-?up|physical|appointment|chemo\w*|oncolog\w*|dermatolog\w*|ultrasound|vaccin\w*|support group|hearing|obgyn|prenatal|court|lawyer|attorney|legal|rehab|recovery(?! (run|day|ride))|aa(?! flight)|na|al-?anon|divorce|custody|bank|loan|tax(es)?|parole|probation|visa|immigration|confession|vet|meds?|medication|pharmacy|std|sti)\b/i
 // First match wins, so the dressier reading comes first. A blank word means KOLONE dresses
 // for it without saying what it is.
 const planKinds=[
@@ -23,14 +23,14 @@ const planKinds=[
  ['Formal','wedding',/\bwedding\b/i],['Formal','prom',/\b(prom|homecoming)\b/i],['Formal','graduation',/\b(graduation|commencement)\b/i],
  ['Formal','formal event',/\b(formal|gala|black tie|banquet|ceremony|award\w*|recital|opera|ballet|symphony)\b/i],
  ['Casual','brunch',/\bbrunch\b/i],['Casual','lunch',/\blunch\b/i],
- ['Evening','date',/\b(date night|(first|second|third|dinner) date|date with|anniversary)\b|^\s*date\s*$/i],
+ ['Evening','date',/\b(date night|(first|second|third|dinner) date|date (with|w|at)|anniversary)\b|^\W*date\W*$|\bdate @/i],
  ['Evening','dinner',/\b(dinner|supper|thanksgiving|reservation)\b/i],['Evening','concert',/\b(concert|gig|live music)\b/i],
  ['Evening','party',/\b(party|birthday|bday|dance|kickback|celebration|christmas eve|new year'?s eve|nye)\b/i],['Evening','show',/\b(theat(er|re)|musical|comedy show|show|play at)\b/i],
  ['Casual','workout',/\b(gym|work ?out|lift(ing)?|run|yoga|pilates|swim\w*|practice|training|tryouts?|hike|climbing)\b/i],['Casual','game',/\b(game|match|tournament)\b/i],
  ['Casual','coffee',/\bcoffee\b/i],['Casual','movie',/\b(movies?|cinema)\b/i],
  ['Work','school',/\b(school|class|lecture|exam|midterm|finals|quiz|sat (prep|exam|test)|study|lab|seminar|tutoring|orientation)\b/i],
- ['Work','meeting',/\b(meeting|mtg|sync|stand ?up|1:1|one on one|presentation|conference|workshop|zoom|demo)\b/i],['Work','work',/\b(work|shift|office|internship|on ?site)\b/i],
- ['Casual','trip',/\b(flight|trip|travel|road ?trip|airport|beach|park|zoo|museum|vacation)\b/i],['Casual','time with friends',/\b(hang ?out|friends|picnic|bbq|barbecue|bowling|shopping)\b/i]
+ ['Work','meeting',/\b(meeting|mtg|squadron|sync|stand ?up|1:1|one on one|presentation|conference|workshop|zoom|demo)\b/i],['Work','work',/\b(work|shift|office|internship|on ?site)\b/i],
+ ['Casual','trip',/\b(flight|trip|travel|road ?trip|airport|beach|park|zoo|museum|vacation)\b/i],['Casual','time with friends',/\b(hang ?out|friends|picnic|bbq|barbecue|bowling|shopping|(baby|bridal) shower)\b/i]
 ]
 export const planWord=/^(wedding|prom|graduation|formal event|date|dinner|concert|party|show|workout|game|brunch|lunch|coffee|movie|school|meeting|work|trip|time with friends)$/
 export function readPlanName(title){
@@ -129,6 +129,8 @@ export function feedUrl(text){
  try{url=new URL(String(text||'').trim().replace(/^webcals?:/i,'https:'))}catch{return {error:'link'}}
  if(url.protocol!=='https:'||url.port||url.username||url.password||url.href.length>700||!feedHosts.test(url.hostname))return {error:'link'}
  if(url.hostname==='calendar.google.com'&&!/^\/calendar\/ical\/[^/]+\/(private-[0-9a-f]+|public)\/(basic|full)\.ics$/.test(url.pathname))return {error:'link'}
+ // The public address only opens if the whole calendar is public, so point to the other one.
+ if(/\/public\//.test(url.pathname)&&url.hostname==='calendar.google.com')return {error:'public'}
  url.hash=''
  return {url:url.href}
 }
@@ -198,9 +200,10 @@ export function calendar({secret,google={},get=fetch,now=()=>Date.now(),limit=60
    if(source.kind==='google'&&!canGoogle)return reply({on:''})
    const id=createHash('sha256').update(who+JSON.stringify(source)+ask.tz).digest('hex'),old=recent.get(id)
    try{
-    const found=old?.until>now()&&old.value.day===today(ask.tz,now()).day?old.value:await plans(source,ask.tz)
+    // Opening the page asks for a fresh look, at most every twenty seconds.
+    const keep=old&&now()-old.at<(ask.fresh===true?20000:600000)&&old.value.day===today(ask.tz,now()).day,found=keep?old.value:await plans(source,ask.tz)
     if(recent.size>300)recent.clear()
-    if(found!==old?.value)recent.set(id,{value:found,until:now()+600000})
+    if(found!==old?.value)recent.set(id,{value:found,at:now()})
     // Only the day's kinds of plans are counted, never what they were.
     console.log('Calendar',source.kind,'ok')
     return reply({on:source.kind,...found},{cookies:[remember(who,source)]})
