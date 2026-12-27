@@ -7,6 +7,7 @@
 //
 // The key lives in Vercel as NVIDIA_API_KEY. It is never sent to the browser or logged.
 // If anything goes wrong the answer is null, and the app uses KOLONE's own rules.
+import {planWord} from './calendar.mjs'
 import {checkAnswer} from '../ai/check.mjs'
 import {searchWeb} from './web.mjs'
 import {schemas,systemPrompt,userMessage} from '../ai/prompt.mjs'
@@ -34,6 +35,8 @@ const scent=v=>v&&typeof v==='object'&&words(v.name,140)?tidy({
  leans:list(v.leans,5,a=>words(a,40)),notes:list(v.notes,8,a=>words(a,40)),
  stars:v.stars>=1&&v.stars<=5?count(v.stars):undefined,lastWorn:words(v.lastWorn,30),suits:list(v.suits,4,a=>words(a,40)),wears:count(v.wears),note:words(v.note,30),price:/^((under|over) )?\$\d{2,3}( to \$\d{2,3})?$/.test(v.price)?v.price:undefined,asked:v.asked===true||undefined,found:v.found===true||undefined
 }):null
+// From the calendar, only a word off KOLONE's own list and a time. Never an event's name.
+const planOnly=v=>{const m=/^([a-z ]{3,20}) (?:today|at \d{1,2}(?::\d\d)? [AP]M)$/.exec(words(v,40));return m&&planWord.test(m[1])?m[0]:undefined}
 const shape={
  ask(v){
   const bottles=list(v.bottles,16,scent).filter(b=>b.id)
@@ -42,7 +45,7 @@ const shape={
  // The last few turns only. The customer always has the last word.
  chat(v){
   const turns=list(v.turns,12,t=>['you','kolone'].includes(t?.who)&&words(t.text,1)?{who:t.who,text:words(t.text,t.who==='you'?240:520)}:null),bottles=list(v.bottles,24,scent).filter(b=>b.id?.[0]==='b')
-  return turns.at(-1)?.who==='you'&&bottles.length?tidy({turns,now:tidy({day:words(v.now?.day,12),time:words(v.now?.time,12),weather:words(v.now?.weather,20)}),taste:tidy({likes:list(v.taste?.likes,6,a=>words(a,40)),avoids:list(v.taste?.avoids,6,a=>words(a,40))}),ask:tidy({wants:['wear','buy'].includes(v.ask?.wants)?v.ask.wants:undefined,scents:list(v.ask?.scents,4,a=>words(a,40)),without:list(v.ask?.without,4,a=>words(a,40)),spend:words(v.ask?.spend,20),occasion:words(v.ask?.occasion,20),step:count(v.ask?.step)}),bottles,ideas:list(v.ideas,8,scent).filter(b=>b.id?.[0]==='i'),search:words(v.search,120),looked:v.looked===true||undefined}):null
+  return turns.at(-1)?.who==='you'&&bottles.length?tidy({turns,now:tidy({day:words(v.now?.day,12),time:words(v.now?.time,12),weather:words(v.now?.weather,20),plan:planOnly(v.now?.plan)}),taste:tidy({likes:list(v.taste?.likes,6,a=>words(a,40)),avoids:list(v.taste?.avoids,6,a=>words(a,40))}),ask:tidy({wants:['wear','buy'].includes(v.ask?.wants)?v.ask.wants:undefined,scents:list(v.ask?.scents,4,a=>words(a,40)),without:list(v.ask?.without,4,a=>words(a,40)),spend:words(v.ask?.spend,20),occasion:words(v.ask?.occasion,20),step:count(v.ask?.step)}),bottles,ideas:list(v.ideas,8,scent).filter(b=>b.id?.[0]==='i'),search:words(v.search,120),looked:v.looked===true||undefined}):null
  },
  buy(v){
   const s=scent(v.scent),f=v.facts||{}

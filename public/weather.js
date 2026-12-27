@@ -19,7 +19,8 @@ const autoWeather=()=>weatherNow?.day===localDay()?weatherNow:null
 // What today is like. Picking the blank "Weather" option by hand also counts as a choice.
 function todayContext(){
  const chosen=state.context?.date===localDay()?state.context:{},auto=autoWeather()
- return !('weather' in chosen)&&weatherKinds.includes(auto?.kind)?{...chosen,weather:auto.kind}:chosen
+ const plan='occasion' in chosen?null:planAhead()
+ return {...(!('weather' in chosen)&&weatherKinds.includes(auto?.kind)?{weather:auto.kind}:{}),...(plan?{occasion:plan.kind}:{}),...chosen}
 }
 const degrees=high=>(defaultReminders().unit==='C'?Math.round((high-32)/1.8):Math.round(high))+'°'
 const byHand=()=>state.context?.date===localDay()&&'weather' in state.context
@@ -36,14 +37,21 @@ function contextPicker(){
  const ctx=todayContext(),auto=autoWeather(),chosen=weatherKinds.includes(ctx.weather)?ctx.weather:''
  const mild=!byHand()&&auto?.kind==='Any',local=!byHand()&&auto
  const look=chosen?[chosen,(local?degrees(auto.high)+' ':'')+chosen]:mild?['Any',degrees(auto.high)+' Mild']:canLocate()&&!weatherPlace()?['place','Local weather']:['Any','Weather']
- const occasion=occasionFit[ctx.occasion]?ctx.occasion:''
+ // A plan from their calendar says what it is, like "Dinner at 7 PM".
+ const plan=occasionByHand()?null:planAhead(),occasion=plan?planName(plan)+(plan.at===null?'':' at '+planTime(plan.at)):occasionFit[ctx.occasion]?ctx.occasion:''
  return `<div class="duo conditions"><button type=button data-set="${!!(chosen||mild)}" aria-label="Weather, ${look[1]}" onclick="openWeather()">${skyIcon(look[0])}<span>${look[1]}</span></button><button type=button data-set="${!!occasion}" aria-label="Occasion, ${occasion||'not set'}" onclick="openOccasion()"><span>${occasion||'Occasion'}</span></button></div>`
 }
 const choices=(list,on,draw=()=>'')=>`<div class=dayChoices role=group>${list.map(k=>`<button type=button data-pick="${k}" aria-pressed="${on===k}">${draw(k)}<span>${k}</span></button>`).join('')}</div>`
 // Tapping the chosen one again clears it.
 function openOccasion(){
  if(document.querySelector('dialog[open]'))return
- const on=todayContext().occasion,d=sheet('Where are you going?',choices(Object.keys(occasionFit),on))
+ const on=todayContext().occasion,plan=occasionByHand()?null:planAhead()
+ const top=plan?`<p class=skyNow><strong>${esc(planName(plan))}</strong><span>${plan.at===null?'Today':planTime(plan.at)} on your calendar</span></p>`:calendarReady()&&!calendarOn()?'<button type=button class="pill wide" data-calendar>Use my calendar</button>':calendarOn()&&occasionByHand()&&planAhead()?'<button type=button class="chip wide" data-back>Use my calendar</button>':''
+ const d=sheet('Where are you going?',top+choices(Object.keys(occasionFit),on))
+ d.classList.add('whereSheet')
+ d.querySelector('[data-calendar]')?.addEventListener('click',openCalendar)
+ // Back to the calendar after choosing by hand.
+ d.querySelector('[data-back]')?.addEventListener('click',()=>{d.close();const {occasion,...rest}=state.context;state.context=rest;save('Today’s pick updated');rotationIndex=0;updateRotation()})
  d.querySelector('.dayChoices').onclick=e=>{const k=e.target.closest('button')?.dataset.pick;if(k){d.close();setContext('occasion',k===on?'Occasion':k)}}
 }
 function openWeather(){
