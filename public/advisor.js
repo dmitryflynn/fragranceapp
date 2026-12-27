@@ -74,7 +74,7 @@ const wantsAnother=/\b(something else|another|different|other one|others|not tha
 async function useTools(turns){
  const texts=turns.filter(t=>t.who==='you').map(t=>t.text),text=texts.at(-1),ask=readAsk(texts),shown=turns.flatMap(t=>t.ids||[]).filter(id=>map[id]&&!state.Shelf.includes(id))
  // Their calendar fills in what they didn't say. Their own words always win.
- const plan=ask.kind==='buy'?null:planFor(text)
+ const plan=ask.kind==='buy'?null:planFor(text,ask.occasion)
  if(plan&&!ask.occasion)ask.occasion=plan.kind
  // "Something like that" and "is it worth it" point at a scent from earlier.
  let named=await namedScents(text)
@@ -151,7 +151,7 @@ async function ownTalk(turns,found){
  // They asked for a scent they own, like "something smoky I have".
  const pick=ask.want.length&&fits.find(p=>ask.want.some(w=>map[p.id][7].slice(0,4).includes(w)||notesOf(map[p.id]).includes(w)))||fits[0]
  if(status==='care')return {status,say:'',ids:[]}
- if(pick)return reply(`I’d wear ${map[pick.id][0]}${!lean&&!next&&planPhrase(found.plan)?` for ${planPhrase(found.plan)}`:''}. ${dayReason(pick.id,ask)?'':`It’s mostly ${listed(map[pick.id][7].slice(0,2))}. `}${pick.why}`,[pick.id],lean||next?null:question)
+ if(pick)return reply(`I’d wear ${map[pick.id][0]}${!lean&&!next&&planPhrase(found.plan)?` for ${planPhrase(found.plan).replace(/ (now|today)$/,'')}`:''}. ${dayReason(pick.id,ask)?'':`It’s mostly ${listed(map[pick.id][7].slice(0,2))}. `}${pick.why}`,[pick.id],lean||next?null:question)
  return reply(lean?`Nothing ${lean} on your shelf suits this. I’d stay with ${map[than][0]}.`:next?'That’s everything on your shelf that suits today.':nothingFits())
 }
 // Yes, Sample it first or Skip it, with the one reason that decided it.
@@ -285,7 +285,7 @@ const countWord=n=>['','one','two','three','four','five','six','seven','eight','
 
 // ---------- Reading a plan ----------
 const planWords={
- occasion:[['Formal',/wedding|formal|gala|prom\b|church|ceremony|graduation|funeral|interview|suit\b/],['Evening',/date|dinner|tonight|party|club|night|concert|theater/],['Work',/work|office|school|class|meeting|exam|study/],['Casual',/casual|relax|weekend|brunch|errand|walk|gym|beach|travel|trip|home|coffee|friends|stay(ing)? in|movie/]],
+ occasion:[['Formal',/wedding|formal|gala|prom\b|church|ceremony|graduation|funeral|interview|suit\b/],['Evening',/date|dinner|tonight|party|club|night|concert|theater/],['Work',/work|office|school|class|meeting|exam|study/],['Casual',/casual|relax|weekend|brunch|lunch|breakfast|errand|walk|gym|beach|travel|trip|home|coffee|friends|stay(ing)? in|movie/]],
  weather:[['Rain',/rain|storm|drizzl/],['Warm',/\bhot\b|warm|heat|summer|beach|humid/],['Cool',/cold|cool|snow|winter|freez|chilly/]]
 }
 function readPlan(text){

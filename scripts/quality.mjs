@@ -500,9 +500,15 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  {
   run("state.context=null;koloneSession.owner=true;koloneSession.calendar='link';globalThis.__min=minutesNow;minutesNow=()=>17*60")
   const plans=(...events)=>{ctx.__e3=events;run("calendarNow={on:'link',day:localDay(),events:__e3}")},dinner={kind:'Evening',what:'dinner',at:1140,end:1260},work={kind:'Work',what:'work',at:540,end:1000}
-  plans(work,dinner);assert.equal(run('todayContext().occasion'),'Evening');assert.match(run('contextPicker()'),/Dinner at 7 PM/)
+  plans(work,dinner);assert.equal(run('todayContext().occasion'),'Evening');assert.match(run('contextPicker()'),/Dinner 7 PM/)
   run('minutesNow=()=>8*60');assert.equal(run('todayContext().occasion'),'Work','work comes first in the morning');plans(dinner);assert.equal(run('todayContext().occasion'),undefined,'dinner is too far off at 8 AM')
   assert.equal(run("planFor('what should i wear tonight').what"),'dinner');assert.equal(run("planPhrase(planFor('what should i wear'))"),'dinner at 7 PM');assert.equal(run("planFor('what should i wear tomorrow')"),null)
+  // Their own words beat the calendar, and naming the plan itself still counts.
+  for(const t of ['what should i wear to lunch','what should i wear to work','something for the gym','what should i wear to my cousin’s house','what should i wear on friday'])assert.equal(run('planFor('+JSON.stringify(t)+',readMessage('+JSON.stringify(t)+').occasion)'),null,t)
+  for(const t of ['what should i wear for my date tn','what should i wear to dinner','what should i wear','what should i put on for today','pick something for me'])assert.equal(run('planFor('+JSON.stringify(t)+',readMessage('+JSON.stringify(t)+').occasion)?.what'),'dinner',t)
+  run('minutesNow=()=>20*60');assert.equal(run('planLabel(planAhead())'),'Dinner','no start time once it has started');assert.equal(run('planPhrase(planAhead())'),'dinner now')
+  // Each plan that's left gets its own bottle, and nothing asked for here stays behind.
+  run("globalThis.__sh=state.Shelf;state.Shelf=['472','6458','3865'];minutesNow=()=>8*60");plans(work,dinner);const shown=run('calendarList()'),used=[...shown.matchAll(/data-see="(\d+)"/g)].map(m=>m[1]);assert.equal(new Set(used).size,2,shown.slice(0,300));assert.equal(run('plannedDay'),null);run('state.Shelf=[]');assert(!/data-see/.test(run('calendarList()')));run('state.Shelf=__sh')
   run('minutesNow=()=>22*60');assert.equal(run('planAhead()'),null,'it is over');run('minutesNow=()=>17*60')
   for(const v of ['Work','Occasion']){run(`state.context={date:localDay(),occasion:'${v}'}`);assert.equal(run('todayContext().occasion'),v);assert(!/Dinner/.test(run('contextPicker()')))}
   run("state.context=null");plans({kind:'Formal',what:'prom',at:null,end:1440});assert.equal(run('todayContext().occasion'),'Formal')

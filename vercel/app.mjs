@@ -133,7 +133,10 @@ export function createApp({worker,internal,bucket,secret,accounts,push={},ai={},
   }
   const personal=session&&(session.renew||direct)
   if(session&&ends&&await ends.ended(session,personal))session=null
-  if(!session&&!open.has(path))return req.method==='GET'&&['/','/account','/invites'].includes(path)?plain(303,{Location:'/login'}):plain(401)
+  // The trip to Google and back are page visits, so an ended session goes to sign in
+  // instead of an error page the app has no way out of.
+  const trip=req.method==='GET'&&['/api/calendar/google','/api/calendar/back'].includes(path)
+  if(!session&&!open.has(path))return req.method==='GET'&&(trip||['/','/account','/invites'].includes(path))?plain(303,{Location:'/login'}):plain(401)
   const owner=session?.name===auth.owner
   if(path==='/invites'){
    if(!owner)return plain(404)
@@ -158,8 +161,8 @@ export function createApp({worker,internal,bucket,secret,accounts,push={},ai={},
   }
   // Calendars are part of Premium, which only the owner has for now.
   if(path==='/api/calendar'||path.startsWith('/api/calendar/')){
-   if(!owner)return plain(404)
-   if(req.method==='GET'&&path==='/api/calendar/google')return planner.start(session.name,url.origin)||plain(404)
+   if(!owner)return trip?plain(303,{Location:'/'}):plain(404)
+   if(req.method==='GET'&&path==='/api/calendar/google')return planner.start(session.name,url.origin)||plain(303,{Location:'/'})
    if(req.method==='GET'&&path==='/api/calendar/back')return planner.back(session.name,req,url)
    if(path!=='/api/calendar'||req.method!=='POST'||!same)return plain(403)
    const body=await small(req)

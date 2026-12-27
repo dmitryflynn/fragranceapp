@@ -687,14 +687,23 @@ html[data-theme] body dialog .planWrong{margin:12px 0 0;font:450 15px/1.4 DM,sys
 .planWrong:empty{display:none}
 html[data-theme] body dialog .planLink button{margin-top:14px;min-height:54px}
 .planHelp{margin-top:26px;font:450 16px/1.5 DM,system-ui,sans-serif;letter-spacing:-.015em;color:var(--quiet)}
-.planHelp summary{display:flex;align-items:center;min-height:44px;color:var(--text);font-weight:500}
-.planHelp ol{margin:8px 0;padding-left:22px}.planHelp li{margin:8px 0}
+.planHelp summary{display:flex;align-items:center;justify-content:space-between;min-height:48px;list-style:none;color:var(--text);font-weight:500;cursor:pointer}
+.planHelp summary::-webkit-details-marker{display:none}
+.planHelp summary svg{flex:none;color:var(--quiet);transition:transform .2s}.planHelp[open] summary svg{transform:rotate(90deg)}
+.planHelp ol{margin:6px 0;padding-left:22px}.planHelp li{margin:8px 0}
 html[data-theme] body dialog .planHelp p{margin:12px 0 0;color:var(--quiet)!important}
-.planList{list-style:none;margin:10px 0 34px;padding:0}
-.planList li{display:flex;align-items:baseline;gap:18px;padding:13px 0}
-.planList span{flex:none;width:88px;font:450 17px/1.3 DM,system-ui,sans-serif;letter-spacing:-.02em;color:var(--quiet)}
-.planList strong{font:570 21px/1.25 DM,system-ui,sans-serif;letter-spacing:-.035em;color:var(--text)}
-.planList .over{opacity:.45}
+.planList{list-style:none;margin:18px 0 30px;padding:0}
+.planList li>*{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:92px;padding:0;text-align:left}
+.planWords{min-width:0}
+.planList strong{display:block;font:570 26px/1.12 DM,system-ui,sans-serif;letter-spacing:-.045em;color:var(--text)}
+html[data-theme] body dialog .planWords span{display:block;margin-top:6px;font:450 16px/1.35 DM,system-ui,sans-serif;letter-spacing:-.015em;text-transform:none;color:var(--quiet)}
+html[data-theme] body dialog .planList .art.bottle{flex:none;width:64px;height:76px;min-height:0;aspect-ratio:auto;margin:0;border:0;border-radius:18px}
 html[data-theme] body dialog .planNone{margin:18px 0 34px;font:450 18px/1.45 DM,system-ui,sans-serif;color:var(--quiet)!important}
+html[data-theme] body dialog .planBody button:disabled{opacity:.45}
+/* The plan at the top of "Where are you going?" opens the whole day. */
+html[data-theme] body dialog .planNow{width:100%;min-height:56px;padding:0;border:0!important;background:none!important;box-shadow:none!important;text-align:left}
+.planNow span{white-space:nowrap}
+.planNow svg{flex:none;margin-left:auto;align-self:center;color:var(--quiet)}
+html[data-theme] body main .conditions button:last-child>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rowEnd{display:inline-flex;align-items:center;gap:10px;color:var(--quiet);font-weight:450}
 .whereSheet>.pill,.whereSheet>.chip{margin-top:6px}
