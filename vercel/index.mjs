@@ -3,8 +3,9 @@ import {pipeline} from 'node:stream/promises'
 import {createApp} from './app.mjs'
 import {blobBucket} from './storage.mjs'
 import worker,{internal} from './worker.mjs'
+import site from '../site/index.html'
 const stored=process.env.BLOB_READ_WRITE_TOKEN||process.env.BLOB_STORE_ID
-const app=createApp({worker,internal,bucket:stored?blobBucket():null,secret:process.env.KOLONE_SECRET,accounts:process.env.KOLONE_ACCOUNTS,ai:{key:process.env.NVIDIA_API_KEY?.trim(),env:process.env},plans:{google:{id:process.env.GOOGLE_CLIENT_ID?.trim(),secret:process.env.GOOGLE_CLIENT_SECRET?.trim()}}})
+const app=createApp({site,worker,internal,bucket:stored?blobBucket():null,secret:process.env.KOLONE_SECRET,accounts:process.env.KOLONE_ACCOUNTS,ai:{key:process.env.NVIDIA_API_KEY?.trim(),env:process.env},plans:{google:{id:process.env.GOOGLE_CLIENT_ID?.trim(),secret:process.env.GOOGLE_CLIENT_SECRET?.trim()}}})
 export default async function handler(req,res){
  const headers=new Headers()
  for(const [k,v] of Object.entries(req.headers))if(!k.startsWith(':'))headers.set(k,Array.isArray(v)?v.join(', '):v)

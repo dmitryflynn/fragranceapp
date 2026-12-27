@@ -8,6 +8,10 @@ import {pushKeys,allowedTick,sendDue} from './push.mjs'
 import {advisor,bodyLimit} from './ai.mjs'
 import {weather} from './weather.mjs'
 import {calendar,forgetCalendar} from './calendar.mjs'
+// Phones open the app. Anything bigger opens the page about it, which lives in site/.
+// A phone asking for its desktop version counts as bigger, and so does an iPad, because
+// both say they are a Mac. The page has a way in, so nobody is ever stuck. See SITE.md.
+const onPhone=req=>req.headers.get('sec-ch-ua-mobile')==='?1'||/iPhone|iPod|Windows Phone|IEMobile|BlackBerry|Opera Mini|Android(?=.*Mobile)/i.test(req.headers.get('user-agent')||'')
 const open=new Set(['/app.webmanifest','/icon.png','/icon.svg'])
 const security={'X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'strict-origin-when-cross-origin','Cross-Origin-Opener-Policy':'same-origin','Permissions-Policy':'camera=(), microphone=(), payment=(), usb=(), geolocation=(self)'}
 const plain=(status,extra={})=>new Response(null,{status,headers:{'Cache-Control':'no-store',...extra}})
@@ -26,7 +30,7 @@ function invitePage(origin,people,{error,code,label}={}){
   (code?'<div class=new><p><strong>Link for '+text(label)+'</strong></p><p>Shown once. Only send it to '+text(label)+'.</p><input id=link readonly aria-label="Invite link" value="'+text(origin+'/signup#'+code)+'"><button id=share>Share link</button><p>Or type this code: '+code+'</p></div>':'')+
   '<form method=post action=/invites><input type=hidden name=action value=add><label>Name<input name=label maxlength=40 required autocomplete=off placeholder="Your friend’s name"></label><button>Create invite</button></form>'+
   (people.length?'<h2>Invited</h2>'+people.map(p=>'<div class=person><strong>'+text(p.label)+'</strong>'+act(p,'renew','New link')+act(p,'remove','Remove')+'</div>').join('')+'<p>New link keeps their collection and signs out their old devices. Remove ends their access.</p>':'')+
-  '<p><a href=/>Back to KOLONE</a></p>',{status:error?400:200,script:code?shareLink:'',wide:true})
+  '<p><a href=/app>Back to KOLONE</a></p>',{status:error?400:200,script:code?shareLink:'',wide:true})
 }
 
 async function small(req,most=2000){
@@ -39,7 +43,7 @@ async function small(req,most=2000){
  return text
 }
 // `internal` is the worker's own storage helpers. Without it reminders stay off.
-export function createApp({worker,internal,bucket,secret,accounts,push={},ai={},plans={}}){
+export function createApp({worker,internal,bucket,secret,accounts,push={},ai={},plans={},site=''}){
  let auth=null
  try{
   const list=readAccounts(accounts)
@@ -70,7 +74,8 @@ export function createApp({worker,internal,bucket,secret,accounts,push={},ai={},
   return ++slot.count>20
  }
  async function respond(req){
-  const url=new URL(req.url),path=url.pathname,same=req.headers.get('origin')===url.origin
+  const url=new URL(req.url),same=req.headers.get('origin')===url.origin
+  let path=url.pathname
   if(path==='/api/health')return Response.json({signIn:!!auth,storage:!!bucket},{status:auth&&bucket?200:503,headers:{'Cache-Control':'no-store'}})
   // Without sign-in settings nothing is served.
   if(!auth)return new Response('KOLONE is locked until sign-in is set up.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}})
@@ -85,6 +90,15 @@ export function createApp({worker,internal,bucket,secret,accounts,push={},ai={},
    console.log('Reminder job ran',url.searchParams.get('h')+':00 UTC',JSON.stringify(done))
    return Response.json(done,{headers:{'Cache-Control':'no-store'}})
   }
+  // The page about KOLONE. Links with something after the ? are for the app itself, such
+  // as a reminder that was tapped. The cookie only decides what the button says. It is not
+  // checked against storage here, and /app checks it properly.
+  if(site&&path==='/'&&!url.search&&['GET','HEAD'].includes(req.method)&&!onPhone(req)){
+   const known=verify(req.headers.get('cookie'),auth)||claimed(req.headers.get('cookie'),auth.secret)?.made
+   return new Response(known?site.replace('<html lang=en>','<html lang=en data-in>'):site,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-cache',Vary:'User-Agent, Cookie'}})
+  }
+  // The app on a bigger screen. It is the same app as /, under a name the page can link to.
+  if(path==='/app'){path=url.pathname='/';req=new Request(url,req)}
   if(path==='/login'||path==='/signup'){
    const join=path==='/signup'
    if(req.method==='GET')return loginPage('',200,join)
@@ -100,7 +114,7 @@ export function createApp({worker,internal,bucket,secret,accounts,push={},ai={},
     if(name===undefined)return loginPage('Sign in is busy. Try again in an hour.',429,join)
     if(name)keys={secret:auth.secret,accounts:await guests.accounts()}
    }
-   return name?plain(303,{Location:join?'/?join':'/','Set-Cookie':issue(name,keys)}):loginPage('That code did not work.',401,join)
+   return name?plain(303,{Location:(site&&!onPhone(req)?'/app':'/')+(join?'?join':''),'Set-Cookie':issue(name,keys)}):loginPage('That code did not work.',401,join)
   }
   // Files may use the short memory. Anything personal may not.
   const direct=path==='/account'||path==='/invites'||path==='/client-session.js'||['/api/vault','/api/reminders','/api/friends','/api/ai'].includes(path)||path.startsWith('/api/calendar')||path.startsWith('/bottle/')&&req.method!=='GET'
