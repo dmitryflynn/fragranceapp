@@ -24,15 +24,25 @@ If someone has a sign-in cookie, the server adds `data-in` to the page and the b
 ## Files
 
 - `site/index.html` is the whole page. Styles and script are inside it, and it uses no libraries.
-- `site/media` holds pictures, the film and the font. The build copies them out as plain files, so **anything in that folder is public**. Never put catalog data or other people's photos there.
-- Wide photos have a `-tall` twin for screens that are taller than they are wide.
-- `film.mp4` is a smaller copy of the ad, and `film.webp` is the still shown before it plays.
+- `site/media` holds the pictures and the font. The build copies them out as plain files, so **anything in that folder is public**. Never put catalog data or other people's photos there.
+- `s000.webp` to `s448.webp` are one long 3D shot, cut into 449 pictures. The odd ones are lighter, because they are only seen in motion.
+
+## How the scrolling works
+
+The page is very tall, the picture stays put, and scrolling moves time. The script turns the scroll position into a moment between 0 and 28, picks the picture for it and draws it on a canvas. Scrolling up plays it backwards.
+
+- Pictures load in passes, every thirty-second first and then the gaps, so it works within a moment and gets smoother as the rest arrive.
+- Only the ones near the current moment stay unpacked. All of them at once would take more than a gigabyte of memory.
+- When the scrolling stops, it always settles on one of the full quality pictures.
+- The words live in the page, not in the pictures. Each `.say` has a `data-t` with four moments: starts to appear, fully there, starts to leave, gone.
+- `SPOT` says where the subject stands at each moment, so a tall window can crop around it.
+- People who ask their device for less motion or less data get every sixteenth picture and no trailing.
 
 ## The pictures
 
 Every bottle, house and scent name is made up for KOLONE. The phone screens are the real app with those bottles in it. That is on purpose, so nothing here depends on another company’s photos or names.
 
-The photos and the film are 3D renders lit by photographed skies from [Poly Haven](https://polyhaven.com/license), which are public domain. The music is played with recorded instruments that allow any use. The electric piano is [jRhodes3d by Jeff Learman](https://github.com/sfzinstruments/jlearman.jRhodes3d). The drums, bass guitar and finger snaps are public domain (Virtuosity Drums, Black And Blue Basses, and the Sonic Pi samples).
+The pictures are 3D renders lit by photographed skies from [Poly Haven](https://polyhaven.com/license), which are public domain.
 
 ## Changing it
 

@@ -31,6 +31,8 @@ assert((await(await go('mac','/',inside)).text()).includes('<html lang=en data-i
 assert(!(await(await go('mac','/',{headers:{cookie:fake}})).text()).includes('<html lang=en data-in>'),'a made up cookie changes nothing')
 // Everything the page shows exists, and nothing comes from another company.
 const files=new Set([...site.matchAll(/\/site\/media\/([\w.-]+)/g)].map(m=>m[1]).filter(f=>f.includes('.')))
+// The scroll shot is numbered pictures, so the page names only the first. Every one of them has to be there.
+const shots=Number(/COUNT=(\d+)/.exec(site)[1]);for(let k=0;k<shots;k++)files.add('s'+String(k).padStart(3,'0')+'.webp')
 for(const f of files)assert(fs.existsSync('site/media/'+f),'Missing '+f)
 for(const f of fs.readdirSync('site/media'))assert(files.has(f)||f==='DM-LICENSE.txt','Unused '+f)
 assert(!/fragrantica|fimgs|perfumenz/i.test(site))
