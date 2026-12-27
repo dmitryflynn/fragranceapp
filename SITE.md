@@ -32,7 +32,7 @@ If someone has a sign-in cookie, the server adds `data-in` to the page and the b
 
 Every bottle, house and scent name is made up for KOLONE. The phone screens are the real app with those bottles in it. That is on purpose, so nothing here depends on another company’s photos or names.
 
-The photos and the film are 3D renders lit by photographed skies from [Poly Haven](https://polyhaven.com/license), which are public domain. The music is played with recorded instruments that allow any use. The electric piano recordings are [jRhodes3d by Jeff Learman](https://github.com/sfzinstruments/jlearman.jRhodes3d), and the rest are public domain (VSCO 2 CE, Virtuosity Drums, Meatbass).
+The photos and the film are 3D renders lit by photographed skies from [Poly Haven](https://polyhaven.com/license), which are public domain. The music is played with recorded instruments that allow any use. They are all public domain (VSCO 2 CE, Virtuosity Drums, the Karoryfer guitars and basses, and finger snaps from the Sonic Pi samples).
 
 ## Changing it
 
