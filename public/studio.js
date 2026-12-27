@@ -12,13 +12,16 @@ function followHouse(){
  $('#follow').textContent=a.includes(name)?'Following':'Follow';$('#follow').setAttribute('aria-pressed',a.includes(name))
 }
 function showHouse(name){
- main.innerHTML=`<div class="panel house"><section class=househead><h1 aria-label="${esc(name)}">${wordmark(name)}</h1><button id=follow aria-pressed="${!!state.houses?.includes(name)}" class=pill onclick="followHouse()">${state.houses?.includes(name)?'Following':'Follow'}</button></section><div id=houseBody>Opening catalog…</div></div>${brandNotice()}`
- ask({mode:'house',house:name},d=>{
- const el=$('#houseBody')
+ main.innerHTML=`<div class="panel house"><section class=househead><h1 aria-label="${esc(name)}">${wordmark(name)}</h1><button id=follow aria-pressed="${!!state.houses?.includes(name)}" class=pill onclick="followHouse()">${state.houses?.includes(name)?'Following':'Follow'}</button></section><div id=houseBody><div class=skeleton role=status aria-label="Loading"></div><div class=skeleton></div></div></div>${brandNotice()}`
+ // Room for the bottles is kept from the start, so nothing jumps when they arrive.
+ $('.househead h1').insertAdjacentHTML('afterend','<div class="houseBottles waiting" aria-hidden=true></div>')
+ const el=$('#houseBody'),spot=$('.houseBottles.waiting')
+ loadHouse(name).then(d=>{
+ if(!el.isConnected)return // They already went somewhere else.
  if(d.error){el.innerHTML='<button class=chip onclick="render()">Retry catalog</button>';return}
  houseView=d.out
  const highlights=houseView.slice(0,3)
- $('.househead h1').insertAdjacentHTML('afterend','<div class=houseBottles>'+highlights.map(r=>`<button aria-label="${esc(r[0])}" onclick="rememberHouse();openItem('${r[8]}')">${bottleImage(r[8],r)}</button>`).join('')+'</div>')
+ spot.outerHTML=!highlights.length?'':'<div class=houseBottles>'+highlights.map(r=>`<button aria-label="${esc(r[0])}" onclick="rememberHouse();openItem('${r[8]}')">${bottleImage(r[8],r)}</button>`).join('')+'</div>'
  const botanical=d.notes.find(n=>photoNames.has(n));if(botanical)document.querySelector('.househead').insertAdjacentHTML('afterbegin','<img class=houseBackdrop alt="" src="botanicals/'+botanical+'.webp">')
  const years=houseView.map(r=>+r[2]).filter(y=>y>0)
  const dates=[...new Set(years)].sort((a,b)=>a-b)
@@ -185,11 +188,11 @@ function brandDirectory(){
  const d=document.createElement('dialog')
  d.className='compare directory'
  d.setAttribute('aria-label','Brands')
- d.innerHTML=`<div class=row><h2 id=brandsTitle>Brands</h2><button class=circle aria-label="Close brands" onclick="this.closest('dialog').close()">${icon('close',18)}</button></div><input type=search placeholder="Search brands" aria-label="Search brands"><div id=directoryList>Loading brands…</div>${brandNotice()}`
+ d.innerHTML=`<div class=row><h2 id=brandsTitle>Brands</h2><button class=circle aria-label="Close brands" onclick="this.closest('dialog').close()">${icon('close',18)}</button></div><input type=search placeholder="Search brands" aria-label="Search brands"><div id=directoryList><div class=skeleton role=status aria-label="Loading brands"></div><div class=skeleton></div><div class=skeleton></div></div>${brandNotice()}`
  d.setAttribute('aria-labelledby','brandsTitle');document.body.append(d);present(d,'page')
  const search=d.querySelector('input'),list=d.querySelector('#directoryList')
  d.onclose=()=>{d.remove();if(!detail&&page==='Discover'&&$('#results')?.querySelector('.skeleton'))results()}
- ask({mode:'brands'},data=>{
+ loadBrands().then(data=>{
  if(!d.open)return
  if(data.error){list.textContent='Could not load brands. Go back and try again.';return}
  function draw(n=40){
@@ -197,7 +200,7 @@ function brandDirectory(){
  const all=data.out.filter(([name])=>norm(name).includes(key))
  const follows=state.houses||[]
  all.sort(([a],[b])=>Number(follows.includes(b))-Number(follows.includes(a))||Number(norm(b).startsWith(key))-Number(norm(a).startsWith(key))||a.localeCompare(b))
- list.innerHTML=`<small>${all.length.toLocaleString()} ${all.length===1?"brand":"brands"}</small>`+all.slice(0,n).map(([name,count])=>`<button class=branditem><i>${wordmark(name,true)}</i><span>${esc(tidyName(name))}</span><em>${follows.includes(name)?'Following · ':''}${count}</em>${icon('right',16)}</button>`).join('')+(all.length>n?'<button class="chip wide">Show more</button>':'')
+ list.innerHTML=`<small>${all.length.toLocaleString()} ${all.length===1?"brand":"brands"}</small>`+all.slice(0,n).map(([name,count])=>`<button class=branditem data-house="${esc(name)}"><i>${wordmark(name,true)}</i><span>${esc(tidyName(name))}</span><em>${follows.includes(name)?'Following · ':''}${count}</em>${icon('right',16)}</button>`).join('')+(all.length>n?'<button class="chip wide">Show more</button>':'')
  list.querySelectorAll('.branditem').forEach((button,i)=>button.onclick=()=>{d.close();visitHouse(all[i][0])})
  const more=list.querySelector('.wide')
  if(more)more.onclick=()=>draw(n+40)

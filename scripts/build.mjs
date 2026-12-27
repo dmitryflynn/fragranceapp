@@ -11,7 +11,9 @@ function swap(text,from,to){
  if(text.split(from).length!==2)throw Error('Expected once in shared source: '+from)
  return text.replace(from,()=>to)
 }
-for(let key of fs.readdirSync('public',{recursive:true})){
+const made=fs.readdirSync('.compiled/data').filter(f=>/^brand(s|-\d+)\.json$/.test(f)).map(f=>'data/'+f)
+if(made.length!==129)throw Error('Brand files are missing')
+for(let key of [...fs.readdirSync('public',{recursive:true}),...made]){
  let path=(key.startsWith('data/')?'.compiled/':'public/')+key
  if(!fs.statSync(path).isFile())continue
  let type={html:'text/html; charset=utf-8',css:'text/css',js:'application/javascript',json:'application/json',webmanifest:'application/manifest+json',svg:'image/svg+xml',webp:'image/webp',png:'image/png',woff2:'font/woff2',txt:'text/plain'}[key.split('.').pop()]

@@ -278,7 +278,7 @@ function details(){
  let facts=[['Gender',r[9]||'Unlisted'],['Released',r[2]||'Unlisted'],['Rating',Number(r[10])?Number(r[10]).toFixed(2)+' / 5':'Unrated']]
  return `<div class="panel detail">
  <div class="portrait" style="position:relative">${art(detail)}${owned?onShelf():''}${photoControls()}</div>
- <button class=houseLink onclick="visitHouse(map[detail][1])">${brandRef(r[1],'display')}${icon("right",15)}</button>${scentTitle(r[0],r[1],'h1')}
+ <button class=houseLink data-house="${esc(r[1])}" onclick="visitHouse(map[detail][1])">${brandRef(r[1],'display')}${icon("right",15)}</button>${scentTitle(r[0],r[1],'h1')}
  ${scentMeta(r)}
  ${studio(r)}${advisorRow(r)}
  <div class="profileTabs fragranceTabs" role=group aria-label="Fragrance sections">${['Scent','My log','Explore'].map(t=>`<button aria-pressed="${detailSection===t}" onclick="switchDetail(this)">${t}</button>`).join('')}</div>

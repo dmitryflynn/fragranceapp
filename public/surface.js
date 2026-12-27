@@ -86,3 +86,17 @@ function sheet(title,body,kind='tray'){
  document.body.append(d);present(d,kind)
  return d
 }
+
+// ---------- The iPhone keyboard ----------
+// To show a text box above the keyboard, iPhone slides the whole app up and leaves whatever
+// is under a full page uncovered. While that's happening, everything behind the page is
+// hidden. When the keyboard goes away iPhone sometimes forgets to slide back, so ask it to.
+{
+ const view=globalThis.visualViewport,root=document.documentElement
+ const typing=()=>/^(input|textarea)$/i.test(document.activeElement?.tagName||'')
+ const look=()=>root.classList.toggle('keyboard',innerHeight-view.height>80||view.offsetTop>20)
+ if(view){
+  view.addEventListener('resize',look);view.addEventListener('scroll',look)
+  addEventListener('focusout',()=>{for(const wait of [80,400])setTimeout(()=>{if(!typing()&&view.offsetTop>1)scrollTo(scrollX,scrollY);look()},wait)})
+ }
+}

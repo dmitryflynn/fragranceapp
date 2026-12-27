@@ -707,3 +707,13 @@ html[data-theme] body dialog .planNow{width:100%;min-height:56px;padding:0;borde
 html[data-theme] body main .conditions button:last-child>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rowEnd{display:inline-flex;align-items:center;gap:10px;color:var(--quiet);font-weight:450}
 .whereSheet>.pill,.whereSheet>.chip{margin-top:6px}
+
+/* Full pages carry their own color past the bottom edge, for when iPhone slides them up. */
+html[data-theme] body dialog.page{box-shadow:0 100vh 0 0 var(--page)!important}
+html.keyboard body:has(dialog.page[open])>:not(dialog){visibility:hidden}
+/* The space for the home bar isn't needed while the keyboard covers it. */
+html.keyboard[data-theme] body dialog.chat{padding-bottom:calc(var(--keys,0px) + 10px)!important}
+
+/* Brand pages. Follow keeps its distance from the logo, with or without bottles. */
+.househead h1+.pill{margin-top:22px}
+.houseBottles.waiting{height:127px}

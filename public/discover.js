@@ -54,6 +54,7 @@ function landingNotes(notes){
  return shown.length?`<h2 class=section>Notes on the rise</h2><p class=muted>Showing up more in new releases</p><div class="ingredients noteRail">${shown.slice(0,8).map(n=>`<button class=ingredient data-note="${esc(n)}" onclick="followNote(this.dataset.note,false,this.dataset.note)">${noteArt(n)}<span>${esc(n)}</span></button>`).join('')}</div>`:''
 }
 function landingHouses(){
+ brandsSoon(discoverHouses())
  return `<div class="sectionHead section"><h2>Brands</h2><button class=link onclick="brandDirectory()">See all</button></div><div class=houseGrid>${discoverHouses().map(name=>`<button data-house="${esc(name)}" aria-label="${esc(tidyName(name))}" onclick="visitHouse(this.dataset.house)">${wordmark(name)}</button>`).join('')}</div>`
 }
 const waiting='<div class=skeleton role=status aria-label="Loading"></div>'
