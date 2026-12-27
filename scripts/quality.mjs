@@ -496,6 +496,19 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  assert.equal(run('wearConditions().weather'),undefined)
  run("state.context=null;weatherNow={day:localDay(),kind:'Any',high:64}");assert.equal(run('todayContext().weather'),undefined);assert.match(run('contextPicker()'),/\d+° Mild/)
  run("weatherNow={day:'2020-01-01',kind:'Warm',high:90}");assert.equal(run('todayContext().weather'),undefined,'yesterday is over');run('weatherNow=null')
+ // The calendar sets the occasion, only for the next few hours, and a choice by hand wins.
+ {
+  run("state.context=null;koloneSession.owner=true;koloneSession.calendar='link';globalThis.__min=minutesNow;minutesNow=()=>17*60")
+  const plans=(...events)=>{ctx.__e3=events;run("calendarNow={on:'link',day:localDay(),events:__e3}")},dinner={kind:'Evening',what:'dinner',at:1140,end:1260},work={kind:'Work',what:'work',at:540,end:1000}
+  plans(work,dinner);assert.equal(run('todayContext().occasion'),'Evening');assert.match(run('contextPicker()'),/Dinner at 7 PM/)
+  run('minutesNow=()=>8*60');assert.equal(run('todayContext().occasion'),'Work','work comes first in the morning');plans(dinner);assert.equal(run('todayContext().occasion'),undefined,'dinner is too far off at 8 AM')
+  assert.equal(run("planFor('what should i wear tonight').what"),'dinner');assert.equal(run("planPhrase(planFor('what should i wear'))"),'dinner at 7 PM');assert.equal(run("planFor('what should i wear tomorrow')"),null)
+  run('minutesNow=()=>22*60');assert.equal(run('planAhead()'),null,'it is over');run('minutesNow=()=>17*60')
+  for(const v of ['Work','Occasion']){run(`state.context={date:localDay(),occasion:'${v}'}`);assert.equal(run('todayContext().occasion'),v);assert(!/Dinner/.test(run('contextPicker()')))}
+  run("state.context=null");plans({kind:'Formal',what:'prom',at:null,end:1440});assert.equal(run('todayContext().occasion'),'Formal')
+  run("calendarNow.day='2020-01-01'");assert.equal(run('planAhead()'),null,'yesterday is over')
+  assert.match(run('settingsPage()'),/Calendar<\/span>/);run('koloneSession.owner=undefined');assert(!/openCalendar/.test(run('settingsPage()')));run('delete koloneSession.calendar;calendarNow=null;minutesNow=__min;state.context=null')
+ }
  // A gap needs four bottles, all of them known.
  {
   const old=run('JSON.stringify(state)');run("['Citrus','aquatic','citrus','lemon'].forEach((a,i)=>register(['T'+i,'H','','bergamot','lemon','mint','',['citrus','aquatic','fresh'],String(990000+i),'unisex']));register(['Mystery','H','','','','','',[],'990009','unisex'])")

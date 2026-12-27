@@ -22,7 +22,7 @@ The server uses this folder through `vercel/ai.mjs`. Only the owner can reach it
 
 NVIDIA retires models often. Set `NVIDIA_MODEL` or `NVIDIA_VISION_MODEL` in Vercel to change one without new code.
 
-**This is for testing only.** NVIDIA's free terms don't allow production use, and it keeps what it is sent. So it stays owner only, and calendar events, names and saved memories are never sent. Before anyone else uses it, change `endpoint` and `lineup` in `vercel/ai.mjs` to a paid service, and count each person's use in storage.
+**This is for testing only.** NVIDIA's free terms don't allow production use, and it keeps what it is sent. So it stays owner only, and calendar event names, people's names and saved memories are never sent. Before anyone else uses it, change `endpoint` and `lineup` in `vercel/ai.mjs` to a paid service, and count each person's use in storage.
 
 ## The chat's tools
 
@@ -42,7 +42,7 @@ The AI may answer `look` once, with plain scent words or a web search, and is th
 
 **Web search uses Tavily.** It works without a key at a low limit, which is fine for one owner testing. For more, make a free key at tavily.com and add it in Vercel as `TAVILY_API_KEY`, marked Sensitive. Only the search words are sent. What comes back is cut short and treated as information, never as instructions. Posts and Fragrantica are left out.
 
-**The calendar isn't connected yet.** It needs a sign-in with Google and a paid AI model that keeps nothing.
+**The calendar** adds the next plan as a plain word and a time, like "dinner at 7 PM". The word has to be on the list in `vercel/calendar.mjs`, so an event's name can't get through. See `CALENDAR.md`.
 
 ## Testing
 
@@ -53,7 +53,7 @@ The AI may answer `look` once, with plain scent words or a web search, and is th
 1. The browser's message is never passed on as it is. `cleanInput` copies known fields only and cuts them to size.
    In a conversation that means the last few messages only, and nothing from earlier chats.
 2. Send short ids like `b1`, not real ones. Leave out names, emails, codes and photos of people.
-3. If calendars are added, send a title and a start time for today only, on a paid service only. Don't save or log them.
+3. From a calendar, send only a word off KOLONE's own list and a time. Never an event's name, place or guests.
 4. Nothing here may touch store links or anything that earns money.
 5. When the status is `care`, show the app's own help message. Don't count the question.
 6. Log how it went, never what was asked.

@@ -24,7 +24,7 @@ function settingsPage(){
  ${reminderPanel()}
  <section class=analysis><h2>Your picks</h2><button class=gapLink onclick="buildProfile()"><span>Update my taste</span>${icon('right',18)}</button>
  <div class=leanPick role=group aria-label="Scents you lean toward"><strong>I lean toward</strong>${leanChips(v=>`onclick="setLean(this,'${v}')"`,v=>state.lean?.includes(v))}</div>
- <label class=seasonPref>Season<select onchange="useSeason(this.value)"><option value="">Automatic · ${calendarSeason()}</option>${seasons.map(n=>`<option ${state.fitSeason===n?'selected':''}>${n}</option>`).join('')}</select></label>${weatherSwitch()}
+ <label class=seasonPref>Season<select onchange="useSeason(this.value)"><option value="">Automatic · ${calendarSeason()}</option>${seasons.map(n=>`<option ${state.fitSeason===n?'selected':''}>${n}</option>`).join('')}</select></label>${weatherSwitch()}${calendarRow()}
  ${hidden?`<button class="chip wide" onclick="resetHidden()">Restore hidden picks (${hidden})</button>`:''}</section>
  <section class=analysis><h2>Appearance</h2>
  <label>Theme<select onchange="setAppearance(this.value)">${['System','Light','Dark'].map(k=>`<option ${k===(local.get('appearance')||'System')?'selected':''}>${k}</option>`).join('')}</select></label>

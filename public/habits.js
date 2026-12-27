@@ -273,9 +273,10 @@ function openReminders(){
 function arrive(href=location.href){
  const url=new URL(href),q=url.searchParams,friend=/^#friend=([0-9A-Za-z-]{16,24})$/.exec(url.hash)?.[1]
  const wear=/^\d{1,14}$/.test(q.get('wear')||'')?q.get('wear'):''
- if(!friend&&!wear&&!q.has('checkin')&&!q.has('drop'))return false
+ if(!friend&&!wear&&!q.has('checkin')&&!q.has('drop')&&!q.has('calendar'))return false
  history.replaceState(null,'','/')
  document.querySelector('dialog[open]')?.close()
+ if(q.has('calendar')){calendarReturned(q.get('calendar'));return true}
  if(q.has('checkin'))askNow=true
  if(page!=='Home'||detail||q.has('checkin'))go('Home')
  if(friend)confirmFriend(friend)
@@ -292,7 +293,7 @@ async function confirmWear(id){
  d.querySelector('[data-other]').onclick=()=>{d.close();$('#rotation')?.scrollIntoView({block:'center'})}
 }
 function startHabits(){
- loadWeather();planDrop().catch(()=>issue('Friday drop'));habitsChanged();loadFriends().catch(()=>issue('Friends'))
+ loadWeather();loadCalendar();planDrop().catch(()=>issue('Friday drop'));habitsChanged();loadFriends().catch(()=>issue('Friends'))
 }
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener?.('message',e=>{if(e.data?.kolone==='open'&&new URL(e.data.url).origin===location.origin)arrive(e.data.url)})
 

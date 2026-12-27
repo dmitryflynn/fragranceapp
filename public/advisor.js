@@ -73,6 +73,9 @@ const wantsAnother=/\b(something else|another|different|other one|others|not tha
 // Reads the question and runs the tools it needs, before anyone writes an answer.
 async function useTools(turns){
  const texts=turns.filter(t=>t.who==='you').map(t=>t.text),text=texts.at(-1),ask=readAsk(texts),shown=turns.flatMap(t=>t.ids||[]).filter(id=>map[id]&&!state.Shelf.includes(id))
+ // Their calendar fills in what they didn't say. Their own words always win.
+ const plan=ask.kind==='buy'?null:planFor(text)
+ if(plan&&!ask.occasion)ask.occasion=plan.kind
  // "Something like that" and "is it worth it" point at a scent from earlier.
  let named=await namedScents(text)
  for(let i=texts.length-2;!named.length&&ask.like&&ask.step&&i>=0;i--)named=await namedScents(texts[i])
@@ -84,11 +87,11 @@ async function useTools(turns){
  let buy=[]
  if(ask.kind==='buy'&&!ask.one&&!vague)buy=await findToBuy(ask,close,skip).catch(()=>{issue('Ask KOLONE search');return []})
  const about=named.length?named:/\b(it|that|this one)\b/i.test(text)?shown.slice(-1):[]
- return {ask,named,own,vague,buy,shown,skip,search:ask.web?webWords(text,about.length?about:own):''}
+ return {ask,plan,named,own,vague,buy,shown,skip,search:ask.web?webWords(text,about.length?about:own):''}
 }
 // Everything the AI may know. The whole shelf, what they lean toward, what the tools found,
 // and the last few turns. Memories, notes, names and what they paid are left out.
-function talkFacts(turns,{ask,named,buy,shown,search},looked){
+function talkFacts(turns,{ask,plan,named,buy,shown,search},looked){
  const real=new Map(),today=localDay(),weather=ask.weather||todayContext().weather,money=/\$|price|cost|cheap|expensive|worth|spend|budget/i.test(turns.at(-1).text)
  const give=(id,letter,extra)=>{const short=letter+([...real.keys()].filter(k=>k[0]===letter).length+1);real.set(short,id);return describe(id,{id:short,...((letter==='i'||money)&&priceOf(id)?{price:priceOf(id)}:{}),...extra})}
  plannedDay={weather,occasion:ask.occasion}
@@ -104,7 +107,7 @@ function talkFacts(turns,{ask,named,buy,shown,search},looked){
  }finally{plannedDay=null}
  const ideas=[...new Set([...named,...buy,...shown.slice(-3),...(ask.kind==='buy'?[]:[...availablePicks(dailySet),...state.Wishlist])])].filter(id=>map[id]&&!state.Shelf.includes(id)).slice(0,8).map(id=>give(id,'i',{...(named.includes(id)?{asked:true}:{}),...(buy.includes(id)?{found:true}:{})}))
  const likes=[...new Set([...state.prefs,...ranking(state.Shelf.filter(id=>map[id]&&(state['rating'+id]||0)>=4).flatMap(id=>map[id][7].slice(0,3))).map(x=>x[0])])].slice(0,6)
- return {real,input:{turns:turns.slice(-9).map(({who,text,next})=>({who,text:next?text+' '+next:text})),now:{day:new Date().toLocaleDateString('en-US',{weekday:'long'}),time:partOfDay(),weather:{Warm:'warm',Cool:'cool',Rain:'rainy'}[weather]},ask:{wants:ask.kind,scents:ask.want,without:ask.avoid,spend:ask.max?'up to '+[,'$60','$130','$230','any amount'][ask.max]:ask.max===0?'any amount':'',occasion:ask.occasion.toLowerCase(),step:ask.step},taste:{likes,avoids:(state.avoid||[]).slice(0,6)},bottles,ideas,...(search?{search}:{}),...(looked?{looked:true}:{})}}
+ return {real,input:{turns:turns.slice(-9).map(({who,text,next})=>({who,text:next?text+' '+next:text})),now:{day:new Date().toLocaleDateString('en-US',{weekday:'long'}),time:partOfDay(),weather:{Warm:'warm',Cool:'cool',Rain:'rainy'}[weather],plan:planPhrase(plan)},ask:{wants:ask.kind,scents:ask.want,without:ask.avoid,spend:ask.max?'up to '+[,'$60','$130','$230','any amount'][ask.max]:ask.max===0?'any amount':'',occasion:ask.occasion.toLowerCase(),step:ask.step},taste:{likes,avoids:(state.avoid||[]).slice(0,6)},bottles,ideas,...(search?{search}:{}),...(looked?{looked:true}:{})}}
 }
 // Fragrances they named that aren't on the shelf. A name has to match exactly, and a single
 // word also has to be well known, because "Summer" and "Dinner" are perfumes too.
@@ -127,7 +130,7 @@ const dayReason=(id,ask)=>{plannedDay={weather:ask.weather||todayContext().weath
 // The same conversation without the AI. It can choose from the shelf, find something new,
 // go lighter or bolder, move on, and ask what would narrow it down.
 async function ownTalk(turns,found){
- const {ask,named,own,vague,buy}=found,text=turns.at(-1).text,shown=turns.flatMap(t=>t.ids||[]).filter(id=>state.Shelf.includes(id)),than=shown.at(-1),question=nextQuestion(ask)
+ const {ask,named,own,vague,buy}=found,text=turns.at(-1).text,shown=turns.flatMap(t=>t.ids||[]).filter(id=>state.Shelf.includes(id)),than=shown.at(-1),question=found.plan&&!ask.step?null:nextQuestion(ask)
  const reply=(say,ids=[],next=null)=>({status:'answer',say,ids,next:next?.say||'',options:next?.options||[]})
  if(ask.web){
   const id=named[0]||own[0],price=id&&priceOf(id)
@@ -148,7 +151,7 @@ async function ownTalk(turns,found){
  // They asked for a scent they own, like "something smoky I have".
  const pick=ask.want.length&&fits.find(p=>ask.want.some(w=>map[p.id][7].slice(0,4).includes(w)||notesOf(map[p.id]).includes(w)))||fits[0]
  if(status==='care')return {status,say:'',ids:[]}
- if(pick)return reply(`I’d wear ${map[pick.id][0]}. ${dayReason(pick.id,ask)?'':`It’s mostly ${listed(map[pick.id][7].slice(0,2))}. `}${pick.why}`,[pick.id],lean||next?null:question)
+ if(pick)return reply(`I’d wear ${map[pick.id][0]}${!lean&&!next&&planPhrase(found.plan)?` for ${planPhrase(found.plan)}`:''}. ${dayReason(pick.id,ask)?'':`It’s mostly ${listed(map[pick.id][7].slice(0,2))}. `}${pick.why}`,[pick.id],lean||next?null:question)
  return reply(lean?`Nothing ${lean} on your shelf suits this. I’d stay with ${map[than][0]}.`:next?'That’s everything on your shelf that suits today.':nothingFits())
 }
 // Yes, Sample it first or Skip it, with the one reason that decided it.
