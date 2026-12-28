@@ -14,7 +14,7 @@
 <meta name=twitter:card content=summary_large_image>
 <link rel=icon href=/icon.svg>
 <link rel=preload href=/site/media/dm.woff2 as=font type=font/woff2 crossorigin>
-<link rel=preload href=/site/media/s000.webp?v=4 as=image fetchpriority=high>
+<link rel=preload href=/site/media/s000.webp?v=5 as=image fetchpriority=high>
 <script>
 // The installed app and friend links belong to the app, not to this page.
 if(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||location.hash.startsWith('#friend='))location.replace('/app'+location.search+location.hash)
@@ -39,7 +39,7 @@ nav a:not(.pill){font-size:16px;font-weight:500}
 nav .pill{min-height:42px;padding:0 20px;font-size:16px}
 /* ---------- One long shot. The page is tall, the picture stays put, and scrolling moves time. ---------- */
 #story{position:relative;height:1450svh}
-.stage{position:sticky;top:0;height:100svh;overflow:clip;background:#f3f5f8 url(/site/media/s000.webp?v=4) 50% 100%/cover}
+.stage{position:sticky;top:0;height:100vh;height:100lvh;overflow:clip;background:#f3f5f8 url(/site/media/s000.webp?v=5) 50% 100%/cover}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;visibility:hidden}
 .say{position:absolute;display:grid;gap:18px;opacity:0;visibility:hidden;will-change:transform,opacity}
 .say p{font-size:clamp(19px,1.5vw,24px);color:#28343b;max-width:26ch;text-wrap:pretty}
@@ -55,7 +55,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;visibility
 .hint:after{content:"";position:absolute;left:50%;top:7px;width:4px;height:9px;margin-left:-2px;border-radius:4px;background:#fff;animation:hint 1.8s cubic-bezier(.6,0,.3,1) infinite}
 @keyframes hint{0%{transform:none;opacity:0}30%{opacity:1}80%,100%{transform:translateY(14px);opacity:0}}
 /* ---------- Last. It slides up over the final picture. ---------- */
-.last{position:relative;z-index:2;margin-top:-100svh;min-height:100svh;display:grid;place-items:center;padding:110px 24px 60px}
+.last{position:relative;z-index:2;margin-top:-100lvh;min-height:100lvh;display:grid;place-items:center;padding:110px 24px 60px}
 .join{display:grid;justify-items:center;text-align:center;gap:20px;padding:50px 58px 44px;border-radius:52px;background:#ffffffeb;backdrop-filter:blur(26px) saturate(1.4);box-shadow:0 50px 110px -20px #1c304a59;max-width:600px}
 .join h2{font-size:clamp(42px,4.2vw,66px)}
 .join>svg{width:200px;padding:24px;overflow:visible;background:#fff;border-radius:32px;box-shadow:0 0 0 1px #101a2014}
@@ -68,6 +68,14 @@ footer a{color:var(--ink);font-weight:570}
  .say.left,.say.right,.say.high{inset:clamp(98px,10.5svh,150px) 6vw auto;width:auto;padding:0;justify-items:center;text-align:center;gap:12px}
  .say p{max-width:32ch}
  .stage{background-size:auto 84%;background-repeat:no-repeat}
+}
+@media(max-width:600px) and (max-aspect-ratio:1/1){
+ h1{font-size:46px}h2{font-size:42px}
+ .say.top,.say.left,.say.right,.say.high{inset:96px 22px auto;gap:9px}
+ .say p{font-size:17px;line-height:1.35;max-width:30ch}
+ .stage{background-size:auto 77%}
+ .join{padding:38px 26px 32px;border-radius:40px}
+ footer{flex-direction:column;align-items:center;text-align:center;gap:10px}
 }
 /* Frosted glass over a moving picture is redrawn on every frame. Touch screens get plain white. */
 @media(pointer:coarse){nav,.join{backdrop-filter:none;-webkit-backdrop-filter:none;background:#fffffff2}}
@@ -106,9 +114,9 @@ if(document.documentElement.dataset.in!==undefined)for(const a of [$('#enter'),$
 
 // ---------- The shot ----------
 // COUNT pictures, sixteen to a beat. Time runs from 0 to END as you scroll.
-const COUNT=449,PER=16,END=(COUNT-1)/PER,V='?v=4'
+const COUNT=449,PER=16,END=(COUNT-1)/PER,V='?v=5'
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,touch=matchMedia('(pointer: coarse)').matches,light=navigator.connection?.saveData===true
-const film=$('#film'),pen=film.getContext('2d',{alpha:false}),story=$('#story'),stage=$('.stage'),hint=$('#hint')
+const film=$('#film'),story=$('#story'),stage=$('.stage'),hint=$('#hint')
 const says=$$('.say').map(e=>({e,t:e.dataset.t.split(' ').map(Number),side:e.classList.contains('left')?-1:e.classList.contains('right')?1:0,w:-1}))
 // Where the shot comes to rest on a very fine screen. Each of these moments has a picture sharp enough for one, /site/media/h<number>.webp.
 const REST=[0,8,16,24,32,40,48,56,80,88,96,104,136,144,152,160,168,176,212,220,228,236,244,252,292,300,308,316,324,332,340,348,356,364,398,404,412,418,448]
@@ -119,25 +127,56 @@ const spot=t=>{for(let i=1;i<SPOT.length;i++)if(t<=SPOT[i][0])return lerp(SPOT[i
 // ---------- Getting the pictures ----------
 // The shot is one compressed video stream, unpacked by the same chip that plays films, so a phone barely notices it.
 // Every eighth picture stands on its own. A group of eight is the smallest thing worth unpacking, and it works forward or backward.
-// A handful of unpacked pictures around the current moment are kept on small canvases, which are reused forever.
+// A handful of unpacked pictures around the current moment stay on the graphics chip. They go there straight from the video chip.
+// Never through a 2D canvas: on an iPhone 14 that held the whole page to about seven pictures a second.
 const SLOTS=touch?18:34,slots=[],where=new Map()
-let head=null,bytes=null,have=0,off=[],decoder=null,flying=new Set(),fails=0,dirty=true,now16=0,way=1
-const blank=()=>{const c=typeof OffscreenCanvas==='function'?new OffscreenCanvas(head.w,head.h):Object.assign(document.createElement('canvas'),{width:head.w,height:head.h});return {k:-1,c,p:c.getContext('2d',{alpha:false})}}
-function keep(k,draw){
+const cost={copy:0,made:0,draws:0,turns:0}
+let went=false,head=null,bytes=null,have=0,off=[],decoder=null,turn=0,ready=[],flying=new Set(),fails=0,dirty=true,now16=0,way=1
+const gl=film.getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'high-performance'})
+let put=null
+function setup(){
+ const make=(type,code)=>{const x=gl.createShader(type);gl.shaderSource(x,code);gl.compileShader(x);return x},prog=gl.createProgram()
+ gl.attachShader(prog,make(gl.VERTEX_SHADER,'attribute vec2 p;uniform vec4 box;varying vec2 u;void main(){u=box.xy+box.zw*vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}'))
+ // Above the top edge the sky carries on, softened so no raindrop turns into a stripe.
+ gl.attachShader(prog,make(gl.FRAGMENT_SHADER,`precision highp float;varying vec2 u;uniform sampler2D a,b;uniform float m,tall;
+  vec3 at(sampler2D s,vec2 q){vec3 c=texture2D(s,clamp(q,0.,1.)).rgb;if(tall<.5||q.y>.06)return c;vec3 k=vec3(0.);for(int i=-4;i<5;i++)k+=texture2D(s,vec2(clamp(q.x+float(i)*.03,0.,1.),.004)).rgb;return mix(k/9.,c,smoothstep(0.,.06,q.y));}
+  void main(){vec3 c=at(a,u);if(m>0.)c=mix(c,at(b,u),m);gl_FragColor=vec4(c,1.);}`))
+ gl.linkProgram(prog);gl.useProgram(prog)
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const q=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(q);gl.vertexAttribPointer(q,2,gl.FLOAT,false,0,0)
+ const at=n=>gl.getUniformLocation(prog,n);put={box:at('box'),m:at('m'),tall:at('tall')};gl.uniform1i(at('a'),0);gl.uniform1i(at('b'),1)
+}
+function texture(){const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);for(const [a,b] of [[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,a,b);return t}
+function fill(t,from){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,from)}
+// A phone that has been asleep can lose everything on the graphics chip. Start that part again.
+film.addEventListener('webglcontextlost',e=>{e.preventDefault();put=null;slots.length=0;where.clear();sharp.clear()})
+film.addEventListener('webglcontextrestored',()=>{setup();if(went){went=false;plain()}dirty=true})
+if(gl)setup()
+function keep(k,from){
+ if(!put)return
  let s=where.has(k)?slots[where.get(k)]:null
  if(!s){
-  if(slots.length<SLOTS){s=blank();slots.push(s)}
+  if(slots.length<SLOTS){s={k:-1,c:texture()};slots.push(s)}
   // The one furthest behind makes room.
   else{let far=-1;for(const x of slots){const d=(x.k-now16)*way,v=d<0?-d*1.6:d;if(v>far){far=v;s=x}}where.delete(s.k)}
   s.k=k;where.set(k,slots.indexOf(s))
  }
- draw(s.p);dirty=true
+ const t=performance.now();fill(s.c,from);cost.copy=cost.copy*.9+(performance.now()-t)*.1;dirty=true
 }
 function near(k){let best=null,d=1e9;for(const s of slots){const v=Math.abs(s.k-k);if(v<d){d=v;best=s}}return best}
+// Unpacked pictures arrive eight at once. Taking a few per turn, nearest first, keeps every turn short.
+const gap=f=>Math.abs(Math.round(f.timestamp/1000)-now16)
+function take(most){
+ if(!ready.length)return
+ if(ready.length>1)ready.sort((a,b)=>gap(a)-gap(b))
+ for(let i=0;ready.length&&(i<most||ready.length>12);i++){const f=ready.shift();if(gap(f)<SLOTS)keep(Math.round(f.timestamp/1000),f);f.close()}
+ // Whatever is left but no longer near gives its memory back to the video chip.
+ ready=ready.filter(f=>gap(f)<SLOTS||(f.close(),false))
+}
 function start(){
+ const mine=turn
  decoder=new VideoDecoder({
-  output(f){const k=Math.round(f.timestamp/1000);if(Math.abs(k-now16)<SLOTS)keep(k,p=>p.drawImage(f,0,0,head.w,head.h));f.close()},
-  error(){decoder=null;flying.clear();if(++fails<4)setTimeout(()=>{if(!decoder)start()},200);else plain()}
+  output(f){if(mine!==turn)return f.close();cost.made++;if(Math.round(f.timestamp/1000)%thin)f.close();else ready.push(f)},
+  error(){if(mine!==turn)return;decoder=null;flying.clear();if(++fails<4)setTimeout(()=>{if(!decoder)start()},200);else plain()}
  })
  decoder.configure({codec:head.codec,codedWidth:head.w,codedHeight:head.h,optimizeForLatency:true})
 }
@@ -145,22 +184,36 @@ function start(){
 function want(g,lead){
  const a=g*head.gop,b=lead?a+1:Math.min(COUNT,a+head.gop)
  if(g<0||a>=COUNT||flying.has(g)||flying.size>1||off[b]>have||!decoder||decoder.state!=='configured')return
- let all=true;for(let k=a;k<b;k++)all&&=where.has(k);if(all)return
- flying.add(g)
+ let all=true;for(let k=a;k<b;k+=thin)all&&=where.has(k);if(all||ready.length>8)return
+ const mine=turn;flying.add(g)
  for(let k=a;k<b;k++)decoder.decode(new EncodedVideoChunk({type:k===a?'key':'delta',timestamp:k*1000,data:bytes.subarray(off[k],off[k+1])}))
- decoder.flush().catch(()=>{}).finally(()=>{flying.delete(g);dirty=true})
+ decoder.flush().catch(()=>{}).finally(()=>{if(mine===turn){flying.delete(g);dirty=true}})
 }
 let rush=0
+// If a device still can't keep up, ask less of it: first fewer pixels, then every second picture, then every fourth.
+let thin=1,ease=1,slow=0,turns=0
+function pace(ms){
+ if(!touch||ms>400)return
+ slow+=ms;if(++turns<40)return
+ const mean=slow/turns;slow=turns=0;if(mean<42||thin>3)return
+ if(ease===1){ease=.7;wide=0;size()}else thin*=2
+}
 function tend(c){
  if(!head)return;const g=Math.floor(c/head.gop)
  const s=near(c);if(rush>5||s&&Math.abs(s.k-c)>head.gop/2){want(g,true);want(g+way,true);want(g+2*way,true);return}
  want(g);want(g+way);if(!touch)want(g+2*way);want(g-way)
 }
+// A phone held upright only ever shows a strip of the picture, so it gets a file with just that strip, which follows the subject.
+const strip=()=>touch&&W/H<.6
+let narrow=false,shown=false
 async function stream(){
- const r=await fetch('/site/media/'+(touch?'shot-small':'shot')+'.bin'+V);if(!r.ok)throw 0
+ const mine=++turn;narrow=strip()
+ for(const f of ready)f.close();ready=[];flying.clear();if(decoder&&decoder.state!=='closed')decoder.close();decoder=null;head=bytes=null;have=0;for(const s of slots)gl.deleteTexture(s.c);slots.length=0;where.clear();shown=false;film.style.visibility='hidden'
+ const r=await fetch('/site/media/shot'+(narrow?'-tall':touch?'-small':'')+'.bin'+V);if(!r.ok)throw 0
  let early=new Uint8Array(0);const read=r.body.getReader()
  for(;;){
   const {done,value}=await read.read();if(done)break
+  if(mine!==turn)return read.cancel()
   if(!head){
    const j=new Uint8Array(early.length+value.length);j.set(early);j.set(value,early.length);early=j
    if(j.length<4)continue
@@ -173,33 +226,34 @@ async function stream(){
  }
 }
 // Without that chip, or when they asked to save data, every eighth picture on its own still tells the story.
-let went=false
 async function plain(){
- if(went)return;went=true;head??={w:1920,h:1080}
+ if(went||!put)return;went=true;head??={w:1920,h:1080}
  for(let k=0;k<COUNT;k+=8){const i=new Image;i.src='/site/media/s'+String(k).padStart(3,'0')+'.webp'+V;try{await i.decode()}catch{continue}
-  slots.push({k,c:i});dirty=true}
+  if(!put)return;const c=texture();fill(c,i);slots.push({k,c});dirty=true}
 }
-if(typeof VideoDecoder==='function'&&!light)stream().catch(plain);else plain()
 
 // ---------- Drawing ----------
-const sky=Object.assign(document.createElement('canvas'),{width:24,height:1}).getContext('2d')
 let W=0,H=0,run=1,tallest=0,wide=0
 function size(){
  // An address bar that slides away is not a new window. Reacting to it would make the picture jump.
  const w=stage.clientWidth,h=stage.clientHeight;if(w===wide&&h===tallest)return
  wide=w;tallest=h;let d=Math.min(devicePixelRatio||1,2),s=Math.min(1,3200/(w*d))
- if(touch)s=Math.min(s,Math.sqrt(2.1e6/(w*d*h*d)))
- W=Math.round(w*d*s);H=Math.round(h*d*s);film.width=W;film.height=H;pen.imageSmoothingQuality=touch?'medium':'high';run=story.offsetHeight-h*2;dirty=true
+ if(touch)s=Math.min(s,Math.sqrt(2.1e6/(w*d*h*d)))*ease
+ W=Math.round(w*d*s);H=Math.round(h*d*s);film.width=W;film.height=H;gl?.viewport(0,0,W,H);run=story.offsetHeight-h*2;dirty=true
+ // Turned on its side, or back: fetch the other shape.
+ if(turn&&!went&&strip()!==narrow)stream().catch(plain)
 }
 addEventListener('resize',size);size();document.fonts?.ready.then(()=>{wide=0;size()})
-function lay(b,t){
- if(!b)return;const bw=b.naturalWidth||b.width,bh=b.naturalHeight||b.height
+if(gl&&typeof VideoDecoder==='function'&&!light)stream().catch(plain);else plain()
+function lay(k,a,b,m,t){
+ if(!a||!put)return
  // Fill the window. A tall one keeps the picture in the lower part and lets its sky run up behind the words.
  // While the phone crosses the top edge it fills the window instead, so nothing is cut off.
- const tall=H>W,room=tall?Math.max(ramp(t,3.3,3.9)*(1-ramp(t,5.1,5.8)),ramp(t,25.8,26.3)):0,h=tall?H*lerp(.86,1,room):H,s=Math.max(W/bw,h/bh),w=bw*s,y=tall?H-bh*s:(H-bh*s)*.62,x=clamp(W/2-spot(t)*w,W-w,0)
- if(y>0){sky.drawImage(b,0,0,bw,4,0,0,24,1);pen.drawImage(sky.canvas,0,0,24,1,x,-1,w,y+3)}
- // Only the part that shows is copied.
- const l=Math.max(0,-x/s),n=Math.min(bw-l,W/s);pen.drawImage(b,l,0,n,bh,x+l*s,y,n*s,bh*s)
+ const tall=H>W,low=W/H<.62?.77:.86,room=tall?Math.max(ramp(t,3.3,3.9)*(1-ramp(t,5.1,5.8)),ramp(t,25.8,26.3)):0,h=tall?H*lerp(low,1,room):H,s=Math.max(W/1920,h/1080),w=1920*s,q=1080*s,y=tall?H-q:(H-q)*.62,x=clamp(W/2-spot(t)*w,W-w,0)
+ const cut=head?.x?head.w/head.full:1,from=head?.x?head.x[k]/head.full:0
+ gl.uniform4f(put.box,(-x/w-from)/cut,-y/q,W/w/cut,H/q);gl.uniform1f(put.m,m);gl.uniform1f(put.tall,y>0?1:0)
+ gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,b||a);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,a)
+ gl.drawArrays(gl.TRIANGLES,0,3);cost.draws++
 }
 // ---------- Coming to rest, on very fine screens only ----------
 // Full HD is already sharp on most screens, and there the shot simply stops where the scrolling stops.
@@ -208,15 +262,15 @@ const restNear=k=>REST.reduce((a,b)=>Math.abs(b-k)<Math.abs(a-k)?b:a)
 async function fetchSharp(k){
  if(k===undefined||sharp.has(k)||asked.has(k)||light||touch||W<2100)return
  asked.add(k)
- try{const r=await fetch('/site/media/h'+String(k).padStart(3,'0')+'.webp'+V);if(!r.ok)throw 0;sharp.set(k,await createImageBitmap(await r.blob()));dirty=true
-  for(const [j,b] of sharp)if(sharp.size>4&&Math.abs(REST.indexOf(j)-REST.indexOf(rest))>1){b.close();sharp.delete(j)}
+ try{const r=await fetch('/site/media/h'+String(k).padStart(3,'0')+'.webp'+V);if(!r.ok)throw 0;const b=await createImageBitmap(await r.blob());if(!put)return;const t=texture();fill(t,b);b.close();sharp.set(k,t);dirty=true
+  for(const [j,b] of sharp)if(sharp.size>4&&Math.abs(REST.indexOf(j)-REST.indexOf(rest))>1){gl.deleteTexture(b);sharp.delete(j)}
  }catch{}finally{asked.delete(k)}
 }
-let at=0,was=-1,last=0,shown=false
+let at=0,was=-1,last=0
 function frame(now){
- requestAnimationFrame(frame)
+ requestAnimationFrame(frame);cost.turns++
  // Steps of a sixtieth of a second, however fast this screen draws.
- const dt=Math.min(6,(now-last)/16.7||1);last=now
+ const dt=Math.min(6,(now-last)/16.7||1);if(at!==was||dirty)pace(now-last);last=now
  const want01=clamp(scrollY/run)*END
  if(Math.abs(scrollY-seenY)>1){moved=now;seenY=scrollY}
  const fine=W>=2100&&!touch||calm,still=fine&&now-moved>90,to=restNear(want01*PER)
@@ -226,12 +280,12 @@ function frame(now){
  at=calm?goal:Math.abs(goal-at)<.004?goal:still?at+clamp((goal-at)*(1-.86**dt),-.06*dt,.06*dt):lerp(at,goal,1-(touch?.80:.87)**dt)
  const f0=focus;focus=still&&at===to/PER&&sharp.has(to)?Math.min(1,focus+.2*dt):0
  if(at===was&&rush>.1){rush=0;dirty=true}
- if(at===was&&!dirty&&focus===f0)return
+ take(touch?3:6)
+ if(at===was&&!dirty&&focus===f0){if(!ready.length)return;dirty=true;return}
  if(at!==was)way=at>=was?1:-1
  const c=clamp(Math.round(at*PER),0,COUNT-1);rush=lerp(rush,Math.abs(c-now16)/dt,.4);now16=c;dirty=false;tend(c)
  const s=near(c)
- if(s&&focus<1)lay(s.c,at)
- if(focus>0){pen.globalAlpha=focus;lay(sharp.get(to),at);pen.globalAlpha=1}
+ if(s)lay(s.k,s.c,focus>0?sharp.get(to):null,focus,at)
  if(s&&!shown){shown=true;film.style.visibility='visible'}
  if(at===was)return
  was=at
@@ -243,4 +297,9 @@ function frame(now){
  hint.style.opacity=1-ramp(at,.1,.8)
 }
 requestAnimationFrame(frame)
+// kolone.app/#speed shows how the device is coping, for chasing a stutter.
+if(location.hash==='#speed'){
+ const o=Object.assign(document.createElement('pre'),{style:'position:fixed;z-index:99;left:8px;bottom:90px;font:12px/1.35 ui-monospace,monospace;background:#000b;color:#fff;padding:8px 10px;border-radius:10px;letter-spacing:0;pointer-events:none'});document.body.append(o);let b={...cost}
+ setInterval(()=>{const d=k=>cost[k]-b[k];o.textContent=`page ${d('turns')}/s  pictures ${d('draws')}/s\nunpacked ${d('made')}/s  copy ${cost.copy.toFixed(1)}ms\n${went?'simple':head?.codec||'none'} ${W}x${H} thin ${thin} behind ${Math.abs((near(now16)?.k??0)-now16)} errors ${fails}`;b={...cost}},1000)
+}
 </script>

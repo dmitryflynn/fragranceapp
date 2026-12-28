@@ -25,16 +25,19 @@ If someone has a sign-in cookie, the server adds `data-in` to the page and the b
 
 - `site/index.html` is the whole page. Styles and script are inside it, and it uses no libraries.
 - `site/media` holds the pictures and the font. The build copies them out as plain files, so **anything in that folder is public**. Never put catalog data or other people's photos there.
-- `shot.bin` is one long 3D shot of 449 pictures, packed as a video stream (H.264). `shot-small.bin` is the same with a little less detail, for touch screens.
+- `shot.bin` is one long 3D shot of 449 pictures, packed as a video stream (H.264). `shot-small.bin` is the same with a little less detail, for touch screens. `shot-tall.bin` is for a phone held upright. It holds only a strip 864 pixels wide that follows the subject, because that is all such a window shows. Its header has a list `x` saying where each strip was cut from.
 - `s000.webp`, `s008.webp` and so on are every eighth picture on its own, for browsers that cannot unpack the stream.
 
 ## How the scrolling works
 
-The page is very tall, the picture stays put, and scrolling moves time. The script turns the scroll position into a moment between 0 and 28, picks the picture for it and draws it on a canvas. Scrolling up plays it backwards.
+The page is very tall, the picture stays put, and scrolling moves time. The script turns the scroll position into a moment between 0 and 28, picks the picture for it and draws it with WebGL. Scrolling up plays it backwards.
 
 - The stream is unpacked with WebCodecs, which uses the chip that plays films. That is what keeps a phone smooth. The file starts with four bytes giving the length of a small JSON header, then the header (codec, size, group length, bytes per picture), then the pictures.
 - Every eighth picture stands on its own, so the page can start anywhere and run backward.
-- A few pictures around the current moment are kept on canvases that are reused. In a fast fling only the first of each group is unpacked, so it keeps up.
+- A few pictures around the current moment are kept on the graphics chip. They go there straight from the video chip. Do not put a 2D canvas in between. On an iPhone 14 that held the whole page to about seven pictures a second.
+- A touch device that still falls behind is asked for less: fewer pixels first, then every second picture, then every fourth (`pace` in the script).
+- Open `kolone.app/#speed` to see on the device itself how fast it is running. Send that when something stutters.
+- In a fast fling only the first of each group is unpacked, so it keeps up.
 - On a screen finer than about 2100 pixels, a mouse user gets a 3200 pixel picture (the `h` files) when the scrolling stops near a moment in `REST`.
 - Browsers keep these files for a day. Raise `V` in the script whenever they change.
 - The words live in the page, not in the pictures. Each `.say` has a `data-t` with four moments: starts to appear, fully there, starts to leave, gone.
