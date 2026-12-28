@@ -34,16 +34,20 @@ If someone has a sign-in cookie, the server adds `data-in` to the page and the b
 
 Nothing on the page is a film. An earlier version was one long shot cut into frames, and no number of frames made it feel smooth. Now the page works out where everything is for the exact point it is scrolled to, and draws that with WebGL. That is why there are no steps.
 
-- The page is very tall, the stage stays put, and scrolling moves time from 0 to 28 beats. `PACE` says how much of the page each half beat gets.
-- The picture hangs from the scroll on a soft spring (`frame`), so a clicky mouse wheel still feels like one smooth pull.
+- The page is very tall, the stage stays put, and scrolling moves time from 0 to 28 beats. `PACE` says how much of the page each half beat gets, and a smooth curve runs through those points.
+- The picture hangs from the scroll on a soft spring (`frame`), so a clicky mouse wheel still feels like one smooth pull. A trackpad gets a tighter spring (`grip`), because it is smooth already.
 - `cameraAt`, `bottlesAt`, `phoneAt`, `screenAt` and `CARDS` say where everything is at a moment. The camera's path in `PATH` is time, place, what it looks at, and the speed of both.
 - The sky and sea are looked up in one wide picture for every point of the window, so the view can move. Whatever stands on the water is drawn once more upside down, and the water's own ripples break it up.
 - The phone is real geometry with the app's screen on it.
 - A bottle is a flat cut-out that always faces the viewer. Only its turning uses pictures. The two nearest degrees melt into each other, so it turns without steps.
 - The streams are unpacked with WebCodecs, which uses the chip that plays films. Twelve pictures make a group that can be unpacked on its own. Turning fast skips the ones in between.
-- Starting an unpacking chip costs a stutter. So all seven stage bottles have the same picture size and share one (`Chip`). It is fed a few pictures per turn, never a whole group at once.
+- `Spin` keeps a bottle from turning past the pictures that are ready, or faster than `CAP` degrees a second. Without it the page can run at a steady 60 frames a second and still look laggy, because the pictures arrive late and the bottles jump. On a quick scroll a bottle turns less than the full amount, then eases to where it belongs.
+- A bottle that is about to come on stage has its first pictures made ready (`NEED`, `ON`).
+- Starting an unpacking chip costs a stutter. So all seven stage bottles have the same picture size and share one (`Chip`). It is fed a few pictures per turn, never a whole group at once. It is emptied only when there is nothing left to feed it, because that stops it for a moment.
 - Pictures go straight from the video chip to the graphics chip. Do not put a 2D canvas in between. On an iPhone 14 that held the whole page to about seven pictures a second.
-- A touch device that falls behind gets fewer pixels (`pace` in the script).
+- A device that falls behind while scrolling gets fewer pixels (`pace` in the script). A computer gives up very little.
+- Only the phone is drawn with smoothed edges (`finePhone`). Doing that to the whole window cost far more and changed nothing else.
+- Big pictures are handed over in slices, and every kind of moment is drawn once in a corner while the page rests (`rehearse`), so nothing is prepared in the middle of a scroll.
 - Open `kolone.app/#speed` to see on the device itself how fast it is running. Send that when something stutters.
 - Browsers keep these files for a day. Raise `V` in the script whenever they change.
 - The words live in the page. Each `.say` has a `data-t` with four moments: starts to appear, fully there, starts to leave, gone.

@@ -56,7 +56,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;visibility
 @keyframes hint{0%{transform:none;opacity:0}30%{opacity:1}80%,100%{transform:translateY(14px);opacity:0}}
 /* ---------- Last. It slides up over the final picture. ---------- */
 .last{position:relative;z-index:2;margin-top:-100lvh;min-height:100lvh;display:grid;place-items:center;padding:110px 24px 60px}
-.join{display:grid;justify-items:center;text-align:center;gap:20px;padding:50px 58px 44px;border-radius:52px;background:#ffffffeb;backdrop-filter:blur(26px) saturate(1.4);box-shadow:0 50px 110px -20px #1c304a59;max-width:600px}
+.join{display:grid;justify-items:center;text-align:center;gap:20px;padding:50px 58px 44px;border-radius:52px;background:#fffffff2;box-shadow:0 50px 110px -20px #1c304a59;max-width:600px}
 .join h2{font-size:clamp(42px,4.2vw,66px)}
 .join>svg{width:200px;padding:24px;overflow:visible;background:#fff;border-radius:32px;box-shadow:0 0 0 1px #101a2014}
 .join p{color:var(--soft);max-width:30ch}
@@ -78,7 +78,7 @@ footer a{color:var(--ink);font-weight:570}
  footer{flex-direction:column;align-items:center;text-align:center;gap:10px}
 }
 /* Frosted glass over a moving picture is redrawn on every frame. Touch screens get plain white. */
-@media(pointer:coarse){nav,.join{backdrop-filter:none;-webkit-backdrop-filter:none;background:#fffffff2}}
+@media(pointer:coarse){nav{backdrop-filter:none;-webkit-backdrop-filter:none;background:#fffffff2}}
 @media(prefers-reduced-motion:reduce){.hint:after{animation:none}.pill{transition:none}}
 </style>
 <body>
@@ -122,7 +122,9 @@ const film=$('#film'),story=$('#story'),stage=$('.stage'),hint=$('#hint')
 const says=$$('.say').map(e=>({e,t:e.dataset.t.split(' ').map(Number),side:e.classList.contains('left')?-1:e.classList.contains('right')?1:0,w:-1}))
 // How far down the page each half beat ends, in thousandths. Moments where a lot moves get more of the page.
 const PACE=[0,11,24,37,48,58,67,75,88,111,133,159,187,216,244,272,295,313,330,344,356,371,387,405,424,446,462,479,496,510,523,538,556,573,592,614,630,647,664,681,698,715,732,749,766,783,800,817,835,860,886,908,923,936,960,985,1000]
-const momentOf=u=>{u*=1000;let i=1;while(i<56&&PACE[i]<u)i++;return (i-1+(u-PACE[i-1])/(PACE[i]-PACE[i-1]))/2}
+// A smooth curve through those points, so time never changes speed with a jolt where one half beat meets the next.
+const LEAN=PACE.map((p,i)=>{const a=i?1/(p-PACE[i-1]):0,b=i<56?1/(PACE[i+1]-p):0;return a&&b?2*a*b/(a+b):a||b})
+const momentOf=u=>{u*=1000;let i=1;while(i<56&&PACE[i]<u)i++;const h=PACE[i]-PACE[i-1],s=(u-PACE[i-1])/h;return (i-1+s*s*(3-2*s)+h*s*(1-s)*((1-s)*LEAN[i-1]-s*LEAN[i]))/2}
 // Where the subject stands across the picture at each moment, so a narrow window can keep it in view.
 const SPOT=[[0,.5],[3.9,.5],[5.2,.61],[6.6,.61],[7.8,.64],[11.6,.64],[12.8,.36],[16.4,.36],[17.6,.64],[23.4,.64],[24.8,.67],[26.3,.67],[27.7,.5],[28,.5]]
 const spot=t=>{for(let i=1;i<SPOT.length;i++)if(t<=SPOT[i][0])return lerp(SPOT[i-1][1],SPOT[i][1],ramp(t,SPOT[i-1][0],SPOT[i][0]));return .5}
@@ -210,10 +212,10 @@ function cameraAt(T){
  return {at,f,r,u,z:lerp(50,61,bump(T,5.8,8)*(1-bump(T,23.6,25)))/36*1080,sh:sh*1920}
 }
 // ---------- Drawing ----------
-const gl=film.getContext('webgl2',{alpha:false,antialias:!touch,depth:false,stencil:false,powerPreference:'high-performance'})
+const gl=film.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'high-performance'})
 const HEAD=`#version 300 es
 precision highp float;`
-let P={},quad,shell,shellN=0,mirror,mirrorTex,pics={},white
+let P={},quad,shell,shellN=0,mirror,mirrorTex,smooth=null,tiny=false,pics={},white
 function program(vs,fs){
  const p=gl.createProgram();for(const [t,c] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const x=gl.createShader(t);gl.shaderSource(x,HEAD+c);gl.compileShader(x);gl.attachShader(p,x)}
  gl.bindAttribLocation(p,0,'p');gl.bindAttribLocation(p,1,'n');gl.linkProgram(p);const u={};for(let i=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i--;){const n=gl.getActiveUniform(p,i).name;u[n]=gl.getUniformLocation(p,n)}
@@ -246,21 +248,24 @@ function setup(){
  vec4 both(vec2 u){vec4 c=at(a,u);return m>.001?mix(c,at(b,u),m):c;}
  void main(){vec2 u=vec2(q.x,1.-q.y),dx=dFdx(u),dy=dFdy(u);float big=length(dy)*tile.w*float(textureSize(a,0).y)*.5;vec4 c;
   // Drawn much smaller than it was taken, it needs averaging, or fine edges would shimmer.
-  if(big<1.25)c=both(u);else if(big<3.)c=(both(u+dx*.125+dy*.375)+both(u-dx*.125-dy*.375)+both(u+dx*.375-dy*.125)+both(u-dx*.375+dy*.125))*.25;
+  if(big<1.25)c=both(u);else if(big<3.||flip>.5)c=(both(u+dx*.125+dy*.375)+both(u-dx*.125-dy*.375)+both(u+dx*.375-dy*.125)+both(u-dx*.375+dy*.125))*.25;
   else{c=vec4(0);for(int i=0;i<4;i++)for(int j=0;j<4;j++)c+=both(u+dx*(float(i)*.25-.375)+dy*(float(j)*.25-.375));c/=16.;}
 c.rgb*=tone;float k=op;if(flip>.5)k*=.86*exp(-max(high,0.)*.40);o=c*k;}`)
  // The phone: a slab with round corners, its screen, its metal edge and its back.
  P.phone=program(`${VIEW}
  in vec3 p;in vec3 n;uniform mat3 turn;uniform vec3 at;uniform float flip;out vec3 l,nn;out float high;void main(){l=p;vec3 w=turn*p+at;nn=turn*n;high=w.z;if(flip>.5)w.z=-w.z;gl_Position=see(w);}`,`in vec3 l,nn;in float high;uniform int side;uniform float flip,m,roll,soft,op,shine;uniform sampler2D a,b,bar,back;uniform vec4 room;uniform vec3 tone;out vec4 o;
+ // Most of the time only one of the two screens shows, so only that one is looked up.
+ vec3 pic(vec2 s){vec2 x=dFdx(s),y=dFdy(s);if(m<.001)return textureGrad(a,s,x,y).rgb;if(m>.999)return textureGrad(b,s,x,y).rgb;return mix(textureGrad(a,s,x,y).rgb,textureGrad(b,s,x,y).rgb,m);}
+ vec3 soften(vec2 s,float l){if(m<.001)return textureLod(a,s,l).rgb;if(m>.999)return textureLod(b,s,l).rgb;return mix(textureLod(a,s,l).rgb,textureLod(b,s,l).rgb,m);}
  float box(vec2 p,vec2 h,float r){vec2 d=abs(p)-h+r;return length(max(d,0.))+min(max(d.x,d.y),0.)-r;}
  void main(){vec3 c;vec3 e=normalize(nn);
   if(side==2){float s=.5+.5*sin(e.x*5.+e.y*2.4+.6);c=mix(vec3(.16,.165,.175),vec3(.80,.81,.84),s*s*(.55+.45*abs(l.y/.066)));}
   else if(side==1){vec2 u=vec2(.5-l.x/(2.72*.4731),.5-l.z/2.72);vec4 k=texture(back,u);c=k.rgb/max(k.a,.01);c=pow(c,vec3(.72))*(.92+.55*smoothstep(-1.3,1.1,l.z));}
   else{vec2 p=l.xz;float g=box(p,vec2(.58,1.28485),.155),fr=box(p,vec2(.616,1.333),.188),w=fwidth(g);
    vec2 u=vec2(l.x/1.16+.5,.5-l.z/2.5697);float y=min(u.y,.978),sf=soft*smoothstep(.062,.11,y)*(1.-smoothstep(.785,.815,y));vec2 s=vec2(u.y>.9815?.012:u.x,(roll+y*room.x)/room.y);
-   vec3 k=mix(texture(a,s).rgb,texture(b,s).rgb,m);
+   vec3 k=pic(s);
    // Going soft: a wide, even blur, so the bottle in front has the stage.
-   if(sf>.01){vec3 z=vec3(0);float t=0.;for(int i=-2;i<3;i++)for(int j=-2;j<3;j++){float g_=exp(-float(i*i+j*j)*.35);vec2 v=s+vec2(float(i),float(j)*.4346/room.y*room.x)*.034*sf;z+=mix(textureLod(a,v,sf*5.2).rgb,textureLod(b,v,sf*5.2).rgb,m)*g_;t+=g_;}k=mix(k,mix(z/t,vec3(.98),.28*sf),smoothstep(0.,.35,sf));}
+   if(sf>.01&&flip>.5)k=mix(k,mix(textureLod(b,s,1.+sf*5.6).rgb,vec3(.98),.28*sf),smoothstep(0.,.35,sf));else if(sf>.01){vec3 z=vec3(0);float t=0.;for(int i=-2;i<3;i++)for(int j=-2;j<3;j++){float g_=exp(-float(i*i+j*j)*.35);vec2 v=s+vec2(float(i),float(j)*.4346/room.y*room.x)*.034*sf;z+=soften(v,sf*5.2)*g_;t+=g_;}k=mix(k,mix(z/t,vec3(.98),.28*sf),smoothstep(0.,.35,sf));}
    // The clock and the tab bar stay put while the shelf rolls under them.
    if(room.w>.5){vec4 f=u.y>.9815?vec4(0):texture(bar,u);float top=1.-smoothstep(.066,.108,y);k=mix(k,vec3(.905,.945,.985),room.z*top);k=k*(1.-f.a)+f.rgb;}
    k=mix(k,vec3(.012),1.-smoothstep(-.012,.012,box((u-vec2(.5,.0337))*vec2(1.16,2.5697),vec2(.1775,.0519),.0519)/.02));
@@ -270,7 +275,7 @@ c.rgb*=tone;float k=op;if(flip>.5)k*=.86*exp(-max(high,0.)*.40);o=c*k;}`)
  P.card=program(`${VIEW}
  in vec2 p;uniform mat3 turn;uniform vec3 at;uniform vec2 size;uniform float flip,lift;out vec2 q;out float high;void main(){q=p*.5+.5;vec3 w=turn*vec3(p.x*size.x,lift,p.y*size.y)+at;high=w.z;if(flip>.5)w.z=-w.z;gl_Position=see(w);}`,`in vec2 q;in float high;uniform sampler2D a;uniform float op,flip,edge;uniform vec3 tone;out vec4 o;void main(){vec4 c=texture(a,vec2(q.x,1.-q.y));if(edge>.5)c=vec4(vec3(.70,.72,.75)*c.a,c.a);float k=op;if(flip>.5)k*=.6*exp(-max(high,0.)*.42);c.rgb*=tone;o=c*k;}`)
  P.drop=program(`${VIEW}
- in vec4 p;out float k;void main(){k=p.w;gl_Position=see(p.xyz);}`,`in float k;uniform float op;out vec4 o;void main(){float a=(1.-abs(k))*op;o=vec4(vec3(.95,.97,1.)*a,a);}`)
+ in vec4 p;in float n;out float k,side;out float half_;void main(){k=p.w;float px=dot(p.xyz-eye,fwd)/(lens.x*fit.x),w=.0058*abs(n);half_=w/px;side=sign(n)*(half_+1.);gl_Position=see(p.xyz+vec3(sign(n)*(w+px),0,0));}`,`in float k,side,half_;uniform float op;out vec4 o;void main(){float a=(1.-abs(k))*op*clamp(half_+.5-abs(side),0.,1.);o=vec4(vec3(.95,.97,1.)*a,a);}`)
  const buf=d=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);return b}
  quad=buf([-1,-1,1,-1,-1,1,1,1])
  // Round cornered slab: front fan, back fan, and the band between, slightly rounded over.
@@ -285,25 +290,53 @@ c.rgb*=tone;float k=op;if(flip>.5)k*=.86*exp(-max(high,0.)*.40);o=c*k;}`)
  }
  for(const L of [F,B])for(const v of L){v[3]=0;v[4]=L===F?-1:1;v[5]=0}
  shell={b:buf([...F,...B,...E].flat()),f:F.length,k:B.length,e:E.length}
- mirror=gl.createFramebuffer();mirrorTex=texture();drops.b=gl.createBuffer();gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);wide=0
+ mirror=gl.createFramebuffer();mirrorTex=texture();if(!touch){smooth={many:gl.createFramebuffer(),store:gl.createRenderbuffer(),one:gl.createFramebuffer(),tex:texture()}
+  P.lay=program('in vec2 p;void main(){gl_Position=vec4(p,0,1);}','uniform sampler2D a;out vec4 o;void main(){o=texelFetch(a,ivec2(gl_FragCoord.xy),0);}')}drops.b=gl.createBuffer();gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);wide=0
 }
 function texture(){const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);for(const [a,b] of [[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,a,b);return t}
 function fill(t,from){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,from)}
 // A still picture, with smaller copies of itself so it stays clean at any size.
 async function picture(name,cut){
  const r=await fetch('/site/media/'+name+'.webp'+V);if(!r.ok)throw 0;const i=await createImageBitmap(await r.blob(),{premultiplyAlpha:cut?'premultiply':'none',colorSpaceConversion:'none'});if(!gl||gl.isContextLost())return
- const t=texture();fill(t,i)
- gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);const e=gl.getExtension('EXT_texture_filter_anisotropic');if(e)gl.texParameterf(gl.TEXTURE_2D,e.TEXTURE_MAX_ANISOTROPY_EXT,8)
+ const t=texture(),how={premultiplyAlpha:cut?'premultiply':'none',colorSpaceConversion:'none'}
+ if(!ready)fill(t,i);else await inLine(async()=>{
+  gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,Math.floor(Math.log2(Math.max(i.width,i.height)))+1,gl.RGBA8,i.width,i.height);const rows=Math.max(16,Math.floor(9e5/i.width))
+  for(let y=0;y<i.height;y+=rows){const b=await createImageBitmap(i,0,y,i.width,Math.min(rows,i.height-y),how);await nextTurn();if(gl.isContextLost())return;gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texSubImage2D(gl.TEXTURE_2D,0,0,y,gl.RGBA,gl.UNSIGNED_BYTE,b);b.close()}
+ })
+ if(gl.isContextLost())return;gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);const e=gl.getExtension('EXT_texture_filter_anisotropic');if(e)gl.texParameterf(gl.TEXTURE_2D,e.TEXTURE_MAX_ANISOTROPY_EXT,8)
  pics[name]={t,w:i.width,h:i.height};i.close();dirty=true;return pics[name]
 }
 // ---------- Turning a bottle ----------
+// A bottle turns exactly as far as the page says, but never faster than CAP degrees a second, and never past the pictures that are ready. Any faster, and one
+// picture on the screen is so far from the next that it reads as jumping. A hard flick leaves it a little behind, and it eases through the rest of its turn.
+// Whole turns it is behind are dropped, they look the same.
+const CAP=600,round=d=>((d%360)+540)%360-180
+class Spin{
+ constructor(){this.goal=null;this.behind=0;this.rush=0;this.way=1}
+ // t is the set of pictures it is seen through.
+ to(angle,dt,t){
+  if(!t.head){this.goal=angle;this.behind=0;return angle}
+  // Starting out, it begins where there is a picture to show.
+  if(this.goal===null){this.goal=angle;this.behind=t.where.size?round(angle-t.nearest(angle)):round(angle)}
+  const d=angle-this.goal,want=d+this.behind*(1-Math.exp(-5*dt)),ahead=t.ahead(this.goal-this.behind,want<0?-1:1),most=Math.min(CAP*dt,ahead*Math.min(1,dt/.06)),go=clamp(want,-most,most)
+  this.rush=Math.min(CAP,Math.abs(want)/dt);if(Math.abs(want)>1e-4)this.way=want<0?-1:1;this.goal=angle;this.behind=(this.behind+d-go)%360;if(Math.abs(this.behind)<.02)this.behind=0
+  return angle-this.behind
+ }
+ rest(){this.goal=null;this.behind=0;this.rush=0}
+}
 // A full turn is 360 pictures in one compressed stream, unpacked by the chip that plays films. Color sits above, the cut-out shape below.
 // Only the angles around the present one are kept. Turning fast skips the ones in between, which nobody could see anyway.
 const cost={made:0,draws:0,turns:0,late:0}
 let dirty=true
 class Turn{
- constructor(name,chip,near){this.name=name;this.chip=chip;this.near=near;this.where=new Map();this.sent=new Set();this.now=0;this.way=1;this.rush=0;this.gear=0;this.list=[];this.still=null;this.asked=false;this.id=Turn.all.push(this)-1}
- around(d){return ((d%360)+540)%360-180}
+ constructor(name,chip,near){this.name=name;this.chip=chip;this.near=near;this.where=new Map();this.sent=new Set();this.now=0;this.way=1;this.rush=0;this.gear=0;this.list=[];this.still=null;this.asked=false;this.id=Turn.all.push(this)-1;this.spin=new Spin();this.early=false}
+ around(d){return round(d)}
+ // The angle of the picture closest to this one, 0 for the still one.
+ nearest(angle){let best=0,far=1e9;for(const k of this.where.keys()){const v=round(k-angle),a=Math.abs(v);if(a<far){far=a;best=angle+v}}return far<=12?angle:best}
+ // How many degrees it can turn that way before a picture is missing.
+ ahead(angle,way){let last=-1e9;const L=[];for(const k of this.where.keys()){const v=round(k-angle)*way;if(v>1e-6)L.push(v);else if(v>last)last=v}
+  L.sort((a,b)=>a-b);if(last<-12)last=0;for(const v of L){if(v-last>12.001)break;last=v}return Math.max(0,last)}
+ has(angle){for(const k of this.where.keys())if(Math.abs(round(k-angle))<=6.001)return true;return false}
  async load(){
   if(this.asked)return;this.asked=true
   picture(this.name==='few'?'turn-all':'turn-'+this.name).then(p=>{this.still=p}).catch(()=>{})
@@ -317,10 +350,10 @@ class Turn{
   }catch{}
  }
  // Which angle is showing, and so which groups are worth having.
- to(angle,dt){
-  const d=Math.abs(angle-this.now);this.rush=lerp(this.rush,Math.min(d,400)/(dt*60),.3);if(d>1e-4)this.way=angle>this.now?1:-1;this.now=angle;this.list=[];if(!this.head)return
-  const G=this.groups.length,g=Math.floor((((angle%360)+360)%360)/this.head.gop),r=this.rush,n=this.near,want=r>9*n?3:r>2.6*n?2:r>1.2*n?1:0,gear=this.gear=want<this.gear&&r>[0,.9,1.7,6][this.gear]*n?this.gear:want
-  for(let i=0;i<[2,2,4,6][gear];i++)this.list.push(((g+i*this.way)%G+G)%G)
+ to(angle,spin){
+  this.rush=lerp(this.rush,spin.rush/60,.3);this.way=spin.way;this.now=angle;this.list=[];if(!this.head)return
+  const G=this.groups.length,g=Math.floor((((angle%360)+360)%360)/this.head.gop),r=this.rush,n=this.near*this.chip.ease,want=r>6*n?3:r>2.3*n?2:r>1.15*n?1:0,gear=this.gear=want<this.gear&&r>[0,.9,1.7,4.6][this.gear]*n?this.gear:want
+  for(let i=0;i<[2,2,4,7][gear];i++)this.list.push(((g+i*this.way)%G+G)%G)
  }
  // The next group to unpack, leaving out what is already here or on its way.
  job(g){const q=this.groups[g],all=[];let size=0;for(let i=q.a;i<q.b;i++){const k=this.head.k[i],here=this.where.has(k)||this.sent.has(k);if(this.rank[k]<this.gear||here&&this.rank[k]<2)continue;all.push(i);if(!here)size=all.length}if(!size)return null;all.length=size;return {t:this,g,all,i:0}}
@@ -328,7 +361,10 @@ class Turn{
  // The two pictures on either side of an angle, and how much of the second.
  pair(angle){
   const p=((angle%360)+360)%360,i=Math.floor(p),a=this.where.get(i%360),b=this.where.get((i+1)%360);if(a&&b)return [a.c,b.c,p-i]
-  let best=null,far=1e9;for(const [k,s] of this.where){const v=Math.abs(this.around(k-p));if(v<far){far=v;best=s}}
+  // Not both there: melt together the nearest ones that are, unless they lie too far apart to pass for one.
+  let lo=null,hi=null,l=-1e9,h=1e9;for(const [k,s] of this.where){const v=this.around(k-p);if(v<=0){if(v>l){l=v;lo=s}}else if(v<h){h=v;hi=s}}
+  if(lo&&hi&&h-l<=12)return [lo.c,hi.c,-l/(h-l)]
+  const best=lo&&(!hi||-l<h)?lo:hi
   return best?[best.c,best.c,0]:this.still?[this.still.t,this.still.t,0]:null
  }
 }
@@ -336,27 +372,31 @@ Turn.all=[]
 // One unpacking chip, shared by every bottle whose pictures have the same size. Starting a new one costs a stutter, so there are only two:
 // one for the shelf and one for whichever bottles have the stage.
 class Chip{
- constructor(room){this.room=room;this.slots=[];this.queue=[];this.now=null;this.mine=0;this.fails=0}
+ constructor(room){this.room=room;this.slots=[];this.queue=[];this.now=null;this.mine=0;this.fails=0;this.flow=3;this.credit=0;this.idle=0;this.open=false;this.ease=1}
  ready(h){if(this.dec||this.fails>3)return;const mine=++this.mine
-  this.dec=new VideoDecoder({output:f=>{cost.made++;const n=Math.round(f.timestamp/1000),t=Turn.all[n/1000|0],k=n%1000;t.sent.delete(k);if(mine!==this.mine||t.where.has(k)||!t.list.length)return f.close();this.queue.push({f,t,k});dirty=true},error:()=>{if(mine!==this.mine)return;this.dec=null;this.now=null;for(const t of Turn.all)if(t.chip===this)t.sent.clear();if(++this.fails<4)setTimeout(()=>this.ready(h),200)}})
+  this.dec=new VideoDecoder({output:f=>{cost.made++;const n=Math.round(f.timestamp/1000),t=Turn.all[n/1000|0],k=n%1000;t.sent.delete(k);if(mine!==this.mine||t.where.has(k)||!t.list.length)return f.close();this.queue.push({f,t,k});dirty=true},error:()=>{if(mine!==this.mine)return;this.dec=null;this.now=null;this.open=false;for(const t of Turn.all)if(t.chip===this)t.sent.clear();if(++this.fails<4)setTimeout(()=>this.ready(h),200)}})
   this.dec.configure({codec:h.codec,codedWidth:h.w,codedHeight:h.h})
  }
- finish(){const {t,all,i}=this.now;this.now=null;this.dec.flush().then(()=>{for(const x of all.slice(0,i))t.sent.delete(t.head.k[x]);dirty=true}).catch(()=>{})}
- // Unpacking many at once makes the graphics chip skip a beat, so it is fed a few pictures per turn, just ahead of what is needed.
- feed(on){
-  if(!this.dec||this.dec.state!=='configured')return;if(this.now&&(!on.includes(this.now.t)||!this.now.t.list.includes(this.now.g)))this.finish()
-  let sent=0,gear=0;for(const t of on){sent+=t.sent.size;gear=Math.max(gear,t.gear)}
-  let room=gear>1?4:3
-  while(room-->0&&sent<[12,10,8,5][gear]){
-   if(!this.now)find:for(let i=0;i<6;i++)for(const t of on)if(i<t.list.length&&(this.now=t.job(t.list[i])))break find
+ // Making the chip hand over everything it holds stops it for a moment, so that only happens when there is nothing left to feed it.
+ // Every group starts fresh, so going from one to the next needs no stop.
+ empty(){this.now=null;this.open=false;this.idle=0;const L=[];for(const t of Turn.all)if(t.chip===this)for(const k of t.sent)L.push([t,k]);this.dec.flush().then(()=>{for(const [t,k] of L)t.sent.delete(k);dirty=true}).catch(()=>{})}
+ // Whatever is on stage goes first, then the start of whoever comes next. Unpacking many at once makes the graphics chip skip a beat, so it is fed a few pictures per turn, just ahead of what is needed.
+ // flow is how many. It halves whenever the page runs late and creeps back up while it runs well, so a fast flick costs a little exactness and never smoothness.
+ feed(on,late){
+  if(!this.dec||this.dec.state!=='configured')return;if(this.now&&(!on.includes(this.now.t)||!this.now.t.list.includes(this.now.g)))this.now=null
+  this.flow=late?Math.max(1,this.flow*.5):Math.min(4,this.flow+.06);this.ease=late?Math.max(.5,this.ease*.85):Math.min(1,this.ease+.01);this.credit=Math.min(this.credit+this.flow,Math.max(1,this.flow))
+  let sent=0,gear=0,fed=0;for(const t of on)if(!t.early)gear=Math.max(gear,t.gear);for(const t of Turn.all)if(t.chip===this)sent+=t.sent.size
+  while(this.credit>=1&&sent<[12,10,9,8][gear]){
+   if(!this.now)find:for(let n=0;n<10;n++)for(const t of on){const i=t.early?n-2:n;if(i>=0&&i<t.list.length&&(this.now=t.job(t.list[i])))break find}
    if(!this.now)break
-   const j=this.now,h=j.t.head,i=j.all[j.i];j.t.sent.add(h.k[i]);sent++;this.dec.decode(new EncodedVideoChunk({type:j.i?'delta':'key',timestamp:(j.t.id*1000+h.k[i])*1000,data:j.t.bytes.subarray(j.t.off[i],j.t.off[i+1])}));if(++j.i===j.all.length)this.finish()
+   const j=this.now,h=j.t.head,i=j.all[j.i];j.t.sent.add(h.k[i]);sent++;fed++;this.credit--;this.open=true;this.dec.decode(new EncodedVideoChunk({type:j.i?'delta':'key',timestamp:(j.t.id*1000+h.k[i])*1000,data:j.t.bytes.subarray(j.t.off[i],j.t.off[i+1])}));if(++j.i===j.all.length)this.now=null
   }
-  if(this.now||sent)dirty=true
+  this.idle=fed?0:this.idle+1;if(this.open&&(this.idle>7||this.idle>1&&!this.now))this.empty()
+  if(this.now||sent||this.open)dirty=true
  }
  // Put a few finished pictures on the graphics chip, the most needed first.
  take(most){
-  const q=this.queue;q.sort((a,b)=>a.t.far(a.k)-b.t.far(b.k));let n=0
+  const q=this.queue;q.sort((a,b)=>a.t.far(a.k)+a.t.early*24-b.t.far(b.k)-b.t.early*24);let n=0
   while(q.length&&(n<most||q.length>18)){const {f,t,k}=q.shift();if(t.list.length&&!t.where.has(k)){this.keep(t,k,f);n++}f.close()}
   if(q.length)dirty=true;return n
  }
@@ -365,31 +405,56 @@ class Chip{
   else{let far=-1;for(const x of this.slots){const v=x.t.list.length?x.t.far(x.k):1e6;if(v>far){far=v;s=x}}s.t.where.delete(s.k)}
   s.t=t;s.k=k;t.where.set(k,s);fill(s.c,f)
  }
- forget(){this.mine++;if(this.dec&&this.dec.state!=='closed')this.dec.close();this.dec=null;this.now=null;for(const {f} of this.queue)f.close();this.queue=[];this.slots=[]}
+ forget(){this.mine++;this.open=false;if(this.dec&&this.dec.state!=='closed')this.dec.close();this.dec=null;this.now=null;for(const {f} of this.queue)f.close();this.queue=[];this.slots=[]}
 }
 const shelfChip=new Chip(touch?20:26),stageChip=new Chip(touch?40:52),chips=[stageChip,shelfChip],turns={all:new Turn('all',shelfChip,.6)};if(!touch){const c=new Chip(30);chips.push(c);turns.few=new Turn('few',c,.8)};for(const n of ['amber','rain','plum','moss','ember','rouge','solstice'])turns[n]=new Turn(n,stageChip,1)
 // From when to when each is needed, with a little warning.
-const NEED={all:touch?[-1,8.15,24.2,29]:[-1,5,26.9,29],few:[4.4,8.15,24.2,27.3],amber:[-1,8.15,24.2,29],rain:[7.4,12.1],plum:[12.2,16.9],moss:[17.3,20],ember:[18.6,21.3],rouge:[19.8,22.6],solstice:[21.1,23.9]}
+// The first entry of few wakes its unpacking chip while the page is still at rest, because waking it in the middle of a scroll costs a stutter.
+const NEED={all:touch?[-1,8.15,23.3,29]:[-1,5.3,26.4,29],few:[-1,.6,3.9,8.15,23.3,28],amber:[-1,8.15,23.3,29],rain:[6.6,12.7],plum:[11.4,17.5],moss:[16.5,20.8],ember:[17.6,22],rouge:[18.8,23.3],solstice:[20,24.4]}
+// From when to when each has the stage. Before and after, the pictures it will start with are made ready.
+const ON={rain:[8,11.97],plum:[12.7,16.77],moss:[17.7,19.95],ember:[18.95,21.2],rouge:[20.2,22.45],solstice:[21.45,23.7]}
+// How far a bottle is turned toward the camera at a moment. deep goes a little further in than the very edge of its time.
+function facing(n,T,L,c,deep=.01){let o=L.find(o=>o.by===n);if(!o){const [a,b]=ON[n]||(T<15?[0,8.06]:[24.4,28]),t=clamp(T,a+deep,b-deep);o=bottlesAt(t).find(o=>o.by===n);c=cameraAt(t)}return o?o.turn-Math.atan2(c.at[0]-o.p[0],-(c.at[1]-o.p[1]))/rad:0}
+const shelfSpin=new Spin()
+// The shelf's two sets of pictures trade places only once the next one is ready.
+const shelfSet=(n,a)=>{const t=turns[n],o=turns[n==='all'?'few':'all'];return o&&!t.has(a)&&o.has(a)?o:t}
+function turnThem(T,L,dt,late){
+ const need=n=>{const N=NEED[n];for(let i=0;i<N.length;i+=2)if(T>=N[i]&&T<N[i+1])return true;return false}
+ let shelf=0;if(T<8.15||T>=23.3){const a=turnAll(T<20?T:Math.max(T,24.4));shelf=shelfSpin.to(a,dt,shelfSet(shelfAt(T),a-shelfSpin.behind))}else shelfSpin.rest()
+ if(shelfSpin.behind)dirty=true
+ for(const n in turns){const t=turns[n];if(!need(n)){t.list=[];t.spin.rest();continue}
+  if(n==='all'||n==='few')t.to(shelf,shelfSpin);else if(!L.some(o=>o.by===n)){
+   // Not on stage yet. Make ready the way it is about to turn, roughly at first, so it can start at any speed.
+   const a=facing(n,T,L,cam);t.spin.rest();t.spin.way=facing(n,T,L,cam,.4)<a?-1:1;t.spin.rush=220;t.early=true;t.to(a,t.spin)
+  }else{t.early=false;t.to(t.spin.to(facing(n,T,L,cam),dt,t),t.spin);if(t.spin.behind)dirty=true}}
+ for(const c of chips)c.feed(Object.values(turns).filter(t=>t.chip===c&&t.list.length),late)
+ let n=0;for(const c of chips.slice(1))n+=c.take(1);stageChip.take(n||late?1:2)
+}
 // Where each bottle of the shelf sits in the shared picture, and how wide it is for its height.
 const TILE={7:[0,0,.265,.4974],11:[.265,0,.1906,.4974],10:[.4556,0,.1588,.4974],3:[.6144,0,.1506,.4974],6:[.765,0,.1412,.4974],5:[0,.4974,.2475,.4974],1:[.2475,.4974,.1944,.4974],2:[.4419,.4974,.1825,.4974],8:[.6244,.4974,.1431,.4974],9:[.7675,.4974,.1237,.4974],0:[.8912,.4974,.1056,.4974]},WIDE={0:.4444,1:.8148,2:.7667,3:.6333,5:1.037,6:.5926,7:1.1111,8:.6,9:.5185,10:.6667,11:.8,amber:.8,rain:.8,plum:.8,moss:.8,ember:.8,rouge:.8,solstice:.8}
 // ---------- Rain ----------
 const drops={n:230,at:[]};for(let i=0;i<drops.n;i++){const r=k=>{const x=Math.sin((i+1)*k)*43758.5453;return x-Math.floor(x)};drops.at.push([r(12.9)*9-4.5,r(78.2)*7-3.2,r(37.7)*5,.7+r(9.1)*.6])}
+// Side and end of the six corners of a streak.
+const CORNER=[-1,-1,1,-1,-1,1,-1,1,1,-1,1,1],rainAt=new Float32Array(drops.n*30)
 function drawRain(sec,k){
- const D=[];for(const [x,y,z,s] of drops.at){const h=((z-sec*7.5*s)%5+5)%5,w=.0058*s,l=.15*s,dx=h*.044;for(const [a,b,c] of [[-1,-1],[1,-1],[-1,1],[-1,1],[1,-1],[1,1]].map(v=>[v[0],v[1],0]))D.push(x+dx+a*w,y,h+b*l+.1,b)}
- use(P.drop);gl.uniform1f(P.drop.u.op,.5*k);gl.bindBuffer(gl.ARRAY_BUFFER,drops.b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(D),gl.DYNAMIC_DRAW);gl.disableVertexAttribArray(1);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,drops.n*6)
+ let i=0;for(const [x,y,z,s] of drops.at){const h=((z-sec*7.5*s)%5+5)%5,l=.15*s,dx=h*.044;for(let c=0;c<12;c+=2){const b=CORNER[c+1];rainAt[i++]=x+dx;rainAt[i++]=y;rainAt[i++]=h+b*l+.1;rainAt[i++]=b;rainAt[i++]=CORNER[c]*s}}
+ use(P.drop);gl.uniform1f(P.drop.u.op,.5*k);gl.bindBuffer(gl.ARRAY_BUFFER,drops.b);gl.bufferData(gl.ARRAY_BUFFER,rainAt,gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(0,4,gl.FLOAT,false,20,0);gl.vertexAttribPointer(1,1,gl.FLOAT,false,20,16);gl.drawArrays(gl.TRIANGLES,0,drops.n*6)
 }
 // ---------- Putting it together ----------
 let W=0,H=0,run=1,tallest=0,wide=0,cam,fit
 function size(){
  // An address bar that slides away is not a new window. Reacting to it would make the picture jump.
  const w=stage.clientWidth,h=stage.clientHeight;if(w===wide&&h===tallest)return
- wide=w;tallest=h;let d=Math.min(devicePixelRatio||1,2),s=Math.min(1,2600/(w*d));if(touch)s=Math.min(s,Math.sqrt(2.1e6/(w*d*h*d)))*ease
+ wide=w;tallest=h;let d=Math.min(devicePixelRatio||1,2),s=Math.min(1,2600/(w*d));if(touch)s=Math.min(s,Math.sqrt(2.1e6/(w*d*h*d)));s*=ease
  W=Math.round(w*d*s);H=Math.round(h*d*s);film.width=W;film.height=H;run=story.offsetHeight-h*2;dirty=true
- if(gl&&mirror){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,mirrorTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,W>>1,H>>1,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindFramebuffer(gl.FRAMEBUFFER,mirror);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,mirrorTex,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
+ if(gl&&mirror){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,mirrorTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,W>>1,H>>1,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindFramebuffer(gl.FRAMEBUFFER,mirror);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,mirrorTex,0)
+  if(smooth){gl.bindRenderbuffer(gl.RENDERBUFFER,smooth.store);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,4,gl.RGBA8,W,H);gl.bindFramebuffer(gl.FRAMEBUFFER,smooth.many);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,smooth.store)
+   gl.bindTexture(gl.TEXTURE_2D,smooth.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindFramebuffer(gl.FRAMEBUFFER,smooth.one);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,smooth.tex,0)}
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
 }
 let ease=1,slow=0,beats=0
-// If a phone can't keep up, ask less of it.
-function pace(ms){if(!touch||ms>400||ease<.6)return;slow+=ms;if(++beats<45)return;const m=slow/beats;slow=beats=0;if(m>42){ease*=.75;wide=0;size()}}
+// If a device can't keep up while scrolling, ask less of it. A computer gives up very little, so the picture stays sharp.
+function pace(ms){const low=touch?.6:devicePixelRatio>1.4?.7:.85;if(!settled||ms>400||ease<=low)return;slow+=ms;if(++beats<(touch?45:75))return;const m=slow/beats;slow=beats=0;if(m>(touch?42:21.5)){ease=touch?ease*.75:Math.max(low,ease*.85);wide=0;size()}}
 function use(q){
  gl.useProgram(q.p);const u=q.u,c=cam;if(u.eye){gl.uniform3fv(u.eye,c.at);gl.uniform3fv(u.right,c.r);gl.uniform3fv(u.up,c.u);gl.uniform3fv(u.fwd,c.f);gl.uniform2f(u.lens,c.z,c.sh);gl.uniform3f(u.fit,fit.s,fit.x,fit.y);gl.uniform2f(u.win,W,H)}
 }
@@ -397,10 +462,23 @@ const bind=(n,t)=>{gl.activeTexture(gl.TEXTURE0+n);gl.bindTexture(gl.TEXTURE_2D,
 // Turned about its own x, then y, then z, the way the scene was first built.
 const spin3=(x,y,z)=>{const [a,b,c,d,e,f]=[Math.cos(x),Math.sin(x),Math.cos(y),Math.sin(y),Math.cos(z),Math.sin(z)];return [e*c,f*c,-d,e*d*b-f*a,f*d*b+e*a,c*b,e*d*a+f*b,f*d*a-e*b,c*a]}
 function drawBottle(o,tone,flip){
- const T=turns[o.by],h=TALL[o.j],[x,y,z,S,tip]=o.p,view=Math.atan2(cam.at[0]-x,-(cam.at[1]-y))/rad,angle=o.shelf?o.turn:o.turn-view,q=T.pair(angle);if(!q||o.show<.004)return
+ const T=o.shelf?shelfSet(o.by,turns[o.by].now):turns[o.by],h=TALL[o.j],[x,y,z,S,tip]=o.p,q=T.pair(turns[o.by].now);if(!q||o.show<.004)return
  const u=P.bottle.u;use(P.bottle);flat();bind(1,q[1]);bind(0,q[0]);gl.uniform1i(u.a,0);gl.uniform1i(u.b,1);gl.uniform1f(u.m,q[2]);gl.uniform4fv(u.tile,o.shelf?TILE[o.j]:[0,0,1,1])
- gl.uniform3f(u.mid,x,y,z+h*S/2);gl.uniform2f(u.size,h*S*1.1*WIDE[o.shelf?o.j:o.by],h*S*1.1);gl.uniform1f(u.tip,tip*Math.cos((o.turn-view)*rad*(o.shelf?0:1)));gl.uniform1f(u.flip,flip);gl.uniform1f(u.op,o.show);gl.uniform3fv(u.tone,tone);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
+ gl.uniform3f(u.mid,x,y,z+h*S/2);gl.uniform2f(u.size,h*S*1.1*WIDE[o.shelf?o.j:o.by],h*S*1.1);gl.uniform1f(u.tip,tip*(o.shelf?1:Math.cos(T.now*rad)));gl.uniform1f(u.flip,flip);gl.uniform1f(u.op,o.show);gl.uniform3fv(u.tone,tone);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
 }
+// Only the phone has hard edges that need smoothing. Drawing just its part of the window four times as fine costs far less than doing that to everything.
+function finePhone(T,ph,tone){
+ if(!smooth)return drawPhone(T,ph,tone,0)
+ const M=spin3(ph.rx,ph.ry,ph.rz);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9
+ for(let i=0;i<8;i++){const p=[i&1?.66:-.66,i&2?.08:-.08,i&4?1.37:-1.37],d=[0,1,2].map(k=>M[k]*p[0]+M[3+k]*p[1]+M[6+k]*p[2]+ph.at[k]-cam.at[k]),z=dot(d,cam.f),x=(960+cam.z*dot(d,cam.r)/z-cam.sh)*fit.s+fit.x,y=H-((540-cam.z*dot(d,cam.u)/z)*fit.s+fit.y);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+ x0=clamp(Math.floor(x0)-2,0,W);y0=clamp(Math.floor(y0)-2,0,H);x1=clamp(Math.ceil(x1)+2,0,W);y1=clamp(Math.ceil(y1)+2,0,H);if(tiny){x0=y0=0;x1=y1=8}if(x1<=x0||y1<=y0)return
+ gl.enable(gl.SCISSOR_TEST);gl.scissor(x0,y0,x1-x0,y1-y0);gl.bindFramebuffer(gl.FRAMEBUFFER,smooth.many);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);drawPhone(T,ph,tone,0)
+ gl.bindFramebuffer(gl.READ_FRAMEBUFFER,smooth.many);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,smooth.one);gl.blitFramebuffer(x0,y0,x1,y1,x0,y0,x1,y1,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER,[gl.COLOR_ATTACHMENT0])
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);use(P.lay);flat();bind(0,smooth.tex);gl.uniform1i(P.lay.u.a,0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);if(!tiny)gl.disable(gl.SCISSOR_TEST)
+}
+// The first time something is drawn the graphics chip has to get ready for it, which can cost a stutter. So every kind of moment is drawn once, in a corner, while the page rests.
+const warm=[]
+function rehearse(T){tiny=true;gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0,8,8);draw(T,0);gl.disable(gl.SCISSOR_TEST);tiny=false}
 function drawPhone(T,ph,tone,flip){
  const s=screenAt(T),a=pics['screen-'+s.a],b=pics['screen-'+s.b],back=pics['phone-back'],bar=pics['screen-'+(s.a==='shelf'?'shelf-bar':s.a.slice(0,4)+'-bar')];if(!a||!b||!back||!bar)return
  const q=P.phone,u=q.u,M=spin3(ph.rx,ph.ry,ph.rz);use(q);gl.bindBuffer(gl.ARRAY_BUFFER,shell.b);gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12)
@@ -424,7 +502,7 @@ function draw(T,sec){
  fit={s,x:clamp(W/2-spot(T)*1920*s,Math.min(W-1920*s,0),Math.max(W-1920*s,0)),y}
  const rain=bump(T,6.9,7.9)-bump(T,11.7,12.6),dusk=bump(T,11.7,12.6)-bump(T,16.7,17.6),day=1-rain-dusk,tone=[day+rain*.93+dusk*.95,day+rain*.95+dusk*.87,day+rain*.965+dusk*.89],plain=[1,1,1]
  const ph=phoneAt(T),L=bottlesAt(T).map(o=>({d:dot([o.p[0]-cam.at[0],o.p[1]-cam.at[1],1-cam.at[2]],cam.f),go:f=>drawBottle(o,o.by==='rain'||o.by==='plum'?plain:tone,f)}))
- if(ph.on)L.push({d:dot([-cam.at[0],-cam.at[1],1-cam.at[2]],cam.f),go:f=>drawPhone(T,ph,tone,f)});for(const c of CARDS)if(T>c[1]&&T<c[2]+.6)L.push({d:dot([c[3]-cam.at[0],c[4]*out(T,c[1],c[1]+.9,3)-.08-cam.at[1],1-cam.at[2]],cam.f),go:f=>drawCard(c,T,f,tone)})
+ if(ph.on)L.push({d:dot([-cam.at[0],-cam.at[1],1-cam.at[2]],cam.f),go:f=>f?drawPhone(T,ph,tone,f):finePhone(T,ph,tone)});for(const c of CARDS)if(T>c[1]&&T<c[2]+.6)L.push({d:dot([c[3]-cam.at[0],c[4]*out(T,c[1],c[1]+.9,3)-.08-cam.at[1],1-cam.at[2]],cam.f),go:f=>drawCard(c,T,f,tone)})
  L.sort((a,b)=>b.d-a.d)
  gl.bindFramebuffer(gl.FRAMEBUFFER,mirror);gl.viewport(0,0,W>>1,H>>1);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);for(const o of L)o.go(1)
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);const q=P.sea,u=q.u;use(q);flat();bind(3,mirrorTex);bind(2,pics['sky-dusk'].t);bind(1,pics['sky-rain'].t);bind(0,pics['sky-day'].t);gl.uniform1i(u.day,0);gl.uniform1i(u.rain,1);gl.uniform1i(u.dusk,2);gl.uniform1i(u.mir,3);gl.uniform3f(u.mixs,day,rain,dusk);gl.uniform1f(u.time,calm?0:sec);gl.uniform1f(u.deep,.45+.55*Math.max(1-bump(T,5,8),bump(T,25.5,28)));gl.disable(gl.BLEND);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.enable(gl.BLEND)
@@ -433,30 +511,36 @@ function draw(T,sec){
 }
 // ---------- Loading ----------
 const blank=()=>{const t=texture();gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([238,242,246,255]));return {t,w:1,h:1}}
-let ready=false
+let ready=false,settled=false
+// Big pictures reach the graphics chip in slices, one per turn of the screen, so that loading never shows while someone is already scrolling.
+let line=Promise.resolve();const nextTurn=()=>new Promise(requestAnimationFrame),inLine=f=>line=line.then(f,f)
 async function open(){
  pics['sky-day']=pics['sky-rain']=pics['sky-dusk']=blank()
  await Promise.all([picture('sky-day'),turns.amber.load(),turns.all.load()]);await Promise.all(['amber','all'].map(async n=>{while(!turns[n].still)await new Promise(r=>setTimeout(r,30))}));ready=true;dirty=true
- await Promise.all(['screen-shelf','screen-shelf-bar','phone-back','sky-rain','screen-rain','screen-rain0','screen-rain-bar','card1','card2'].map(n=>picture(n,/bar|card/.test(n)).catch(()=>{})))
- turns.rain.load();turns.few?.load();await Promise.all(['sky-dusk','screen-plum','screen-plum0','screen-plum-bar','card3'].map(n=>picture(n,/bar|card/.test(n)).catch(()=>{})))
+ const get=L=>Promise.all(L.map(n=>picture(n,/bar|card/.test(n)).catch(()=>{})))
+ turns.few?.load();await get(['screen-shelf','screen-shelf-bar','phone-back','sky-rain']);warm.push(5)
+ turns.rain.load();await get(['screen-rain','screen-rain0','screen-rain-bar','card1','card2','sky-dusk','screen-plum','screen-plum0','screen-plum-bar','card3']);warm.push(9.6,14.5,25.5)
  for(const n of ['plum','moss','ember','rouge','solstice'])await turns[n].load()
+ settled=true
 }
 addEventListener('resize',size)
 if(gl){setup();size();open();document.fonts?.ready.then(()=>{wide=0;size()})
  // A phone that has been asleep can lose everything on the graphics chip. Start again.
- film.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false;for(const c of chips)c.forget();for(const n in turns){turns[n].where.clear();turns[n].sent.clear();turns[n].still=null;turns[n].asked=false;turns[n].head=null}pics={}})
+ film.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=settled=false;warm.length=0;for(const c of chips)c.forget();for(const n in turns){turns[n].where.clear();turns[n].sent.clear();turns[n].still=null;turns[n].asked=false;turns[n].head=null}pics={}})
  film.addEventListener('webglcontextrestored',()=>{setup();size();open()})
 }else size()
 // ---------- Moving ----------
 // Where the shot is, from 0 at the top of the page to 1 at the bottom, and how fast it is moving.
+// A trackpad is smooth already, so the picture stays close to the fingers. A wheel that clicks gets a softer pull to melt its steps.
+let grip=18;addEventListener('wheel',e=>{const n=Math.abs(e.wheelDeltaY||0);if(n)grip=lerp(grip,e.deltaMode||n>=120&&n%120===0?16:26,.15)},{passive:true})
 let spotNow=0,speed=0,at=0,was=-1,last=0,shown=false
 function frame(now){
  requestAnimationFrame(frame);cost.turns++;if(now-last>25)cost.late++
- const dt=clamp((now-last)/1000,.001,.05);if(at!==was)pace(now-last);last=now
+ const dt=clamp((now-last)/1000,.001,.05),late=now-last>25&&now-last<2000;if(at!==was)pace(now-last);last=now
  const goal=clamp(scrollY/run)
  // The picture hangs from the scroll on a soft spring. It picks up speed gently and comes to rest without swinging or creeping,
  // so a clicky mouse wheel feels like one smooth pull. Worked out exactly, so it feels the same at any refresh rate.
- const pull=touch?24:9.5,x=spotNow-goal,push=(speed+pull*x)*dt,fade=Math.exp(-pull*dt)
+ const pull=touch?24:grip,x=spotNow-goal,push=(speed+pull*x)*dt,fade=Math.exp(-pull*dt)
  if(calm||Math.abs(x)*run<.05&&Math.abs(speed)*run<2){spotNow=goal;speed=0}else{spotNow=goal+(x+push)*fade;speed=(speed-pull*push)*fade}
  at=momentOf(spotNow)
  if(ready){
@@ -464,9 +548,7 @@ function frame(now){
   const alive=!calm&&(at>6.9&&at<12.8||!touch)
   if(at!==was||dirty||alive){
    dirty=false;const L=bottlesAt(at);cam=cameraAt(at)
-   for(const n in turns){const N=NEED[n];let on=false;for(let i=0;i<N.length;i+=2)on||=at>=N[i]&&at<N[i+1];if(!on){turns[n].list=[];continue}
-    const o=L.find(o=>o.by===n);turns[n].to(n==='all'||n==='few'?turnAll(at):o?o.turn-Math.atan2(cam.at[0]-o.p[0],-(cam.at[1]-o.p[1]))/rad:0,dt)}
-   for(const c of chips)c.feed(Object.values(turns).filter(t=>t.chip===c&&t.list.length));{let n=0;for(const c of chips.slice(1))n+=c.take(1);stageChip.take(n?1:2)}
+   turnThem(at,L,dt,late);if(warm.length&&at===was)rehearse(warm.shift())
    draw(at,now/1000);if(!shown){shown=true;film.style.visibility='visible'}
   }
  }
