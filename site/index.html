@@ -14,7 +14,7 @@
 <meta name=twitter:card content=summary_large_image>
 <link rel=icon href=/icon.svg>
 <link rel=preload href=/site/media/dm.woff2 as=font type=font/woff2 crossorigin>
-<link rel=preload href=/site/media/s000.webp as=image fetchpriority=high>
+<link rel=preload href=/site/media/s000.webp?v=3 as=image fetchpriority=high>
 <script>
 // The installed app and friend links belong to the app, not to this page.
 if(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||location.hash.startsWith('#friend='))location.replace('/app'+location.search+location.hash)
@@ -39,7 +39,7 @@ nav a:not(.pill){font-size:16px;font-weight:500}
 nav .pill{min-height:42px;padding:0 20px;font-size:16px}
 /* ---------- One long shot. The page is tall, the picture stays put, and scrolling moves time. ---------- */
 #story{position:relative;height:1450svh}
-.stage{position:sticky;top:0;height:100svh;overflow:clip;background:#f3f5f8 url(/site/media/s000.webp) 50% 100%/cover}
+.stage{position:sticky;top:0;height:100svh;overflow:clip;background:#f3f5f8 url(/site/media/s000.webp?v=3) 50% 100%/cover}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .say{position:absolute;display:grid;gap:18px;opacity:0;visibility:hidden;will-change:transform,opacity}
 .say p{font-size:clamp(19px,1.5vw,24px);color:#28343b;max-width:26ch;text-wrap:pretty}
@@ -104,8 +104,8 @@ if(document.documentElement.dataset.in!==undefined)for(const a of [$('#enter'),$
 
 // ---------- The shot ----------
 // COUNT pictures, sixteen to a beat. Time runs from 0 to END as you scroll.
-// The odd ones are lighter, because they are only ever seen in motion. It always comes to rest on an even one.
-const COUNT=449,PER=16,END=(COUNT-1)/PER,pic=k=>'/site/media/s'+String(k).padStart(3,'0')+'.webp'
+// Each is full HD. Browsers keep them for a day, so raise the v at the end of their addresses whenever the pictures change.
+const COUNT=449,PER=16,END=(COUNT-1)/PER,pic=k=>'/site/media/s'+String(k).padStart(3,'0')+'.webp?v=3'
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,light=navigator.connection?.saveData===true
 const film=$('#film'),pen=film.getContext('2d',{alpha:false}),story=$('#story'),hint=$('#hint')
 const says=$$('.say').map(e=>({e,t:e.dataset.t.split(' ').map(Number),side:e.classList.contains('left')?-1:e.classList.contains('right')?1:0}))
@@ -132,10 +132,10 @@ function unpack(k){
  busy.add(k);createImageBitmap(files[k]).then(b=>{ready.set(k,b);dirty=true},()=>{}).finally(()=>busy.delete(k))
 }
 function tend(c,way){
- for(let d=0;d<=24;d++){unpack(c+d*way);if(d<8)unpack(c-d*way)}
+ for(let d=0;d<=18;d++){unpack(c+d*way);if(d<6)unpack(c-d*way)}
  // Anchors, so a fast fling always has something close to show.
- for(const [k,b] of ready)if(Math.abs(k-c)>28&&k%48){b.close();ready.delete(k)}
- if(busy.size<2)for(let k=0;k<COUNT;k+=48)if(!ready.has(k)&&files[k]){unpack(k);break}
+ for(const [k,b] of ready)if(Math.abs(k-c)>21&&k%64){b.close();ready.delete(k)}
+ if(busy.size<2)for(let k=0;k<COUNT;k+=64)if(!ready.has(k)&&files[k]){unpack(k);break}
 }
 const near=k=>{for(let d=0;d<COUNT;d++){if(ready.has(k-d))return k-d;if(ready.has(k+d))return k+d}return -1}
 const sky=Object.assign(document.createElement('canvas'),{width:24,height:1}).getContext('2d')
@@ -150,13 +150,14 @@ function lay(b,t){
  pen.drawImage(b,x,y,w,b.height*s)
 }
 // ---------- Coming to rest ----------
-// When the scrolling stops, the shot glides to the nearest resting moment and the sharp picture fades in over the same one.
+// Full HD is already sharp on most screens, and there the shot simply stops where the scrolling stops.
+// On a finer screen it glides to the nearest resting moment, where an even sharper picture of the same moment waits.
 const sharp=new Map(),asked=new Set();let moved=0,seenY=scrollY,focus=0,rest=0
 const restNear=k=>REST.reduce((a,b)=>Math.abs(b-k)<Math.abs(a-k)?b:a)
 async function fetchSharp(k){
- if(k===undefined||sharp.has(k)||asked.has(k)||light)return
+ if(k===undefined||sharp.has(k)||asked.has(k)||light||W<2100)return
  asked.add(k)
- try{const r=await fetch('/site/media/h'+String(k).padStart(3,'0')+'.webp');if(!r.ok)throw 0;sharp.set(k,await createImageBitmap(await r.blob()));dirty=true
+ try{const r=await fetch('/site/media/h'+String(k).padStart(3,'0')+'.webp?v=3');if(!r.ok)throw 0;sharp.set(k,await createImageBitmap(await r.blob()));dirty=true
   // Each one is big once unpacked, so only a few stay.
   for(const [j,b] of sharp)if(sharp.size>4&&Math.abs(REST.indexOf(j)-REST.indexOf(rest))>1){b.close();sharp.delete(j)}
  }catch{}finally{asked.delete(k)}
@@ -169,12 +170,12 @@ function frame(now){
  const dt=Math.min(6,(now-last)/16.7||1);last=now
  const run=story.offsetHeight-innerHeight*2,want=clamp(scrollY/run)*END
  if(Math.abs(scrollY-seenY)>1){moved=now;seenY=scrollY}
- const still=now-moved>170,to=restNear(want*PER)
+ const fine=W>=2100||calm,still=fine&&now-moved>90,to=restNear(want*PER)
  if(to!==rest||!sharp.has(to)&&!asked.has(to)){rest=to;fetchSharp(to);const i=REST.indexOf(to);if(still){fetchSharp(REST[i+1]);fetchSharp(REST[i-1])}}
- const goal=still||calm?to/PER:Math.round(want*PER/2)*2/PER
+ const goal=still||calm?to/PER:Math.round(want*PER)/PER
  // The picture trails the finger slightly, which is what makes it feel heavy and smooth. At rest it glides instead.
- at=calm?goal:Math.abs(goal-at)<.004?goal:still?at+clamp((goal-at)*(1-.9**dt),-.045*dt,.045*dt):lerp(at,goal,1-.87**dt)
- const f0=focus,home=at===to/PER&&sharp.has(to);focus=home?Math.min(1,focus+.09*dt):0
+ at=calm?goal:Math.abs(goal-at)<.004?goal:still?at+clamp((goal-at)*(1-.86**dt),-.06*dt,.06*dt):lerp(at,goal,1-.87**dt)
+ const f0=focus,home=still&&at===to/PER&&sharp.has(to);focus=home?Math.min(1,focus+.2*dt):0
  if(at===was&&!dirty&&focus===f0)return
  if(at!==was)way=at>=was?1:-1
  was=at;dirty=false
