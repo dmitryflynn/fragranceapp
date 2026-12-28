@@ -197,7 +197,7 @@ function next(list){
  }
  return null
 }
-let rush=0
+let rush=0,gear=0
 // If a device still can't keep up, ask less of it: first fewer pixels, then only every fourth picture.
 let least=0,ease=1,slow=0,turns=0
 function pace(ms){
@@ -209,7 +209,9 @@ function pace(ms){
 // Unpacking a whole group at once makes the graphics chip skip a beat, so it is fed a few pictures per turn, just ahead of the scroll.
 function tend(c){
  if(!head||!decoder||decoder.state!=='configured')return
- const g=Math.floor(c/head.gop),s=near(c),miss=s?Math.abs(s.k-c):99,level=rush>12||miss>head.gop?3:rush>2.4||miss>4?2:rush>1.15?1:0,list=[]
+ const g=Math.floor(c/head.gop),s=near(c),miss=s?Math.abs(s.k-c):99,list=[]
+ // It takes a clear slowdown to go back to more pictures, so it doesn't flip between the two and unpack things twice.
+ const calmer=[0,.8,1.6,8][gear],wanted=rush>12||miss>head.gop?3:rush>2.4||miss>4?2:rush>1.15?1:0,level=gear=wanted<gear&&rush>calmer?gear:wanted
  if(level>1)for(let i=0;i<(level>2?7:4);i++)list.push([g+i*way,level]);else{list.push([g,level],[g+way,level]);if(!touch)list.push([g-way,level])}
  // Scrolled somewhere else meanwhile: drop what is no longer wanted. Every group starts fresh, so nothing breaks.
  if(job&&!list.some(x=>x[0]===job.g))finish()
@@ -327,6 +329,6 @@ requestAnimationFrame(frame)
 // kolone.app/#speed shows how the device is coping, for chasing a stutter.
 if(location.hash==='#speed'){
  const o=Object.assign(document.createElement('pre'),{style:'position:fixed;z-index:99;left:8px;bottom:90px;font:12px/1.35 ui-monospace,monospace;background:#000b;color:#fff;padding:8px 10px;border-radius:10px;letter-spacing:0;pointer-events:none'});document.body.append(o);let b={...cost}
- setInterval(()=>{const d=k=>cost[k]-b[k];o.textContent=`page ${d('turns')}/s  pictures ${d('draws')}/s\nunpacked ${d('made')}/s  copy ${cost.copy.toFixed(1)}ms\n${went?'simple':head?.codec||'none'} ${W}x${H} level ${Math.max(least,rush>12?3:rush>2.4?2:rush>1.15?1:0)} behind ${Math.abs((near(now16)?.k??0)-now16)} errors ${fails}`;b={...cost}},1000)
+ setInterval(()=>{const d=k=>cost[k]-b[k];o.textContent=`page ${d('turns')}/s  pictures ${d('draws')}/s\nunpacked ${d('made')}/s  copy ${cost.copy.toFixed(1)}ms\n${went?'simple':head?.codec||'none'} ${W}x${H} level ${Math.max(least,gear)} behind ${Math.abs((near(now16)?.k??0)-now16)} errors ${fails}`;b={...cost}},1000)
 }
 </script>
