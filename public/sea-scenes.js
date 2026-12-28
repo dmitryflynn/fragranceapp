@@ -172,14 +172,59 @@ function lightning({g,W,horizon,t,still}){
  const v=Math.sin(turn*78.233)*43758.5453,x=W*(.12+.76*(v-Math.floor(v)))
  g.save();g.translate(x,horizon*.52);g.scale(1,.5);seaGlow(g,0,0,W*.6,'206,218,255',.5*power);g.restore()
 }
-// Big flakes near, small ones far. Each swings a little on its way down.
-function snowOver({g,s,W,H,t,dark,now,still,wind}){
- if(!s.drops.length)for(let i=0;i<70;i++)s.drops.push([Math.random(),Math.random(),Math.pow(Math.random(),2.2)])
- const lean=s.wind?.5:.1
- for(const [x,y,near] of s.drops){
-  const fall=(y+t*(.045+near*.09))%1.1-.05,left=((x+fall*lean+Math.sin(t*.7+x*30)*.012*(1+near))%1+1)%1,r=.7+near*2.1
-  const flake=g.createRadialGradient(left*W,fall*H,0,left*W,fall*H,r*1.5),a=(dark||s.night?.62:.95)*(1-near*.25)
-  flake.addColorStop(0,`rgba(255,255,255,${a})`);flake.addColorStop(.45,`rgba(255,255,255,${a*.75})`);flake.addColorStop(1,'rgba(255,255,255,0)')
-  g.fillStyle=flake;g.fillRect(left*W-r*1.5,fall*H-r*1.5,r*3,r*3)
+// Falling rain and snow, in depth. Each layer is a picture made once that wraps around at
+// its edges, so moving it is cheap. Far layers fall behind the bottle and near ones in
+// front of it. The nearest flakes and drops are out of focus, as they are for a camera.
+const fallLayers={}
+function fallLayer(name,size,draw){
+ return fallLayers[name]??=(()=>{
+  const c=document.createElement('canvas');c.width=c.height=size*2
+  const g=c.getContext('2d');g.scale(2,2)
+  let n=0;const seed=[...name].reduce((a,x)=>a*31+x.charCodeAt(0)|0,7),random=()=>{const v=Math.sin(seed+ ++n*12.9898)*43758.5453;return v-Math.floor(v)}
+  // Whatever crosses an edge is drawn again on the other side.
+  draw((x,y,reach,paint)=>{for(const dx of [-size,0,size])for(const dy of [-size,0,size])if(x+dx>-reach&&x+dx<size+reach&&y+dy>-reach&&y+dy<size+reach){g.save();g.translate(x+dx,y+dy);paint(g);g.restore()}},random)
+  return {c,size}
+ })()
+}
+function flakes(count,small,big,strength,focus){
+ return (put,random)=>{for(let i=0;i<count;i++){
+  const r=small+(big-small)*random()**2.4,a=strength*(.45+.55*random()),turn=random()*3.14,long=1+random()*.55,x=random(),y=random()
+  put(x*300,y*300,r*2.4,g=>{
+   g.rotate(turn);g.scale(1,1/long)
+   const f=g.createRadialGradient(0,0,0,0,0,r*long)
+   // Sharp ones have a bright core. Blurred ones are an even disc with a soft rim.
+   f.addColorStop(0,`rgba(250,252,255,${a})`);f.addColorStop(focus,`rgba(248,251,255,${a*.86})`);f.addColorStop(1,'rgba(246,250,255,0)')
+   g.fillStyle=f;g.beginPath();g.arc(0,0,r*long,0,7);g.fill()
+  })
+ }}
+}
+function streaks(count,length,wide,strength,lean){
+ return (put,random)=>{for(let i=0;i<count;i++){
+  const l=length*(.55+.45*random()),a=strength*(.3+.7*random()),x=random()*300,y=random()*300,w=wide*(.7+.6*random())
+  put(x,y,l+4,g=>{
+   const f=g.createLinearGradient(0,0,-l*lean,l);f.addColorStop(0,'rgba(226,234,242,0)');f.addColorStop(.55,`rgba(226,234,242,${a})`);f.addColorStop(1,'rgba(226,234,242,0)')
+   g.strokeStyle=f;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(0,0);g.lineTo(-l*lean,l);g.stroke()
+  })
+ }}
+}
+function fallOver(g,{c,size},W,H,x,y){
+ const left=((x%size)+size)%size-size,top=((y%size)+size)%size-size
+ for(let a=left;a<W;a+=size)for(let b=top;b<H;b+=size)g.drawImage(c,a,b,size,size)
+}
+function weatherOver({g,s,W,H,scale,t,dark}){
+ const snow=s.kind==='snow',hard=s.kind==='storm'||s.wind,dim=dark||s.night,near=s.near
+ if(near.width!==Math.round(W*scale)||near.height!==Math.round(H*scale)){near.width=Math.round(W*scale);near.height=Math.round(H*scale)}
+ const n=near.getContext('2d');n.setTransform(scale,0,0,scale,0,0);n.clearRect(0,0,W,H)
+ const layers=snow?[
+  // name, how it looks, fall and drift in points a second, sway, strength, in front
+  ['snow1',flakes(1500,.3,.75,.8,.3),17,2,1,.8],['snow2',flakes(520,.5,1.3,.95,.38),30,4,3,.95],
+  ['snow3',flakes(95,.9,2.2,.95,.45),50,7,6,.95,1],['snow4',flakes(13,3,7,.34,.7),86,13,10,1,1]
+ ]:[
+  [hard?'rain1h':'rain1',streaks(260,hard?15:12,.45,.34,hard?.2:.035),hard?520:430,0,0,1],[hard?'rain2h':'rain2',streaks(80,hard?32:25,.65,.4,hard?.2:.035),hard?760:620,0,0,1],
+  [hard?'rain3h':'rain3',streaks(12,hard?62:48,1.15,.26,hard?.2:.035),hard?1050:860,0,0,1,1]
+ ]
+ for(const [name,draw,fall,drift,sway,strength,front] of layers){
+  const y=t*fall,lean=snow?(hard?.8:0)*fall*t+t*drift+Math.sin(t*.5+fall)*sway:-y*(hard?.2:.035),to=front?n:g
+  to.globalAlpha=strength*(dim?snow?.8:.7:1);fallOver(to,fallLayer(name,300,draw),W,H,lean,y);to.globalAlpha=1
  }
 }

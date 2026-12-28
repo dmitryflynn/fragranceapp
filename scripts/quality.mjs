@@ -855,6 +855,9 @@ console.log('Every pop-up is a page or a tray')
  const px=new Uint8ClampedArray(400);for(let y=2;y<8;y++)for(let x=3;x<7;x++)px[(y*10+x)*4+3]=255
  px[(9*10+9)*4+3]=255;ctx.__px=px
  assert.deepEqual(JSON.parse(run('JSON.stringify(bottleBounds(__px,10,10))')),{top:.2,bottom:.8,left:.3,right:.7})
+ // The edge of a cut is smoothed and pulled in. The middle is untouched.
+ const block=new Uint8ClampedArray(1600);for(let y=5;y<15;y++)for(let x=5;x<15;x++)block[(y*20+x)*4+3]=255
+ ctx.__block=block;run('smoothEdge(__block,20,20)');assert.deepEqual([block[(10*20+10)*4+3],block[(2*20+2)*4+3]],[255,0]);assert(block[(5*20+5)*4+3]<60,'corner softened')
  ctx.__px=new Uint8ClampedArray(400);assert.equal(run('bottleBounds(__px,10,10)'),null)
  console.log('Sky by weather, hour and plan, and where a bottle meets the water, passed')
 }

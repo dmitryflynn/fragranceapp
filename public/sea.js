@@ -61,16 +61,23 @@ function bottleBounds(pixels,width,height){
  if(top<0||left<0)return null
  return {top:top/height,bottom:(rows.findLastIndex(n=>n>few)+1)/height,left:left/width,right:(columns.findLastIndex(n=>n>few)+1)/width}
 }
+// Photo grain leaves the cut a little ragged, with traces of white paper that would glow
+// against a dark sky. Each edge follows the average of its surroundings instead.
+function smoothEdge(pixels,width,height,reach=3){
+ const size=width*height,span=reach*2+1,across=new Float32Array(size),soft=new Float32Array(size)
+ for(let y=0;y<height;y++){let sum=0;for(let x=-reach;x<width;x++){if(x+reach<width)sum+=pixels[(y*width+x+reach)*4+3];if(x-reach-1>=0)sum-=pixels[(y*width+x-reach-1)*4+3];if(x>=0)across[y*width+x]=sum/span}}
+ for(let x=0;x<width;x++){let sum=0;for(let y=-reach;y<height;y++){if(y+reach<height)sum+=across[(y+reach)*width+x];if(y-reach-1>=0)sum-=across[(y-reach-1)*width+x];if(y>=0)soft[y*width+x]=sum/span}}
+ for(let i=0;i<size;i++){const k=Math.max(0,Math.min(1,(soft[i]/255-.52)/.3));pixels[i*4+3]=Math.min(pixels[i*4+3],Math.round(255*k*k*(3-2*k)))}
+}
 async function seaCut(img,key){
  if(seaCuts.has(key))return seaCuts.get(key)
  const bitmap=await cutOut(img,()=>img.isConnected,900)
  if(!bitmap)return null
  const photo=document.createElement('canvas');photo.width=bitmap.width;photo.height=bitmap.height
  const g=photo.getContext('2d',{willReadFrequently:true});g.drawImage(bitmap,0,0);bitmap.close()
- // Take a hair off the edge, where a trace of white paper would glow against a dark sky.
- g.globalCompositeOperation='destination-in';for(const [x,y] of [[1,0],[-1,0],[0,1],[0,-1]])g.drawImage(photo,x,y)
- g.globalCompositeOperation='source-over'
- const box=bottleBounds(g.getImageData(0,0,photo.width,photo.height).data,photo.width,photo.height)
+ const picture=g.getImageData(0,0,photo.width,photo.height)
+ smoothEdge(picture.data,photo.width,photo.height);g.putImageData(picture,0,0)
+ const box=bottleBounds(picture.data,photo.width,photo.height)
  // The mirror image is seen through moving water, so a small soft copy is enough.
  const mirror=document.createElement('canvas');mirror.width=Math.round(photo.width/2.5);mirror.height=Math.round(photo.height/2.5)
  mirror.getContext('2d').drawImage(photo,0,0,mirror.width,mirror.height)
@@ -101,13 +108,14 @@ async function startSea(art,id,cut,fresh,arrive=fresh){
  const sky=known||await seaSky(kind),props=ready||await seaProps(set)
  seaSkies[kind+'!']=sky
  if(!art.isConnected||seaLive.has(art))return
- const water=document.createElement('canvas'),bottle=document.createElement('canvas')
- water.className='seaWater';bottle.className='seaBottle'
+ const water=document.createElement('canvas'),bottle=document.createElement('canvas'),near=['rain','storm','snow'].includes(kind)?document.createElement('canvas'):null
+ water.className='seaWater';bottle.className='seaBottle';if(near)near.className='seaWater'
+ const layers=[water,bottle,near].filter(Boolean)
  bottle.width=cut.photo.width;bottle.height=cut.photo.height
  bottle.getContext('2d').drawImage(cut.photo,0,0)
- for(const c of [water,bottle])c.setAttribute('aria-hidden','true')
- art.append(water,bottle)
- const scene={...set,art,id,props,sky,cut,water,bottle,born:performance.now(),arrive:arrive&&!calmMotion(),drops:[]}
+ for(const c of layers)c.setAttribute('aria-hidden','true')
+ art.append(...layers)
+ const scene={...set,art,id,props,sky,cut,water,bottle,near,layers,born:performance.now(),arrive:arrive&&!calmMotion()}
  seaLive.set(art,scene)
  drawSea(scene,performance.now())
  art.classList.add('sea')
@@ -115,7 +123,7 @@ async function startSea(art,id,cut,fresh,arrive=fresh){
  // stands in for one that couldn't load.
  const dark=seaShut.has(kind)&&set.phase==='night'||(kind==='night'||kind==='storm')&&sky.src.includes(kind)
  const frame=art.closest('#rotation,.portrait,.leadPick,.tasteLead');if(frame)frame.dataset.night=dark
- if(fresh&&!calmMotion())for(const c of [water,bottle])c.animate([{opacity:0},{opacity:1}],{duration:c===water?700:260,easing:'ease-out'})
+ if(fresh&&!calmMotion())for(const c of layers)c.animate([{opacity:0},{opacity:1}],{duration:c===bottle?260:700,easing:'ease-out'})
  if(!seaTimer)seaTimer=requestAnimationFrame(seaTick)
 }
 // The weather turns, evening comes and plans end while the app is open. The new picture
@@ -126,7 +134,7 @@ function refreshSea(){
   const next=seaScene(new Date(),plainSea(art)),key=x=>[x.kind,x.phase,x.wind,...x.extras].join()
   if(key(next)===key(s))continue
   seaLive.delete(art)
-  startSea(art,s.id,s.cut,true,false).then(()=>setTimeout(()=>{s.water.remove();s.bottle.remove()},800)).catch(()=>{})
+  startSea(art,s.id,s.cut,true,false).then(()=>setTimeout(()=>{for(const c of s.layers)c.remove()},800)).catch(()=>{})
  }
 }
 let seaTimer=0,seaLast=0,seaChecked=0
@@ -184,7 +192,7 @@ function drawSea(s,now){
   g.fillStyle=glow;g.fillRect(0,0,W,H)
  }
  // Night falls on closed skies too, and dark mode turns every picture down.
- const grade=seaShut.has(kind)&&phase!=='day'?phase==='night'?['#1d2838','#3a485c']:['#6d7289','#a99fae']:dark?{day:['#4a5b6e','#8294a6'],clear:['#5d6f84','#93a4b4'],clouds:['#5b6b7e','#8f9dac'],fog:['#4d5864','#7f8a95'],snow:['#4c5a6a','#8794a3'],overcast:['#4c5764','#828d99'],rain:['#5a6675','#8d99a6'],storm:['#7d8792','#a3abb4'],dusk:['#7d7a90','#c9b9bf'],dawn:['#7c7c8c','#bdb0ab'],night:['#c3cbd6','#dfe4ea']}[kind]:null
+ const grade=seaShut.has(kind)&&phase!=='day'?phase==='night'?kind==='snow'?['#33415a','#8191ad']:['#263145','#56657d']:['#6d7289','#a99fae']:dark?{day:['#4a5b6e','#8294a6'],clear:['#5d6f84','#93a4b4'],clouds:['#5b6b7e','#8f9dac'],fog:['#4d5864','#7f8a95'],snow:['#4c5a6a','#8794a3'],overcast:['#4c5764','#828d99'],rain:['#5a6675','#8d99a6'],storm:['#7d8792','#a3abb4'],dusk:['#7d7a90','#c9b9bf'],dawn:['#7c7c8c','#bdb0ab'],night:['#c3cbd6','#dfe4ea']}[kind]:null
  if(grade){
   g.globalCompositeOperation='multiply'
   const night=g.createLinearGradient(0,0,0,H),[a,b]=grade
@@ -219,17 +227,5 @@ function drawSea(s,now){
  }
  seaFront(at)
  if(kind==='storm')lightning(at)
- if((kind==='rain'||kind==='storm')&&!still)rainOver(g,s,W,H,now,dark||s.night,wind||kind==='storm')
- if(kind==='snow')snowOver(at)
-}
-// Fine rain, blurred by its own speed like in a photo. Wind leans on it.
-function rainOver(g,s,W,H,now,dark,hard){
- if(!s.drops.length)for(let i=0;i<(hard?78:46);i++)s.drops.push([Math.random(),Math.random(),.5+Math.random()*.5])
- const lean=hard?.28:.05
- g.lineCap='round'
- for(const [x,y,near] of s.drops){
-  const fall=(y+now/1000*(.9+near*.8))%1.2-.1,length=9+near*17,left=((x-fall*lean*H/W)%1+1)%1*W
-  g.strokeStyle=`rgba(${dark?'210,224,238':'255,255,255'},${(dark?.16:.4)*near})`;g.lineWidth=.5+near*.5
-  g.beginPath();g.moveTo(left,fall*H);g.lineTo(left-length*lean,fall*H+length);g.stroke()
- }
+ if(s.near)weatherOver(at)
 }
