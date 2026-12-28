@@ -14,7 +14,7 @@
 <meta name=twitter:card content=summary_large_image>
 <link rel=icon href=/icon.svg>
 <link rel=preload href=/site/media/dm.woff2 as=font type=font/woff2 crossorigin>
-<link rel=preload href=/site/media/s000.webp?v=5 as=image fetchpriority=high>
+<link rel=preload href=/site/media/s000.webp?v=6 as=image fetchpriority=high>
 <script>
 // The installed app and friend links belong to the app, not to this page.
 if(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||location.hash.startsWith('#friend='))location.replace('/app'+location.search+location.hash)
@@ -39,7 +39,7 @@ nav a:not(.pill){font-size:16px;font-weight:500}
 nav .pill{min-height:42px;padding:0 20px;font-size:16px}
 /* ---------- One long shot. The page is tall, the picture stays put, and scrolling moves time. ---------- */
 #story{position:relative;height:1450svh}
-.stage{position:sticky;top:0;height:100vh;height:100lvh;overflow:clip;background:#f3f5f8 url(/site/media/s000.webp?v=5) 50% 100%/cover}
+.stage{position:sticky;top:0;height:100vh;height:100lvh;overflow:clip;background:#f3f5f8 url(/site/media/s000.webp?v=6) 50% 100%/cover}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;visibility:hidden}
 .say{position:absolute;display:grid;gap:18px;opacity:0;visibility:hidden;will-change:transform,opacity}
 .say p{font-size:clamp(19px,1.5vw,24px);color:#28343b;max-width:26ch;text-wrap:pretty}
@@ -113,8 +113,8 @@ const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ramp=(x,a,b)=>(x=clamp((x-a)/
 if(document.documentElement.dataset.in!==undefined)for(const a of [$('#enter'),$('#enter2')]){a.textContent='Open KOLONE';a.href='/app'}
 
 // ---------- The shot ----------
-// COUNT pictures, sixteen to a beat. Time runs from 0 to END as you scroll.
-const COUNT=449,PER=16,END=(COUNT-1)/PER,V='?v=5'
+// Time runs from 0 to END beats as you scroll. REST and the still pictures count in sixteenths of a beat.
+const PER=16,END=28,STILLS=449,V='?v=6'
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,touch=matchMedia('(pointer: coarse)').matches,light=navigator.connection?.saveData===true
 const film=$('#film'),story=$('#story'),stage=$('.stage'),hint=$('#hint')
 const says=$$('.say').map(e=>({e,t:e.dataset.t.split(' ').map(Number),side:e.classList.contains('left')?-1:e.classList.contains('right')?1:0,w:-1}))
@@ -122,16 +122,22 @@ const says=$$('.say').map(e=>({e,t:e.dataset.t.split(' ').map(Number),side:e.cla
 const REST=[0,8,16,24,32,40,48,56,80,88,96,104,136,144,152,160,168,176,212,220,228,236,244,252,292,300,308,316,324,332,340,348,356,364,398,404,412,418,448]
 // Where the subject stands across the picture at each moment, so a narrow window can keep it in view.
 const SPOT=[[0,.5],[3.9,.5],[5.2,.61],[6.6,.61],[7.8,.64],[11.6,.64],[12.8,.36],[16.4,.36],[17.6,.64],[23.4,.64],[24.8,.67],[26.3,.67],[27.7,.5],[28,.5]]
+// How far down the page each half beat ends, in thousandths. Moments where a lot moves get more of the page, so nothing ever flies past
+// faster than it can be followed. This is worked out from how far everything travels on screen.
+const PACE=[0,11,24,37,48,58,67,75,88,111,133,159,187,216,244,272,295,313,330,344,356,371,387,405,424,446,462,479,496,510,523,538,556,573,592,614,630,647,664,681,698,715,732,749,766,783,800,817,835,860,886,908,923,936,960,985,1000]
+const momentOf=u=>{u*=1000;let i=1;while(i<56&&PACE[i]<u)i++;return (i-1+(u-PACE[i-1])/(PACE[i]-PACE[i-1]))/2}
+const placeOf=t=>{const i=Math.min(55,Math.floor(t*2));return lerp(PACE[i],PACE[i+1],t*2-i)/1000}
 const spot=t=>{for(let i=1;i<SPOT.length;i++)if(t<=SPOT[i][0])return lerp(SPOT[i-1][1],SPOT[i][1],ramp(t,SPOT[i-1][0],SPOT[i][0]));return .5}
 
 // ---------- Getting the pictures ----------
 // The shot is one compressed video stream, unpacked by the same chip that plays films, so a phone barely notices it.
-// Every eighth picture stands on its own. A group of eight is the smallest thing worth unpacking, and it works forward or backward.
+// Sixteen pictures make a group that can be unpacked on its own, forward or backward. Inside a group, every fourth picture doesn't
+// need the ones between. Scrolling slowly shows every picture. Scrolling fast skips the ones in between, which nobody could see anyway.
 // A handful of unpacked pictures around the current moment stay on the graphics chip. They go there straight from the video chip.
 // Never through a 2D canvas: on an iPhone 14 that held the whole page to about seven pictures a second.
-const SLOTS=touch?18:34,slots=[],where=new Map()
+const SLOTS=touch?40:52,slots=[],where=new Map()
 const cost={copy:0,made:0,draws:0,turns:0}
-let went=false,head=null,bytes=null,have=0,off=[],decoder=null,turn=0,ready=[],flying=new Set(),fails=0,dirty=true,now16=0,way=1
+let went=false,head=null,bytes=null,have=0,off=[],times=[0],groups=[],rank=[],decoder=null,turn=0,ready=[],flying=new Set(),fails=0,dirty=true,now16=0,way=1
 const gl=film.getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'high-performance'})
 let put=null
 function setup(){
@@ -151,13 +157,14 @@ function fill(t,from){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D
 film.addEventListener('webglcontextlost',e=>{e.preventDefault();put=null;slots.length=0;where.clear();sharp.clear()})
 film.addEventListener('webglcontextrestored',()=>{setup();if(went){went=false;plain()}dirty=true})
 if(gl)setup()
+const away=k=>{const d=(k-now16)*way;return d<0?-d*1.6:d}
 function keep(k,from){
  if(!put)return
  let s=where.has(k)?slots[where.get(k)]:null
  if(!s){
   if(slots.length<SLOTS){s={k:-1,c:texture()};slots.push(s)}
-  // The one furthest behind makes room.
-  else{let far=-1;for(const x of slots){const d=(x.k-now16)*way,v=d<0?-d*1.6:d;if(v>far){far=v;s=x}}where.delete(s.k)}
+  // The one furthest off makes room, and pictures already passed count as further.
+  else{let far=away(k);for(const x of slots)if(away(x.k)>far){far=away(x.k);s=x}if(!s)return;where.delete(s.k)}
   s.k=k;where.set(k,slots.indexOf(s))
  }
  const t=performance.now();fill(s.c,from);cost.copy=cost.copy*.9+(performance.now()-t)*.1;dirty=true
@@ -168,47 +175,50 @@ const gap=f=>Math.abs(Math.round(f.timestamp/1000)-now16)
 function take(most){
  if(!ready.length)return
  if(ready.length>1)ready.sort((a,b)=>gap(a)-gap(b))
- for(let i=0;ready.length&&(i<most||ready.length>12);i++){const f=ready.shift();if(gap(f)<SLOTS)keep(Math.round(f.timestamp/1000),f);f.close()}
+ for(let i=0;ready.length&&(i<most||ready.length>24);i++){const f=ready.shift();if(gap(f)<140)keep(Math.round(f.timestamp/1000),f);f.close()}
  // Whatever is left but no longer near gives its memory back to the video chip.
- ready=ready.filter(f=>gap(f)<SLOTS||(f.close(),false))
+ ready=ready.filter(f=>gap(f)<140||(f.close(),false))
 }
 function start(){
  const mine=turn
  decoder=new VideoDecoder({
-  output(f){if(mine!==turn)return f.close();cost.made++;if(Math.round(f.timestamp/1000)%thin)f.close();else ready.push(f)},
+  output(f){if(mine!==turn)return f.close();cost.made++;if(rank[Math.round(f.timestamp/1000)]<least)f.close();else ready.push(f)},
   error(){if(mine!==turn)return;decoder=null;flying.clear();if(++fails<4)setTimeout(()=>{if(!decoder)start()},200);else plain()}
  })
- decoder.configure({codec:head.codec,codedWidth:head.w,codedHeight:head.h,optimizeForLatency:true})
+ decoder.configure({codec:head.codec,codedWidth:head.w,codedHeight:head.h})
 }
-// In a fast fling, or when it has fallen behind, only the first picture of each group is unpacked, so the shot keeps up instead of falling behind.
-function want(g,lead){
- const a=g*head.gop,b=lead?a+1:Math.min(COUNT,a+head.gop)
- if(g<0||a>=COUNT||flying.has(g)||flying.size>1||off[b]>have||!decoder||decoder.state!=='configured')return
- let all=true;for(let k=a;k<b;k+=thin)all&&=where.has(k);if(all||ready.length>8)return
+// level 0 unpacks every picture of a group, 1 every fourth, 2 only the first.
+function want(g,level){
+ level=Math.max(level,least);const G=groups[g]
+ if(!G||flying.has(g)||flying.size>1||off[G.b]>have||ready.length>16||!decoder||decoder.state!=='configured')return
+ const list=[];let all=true
+ for(let i=G.a;i<G.b;i++)if(rank[head.k[i]]>=level){list.push(i);all&&=where.has(head.k[i])}
+ if(all)return
  const mine=turn;flying.add(g)
- for(let k=a;k<b;k++)decoder.decode(new EncodedVideoChunk({type:k===a?'key':'delta',timestamp:k*1000,data:bytes.subarray(off[k],off[k+1])}))
+ for(const i of list)decoder.decode(new EncodedVideoChunk({type:i===G.a?'key':'delta',timestamp:head.k[i]*1000,data:bytes.subarray(off[i],off[i+1])}))
  decoder.flush().catch(()=>{}).finally(()=>{if(mine===turn){flying.delete(g);dirty=true}})
 }
 let rush=0
-// If a device still can't keep up, ask less of it: first fewer pixels, then every second picture, then every fourth.
-let thin=1,ease=1,slow=0,turns=0
+// If a device still can't keep up, ask less of it: first fewer pixels, then only every fourth picture.
+let least=0,ease=1,slow=0,turns=0
 function pace(ms){
  if(!touch||ms>400)return
  slow+=ms;if(++turns<40)return
- const mean=slow/turns;slow=turns=0;if(mean<42||thin>3)return
- if(ease===1){ease=.7;wide=0;size()}else thin*=2
+ const mean=slow/turns;slow=turns=0;if(mean<42||least)return
+ if(ease===1){ease=.7;wide=0;size()}else least=1
 }
 function tend(c){
- if(!head)return;const g=Math.floor(c/head.gop)
- const s=near(c);if(rush>5||s&&Math.abs(s.k-c)>head.gop/2){want(g,true);want(g+way,true);want(g+2*way,true);return}
- want(g);want(g+way);if(!touch)want(g+2*way);want(g-way)
+ if(!head)return;const g=Math.floor(c/head.gop),s=near(c),off=s?Math.abs(s.k-c):99
+ if(rush>12||off>head.gop){for(let i=0;i<7;i++)want(g+i*way,2);return}
+ if(rush>2.6||off>3){for(let i=0;i<4;i++)want(g+i*way,1);return}
+ want(g,0);want(g+way,0);want(g-way,0)
 }
 // A phone held upright only ever shows a strip of the picture, so it gets a file with just that strip, which follows the subject.
 const strip=()=>touch&&W/H<.6
 let narrow=false,shown=false
 async function stream(){
  const mine=++turn;narrow=strip()
- for(const f of ready)f.close();ready=[];flying.clear();if(decoder&&decoder.state!=='closed')decoder.close();decoder=null;head=bytes=null;have=0;for(const s of slots)gl.deleteTexture(s.c);slots.length=0;where.clear();shown=false;film.style.visibility='hidden'
+ for(const f of ready)f.close();ready=[];flying.clear();if(decoder&&decoder.state!=='closed')decoder.close();decoder=null;head=bytes=null;have=0;groups=[];for(const s of slots)gl.deleteTexture(s.c);slots.length=0;where.clear();shown=false;film.style.visibility='hidden'
  const r=await fetch('/site/media/shot'+(narrow?'-tall':touch?'-small':'')+'.bin'+V);if(!r.ok)throw 0
  let early=new Uint8Array(0);const read=r.body.getReader()
  for(;;){
@@ -219,6 +229,7 @@ async function stream(){
    if(j.length<4)continue
    const n=new DataView(j.buffer).getUint32(0,true);if(j.length<4+n)continue
    const h=JSON.parse(new TextDecoder().decode(j.subarray(4,4+n)));off=[0];for(const x of h.n)off.push(off.at(-1)+x)
+   times=h.t.map(x=>x/128);rank=[];groups=[];h.k.forEach((k,i)=>{const first=k%h.gop===0;rank[k]=first?2:+h.r[i];if(first)groups.push({a:i,b:0});groups.at(-1).b=i+1})
    if(!(await VideoDecoder.isConfigSupported({codec:h.codec,codedWidth:h.w,codedHeight:h.h})).supported){read.cancel();throw 0}
    bytes=new Uint8Array(off.at(-1));head=h;bytes.set(j.subarray(4+n));have=j.length-4-n;start()
   }else{bytes.set(value,have);have+=value.length}
@@ -227,8 +238,8 @@ async function stream(){
 }
 // Without that chip, or when they asked to save data, every eighth picture on its own still tells the story.
 async function plain(){
- if(went||!put)return;went=true;head??={w:1920,h:1080}
- for(let k=0;k<COUNT;k+=8){const i=new Image;i.src='/site/media/s'+String(k).padStart(3,'0')+'.webp'+V;try{await i.decode()}catch{continue}
+ if(went||!put)return;went=true;head=null;times=[];for(let k=0;k<STILLS;k+=8)times.push(k/PER)
+ for(let k=0;k<times.length;k++){const i=new Image;i.src='/site/media/s'+String(k*8).padStart(3,'0')+'.webp'+V;try{await i.decode()}catch{continue}
   if(!put)return;const c=texture();fill(c,i);slots.push({k,c});dirty=true}
 }
 
@@ -266,24 +277,29 @@ async function fetchSharp(k){
   for(const [j,b] of sharp)if(sharp.size>4&&Math.abs(REST.indexOf(j)-REST.indexOf(rest))>1){gl.deleteTexture(b);sharp.delete(j)}
  }catch{}finally{asked.delete(k)}
 }
-let at=0,was=-1,last=0
+// The picture nearest to a moment.
+const pictureAt=t=>{let a=0,b=times.length-1;while(b-a>1){const m=a+b>>1;times[m]<=t?a=m:b=m}return t-times[a]>times[b]-t?b:a}
+// Where the shot is, from 0 at the top of the page to 1 at the bottom, and how fast it is moving.
+let spotNow=0,speed=0,at=0,was=-1,last=0
 function frame(now){
  requestAnimationFrame(frame);cost.turns++
- // Steps of a sixtieth of a second, however fast this screen draws.
- const dt=Math.min(6,(now-last)/16.7||1);if(at!==was||dirty)pace(now-last);last=now
- const want01=clamp(scrollY/run)*END
+ const dt=clamp((now-last)/1000,.001,.05);if(at!==was||dirty)pace(now-last);last=now
+ let goal=clamp(scrollY/run)
  if(Math.abs(scrollY-seenY)>1){moved=now;seenY=scrollY}
- const fine=W>=2100&&!touch||calm,still=fine&&now-moved>90,to=restNear(want01*PER)
+ const fine=W>=2100&&!touch||calm,still=fine&&now-moved>90,to=restNear(momentOf(goal)*PER)
  if(fine&&(to!==rest||!sharp.has(to)&&!asked.has(to))){rest=to;fetchSharp(to);const i=REST.indexOf(to);if(still){fetchSharp(REST[i+1]);fetchSharp(REST[i-1])}}
- const goal=still||calm?to/PER:Math.round(want01*PER)/PER
- // The picture trails the finger slightly, which is what makes it feel heavy and smooth. At rest it glides instead.
- at=calm?goal:Math.abs(goal-at)<.004?goal:still?at+clamp((goal-at)*(1-.86**dt),-.06*dt,.06*dt):lerp(at,goal,1-(touch?.80:.87)**dt)
- const f0=focus;focus=still&&at===to/PER&&sharp.has(to)?Math.min(1,focus+.2*dt):0
+ if(still||calm)goal=placeOf(to/PER)
+ // The picture hangs from the scroll on a soft spring. It picks up speed gently and comes to rest without swinging or creeping,
+ // so a clicky mouse wheel feels like one smooth pull. Worked out exactly, so it feels the same at any refresh rate.
+ const pull=touch?26:still?7:13,x=spotNow-goal,push=(speed+pull*x)*dt,fade=Math.exp(-pull*dt)
+ if(calm||Math.abs(x)*run<.4&&Math.abs(speed)*run<12){spotNow=goal;speed=0}else{spotNow=goal+(x+push)*fade;speed=(speed-pull*push)*fade}
+ at=momentOf(spotNow)
+ const f0=focus;focus=still&&spotNow===goal&&sharp.has(to)?Math.min(1,focus+.2*dt*60):0
  if(at===was&&rush>.1){rush=0;dirty=true}
  take(touch?3:6)
  if(at===was&&!dirty&&focus===f0){if(!ready.length)return;dirty=true;return}
  if(at!==was)way=at>=was?1:-1
- const c=clamp(Math.round(at*PER),0,COUNT-1);rush=lerp(rush,Math.abs(c-now16)/dt,.4);now16=c;dirty=false;tend(c)
+ const c=pictureAt(at);rush=lerp(rush,Math.abs(c-now16)/(dt*60),.4);now16=c;dirty=false;tend(c)
  const s=near(c)
  if(s)lay(s.k,s.c,focus>0?sharp.get(to):null,focus,at)
  if(s&&!shown){shown=true;film.style.visibility='visible'}
@@ -300,6 +316,6 @@ requestAnimationFrame(frame)
 // kolone.app/#speed shows how the device is coping, for chasing a stutter.
 if(location.hash==='#speed'){
  const o=Object.assign(document.createElement('pre'),{style:'position:fixed;z-index:99;left:8px;bottom:90px;font:12px/1.35 ui-monospace,monospace;background:#000b;color:#fff;padding:8px 10px;border-radius:10px;letter-spacing:0;pointer-events:none'});document.body.append(o);let b={...cost}
- setInterval(()=>{const d=k=>cost[k]-b[k];o.textContent=`page ${d('turns')}/s  pictures ${d('draws')}/s\nunpacked ${d('made')}/s  copy ${cost.copy.toFixed(1)}ms\n${went?'simple':head?.codec||'none'} ${W}x${H} thin ${thin} behind ${Math.abs((near(now16)?.k??0)-now16)} errors ${fails}`;b={...cost}},1000)
+ setInterval(()=>{const d=k=>cost[k]-b[k];o.textContent=`page ${d('turns')}/s  pictures ${d('draws')}/s\nunpacked ${d('made')}/s  copy ${cost.copy.toFixed(1)}ms\n${went?'simple':head?.codec||'none'} ${W}x${H} level ${Math.max(least,rush>12?2:rush>2.6?1:0)} behind ${Math.abs((near(now16)?.k??0)-now16)} errors ${fails}`;b={...cost}},1000)
 }
 </script>
