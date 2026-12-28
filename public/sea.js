@@ -1,7 +1,9 @@
 // The water from the website, under the one bottle that leads a page.
 //
 // Today's bottle on Home and the photo on a fragrance page stand on the same still sea as
-// the ad and kolone.app. The sky follows the day: rain when it rains, dusk in the evening.
+// the ad and kolone.app. The sky follows the weather and the hour, and the next plan brings
+// its own scene: candles for dinner, a skyline for work, mountains for a workout. See
+// seaScene for what decides, and public/sea-scenes.js for how the plans are drawn.
 // The bottle is cut out of its photo first. A photo that can't be cut out, like one taken
 // in someone's bathroom, keeps the plain studio light, so nothing here can break a page.
 //
@@ -9,12 +11,45 @@
 // page, when the app is in the background, and for anyone who asked for less motion.
 const seaHeroes='.wearPhoto .art.bottle,.portrait .art.bottle'
 const seaSkies={},seaCuts=new Map(),seaLive=new Map()
-const seaKind=(now=new Date())=>todayContext().weather==='Rain'?'rain':now.getHours()>=17||now.getHours()<6?'dusk':'day'
+const seaShut=new Set(['rain','storm','snow','fog','overcast'])
+// Open-Meteo's weather numbers as the skies we have.
+const skyOf=code=>code>=95?'storm':code>=85||code>=71&&code<80?'snow':code>=51?'rain':code>=45?'fog':code===3?'overcast':code===2?'clouds':code>=0?'clear':''
+// What each plan looks like. A plan without a word, like a funeral or an interview, stays
+// out of this on purpose, so nothing festive ever turns up behind it.
+const planScenes={
+ dinner:['city','candles'],date:['candles','petals'],party:['city','fireworks'],
+ concert:['city','beams'],show:['city','beams'],movie:['city','beams'],
+ wedding:['petals'],prom:['lanterns'],graduation:['lanterns'],'formal event':['lanterns'],
+ work:['city'],meeting:['city'],school:['city'],game:['stadium'],workout:['peaks'],trip:['island','plane'],
+ brunch:['sails'],lunch:['sails'],coffee:['sails'],'time with friends':['sails']
+}
+const handScenes={Work:['city'],Casual:['sails'],Evening:['city','candles'],Formal:['lanterns']}
+// Discover and Profile are not about tonight, so they only get the sky (`plain`).
+const plainSea=art=>!!art.closest('.leadPick,.tasteLead')
+// Everything the picture depends on. The hour is the plan's own once there is one, because
+// that is when the bottle will be worn.
+function seaScene(now=new Date(),plain=false){
+ const ctx=todayContext(),auto=autoWeather(),byHandWeather=byHand(),plan=plain||occasionByHand()?null:planAhead(),chosen=!plain&&occasionByHand()?ctx.occasion:''
+ let hour=now.getHours()+now.getMinutes()/60
+ if(plan&&plan.at!==null&&plan.at/60>hour)hour=plan.at/60
+ if(chosen==='Evening'||chosen==='Formal')hour=hour<5?hour:Math.max(hour,20)
+ const [rise,set]=auto?.sun?.map(m=>m/60)||[6.5,18]
+ const phase=hour<rise-.75||hour>=set+1.25?'night':hour<rise+.9?'dawn':hour>=set-1?'dusk':'day'
+ const seen=byHandWeather?{Rain:'rain',Warm:'clear',Cool:'overcast'}[ctx.weather]||'':auto?.sky?skyOf(auto.sky[Math.floor(hour)%24]):ctx.weather==='Rain'?'rain':''
+ // An open sky shows the hour itself. A closed one keeps its weather and only gets darker.
+ const kind=seaShut.has(seen)?seen:phase!=='day'?phase:seen||'day'
+ const extras=plan?planScenes[plan.what]||[]:handScenes[chosen]||[]
+ return {kind,phase,extras,wind:!byHandWeather&&auto?.wind?.[Math.floor(hour)%24]>=22,night:kind==='night'||phase==='night'}
+}
+// The top of every page takes its tint from the same sky.
+function setAir(){const {kind,night}=seaScene();Object.assign(document.documentElement.dataset,{sky:night?'night':kind})}
+const seaKind=now=>seaScene(now).kind
 function seaSky(kind){
  return seaSkies[kind]??=new Promise((resolve,reject)=>{
   const img=new Image()
   img.onload=()=>resolve(img)
-  img.onerror=()=>{delete seaSkies[kind];reject(Error('No sky'))}
+  // Offline before this sky was ever seen: the plain day one is always on the phone.
+  img.onerror=()=>{delete seaSkies[kind];if(kind==='day')reject(Error('No sky'));else seaSky('day').then(resolve,reject)}
   img.src='/sea-'+kind+'.webp'
  })
 }
@@ -50,7 +85,7 @@ async function floatBottle(img){
  if(!art?.matches(seaHeroes)||seaLive.has(art))return
  const id=img.dataset.id,key=toneKey(id)
  try{
-  const [cut]=await Promise.all([seaCut(img,key),seaSky(seaKind())])
+  const scene=seaScene(new Date(),plainSea(art)),[cut]=await Promise.all([seaCut(img,key),seaSky(scene.kind),seaProps(scene)])
   if(cut&&img.isConnected&&toneKey(id)===key)await startSea(art,id,cut,true)
  }catch{/* The studio light stays. */}
 }
@@ -62,8 +97,8 @@ function wakeSea(arrive=false){
  }
 }
 async function startSea(art,id,cut,fresh,arrive=fresh){
- const kind=seaKind(),known=seaSkies[kind+'!']
- const sky=known||await seaSky(kind)
+ const set=seaScene(new Date(),plainSea(art)),{kind}=set,known=seaSkies[kind+'!'],ready=seaPropsNow(set)
+ const sky=known||await seaSky(kind),props=ready||await seaProps(set)
  seaSkies[kind+'!']=sky
  if(!art.isConnected||seaLive.has(art))return
  const water=document.createElement('canvas'),bottle=document.createElement('canvas')
@@ -72,14 +107,29 @@ async function startSea(art,id,cut,fresh,arrive=fresh){
  bottle.getContext('2d').drawImage(cut.photo,0,0)
  for(const c of [water,bottle])c.setAttribute('aria-hidden','true')
  art.append(water,bottle)
- const scene={art,id,kind,sky,cut,water,bottle,born:performance.now(),arrive:arrive&&!calmMotion(),drops:[]}
+ const scene={...set,art,id,props,sky,cut,water,bottle,born:performance.now(),arrive:arrive&&!calmMotion(),drops:[]}
  seaLive.set(art,scene)
  drawSea(scene,performance.now())
  art.classList.add('sea')
+ // Words over a dark sky turn white, also in light mode. Not over the plain day sky that
+ // stands in for one that couldn't load.
+ const dark=seaShut.has(kind)&&set.phase==='night'||(kind==='night'||kind==='storm')&&sky.src.includes(kind)
+ const frame=art.closest('#rotation,.portrait,.leadPick,.tasteLead');if(frame)frame.dataset.night=dark
  if(fresh&&!calmMotion())for(const c of [water,bottle])c.animate([{opacity:0},{opacity:1}],{duration:c===water?700:260,easing:'ease-out'})
  if(!seaTimer)seaTimer=requestAnimationFrame(seaTick)
 }
-let seaTimer=0,seaLast=0
+// The weather turns, evening comes and plans end while the app is open. The new picture
+// fades in over the old one.
+function refreshSea(){
+ setAir()
+ for(const [art,s] of [...seaLive]){
+  const next=seaScene(new Date(),plainSea(art)),key=x=>[x.kind,x.phase,x.wind,...x.extras].join()
+  if(key(next)===key(s))continue
+  seaLive.delete(art)
+  startSea(art,s.id,s.cut,true,false).then(()=>setTimeout(()=>{s.water.remove();s.bottle.remove()},800)).catch(()=>{})
+ }
+}
+let seaTimer=0,seaLast=0,seaChecked=0
 function seaTick(now){
  seaTimer=0
  for(const [art] of seaLive)if(!art.isConnected)seaLive.delete(art)
@@ -88,6 +138,7 @@ function seaTick(now){
  if(now-seaLast<30)return
  seaLast=now
  const covered=document.hidden||document.querySelector('dialog.page[open]')
+ if(!covered&&now-seaChecked>20000){seaChecked=now;refreshSea()}
  for(const s of seaLive.values()){
   const r=s.art.getBoundingClientRect(),width=s.art.clientWidth
   if(covered||r.bottom<0||r.top>innerHeight)continue
@@ -98,7 +149,7 @@ function seaTick(now){
  }
 }
 function drawSea(s,now){
- const {art,water,bottle,cut,sky,kind}=s,W=art.clientWidth,H=art.clientHeight
+ const {art,water,bottle,cut,sky,kind,phase,wind}=s,W=art.clientWidth,H=art.clientHeight
  if(!W||!H)return
  const dark=document.documentElement.dataset.theme==='Dark',still=calmMotion(),t=still?0:now/1000
  const scale=Math.min(2,devicePixelRatio||1),pw=Math.round(W*scale),ph=Math.round(H*scale)
@@ -112,27 +163,36 @@ function drawSea(s,now){
  const age=(now-s.born)/1000,lift=still?0:(s.arrive?26*Math.exp(-5.2*age)*Math.cos(3.4*age):0)+.7*(1+Math.sin(t*.9))
  Object.assign(bottle.style,{left:bx+'px',top:by+'px',width:bw+'px',height:bh+'px',transform:`translate3d(0,${-lift.toFixed(2)}px,0)`})
  // The horizon stays behind the lower half of the bottle.
- const horizon=foot-H*.2,half=sky.height/2,down=Math.max((H-horizon)/half,horizon/half,(W+16)/sky.width),wide=sky.width*down,left=(W-wide)/2
+ const horizon=foot-H*.2,rough=wind||kind==='storm'?2:1,half=sky.height/2,down=Math.max((H-horizon)/half,horizon/half,(W+16)/sky.width),wide=sky.width*down,left=(W-wide)/2
  g.drawImage(sky,0,half-horizon/down,sky.width,horizon/down,left,0,wide,horizon)
+ const at={g,s,W,H,horizon,foot,scale,t,still,dark,now,sway:(d,k)=>still?Math.sin(d*.5)*d*.02:(Math.sin(d*.42-t*2.3)+.55*Math.sin(d*.19+t*1.5))*Math.min(k,.25+d*.05)}
  // Water in thin strips. Each slides sideways a little, more the closer it is.
  for(let y=horizon;y<H;){
-  const near=(y-horizon)/(H-horizon),step=1.5+near*2.5,sway=still?0:(Math.sin(y*.55-t*1.7)+.6*Math.sin(y*.23+t*1.1))*near*2.2
+  const near=(y-horizon)/(H-horizon),step=1.5+near*2.5,sway=still?0:(Math.sin(y*.55-t*1.7*rough)+.6*Math.sin(y*.23+t*1.1*rough))*near*2.2*rough
   g.drawImage(sky,0,half+(y-horizon)/down,sky.width,step/down,left+sway,y,wide,step+.6)
   y+=step
  }
+ if(kind==='fog')mistOver(at,.5)
+ seaShore(at,false)
  const tone=tones.get(toneKey(s.id))
  if(tone){
   // The bottle's own color, as light in the air around it.
   const glow=g.createRadialGradient(W/2,by+bh*.55,0,W/2,by+bh*.55,Math.max(W,H)*.62)
-  glow.addColorStop(0,`hsla(${tone.hue},${tone.saturation}%,${dark?62:80}%,${dark?.34:.42})`);glow.addColorStop(1,`hsla(${tone.hue},${tone.saturation}%,70%,0)`)
+  // A real sky has colors of its own, so there it stays a hint.
+  const hint=kind==='day'?1:s.night?.3:.42
+  glow.addColorStop(0,`hsla(${tone.hue},${tone.saturation}%,${dark?62:80}%,${(dark?.34:.42)*hint})`);glow.addColorStop(1,`hsla(${tone.hue},${tone.saturation}%,70%,0)`)
   g.fillStyle=glow;g.fillRect(0,0,W,H)
  }
- if(dark){
+ // Night falls on closed skies too, and dark mode turns every picture down.
+ const grade=seaShut.has(kind)&&phase!=='day'?phase==='night'?['#1d2838','#3a485c']:['#6d7289','#a99fae']:dark?{day:['#4a5b6e','#8294a6'],clear:['#5d6f84','#93a4b4'],clouds:['#5b6b7e','#8f9dac'],fog:['#4d5864','#7f8a95'],snow:['#4c5a6a','#8794a3'],overcast:['#4c5764','#828d99'],rain:['#5a6675','#8d99a6'],storm:['#7d8792','#a3abb4'],dusk:['#7d7a90','#c9b9bf'],dawn:['#7c7c8c','#bdb0ab'],night:['#c3cbd6','#dfe4ea']}[kind]:null
+ if(grade){
   g.globalCompositeOperation='multiply'
-  const night=g.createLinearGradient(0,0,0,H),[a,b]={day:['#4a5b6e','#8294a6'],rain:['#5a6675','#8d99a6'],dusk:['#7d7a90','#c9b9bf']}[kind]
+  const night=g.createLinearGradient(0,0,0,H),[a,b]=grade
   night.addColorStop(0,a);night.addColorStop(Math.min(.95,horizon/H),b);night.addColorStop(1,a)
   g.fillStyle=night;g.fillRect(0,0,W,H);g.globalCompositeOperation='source-over'
  }
+ // Lights are lit after dark falls, so nothing dims them.
+ seaShore(at,true)
  // The shadow where glass meets water, then the bottle upside down, broken up by the ripples.
  const cx=bx+bw*(cut.box.left+cut.box.right)/2,rw=bw*(cut.box.right-cut.box.left)/2
  g.save();g.translate(cx,foot);g.scale(1,.1);const shade=g.createRadialGradient(0,0,rw*.3,0,0,rw*1.25)
@@ -157,15 +217,19 @@ function drawSea(s,now){
   l.globalCompositeOperation='destination-in';l.fillStyle=fade;l.fillRect(0,0,lw,lh)
   g.drawImage(layer,bx-8,foot,lw,lh)
  }
- if(kind==='rain'&&!still)rainOver(g,s,W,H,now,dark)
+ seaFront(at)
+ if(kind==='storm')lightning(at)
+ if((kind==='rain'||kind==='storm')&&!still)rainOver(g,s,W,H,now,dark||s.night,wind||kind==='storm')
+ if(kind==='snow')snowOver(at)
 }
-// Fine rain, blurred by its own speed like in a photo.
-function rainOver(g,s,W,H,now,dark){
- if(!s.drops.length)for(let i=0;i<46;i++)s.drops.push([Math.random(),Math.random(),.5+Math.random()*.5])
+// Fine rain, blurred by its own speed like in a photo. Wind leans on it.
+function rainOver(g,s,W,H,now,dark,hard){
+ if(!s.drops.length)for(let i=0;i<(hard?78:46);i++)s.drops.push([Math.random(),Math.random(),.5+Math.random()*.5])
+ const lean=hard?.28:.05
  g.lineCap='round'
  for(const [x,y,near] of s.drops){
-  const fall=(y+now/1000*(.9+near*.8))%1.2-.1,length=9+near*17
+  const fall=(y+now/1000*(.9+near*.8))%1.2-.1,length=9+near*17,left=((x-fall*lean*H/W)%1+1)%1*W
   g.strokeStyle=`rgba(${dark?'210,224,238':'255,255,255'},${(dark?.16:.4)*near})`;g.lineWidth=.5+near*.5
-  g.beginPath();g.moveTo(x*W,fall*H);g.lineTo(x*W-length*.05,fall*H+length);g.stroke()
+  g.beginPath();g.moveTo(left,fall*H);g.lineTo(left-length*lean,fall*H+length);g.stroke()
  }
 }

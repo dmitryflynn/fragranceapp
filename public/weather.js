@@ -15,6 +15,7 @@ function weatherPlace(){
  return saved?.tz===zone()&&Array.isArray(saved.place)?saved.place:null
 }
 const rememberPlace=place=>local.put('weatherPlace',place?JSON.stringify({place,tz:zone()}):'')
+const hoursOf=list=>Array.isArray(list)&&list.length>=23&&list.every(Number.isFinite)
 const autoWeather=()=>weatherNow?.day===localDay()?weatherNow:null
 // What today is like. Picking the blank "Weather" option by hand also counts as a choice.
 function todayContext(){
@@ -36,7 +37,9 @@ const skyIcon=(name,size=18)=>`<svg width=${size} height=${size} viewBox="0 0 24
 function contextPicker(){
  const ctx=todayContext(),auto=autoWeather(),chosen=weatherKinds.includes(ctx.weather)?ctx.weather:''
  const mild=!byHand()&&auto?.kind==='Any',local=!byHand()&&auto
- const look=chosen?[chosen,(local?degrees(auto.high)+' ':'')+chosen]:mild?['Any',degrees(auto.high)+' Mild']:canLocate()&&!weatherPlace()?['place','Local weather']:['Any','Weather']
+ // Snow, fog and storms say so. They change the picture behind the bottle too.
+ const now=local?.sky&&{snow:'Snow',fog:'Fog',storm:'Storm'}[skyOf(local.sky[new Date().getHours()])]
+ const look=now?[now==='Snow'?'Cool':now==='Storm'?'Rain':'Any',degrees(auto.high)+' '+now]:chosen?[chosen,(local?degrees(auto.high)+' ':'')+chosen]:mild?['Any',degrees(auto.high)+' Mild']:canLocate()&&!weatherPlace()?['place','Local weather']:['Any','Weather']
  // A plan from their calendar says what it is, like "Dinner at 7 PM".
  const plan=occasionByHand()?null:planAhead(),occasion=plan?planLabel(plan):occasionFit[ctx.occasion]?ctx.occasion:''
  return `<div class="duo conditions"><button type=button data-set="${!!(chosen||mild)}" aria-label="Weather, ${look[1]}" onclick="openWeather()">${skyIcon(look[0])}<span>${look[1]}</span></button><button type=button data-set="${!!occasion}" aria-label="Occasion, ${occasion||'not set'}" onclick="openOccasion()"><span>${occasion||'Occasion'}</span></button></div>`
@@ -86,10 +89,10 @@ async function loadWeather(now=false){
  try{
   const r=await fetch('/api/weather',{method:'POST',headers:apiHeaders,body:JSON.stringify({place}),signal:AbortSignal.timeout(8000)})
   if(!r.ok)throw Error()
-  const {kind,high}=await r.json()
+  const {kind,high,sky,wind,sun}=await r.json()
   // Turned off while it was loading.
   if(!weatherPlace()||!Number.isFinite(high))return false
-  weatherNow={day,kind,high};local.put('weather',JSON.stringify(weatherNow))
+  weatherNow={day,kind,high,...(hoursOf(sky)?{sky}:{}),...(hoursOf(wind)?{wind}:{}),...(Array.isArray(sun)&&sun.length===2&&sun.every(Number.isFinite)?{sun}:{})};local.put('weather',JSON.stringify(weatherNow))
  }catch{return false}
  // Leave the card alone if someone is already browsing other picks.
  if(!rotationIndex&&!document.querySelector('dialog[open]:not(.skySheet)'))updateRotation()

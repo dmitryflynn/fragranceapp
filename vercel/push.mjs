@@ -29,14 +29,19 @@ export function localTime(at,tz){
  const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',weekday:'short'}).formatToParts(at).map(x=>[x.type,x.value]))
  return {hour:Number(p.hour),day:p.year+'-'+p.month+'-'+p.day,weekday:p.weekday}
 }
-// Today's high and chance of rain for a rounded place. Any trouble means no weather.
+// Today's high, chance of rain and hourly sky for a rounded place. Any trouble means no weather.
 export async function forecast([lat,lon],get=fetch){
  try{
-  const r=await get('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&daily=temperature_2m_max,precipitation_probability_max&temperature_unit=fahrenheit&timezone=auto&forecast_days=1',{redirect:'error',signal:AbortSignal.timeout(5000)})
+  const r=await get('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&daily=temperature_2m_max,precipitation_probability_max,sunrise,sunset&hourly=weather_code,wind_speed_10m&wind_speed_unit=mph&temperature_unit=fahrenheit&timezone=auto&forecast_days=1',{redirect:'error',signal:AbortSignal.timeout(5000)})
   if(!r.ok)return null
-  const {daily}=await r.json(),high=daily?.temperature_2m_max?.[0],rain=daily?.precipitation_probability_max?.[0]
+  const {daily,hourly}=await r.json(),high=daily?.temperature_2m_max?.[0],rain=daily?.precipitation_probability_max?.[0]
   if(!Number.isFinite(high))return null
-  return {high,kind:rain>=60?'Rain':high>=TEMPERATE.hot?'Warm':high<=TEMPERATE.cold?'Cool':'Any'}
+  const kind=rain>=60?'Rain':high>=TEMPERATE.hot?'Warm':high<=TEMPERATE.cold?'Cool':'Any'
+  // Hour by hour, for the sky behind the bottle. The day still has a kind without it.
+  const day=list=>Array.isArray(list)&&list.length>=23?list.slice(0,24).map(n=>Number.isFinite(n)?Math.round(n):-1):null
+  const minute=s=>{const m=/T(\d\d):(\d\d)/.exec(s||'');return m?m[1]*60+Number(m[2]):null}
+  const sky=day(hourly?.weather_code),wind=day(hourly?.wind_speed_10m),sun=[minute(daily.sunrise?.[0]),minute(daily.sunset?.[0])]
+  return {high,kind,...(sky?{sky}:{}),...(wind?{wind}:{}),...(sun.every(m=>m!==null)&&sun[0]<sun[1]?{sun}:{})}
  }catch{return null}
 }
 // Which notification, if any, this person gets at this hour.

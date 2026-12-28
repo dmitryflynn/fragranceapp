@@ -6,7 +6,7 @@ const tones=new Map(),toneKey=id=>id+'.'+(revisions[id]||0)
 const toneVars=t=>t?[['--wash','hsl('+t.hue+' '+t.saturation+'% 92%)'],['--halo','hsl('+t.hue+' '+t.saturation+'% 82%)'],['--ink-wash','hsl('+t.hue+' 24% 15%)']]:[]
 const toneStyle=id=>{const v=toneVars(tones.get(toneKey(id)));return v.length?` style="${v.map(x=>x.join(':')).join(';')}"`:''}
 function bottleImage(id,row,hero=false){
- const w=detail===id?768:page==='Discover'||page==='Add'?128:384
+ const w=detail===id?768:page==='Add'||page==='Discover'&&!onLanding()?128:384
  const alt=esc(row[1]+' '+row[0])
  // The color found the first time is on the bottle before its photo even loads.
  return `<div class="art bottle"${toneStyle(id)}><img src="/bottle/${id}/${w}?v=${revisions[id]||0}" data-id="${id}" decoding="async" loading="${hero||w===768?'eager':'lazy'}" fetchpriority="${hero?'high':'auto'}" alt="${alt}" referrerpolicy="no-referrer" onerror="retryPhoto(this)" onload="revealBottle(this)"><b aria-hidden="true">${esc(row[1].slice(0,1))}</b></div>`
@@ -180,13 +180,20 @@ function cutOut(img,current=()=>true,most=512){
 async function cutBottle(img,art){
  const src=img.currentSrc
  const current=()=>img.isConnected&&img.parentElement===art&&img.currentSrc===src
- const result=await cutOut(img,current)
+ const tile=!!img.closest('.tileImage'),result=await cutOut(img,current,tile?420:512)
  if(!result)return
  try{
   if(!current())return
   const canvas=document.createElement('canvas')
   canvas.width=result.width;canvas.height=result.height
-  canvas.getContext('2d').drawImage(result,0,0)
+  const g=canvas.getContext('2d',{willReadFrequently:true});g.drawImage(result,0,0)
+  if(tile){
+   // Trimmed to the bottle itself, so every bottle on a page stands on the same line.
+   const {width:w,height:h}=canvas,box=bottleBounds(g.getImageData(0,0,w,h).data,w,h)
+   if(!box)return
+   const x=Math.floor(box.left*w),y=Math.floor(box.top*h),cw=Math.ceil(box.right*w)-x,ch=Math.ceil(box.bottom*h)-y
+   canvas.width=cw;canvas.height=ch;g.drawImage(result,-x,-y)
+  }
   canvas.setAttribute('aria-hidden','true')
   art.querySelector('canvas')?.remove()
   art.append(canvas);art.classList.add('cut')
@@ -196,7 +203,7 @@ function revealBottle(img){
  const art=img.parentElement
  if(!art)return
  art.classList.add('ready')
- if(img.closest('.house'))cutBottle(img,art)
+ if(img.closest('.house,.tileImage'))cutBottle(img,art)
  else if(!img.closest('dialog'))floatBottle(img)
  const surface=img.closest('.campaign,.portrait,.tileImage,.wearPhoto'),id=img.dataset.id,key=toneKey(id)
  // Keep cross-origin fallback images visible even when their pixels aren't readable.

@@ -45,8 +45,14 @@ function discoverHouses(){
  const liked=ratedIds().filter(id=>state['rating'+id]>=4&&map[id]).map(id=>map[id][1])
  return [...new Set([...(state.houses||[]),...liked,...familiarScents.map(x=>x[2])])].filter(name=>markSource(name)).slice(0,9)
 }
+// The first pick gets the page to itself, on the water. The rest follow in a row.
+function leadPick(id,why=''){
+ const r=map[id]
+ return `<section class=leadPick>${wearPhoto(id)}${heart(id)}<button class=leadName onclick="openItem('${id}')">${brandRef(r[1])}${scentTitle(r[0],r[1])}<p>${esc([why,...r[7].slice(0,2)].filter((x,i,all)=>x&&!all.slice(0,i).some(y=>y.includes(x))).join(' · '))}</p></button></section>`
+}
 function landingPicks(d){
- return `<h2 class=section>${d.personal?'Picks for you':'Good places to start'}</h2><div class="grid rail">${d.picks.filter(id=>map[id]).map(id=>card(id,false,d.why[id])).join('')}</div>
+ const [lead,...rest]=d.picks.filter(id=>map[id])
+ return `<h2 class=section>${d.personal?'Picks for you':'Good places to start'}</h2>${lead?leadPick(lead,d.why[lead]):''}<div class="grid rail">${rest.map(id=>card(id,false,d.why[id])).join('')}</div>
  ${d.personal?'':'<button class="chip wide" onclick="rateKnown()">Rate scents you know</button>'}`
 }
 function landingNotes(notes){
