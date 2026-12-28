@@ -14,7 +14,7 @@
 <meta name=twitter:card content=summary_large_image>
 <link rel=icon href=/icon.svg>
 <link rel=preload href=/site/media/dm.woff2 as=font type=font/woff2 crossorigin>
-<link rel=preload href=/site/media/s000.webp?v=7 as=image fetchpriority=high>
+<link rel=preload href=/site/media/s000.webp?v=8 as=image fetchpriority=high>
 <script>
 // The installed app and friend links belong to the app, not to this page.
 if(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||location.hash.startsWith('#friend='))location.replace('/app'+location.search+location.hash)
@@ -39,7 +39,7 @@ nav a:not(.pill){font-size:16px;font-weight:500}
 nav .pill{min-height:42px;padding:0 20px;font-size:16px}
 /* ---------- One long shot. The page is tall, the picture stays put, and scrolling moves time. ---------- */
 #story{position:relative;height:1450svh}
-.stage{position:sticky;top:0;height:100vh;height:100lvh;overflow:clip;background:#f3f5f8 url(/site/media/s000.webp?v=7) 50% 100%/cover}
+.stage{position:sticky;top:0;height:100vh;height:100lvh;overflow:clip;background:#f3f5f8 url(/site/media/s000.webp?v=8) 50% 100%/cover}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;visibility:hidden}
 .say{position:absolute;display:grid;gap:18px;opacity:0;visibility:hidden;will-change:transform,opacity}
 .say p{font-size:clamp(19px,1.5vw,24px);color:#28343b;max-width:26ch;text-wrap:pretty}
@@ -116,7 +116,7 @@ if(document.documentElement.dataset.in!==undefined)for(const a of [$('#enter'),$
 // Nothing here is a film. The sky, the water, the phone, the cards and every bottle's place are worked out for the exact point the page is scrolled to,
 // so there are no steps between one moment and the next. Only the bottles turning around use pictures: one for every degree, melted into each other.
 // Time runs from 0 to END beats as you scroll. See SITE.md.
-const END=28,V='?v=7',$c=document.createElement.bind(document)
+const END=28,V='?v=8',$c=document.createElement.bind(document)
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,touch=matchMedia('(pointer: coarse)').matches,light=navigator.connection?.saveData===true
 const film=$('#film'),story=$('#story'),stage=$('.stage'),hint=$('#hint')
 const says=$$('.say').map(e=>({e,t:e.dataset.t.split(' ').map(Number),side:e.classList.contains('left')?-1:e.classList.contains('right')?1:0,w:-1}))
@@ -320,7 +320,7 @@ class Turn{
  to(angle,dt){
   const d=Math.abs(angle-this.now);this.rush=lerp(this.rush,Math.min(d,400)/(dt*60),.3);if(d>1e-4)this.way=angle>this.now?1:-1;this.now=angle;this.list=[];if(!this.head)return
   const G=this.groups.length,g=Math.floor((((angle%360)+360)%360)/this.head.gop),r=this.rush,n=this.near,want=r>9*n?3:r>2.6*n?2:r>1.2*n?1:0,gear=this.gear=want<this.gear&&r>[0,.9,1.7,6][this.gear]*n?this.gear:want
-  for(let i=0;i<[2,2,4,6][gear];i++)this.list.push(((g+i*this.way)%G+G)%G)
+  for(let i=0;i<[2,2,3,3][gear];i++)this.list.push(((g+i*this.way)%G+G)%G)
  }
  // The next group to unpack, leaving out what is already here or on its way.
  job(g){const q=this.groups[g],all=[];let size=0;for(let i=q.a;i<q.b;i++){const k=this.head.k[i],here=this.where.has(k)||this.sent.has(k);if(this.rank[k]<this.gear||here&&this.rank[k]<2)continue;all.push(i);if(!here)size=all.length}if(!size)return null;all.length=size;return {t:this,g,all,i:0}}
@@ -336,23 +336,27 @@ Turn.all=[]
 // One unpacking chip, shared by every bottle whose pictures have the same size. Starting a new one costs a stutter, so there are only two:
 // one for the shelf and one for whichever bottles have the stage.
 class Chip{
- constructor(room){this.room=room;this.slots=[];this.queue=[];this.now=null;this.mine=0;this.fails=0}
+ constructor(room){this.room=room;this.slots=[];this.queue=[];this.now=null;this.mine=0;this.fails=0;this.flow=3;this.credit=0;this.idle=0;this.open=false}
  ready(h){if(this.dec||this.fails>3)return;const mine=++this.mine
-  this.dec=new VideoDecoder({output:f=>{cost.made++;const n=Math.round(f.timestamp/1000),t=Turn.all[n/1000|0],k=n%1000;t.sent.delete(k);if(mine!==this.mine||t.where.has(k)||!t.list.length)return f.close();this.queue.push({f,t,k});dirty=true},error:()=>{if(mine!==this.mine)return;this.dec=null;this.now=null;for(const t of Turn.all)if(t.chip===this)t.sent.clear();if(++this.fails<4)setTimeout(()=>this.ready(h),200)}})
+  this.dec=new VideoDecoder({output:f=>{cost.made++;const n=Math.round(f.timestamp/1000),t=Turn.all[n/1000|0],k=n%1000;t.sent.delete(k);if(mine!==this.mine||t.where.has(k)||!t.list.length)return f.close();this.queue.push({f,t,k});dirty=true},error:()=>{if(mine!==this.mine)return;this.dec=null;this.now=null;this.open=false;for(const t of Turn.all)if(t.chip===this)t.sent.clear();if(++this.fails<4)setTimeout(()=>this.ready(h),200)}})
   this.dec.configure({codec:h.codec,codedWidth:h.w,codedHeight:h.h})
  }
- finish(){const {t,all,i}=this.now;this.now=null;this.dec.flush().then(()=>{for(const x of all.slice(0,i))t.sent.delete(t.head.k[x]);dirty=true}).catch(()=>{})}
+ // Making the chip hand over everything it holds stops it for a moment, so that only happens when there is nothing left to feed it.
+ // Every group starts fresh, so going from one to the next needs no stop.
+ empty(){this.now=null;this.open=false;this.idle=0;const L=[];for(const t of Turn.all)if(t.chip===this)for(const k of t.sent)L.push([t,k]);this.dec.flush().then(()=>{for(const [t,k] of L)t.sent.delete(k);dirty=true}).catch(()=>{})}
  // Unpacking many at once makes the graphics chip skip a beat, so it is fed a few pictures per turn, just ahead of what is needed.
- feed(on){
-  if(!this.dec||this.dec.state!=='configured')return;if(this.now&&(!on.includes(this.now.t)||!this.now.t.list.includes(this.now.g)))this.finish()
-  let sent=0,gear=0;for(const t of on){sent+=t.sent.size;gear=Math.max(gear,t.gear)}
-  let room=gear>1?4:3
-  while(room-->0&&sent<[12,10,8,5][gear]){
+ // flow is how many. It halves whenever the page runs late and creeps back up while it runs well, so a fast flick costs a little exactness and never smoothness.
+ feed(on,late){
+  if(!this.dec||this.dec.state!=='configured')return;if(this.now&&(!on.includes(this.now.t)||!this.now.t.list.includes(this.now.g)))this.now=null
+  this.flow=late?Math.max(.2,this.flow*.5):Math.min(4,this.flow+.06);this.credit=Math.min(this.credit+this.flow,Math.max(1,this.flow))
+  let sent=0,gear=0,fed=0;for(const t of on)gear=Math.max(gear,t.gear);for(const t of Turn.all)if(t.chip===this)sent+=t.sent.size
+  while(this.credit>=1&&sent<[12,10,8,5][gear]){
    if(!this.now)find:for(let i=0;i<6;i++)for(const t of on)if(i<t.list.length&&(this.now=t.job(t.list[i])))break find
    if(!this.now)break
-   const j=this.now,h=j.t.head,i=j.all[j.i];j.t.sent.add(h.k[i]);sent++;this.dec.decode(new EncodedVideoChunk({type:j.i?'delta':'key',timestamp:(j.t.id*1000+h.k[i])*1000,data:j.t.bytes.subarray(j.t.off[i],j.t.off[i+1])}));if(++j.i===j.all.length)this.finish()
+   const j=this.now,h=j.t.head,i=j.all[j.i];j.t.sent.add(h.k[i]);sent++;fed++;this.credit--;this.open=true;this.dec.decode(new EncodedVideoChunk({type:j.i?'delta':'key',timestamp:(j.t.id*1000+h.k[i])*1000,data:j.t.bytes.subarray(j.t.off[i],j.t.off[i+1])}));if(++j.i===j.all.length)this.now=null
   }
-  if(this.now||sent)dirty=true
+  this.idle=fed?0:this.idle+1;if(this.open&&(this.idle>7||this.idle>1&&!this.now))this.empty()
+  if(this.now||sent||this.open)dirty=true
  }
  // Put a few finished pictures on the graphics chip, the most needed first.
  take(most){
@@ -365,7 +369,7 @@ class Chip{
   else{let far=-1;for(const x of this.slots){const v=x.t.list.length?x.t.far(x.k):1e6;if(v>far){far=v;s=x}}s.t.where.delete(s.k)}
   s.t=t;s.k=k;t.where.set(k,s);fill(s.c,f)
  }
- forget(){this.mine++;if(this.dec&&this.dec.state!=='closed')this.dec.close();this.dec=null;this.now=null;for(const {f} of this.queue)f.close();this.queue=[];this.slots=[]}
+ forget(){this.mine++;this.open=false;if(this.dec&&this.dec.state!=='closed')this.dec.close();this.dec=null;this.now=null;for(const {f} of this.queue)f.close();this.queue=[];this.slots=[]}
 }
 const shelfChip=new Chip(touch?20:26),stageChip=new Chip(touch?40:52),chips=[stageChip,shelfChip],turns={all:new Turn('all',shelfChip,.6)};if(!touch){const c=new Chip(30);chips.push(c);turns.few=new Turn('few',c,.8)};for(const n of ['amber','rain','plum','moss','ember','rouge','solstice'])turns[n]=new Turn(n,stageChip,1)
 // From when to when each is needed, with a little warning.
@@ -452,7 +456,7 @@ if(gl){setup();size();open();document.fonts?.ready.then(()=>{wide=0;size()})
 let spotNow=0,speed=0,at=0,was=-1,last=0,shown=false
 function frame(now){
  requestAnimationFrame(frame);cost.turns++;if(now-last>25)cost.late++
- const dt=clamp((now-last)/1000,.001,.05);if(at!==was)pace(now-last);last=now
+ const dt=clamp((now-last)/1000,.001,.05),late=now-last>25&&now-last<2000;if(at!==was)pace(now-last);last=now
  const goal=clamp(scrollY/run)
  // The picture hangs from the scroll on a soft spring. It picks up speed gently and comes to rest without swinging or creeping,
  // so a clicky mouse wheel feels like one smooth pull. Worked out exactly, so it feels the same at any refresh rate.
@@ -466,7 +470,7 @@ function frame(now){
    dirty=false;const L=bottlesAt(at);cam=cameraAt(at)
    for(const n in turns){const N=NEED[n];let on=false;for(let i=0;i<N.length;i+=2)on||=at>=N[i]&&at<N[i+1];if(!on){turns[n].list=[];continue}
     const o=L.find(o=>o.by===n);turns[n].to(n==='all'||n==='few'?turnAll(at):o?o.turn-Math.atan2(cam.at[0]-o.p[0],-(cam.at[1]-o.p[1]))/rad:0,dt)}
-   for(const c of chips)c.feed(Object.values(turns).filter(t=>t.chip===c&&t.list.length));{let n=0;for(const c of chips.slice(1))n+=c.take(1);stageChip.take(n?1:2)}
+   for(const c of chips)c.feed(Object.values(turns).filter(t=>t.chip===c&&t.list.length),late);{let n=0;for(const c of chips.slice(1))n+=c.take(1);stageChip.take(n||late?1:2)}
    draw(at,now/1000);if(!shown){shown=true;film.style.visibility='visible'}
   }
  }
