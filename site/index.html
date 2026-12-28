@@ -207,12 +207,14 @@ function pace(ms){
  if(ease===1){ease=.7;wide=0;size()}else least=2
 }
 // Unpacking a whole group at once makes the graphics chip skip a beat, so it is fed a few pictures per turn, just ahead of the scroll.
-function tend(c){
+function tend(c,end){
  if(!head||!decoder||decoder.state!=='configured')return
  const g=Math.floor(c/head.gop),s=near(c),miss=s?Math.abs(s.k-c):99,list=[]
  // It takes a clear slowdown to go back to more pictures, so it doesn't flip between the two and unpack things twice.
- const calmer=[0,.8,1.6,8][gear],wanted=rush>12||miss>head.gop?3:rush>2.4||miss>4?2:rush>1.15?1:0,level=gear=wanted<gear&&rush>calmer?gear:wanted
- if(level>1)for(let i=0;i<(level>2?7:4);i++)list.push([g+i*way,level]);else{list.push([g,level],[g+way,level]);if(!touch)list.push([g-way,level])}
+ const calmer=[0,.8,1.6,8][gear],soon=Math.abs(end-c)<12
+ // Where it will come to rest is already known, so close to that every picture is worth having.
+ const wanted=rush>12||miss>head.gop?3:soon&&miss<9?0:rush>2.4||miss>4?2:rush>1.15?1:0,level=gear=wanted<gear&&!soon&&rush>calmer?gear:wanted
+ if(level>1)for(let i=0;i<(level>2?7:4);i++)list.push([g+i*way,level]);else{list.push([g,level],[g+way,level]);if(!touch&&rush<.3)list.push([g-way,level])}
  // Scrolled somewhere else meanwhile: drop what is no longer wanted. Every group starts fresh, so nothing breaks.
  if(job&&!list.some(x=>x[0]===job.g))finish()
  let room=miss>4?12:level>1?4:2
@@ -312,7 +314,7 @@ function frame(now){
  take(rush>5?5:touch?2:3)
  if(at===was&&!dirty&&focus===f0){if(!ready.length)return;dirty=true;return}
  if(at!==was)way=at>=was?1:-1
- const c=pictureAt(at);rush=lerp(rush,Math.abs(c-now16)/(dt*60),.4);now16=c;dirty=false;tend(c)
+ const c=pictureAt(at);rush=lerp(rush,Math.abs(c-now16)/(dt*60),.4);now16=c;dirty=false;tend(c,pictureAt(momentOf(goal)))
  const s=near(c)
  if(s)lay(s.k,s.c,focus>0?sharp.get(to):null,focus,at)
  if(s&&!shown){shown=true;film.style.visibility='visible'}
