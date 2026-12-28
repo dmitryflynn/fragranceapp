@@ -284,10 +284,10 @@ function texture(){const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.b
 function fill(t,from){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,from)}
 // A still picture, with smaller copies of itself so it stays clean at any size.
 async function picture(name,cut){
- const i=new Image;i.src='/site/media/'+name+'.webp'+V;await i.decode();if(!gl||gl.isContextLost())return
- if(cut)gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);const t=texture();fill(t,i);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false)
+ const r=await fetch('/site/media/'+name+'.webp'+V);if(!r.ok)throw 0;const i=await createImageBitmap(await r.blob(),{premultiplyAlpha:cut?'premultiply':'none',colorSpaceConversion:'none'});if(!gl||gl.isContextLost())return
+ const t=texture();fill(t,i)
  gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);const e=gl.getExtension('EXT_texture_filter_anisotropic');if(e)gl.texParameterf(gl.TEXTURE_2D,e.TEXTURE_MAX_ANISOTROPY_EXT,8)
- pics[name]={t,w:i.naturalWidth,h:i.naturalHeight};dirty=true;return pics[name]
+ pics[name]={t,w:i.width,h:i.height};i.close();dirty=true;return pics[name]
 }
 // ---------- Turning a bottle ----------
 // A full turn is 360 pictures in one compressed stream, unpacked by the chip that plays films. Color sits above, the cut-out shape below.
@@ -295,7 +295,7 @@ async function picture(name,cut){
 const cost={made:0,draws:0,turns:0,late:0}
 let dirty=true
 class Turn{
- constructor(name,room){this.name=name;this.room=room;this.slots=[];this.where=new Map();this.sent=new Set();this.ready=[];this.job=null;this.now=0;this.way=1;this.rush=0;this.gear=0;this.mine=0;this.still=null;this.asked=false}
+ constructor(name,chip,near){this.name=name;this.chip=chip;this.near=near;this.where=new Map();this.sent=new Set();this.now=0;this.way=1;this.rush=0;this.gear=0;this.list=[];this.still=null;this.asked=false;this.id=Turn.all.push(this)-1}
  around(d){return ((d%360)+540)%360-180}
  async load(){
   if(this.asked)return;this.asked=true
@@ -306,49 +306,65 @@ class Turn{
    const b=new Uint8Array(await r.arrayBuffer()),n=new DataView(b.buffer).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(b.subarray(4,4+n)))
    if(!(await VideoDecoder.isConfigSupported({codec:h.codec,codedWidth:h.w,codedHeight:h.h})).supported)return
    this.bytes=b.subarray(4+n);this.off=[0];for(const x of h.n)this.off.push(this.off.at(-1)+x);this.rank=[];this.groups=[]
-   h.k.forEach((k,i)=>{const first=k%h.gop===0;this.rank[k]=first?3:+h.r[i]?2:k%2?0:1;if(first)this.groups.push({a:i,b:0});this.groups.at(-1).b=i+1});this.head=h;dirty=true
+   h.k.forEach((k,i)=>{const first=k%h.gop===0;this.rank[k]=first?3:+h.r[i]?2:k%2?0:1;if(first)this.groups.push({a:i,b:0});this.groups.at(-1).b=i+1});this.head=h;this.chip.ready(h);dirty=true
   }catch{}
  }
- start(){
-  const mine=++this.mine;this.sent.clear();this.job=null
-  this.dec=new VideoDecoder({output:f=>{cost.made++;const k=Math.round(f.timestamp/1000);if(mine!==this.mine||this.where.has(k))return f.close();this.sent.delete(k);this.ready.push(f);dirty=true},error:()=>{if(mine===this.mine){this.dec=null;this.fails=(this.fails||0)+1}}})
-  this.dec.configure({codec:this.head.codec,codedWidth:this.head.w,codedHeight:this.head.h})
- }
- finish(){const mine=this.mine,done=this.job.all.slice(0,this.job.i);this.job=null;this.dec.flush().then(()=>{if(mine===this.mine){for(const i of done)this.sent.delete(this.head.k[i]);dirty=true}}).catch(()=>{})}
- // Off stage: hand everything back.
- rest(){if(!this.slots.length&&!this.dec)return;this.mine++;if(this.dec&&this.dec.state!=='closed')this.dec.close();this.dec=null;for(const f of this.ready)f.close();this.ready=[];for(const s of this.slots)gl.deleteTexture(s.c);this.slots=[];this.where.clear();this.sent.clear();this.job=null}
+ // Which angle is showing, and so which groups are worth having.
  to(angle,dt){
-  const d=Math.abs(angle-this.now);this.rush=lerp(this.rush,Math.min(d,400)/(dt*60),.3);if(d>1e-4)this.way=angle>this.now?1:-1;this.now=angle
-  if(!this.head||this.fails>3)return;if(!this.dec)this.start();if(this.dec.state!=='configured')return
-  const {head:h,where,sent,groups}=this,G=groups.length,g=Math.floor((((angle%360)+360)%360)/h.gop),r=this.rush,want=r>9?3:r>2.6?2:r>1.2?1:0,gear=this.gear=want<this.gear&&r>[0,.9,1.7,6][this.gear]?this.gear:want,L=[]
-  for(let i=0;i<[2,2,4,6][gear];i++)L.push(((g+i*this.way)%G+G)%G)
-  if(this.job&&!L.includes(this.job.g))this.finish()
-  let room=gear>1?4:3
-  while(room-->0&&sent.size<[14,10,8,4][gear]){
-   if(!this.job)for(const x of L){const q=groups[x],all=[];let size=0;for(let i=q.a;i<q.b;i++){const k=h.k[i],here=where.has(k)||sent.has(k);if(this.rank[k]<gear||here&&this.rank[k]<2)continue;all.push(i);if(!here)size=all.length}if(size){all.length=size;this.job={g:x,all,i:0};break}}
-   if(!this.job)break
-   const j=this.job,i=j.all[j.i];sent.add(h.k[i]);this.dec.decode(new EncodedVideoChunk({type:j.i?'delta':'key',timestamp:h.k[i]*1000,data:this.bytes.subarray(this.off[i],this.off[i+1])}));if(++j.i===j.all.length)this.finish()
-  }
-  const gap=f=>Math.abs(this.around(f.timestamp/1000-angle));this.ready.sort((a,b)=>gap(a)-gap(b))
-  for(let n=0;this.ready.length&&(n<(touch?2:3)||this.ready.length>20);n++){const f=this.ready.shift(),k=Math.round(f.timestamp/1000);if(!where.has(k))this.keep(k,f);f.close()}
-  if(this.job||sent.size||this.ready.length)dirty=true
+  const d=Math.abs(angle-this.now);this.rush=lerp(this.rush,Math.min(d,400)/(dt*60),.3);if(d>1e-4)this.way=angle>this.now?1:-1;this.now=angle;this.list=[];if(!this.head)return
+  const G=this.groups.length,g=Math.floor((((angle%360)+360)%360)/this.head.gop),r=this.rush,n=this.near,want=r>9*n?3:r>2.6*n?2:r>1.2*n?1:0,gear=this.gear=want<this.gear&&r>[0,.9,1.7,6][this.gear]*n?this.gear:want
+  for(let i=0;i<[2,2,4,6][gear];i++)this.list.push(((g+i*this.way)%G+G)%G)
  }
- keep(k,f){
-  let s;if(this.slots.length<this.room){s={k:-1,c:texture()};this.slots.push(s)}else{let far=-1;for(const x of this.slots){const d=this.around(x.k-this.now)*this.way,v=d<-1?1000-d:Math.abs(d);if(v>far){far=v;s=x}}this.where.delete(s.k)}
-  s.k=k;this.where.set(k,s);fill(s.c,f);dirty=true
- }
+ // The next group to unpack, leaving out what is already here or on its way.
+ job(g){const q=this.groups[g],all=[];let size=0;for(let i=q.a;i<q.b;i++){const k=this.head.k[i],here=this.where.has(k)||this.sent.has(k);if(this.rank[k]<this.gear||here&&this.rank[k]<2)continue;all.push(i);if(!here)size=all.length}if(!size)return null;all.length=size;return {t:this,g,all,i:0}}
+ far(k){const d=this.around(k-this.now)*this.way;return d<-1?1000-d:Math.abs(d)}
  // The two pictures on either side of an angle, and how much of the second.
  pair(angle){
   const p=((angle%360)+360)%360,i=Math.floor(p),a=this.where.get(i%360),b=this.where.get((i+1)%360);if(a&&b)return [a.c,b.c,p-i]
-  let best=null,far=1e9;for(const s of this.slots){const v=Math.abs(this.around(s.k-p));if(v<far){far=v;best=s}}
+  let best=null,far=1e9;for(const [k,s] of this.where){const v=Math.abs(this.around(k-p));if(v<far){far=v;best=s}}
   return best?[best.c,best.c,0]:this.still?[this.still.t,this.still.t,0]:null
  }
 }
-const KEEP=touch?26:30,turns={all:new Turn('all',touch?20:26)};for(const n of ['amber','rain','plum','moss','ember','rouge','solstice'])turns[n]=new Turn(n,KEEP)
+Turn.all=[]
+// One unpacking chip, shared by every bottle whose pictures have the same size. Starting a new one costs a stutter, so there are only two:
+// one for the shelf and one for whichever bottles have the stage.
+class Chip{
+ constructor(room){this.room=room;this.slots=[];this.queue=[];this.now=null;this.mine=0;this.fails=0}
+ ready(h){if(this.dec||this.fails>3)return;const mine=++this.mine
+  this.dec=new VideoDecoder({output:f=>{cost.made++;const n=Math.round(f.timestamp/1000),t=Turn.all[n/1000|0],k=n%1000;t.sent.delete(k);if(mine!==this.mine||t.where.has(k)||!t.list.length)return f.close();this.queue.push({f,t,k});dirty=true},error:()=>{if(mine!==this.mine)return;this.dec=null;this.now=null;for(const t of Turn.all)if(t.chip===this)t.sent.clear();if(++this.fails<4)setTimeout(()=>this.ready(h),200)}})
+  this.dec.configure({codec:h.codec,codedWidth:h.w,codedHeight:h.h})
+ }
+ finish(){const {t,all,i}=this.now;this.now=null;this.dec.flush().then(()=>{for(const x of all.slice(0,i))t.sent.delete(t.head.k[x]);dirty=true}).catch(()=>{})}
+ // Unpacking many at once makes the graphics chip skip a beat, so it is fed a few pictures per turn, just ahead of what is needed.
+ feed(on){
+  if(!this.dec||this.dec.state!=='configured')return;if(this.now&&(!on.includes(this.now.t)||!this.now.t.list.includes(this.now.g)))this.finish()
+  let sent=0,gear=0;for(const t of on){sent+=t.sent.size;gear=Math.max(gear,t.gear)}
+  let room=gear>1?4:3
+  while(room-->0&&sent<[12,10,8,5][gear]){
+   if(!this.now)find:for(let i=0;i<6;i++)for(const t of on)if(i<t.list.length&&(this.now=t.job(t.list[i])))break find
+   if(!this.now)break
+   const j=this.now,h=j.t.head,i=j.all[j.i];j.t.sent.add(h.k[i]);sent++;this.dec.decode(new EncodedVideoChunk({type:j.i?'delta':'key',timestamp:(j.t.id*1000+h.k[i])*1000,data:j.t.bytes.subarray(j.t.off[i],j.t.off[i+1])}));if(++j.i===j.all.length)this.finish()
+  }
+  if(this.now||sent)dirty=true
+ }
+ // Put a few finished pictures on the graphics chip, the most needed first.
+ take(most){
+  const q=this.queue;q.sort((a,b)=>a.t.far(a.k)-b.t.far(b.k));let n=0
+  while(q.length&&(n<most||q.length>18)){const {f,t,k}=q.shift();if(t.list.length&&!t.where.has(k)){this.keep(t,k,f);n++}f.close()}
+  if(q.length)dirty=true;return n
+ }
+ keep(t,k,f){
+  let s;if(this.slots.length<this.room){s={c:texture()};this.slots.push(s)}
+  else{let far=-1;for(const x of this.slots){const v=x.t.list.length?x.t.far(x.k):1e6;if(v>far){far=v;s=x}}s.t.where.delete(s.k)}
+  s.t=t;s.k=k;t.where.set(k,s);fill(s.c,f)
+ }
+ forget(){this.mine++;if(this.dec&&this.dec.state!=='closed')this.dec.close();this.dec=null;this.now=null;for(const {f} of this.queue)f.close();this.queue=[];this.slots=[]}
+}
+const shelfChip=new Chip(touch?20:26),stageChip=new Chip(touch?40:52),chips=[stageChip,shelfChip],turns={all:new Turn('all',shelfChip,.6)};for(const n of ['amber','rain','plum','moss','ember','rouge','solstice'])turns[n]=new Turn(n,stageChip,1)
 // From when to when each is needed, with a little warning.
 const NEED={all:[-1,8.15,24.2,29],amber:[-1,8.15,24.2,29],rain:[7.4,12.1],plum:[12.2,16.9],moss:[17.3,20],ember:[18.6,21.3],rouge:[19.8,22.6],solstice:[21.1,23.9]}
 // Where each bottle of the shelf sits in the shared picture, and how wide it is for its height.
-const TILE={0:[0,0,.1663,.496],2:[.1663,0,.1663,.496],5:[.3326,0,.1663,.496],7:[.4989,0,.1663,.496],9:[.6652,0,.1663,.496],11:[.8315,0,.1663,.496],1:[0,.496,.1663,.496],3:[.1663,.496,.1663,.496],6:[.3326,.496,.1663,.496],8:[.4989,.496,.1663,.496],10:[.6652,.496,.1663,.496]},WIDE={0:.8,1:.8,2:.8,3:.8,5:.8,6:.8,7:.8,8:.8,9:.8,10:.8,11:.8,amber:.8,rain:.8,plum:.8,moss:.8,ember:.8,rouge:.8,solstice:.8}
+const TILE={0:[0,0,.1663,.4955],2:[.1663,0,.1663,.4955],5:[.3325,0,.1663,.4955],7:[.4988,0,.1663,.4955],9:[.665,0,.1663,.4955],11:[.8313,0,.1663,.4955],1:[0,.4955,.1663,.4955],3:[.1663,.4955,.1663,.4955],6:[.3325,.4955,.1663,.4955],8:[.4988,.4955,.1663,.4955],10:[.665,.4955,.1663,.4955]},WIDE={0:.8,1:.8,2:.8,3:.8,5:.8,6:.8,7:.8,8:.8,9:.8,10:.8,11:.8,amber:.8,rain:.8,plum:.8,moss:.8,ember:.8,rouge:.8,solstice:.8}
 // ---------- Rain ----------
 const drops={n:230,at:[]};for(let i=0;i<drops.n;i++){const r=k=>{const x=Math.sin((i+1)*k)*43758.5453;return x-Math.floor(x)};drops.at.push([r(12.9)*9-4.5,r(78.2)*7-3.2,r(37.7)*5,.7+r(9.1)*.6])}
 function drawRain(sec,k){
@@ -421,7 +437,7 @@ async function open(){
 addEventListener('resize',size)
 if(gl){setup();size();open();document.fonts?.ready.then(()=>{wide=0;size()})
  // A phone that has been asleep can lose everything on the graphics chip. Start again.
- film.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false;for(const n in turns){turns[n].slots=[];turns[n].where.clear();turns[n].still=null;turns[n].asked=false;turns[n].head=null}pics={}})
+ film.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false;for(const c of chips)c.forget();for(const n in turns){turns[n].where.clear();turns[n].sent.clear();turns[n].still=null;turns[n].asked=false;turns[n].head=null}pics={}})
  film.addEventListener('webglcontextrestored',()=>{setup();size();open()})
 }else size()
 // ---------- Moving ----------
@@ -441,8 +457,9 @@ function frame(now){
   const alive=!calm&&(at>6.9&&at<12.8||!touch)
   if(at!==was||dirty||alive){
    dirty=false;const L=bottlesAt(at);cam=cameraAt(at)
-   for(const n in turns){const N=NEED[n];let on=false;for(let i=0;i<N.length;i+=2)on||=at>=N[i]&&at<N[i+1];if(!on){turns[n].rest();continue}
+   for(const n in turns){const N=NEED[n];let on=false;for(let i=0;i<N.length;i+=2)on||=at>=N[i]&&at<N[i+1];if(!on){turns[n].list=[];continue}
     const o=L.find(o=>o.by===n);turns[n].to(n==='all'?turnAll(at):o?o.turn-Math.atan2(cam.at[0]-o.p[0],-(cam.at[1]-o.p[1]))/rad:0,dt)}
+   for(const c of chips)c.feed(Object.values(turns).filter(t=>t.chip===c&&t.list.length));if(!shelfChip.take(1)||!touch)stageChip.take(2)
    draw(at,now/1000);if(!shown){shown=true;film.style.visibility='visible'}
   }
  }
