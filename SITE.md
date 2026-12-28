@@ -33,7 +33,7 @@ The page is very tall, the picture stays put, and scrolling moves time. The scri
 
 - Pictures load in passes, every thirty-second first and then the gaps, so it works within a moment and gets smoother as the rest arrive.
 - Only the ones near the current moment stay unpacked. All of them at once would take more than a gigabyte of memory.
-- When the scrolling stops, it always settles on one of the full quality pictures.
+- When the scrolling stops, the shot glides to the nearest moment in `REST` and a much sharper picture of that same moment fades in. Those are `h000.webp` to `h448.webp`, 3200 pixels wide, and they load only when needed.
 - The words live in the page, not in the pictures. Each `.say` has a `data-t` with four moments: starts to appear, fully there, starts to leave, gone.
 - `SPOT` says where the subject stands at each moment, so a tall window can crop around it.
 - People who ask their device for less motion or less data get every sixteenth picture and no trailing.
