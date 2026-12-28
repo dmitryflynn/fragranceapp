@@ -1,0 +1,92 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>KOLONE glide</title>
+<style>
+@font-face{font-family:DM;src:url(dm.woff2) format("woff2");font-weight:100 1000}
+*{box-sizing:border-box;margin:0}body{font:400 20px/1.45 DM,sans-serif;letter-spacing:-.015em;color:#101a20;background:#eef2f6;overflow-x:clip}
+#story{height:900vh;position:relative}.stage{position:sticky;top:0;height:100vh;height:100lvh;overflow:clip}
+.sky{position:absolute;inset:-3%;background-size:cover;background-position:50% 60%;will-change:transform,opacity}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+h1{position:absolute;left:0;right:0;text-align:center;font-weight:570;letter-spacing:-.05em;line-height:1;font-size:clamp(46px,7vw,120px);will-change:transform,opacity}
+.world{position:absolute;inset:0;perspective:1700px}
+.phone{position:absolute;left:50%;top:50%;width:var(--w);height:calc(var(--w)*2.05);margin:calc(var(--w)*-1.025) 0 0 calc(var(--w)*-.5);transform-style:preserve-3d;will-change:transform}
+.phone i{position:absolute;inset:0;border-radius:calc(var(--w)*.165);background:linear-gradient(100deg,#8d949c,#3c4148 12%,#22262b 50%,#4b5159 88%,#9aa1a9)}
+.phone .glass{position:absolute;inset:0;border-radius:calc(var(--w)*.165);background:#050607;box-shadow:inset 0 0 0 calc(var(--w)*.006) #5a6068,inset 0 0 0 calc(var(--w)*.011) #0b0d0f;overflow:hidden}
+.phone .in{position:absolute;inset:calc(var(--w)*.034);border-radius:calc(var(--w)*.135);overflow:hidden;background:#eef2f8}
+.phone .in img{position:absolute;left:0;top:0;width:100%;display:block}
+.isl{position:absolute;left:50%;top:calc(var(--w)*.062);width:calc(var(--w)*.29);height:calc(var(--w)*.083);margin-left:calc(var(--w)*-.145);border-radius:99px;background:#000}
+.shine{position:absolute;inset:0;background:linear-gradient(115deg,#fff0 38%,#ffffff2e 48%,#fff0 58%);background-size:300% 100%;mix-blend-mode:screen}
+pre{position:fixed;left:8px;bottom:8px;font:12px/1.35 monospace;background:#000b;color:#fff;padding:8px 10px;border-radius:10px;z-index:9}
+#b{right:auto;left:7vw;text-align:left;width:26vw}@media(max-aspect-ratio:1/1){#b{left:0;right:0;width:auto;text-align:center}}
+</style>
+<body><section id=story><div class=stage>
+<div class=sky id=day style="background-image:url(day.webp)"></div><div class=sky id=dusk style="background-image:url(dusk.webp);opacity:0"></div>
+<h1 id=a>Make them lean in.</h1><h1 id=b style=opacity:0>Your whole shelf.</h1><h1 id=c style="opacity:0;color:#fff">For tonight.</h1>
+<div class=world><div class=phone id=phone></div></div><canvas id=film></canvas></div></section><pre id=out></pre>
+<script>
+const $=s=>document.querySelector(s),clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ramp=(x,a,b)=>(x=clamp((x-a)/(b-a)),x*x*x*(x*(6*x-15)+10)),lerp=(a,b,t)=>a+(b-a)*t
+const phone=$('#phone');for(let i=6;i>0;i--){const e=document.createElement('i');e.style.transform=`translateZ(calc(var(--w)*${(-.0145*i).toFixed(4)}))`;phone.append(e)}
+phone.insertAdjacentHTML('beforeend','<div class=glass><div class=in><img src=shelf0.webp><div class=shine id=shine></div></div><div class=isl></div></div>')
+const film=$('#film'),stage=$('.stage'),story=$('#story'),gl=film.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false})
+// ---------- one bottle, any angle ----------
+const prog=gl.createProgram(),sh=(t,c)=>{const x=gl.createShader(t);gl.shaderSource(x,c);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(x);gl.attachShader(prog,x)}
+sh(gl.VERTEX_SHADER,`attribute vec2 p;uniform vec4 at;uniform vec2 win;uniform float tilt;varying vec2 u;void main(){u=p*.5+.5;vec2 q=p*at.zw*.5;float c=cos(tilt),s=sin(tilt);q=vec2(q.x*c-q.y*s,q.x*s+q.y*c);vec2 z=(at.xy+q)/win*2.-1.;gl_Position=vec4(z.x,-z.y,0.,1.);}`)
+// The file holds the color above and the cut-out mask below. Two neighbouring degrees melt into each other.
+sh(gl.FRAGMENT_SHADER,`precision highp float;varying vec2 u;uniform sampler2D a,b;uniform float m,mir,time,op;
+vec4 at_(sampler2D s,vec2 q){vec3 c=texture2D(s,vec2(q.x,clamp(q.y,.001,.999)*.5)).rgb;float k=texture2D(s,vec2(q.x,.5+clamp(q.y,.001,.999)*.5)).g;k=clamp((k-.02)/.96,0.,1.);return vec4(min(c,vec3(k)),k);}
+void main(){vec2 q=u;float o=op;if(mir>.5){float d=q.y;q.x+=(sin(q.y*70.+time*1.6)*.006+sin(q.y*31.-time*1.1)*.008)*(.25+d*1.6);q.y=1.-q.y+sin(q.x*9.+time)*.004;o*=.46*pow(1.-d,1.7);}
+vec4 c=mix(at_(a,q),at_(b,q),m);gl_FragColor=c*o;}`)
+gl.linkProgram(prog);gl.useProgram(prog);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.bindAttribLocation(prog,0,'p');const pl=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(pl);gl.vertexAttribPointer(pl,2,gl.FLOAT,false,0,0)
+const U={};for(const n of ['at','win','tilt','a','b','m','mir','time','op'])U[n]=gl.getUniformLocation(prog,n);gl.uniform1i(U.a,0);gl.uniform1i(U.b,1);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
+const S={made:0,late:0,turns:0,off:0},SLOTS=60,slots=[],where=new Map(),sent=new Set();let head,bytes,have=0,off=[],groups=[],rank=[],dec,ready=[],job=null,N=360,now=0,way=1,rush=0,gear=0
+const around=d=>((d%N)+N*1.5)%N-N/2 // shortest way round
+function tex(){const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);for(const [a,b] of [[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,a,b);return t}
+function keep(k,f){let s;if(slots.length<SLOTS){s={k:-1,c:tex()};slots.push(s)}else{let far=-1;for(const x of slots){const d=around(x.k-now)*way,v=d<-1?1000-d:Math.abs(d);if(v>far){far=v;s=x}}where.delete(s.k)}s.k=k;where.set(k,s);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,s.c);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,f)}
+function finish(){const done=job.all.slice(0,job.i);job=null;dec.flush().then(()=>{for(const i of done)sent.delete(head.k[i])}).catch(()=>{})}
+function feed(){
+ if(!head||dec.state!=='configured')return
+ const G=groups.length,g=Math.floor((((now%N)+N)%N)/head.gop),w=rush>10?3:rush>3?2:rush>1.3?1:0;gear=w<gear&&rush>[0,.9,1.8,6][gear]?gear:w
+ const L=[];for(let i=0;i<[2,2,4,7][gear];i++)L.push((g+i*way+G*9)%G);if(rush<.4)L.push((g-way+G)%G)
+ if(job&&!L.includes(job.g))finish()
+ let room=gear>1?4:3
+ while(room-->0&&sent.size<[16,12,8,4][gear]){
+  if(!job)for(const x of L){const q=groups[x];if(off[q.b]>have)continue;const all=[];let size=0;for(let i=q.a;i<q.b;i++){const k=head.k[i],here=where.has(k)||sent.has(k);if(rank[k]<gear||here&&rank[k]<2)continue;all.push(i);if(!here)size=all.length}if(size){all.length=size;job={g:x,all,i:0};break}}
+  if(!job)break
+  const i=job.all[job.i];sent.add(head.k[i]);dec.decode(new EncodedVideoChunk({type:job.i?'delta':'key',timestamp:head.k[i]*1000,data:bytes.subarray(off[i],off[i+1])}));if(++job.i===job.all.length)finish()
+ }
+ for(let n=0;ready.length&&n<3;n++){ready.sort((a,b)=>Math.abs(around(a.timestamp/1000-now))-Math.abs(around(b.timestamp/1000-now)));const f=ready.shift(),k=Math.round(f.timestamp/1000);if(!where.has(k))keep(k,f);f.close()}
+}
+(async()=>{
+ const r=await fetch('amber.bin'),b=new Uint8Array(await r.arrayBuffer()),n=new DataView(b.buffer).getUint32(0,true);const h=JSON.parse(new TextDecoder().decode(b.subarray(4,4+n)));bytes=b.subarray(4+n);have=bytes.length;off=[0];for(const x of h.n)off.push(off.at(-1)+x);N=h.t.length
+ h.k.forEach((k,i)=>{const f=k%h.gop===0;rank[k]=f?3:+h.r[i]?2:k%2?0:1;if(f)groups.push({a:i,b:0});groups.at(-1).b=i+1});head=h
+ dec=new VideoDecoder({output(f){S.made++;sent.delete(Math.round(f.timestamp/1000));ready.push(f)},error(e){console.log(String(e))}});dec.configure({codec:h.codec,codedWidth:h.w,codedHeight:h.h})
+})()
+let W=1,H=1,D=1,run=1,vw=1,vh=1
+function size(){vw=stage.clientWidth;vh=stage.clientHeight;D=Math.min(devicePixelRatio||1,2);W=film.width=Math.round(vw*D);H=film.height=Math.round(vh*D);gl.viewport(0,0,W,H);run=story.offsetHeight-vh;phone.style.setProperty('--w',Math.min(vh*.365,vw*.60)+'px')}
+addEventListener('resize',size);size()
+function bottle(ang,x,y,h,tilt,op,time){
+ const p=((ang%N)+N)%N,i=Math.floor(p),j=(i+1)%N;let a=where.get(i),b=where.get(j),m=p-i
+ if(!a||!b){let best=null,d=1e9;for(const s of slots){const v=Math.abs(around(s.k-p));if(v<d){d=v;best=s}}if(!best)return;S.off=Math.max(S.off,d);a=b=best;m=0}
+ gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,b.c);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,a.c);gl.uniform1f(U.m,m);gl.uniform2f(U.win,vw,vh);gl.uniform1f(U.time,time)
+ const w=h*head.w/(head.h/2);return (mir,yy)=>{gl.uniform1f(U.mir,mir);gl.uniform1f(U.op,op);gl.uniform1f(U.tilt,mir?-tilt:tilt);gl.uniform4f(U.at,x,yy,w,h);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
+}
+let pos=0,vel=0,last=0
+function frame(t){
+ requestAnimationFrame(frame);const dt=clamp((t-last)/1000,.001,.05);if(t-last>25)S.late++;S.turns++;last=t
+ const goal=clamp(scrollY/run),k=9.5,x=pos-goal,q=(vel+k*x)*dt,e=Math.exp(-k*dt);pos=goal+(x+q)*e;vel=(vel-k*q)*e
+ const s=pos,sec=t/1000
+ // ---- where everything is, all of it continuous ----
+ const night=ramp(s,.62,.76);$('#dusk').style.opacity=night;$('#day').style.transform=`translate3d(0,${(-s*2).toFixed(3)}%,0) `
+ const word=(el,i,j,m,n,y)=>{const w=ramp(s,i,j)*(1-ramp(s,m,n)),o=s>j;el.style.opacity=w.toFixed(4);el.style.transform=`translate3d(0,${(y*vh+(1-w)*(o?-60:60)).toFixed(2)}px,0)`}
+ word($('#a'),-1,-.9,.16,.24,.13);word($('#b'),.34,.42,.52,.58,vw>vh?.36:.11);word($('#c'),.70,.78,.98,1.2,.075)
+ const up=ramp(s,.18,.40),pw=Math.min(vh*.365,vw*.60),side=ramp(s,.60,.80),px=lerp(0,vw*(vw>vh?.16:0),side),py=lerp(vh*1.15,vh*.09,up)+Math.sin(sec*.9)*vh*.004,ry=lerp(-38,0,ramp(s,.2,.42))+lerp(0,-26,side)+Math.sin(sec*.6)*1.2,rx=lerp(18,2,up)
+ phone.style.transform=`translate3d(${px.toFixed(3)}px,${py.toFixed(3)}px,0) rotateX(${rx.toFixed(4)}deg) rotateY(${ry.toFixed(4)}deg) rotateZ(${(side*3).toFixed(4)}deg)`
+ $('#shine').style.backgroundPosition=(120-ry*3+s*60).toFixed(2)+'% 0'
+ // the bottle: big at first, into its place on the shelf, then out again beside the phone
+ const into=ramp(s,.36,.52),outt=ramp(s,.58,.80),big=Math.min(vh*.62,vw*.86);const cw=pw*.932;const cx=vw/2+cw*.262,cy=vh/2+py-pw*1.025+pw*.034+cw*1.788
+ const f=into*(1-outt);let bx=lerp(vw/2,cx,into),by=lerp(vh*.60,cy,into)-Math.sin(Math.PI*into)*vh*.10,bh=lerp(big,cw*.335,into);const tx=vw*(vw>vh?.33:.36),ty=vh*.56,th=Math.min(vh*.66,vw*.8);bx=lerp(bx,tx,outt);by=lerp(by,ty,outt)-Math.sin(Math.PI*outt)*vh*.06;bh=lerp(bh,th,outt);by+=Math.sin(sec*1.1)*vh*.005*(1-f)
+ const ang=-12+s*2.05*360*1.0+(outt>0?outt*200:0)+Math.sin(sec*.5)*3*(1-f),tilt=(Math.sin(Math.PI*into)*-.20+Math.sin(Math.PI*outt)*.24)
+ const nw=ang;rush=lerp(rush,Math.abs(nw-now)/(dt*60),.25);if(Math.abs(nw-now)>1e-4)way=nw>now?1:-1;now=nw;feed()
+ gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);if(head&&slots.length){const d=bottle(ang,bx,by,bh,tilt,1,sec);if(d){const free=1-Math.max(0,f)*1.0;if(free>.02){const g=bottle(ang,bx,by,bh,tilt,free,sec);g(1,by+bh*.955)}bottle(ang,bx,by,bh,tilt,1,sec)(0,by)}}
+}
+requestAnimationFrame(frame)
+let o={...S};setInterval(()=>{$('#out').textContent=`${S.turns-o.turns} a second, late ${S.late-o.late}, unpacked ${S.made-o.made}, off by ${S.off.toFixed(1)} degrees`;S.off=0;o={...S}},1000)
+</script>
