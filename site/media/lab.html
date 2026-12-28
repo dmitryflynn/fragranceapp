@@ -137,7 +137,8 @@ const LAST={4:[0,-1,0],6:[-1.12,-.35],3:[1.12,-.3],0:[-.62,.75],1:[2.15,.35],11:
 // Who comes out of the phone for a moment of its own: from when, until when, to which side. Then the four that follow each other.
 const VISIT={0:[8,11.1,1],6:[12.7,15.9,-1]},RELAY=[[3,17.7],[8,18.95],[11,20.2],[2,21.45]],RL=2.25
 // How far the whole shelf has turned. All of them share one set of pictures, so they share this too.
-const turnAll=T=>T<20?20*Math.min(T,4.6)+540*bump(T,4.9,8.1):360*bump(T,26.35,27.95)-300*(1-out(T,24.4,25.9,2.6))+30*Math.min(T-24.4,1.95)-58.5
+// One calm turn at a time: a faster spin would need more pictures than any screen can show between two moments, and would look like jumping.
+const turnAll=T=>T<20?20*Math.min(T,4.6)+300*bump(T,4.9,8.1):-150*(1-out(T,24.4,26.4,2.2))+30*Math.min(T-24.4,3.4)-102
 // While they whirl they are small, and a smaller set of pictures keeps a computer from stumbling. Standing still they get the large one.
 const shelfAt=T=>touch||T<4.85||T>27.2?'all':'few'
 // Everything standing or floating at one moment: which bottle, where its foot is, how big, how far turned and how far tipped.
@@ -154,9 +155,9 @@ function bottlesAt(T){
     const g=u*u*(3-2*u),an=(a0+n*g)*rad,r0=Math.max(.75,Math.hypot(x,y)),r=lerp(r0,1.75,bump(u,0,.5))*(1-bump(u,.6,1))+.08,S=lerp(1,.62,bump(u,.1,.6))*(1-.88*bump(u,.66,1)),z=lerp(h/2-.012,1.6,bump(u,0,.72))+.35*Math.sin(Math.PI*u)
     p=[r*Math.cos(an),r*Math.sin(an),z-h*S/2,S,20*Math.sin(Math.PI*u)*rad]
    }
-   L.push({j,p,shelf:j!==4,by:j===4?'amber':shelfAt(T),turn:j===4?38*Math.min(T,4.6)+540*u*u*(3-2*u):turnAll(T),show:1-bump(u,.93,.99)})
+   L.push({j,p,shelf:j!==4,by:j===4?'amber':shelfAt(T),turn:j===4?38*Math.min(T,4.6)+300*u*u*(3-2*u):turnAll(T),show:1-bump(u,.93,.99)})
   }else if(VISIT[j]&&T>=VISIT[j][0]&&T<VISIT[j][1]+.9){
-   const [f0,q,side]=VISIT[j],e=out(T,f0,f0+1.25,3)*(1-bump(T,q,q+.88)),S=lerp(.7/h,1.72/h,e),f=clamp((T-f0)/(q+.88-f0)),yaw=-720*side*(f+.05*Math.sin(TAU*f))
+   const [f0,q,side]=VISIT[j],e=out(T,f0,f0+1.25,3)*(1-bump(T,q,q+.88)),S=lerp(.7/h,1.72/h,e),f=clamp((T-f0)/(q+.88-f0)),yaw=-360*side*(f+.05*Math.sin(TAU*f))
    L.push({j,p:[side*.7*e,lerp(-.02,-1.4,e),lerp(1.72,1.46,e)-h*S/2,S,side*(8-7*f)*e*rad],by:j?'plum':'rain',turn:yaw,show:bump(T,f0-.02,f0+.05)*(1-bump(T,q+.8,q+.9))})
   }else if(T>=24.4+.035*k){
    const te=24.4+.035*k,q=T-te,e=out(T,te,te+1.3,2.6),a1=360*2*k/12+20,an=(-90+a1*e+24*q)*rad,rr=lerp(0,1.48+.12*Math.sin(k*2.1),out(T,te,te+.8,2.4)),z1=.62+2.05*k/11
@@ -167,7 +168,7 @@ function bottlesAt(T){
  }
  for(const [j,t0] of RELAY)if(T>=t0&&T<t0+RL){
   const h=TALL[j],v=(T-t0)/RL,e=bump(v,0,.3)*(1-bump(v,.76,1)),S=lerp(.45/h,1.55/h,e),x=1.06*bump(v,0,.34)-1.58*bump(v,.3,.8)+.52*bump(v,.74,1)
-  L.push({j,p:[x,-.03-1.42*e-.25*Math.sin(Math.PI*v),lerp(1.62,1.46,e)+.1*Math.sin(TAU*v)-h*S/2,S,-14*Math.cos(Math.PI*v)*e*rad],by:{3:'moss',8:'ember',11:'rouge',2:'solstice'}[j],turn:-720*v,show:bump(v,0,.03)*(1-bump(v,.95,.99))})
+  L.push({j,p:[x,-.03-1.42*e-.25*Math.sin(Math.PI*v),lerp(1.62,1.46,e)+.1*Math.sin(TAU*v)-h*S/2,S,-14*Math.cos(Math.PI*v)*e*rad],by:{3:'moss',8:'ember',11:'rouge',2:'solstice'}[j],turn:-360*v,show:bump(v,0,.03)*(1-bump(v,.95,.99))})
  }
  return L
 }
@@ -319,8 +320,8 @@ class Turn{
  // Which angle is showing, and so which groups are worth having.
  to(angle,dt){
   const d=Math.abs(angle-this.now);this.rush=lerp(this.rush,Math.min(d,400)/(dt*60),.3);if(d>1e-4)this.way=angle>this.now?1:-1;this.now=angle;this.list=[];if(!this.head)return
-  const G=this.groups.length,g=Math.floor((((angle%360)+360)%360)/this.head.gop),r=this.rush,n=this.near,want=r>9*n?3:r>2.6*n?2:r>1.2*n?1:0,gear=this.gear=want<this.gear&&r>[0,.9,1.7,6][this.gear]*n?this.gear:want
-  for(let i=0;i<[2,2,3,3][gear];i++)this.list.push(((g+i*this.way)%G+G)%G)
+  const G=this.groups.length,g=Math.floor((((angle%360)+360)%360)/this.head.gop),r=this.rush,n=this.near,want=r>4.5*n?3:r>2.3*n?2:r>1.15*n?1:0,gear=this.gear=want<this.gear&&r>[0,.9,1.7,3.4][this.gear]*n?this.gear:want,lead=gear>2?Math.floor(r*3/this.head.gop):0
+  for(let i=0;i<[2,2,3,4][gear];i++)this.list.push(((g+(i+lead)*this.way)%G+G)%G)
  }
  // The next group to unpack, leaving out what is already here or on its way.
  job(g){const q=this.groups[g],all=[];let size=0;for(let i=q.a;i<q.b;i++){const k=this.head.k[i],here=this.where.has(k)||this.sent.has(k);if(this.rank[k]<this.gear||here&&this.rank[k]<2)continue;all.push(i);if(!here)size=all.length}if(!size)return null;all.length=size;return {t:this,g,all,i:0}}
@@ -328,7 +329,10 @@ class Turn{
  // The two pictures on either side of an angle, and how much of the second.
  pair(angle){
   const p=((angle%360)+360)%360,i=Math.floor(p),a=this.where.get(i%360),b=this.where.get((i+1)%360);if(a&&b)return [a.c,b.c,p-i]
-  let best=null,far=1e9;for(const [k,s] of this.where){const v=Math.abs(this.around(k-p));if(v<far){far=v;best=s}}
+  // Not both there: melt together the nearest ones that are, unless they lie too far apart to pass for one.
+  let lo=null,hi=null,l=-1e9,h=1e9;for(const [k,s] of this.where){const v=this.around(k-p);if(v<=0){if(v>l){l=v;lo=s}}else if(v<h){h=v;hi=s}}
+  if(lo&&hi&&h-l<=12)return [lo.c,hi.c,-l/(h-l)]
+  const best=lo&&(!hi||-l<h)?lo:hi
   return best?[best.c,best.c,0]:this.still?[this.still.t,this.still.t,0]:null
  }
 }
@@ -348,7 +352,7 @@ class Chip{
  // flow is how many. It halves whenever the page runs late and creeps back up while it runs well, so a fast flick costs a little exactness and never smoothness.
  feed(on,late){
   if(!this.dec||this.dec.state!=='configured')return;if(this.now&&(!on.includes(this.now.t)||!this.now.t.list.includes(this.now.g)))this.now=null
-  this.flow=late?Math.max(.2,this.flow*.5):Math.min(4,this.flow+.06);this.credit=Math.min(this.credit+this.flow,Math.max(1,this.flow))
+  this.flow=late?Math.max(.34,this.flow*.5):Math.min(4,this.flow+.06);this.credit=Math.min(this.credit+this.flow,Math.max(1,this.flow))
   let sent=0,gear=0,fed=0;for(const t of on)gear=Math.max(gear,t.gear);for(const t of Turn.all)if(t.chip===this)sent+=t.sent.size
   while(this.credit>=1&&sent<[12,10,8,5][gear]){
    if(!this.now)find:for(let i=0;i<6;i++)for(const t of on)if(i<t.list.length&&(this.now=t.job(t.list[i])))break find
