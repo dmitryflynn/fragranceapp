@@ -419,7 +419,7 @@ if(detail.startsWith('house:')){showHouse(detail.slice(6));return}
 main.innerHTML=detail?details():page==='Home'?home():page==='Profile'?profile():page==='Settings'?settingsPage():page==='Friends'?friendsPage():page==='Custom'?custom():shelf||page==='Wishlist'||page==='Samples'?collection():browse()
 if($("#results"))results()
  if(detail&&detailSection==='Explore')related()
-decorateAccords();tuneRail();ratingRows();if(!detail&&page==='Settings'){checkOffline();checkReminders()}if(!detail&&page==='Friends')loadFriends(true)
+wakeSea();decorateAccords();tuneRail();ratingRows();if(!detail&&page==='Settings'){checkOffline();checkReminders()}if(!detail&&page==='Friends')loadFriends(true)
  if(!detail&&page==='Home')planDaily().catch(()=>{issue('Daily picks');picksUnavailable()})
 }
 async function start(){

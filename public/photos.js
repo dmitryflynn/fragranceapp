@@ -152,11 +152,11 @@ function clearBackdrop(pixels,width,height){
 let cutWorker,cutQueue=Promise.resolve(),cutUnavailable=false
 // The bottle without its backdrop, as an image, or null when it can't be cut out.
 // One at a time. `current` says whether anyone still wants the answer.
-function cutOut(img,current=()=>true){
+function cutOut(img,current=()=>true,most=512){
  if(!globalThis.Worker||!globalThis.OffscreenCanvas||!globalThis.createImageBitmap)return Promise.resolve(null)
  const job=cutQueue.then(async()=>{
   if(cutUnavailable||!current())return null
-  const scale=Math.min(1,512/Math.max(img.naturalWidth,img.naturalHeight))
+  const scale=Math.min(1,most/Math.max(img.naturalWidth,img.naturalHeight))
   const bitmap=await createImageBitmap(img,{resizeWidth:Math.max(1,Math.round(img.naturalWidth*scale)),resizeHeight:Math.max(1,Math.round(img.naturalHeight*scale))})
   try{
    if(!current())return null
@@ -197,6 +197,7 @@ function revealBottle(img){
  if(!art)return
  art.classList.add('ready')
  if(img.closest('.house'))cutBottle(img,art)
+ else if(!img.closest('dialog'))floatBottle(img)
  const surface=img.closest('.campaign,.portrait,.tileImage,.wearPhoto'),id=img.dataset.id,key=toneKey(id)
  // Keep cross-origin fallback images visible even when their pixels aren't readable.
  if(!tones.has(key))try{

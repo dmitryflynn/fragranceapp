@@ -717,3 +717,18 @@ html.keyboard[data-theme] body dialog.chat{padding-bottom:calc(var(--keys,0px) +
 /* Brand pages. Follow keeps its distance from the logo, with or without bottles. */
 .househead h1+.pill{margin-top:22px}
 .houseBottles.waiting{height:127px}
+
+/* ---------- The bottle on the water ---------- */
+/* public/sea.js draws it. The photo stays in place underneath, unseen, so its size decides
+   where everything goes. */
+html[data-theme] body main .wearPhoto .art.bottle{height:clamp(262px,39dvh,350px)}
+html[data-theme] body main .wearPhoto .art.bottle img{inset:28px 8% auto;width:84%;height:calc(100% - 28px - 19%)}
+html[data-theme] body main .detail .portrait .art.bottle{height:calc(var(--rise) + clamp(290px,44dvh,390px))}
+html[data-theme] body main .detail .portrait .art.bottle img{height:calc(100% - var(--rise) - 19%)}
+.seaWater,.seaBottle{position:absolute;pointer-events:none}
+.seaWater{inset:0;width:100%;height:100%;-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
+.seaBottle{will-change:transform}
+html[data-theme] body main .art.bottle.sea{background:var(--card)}
+html[data-theme] body main .portrait .art.bottle.sea{background:none}
+html body main .art.bottle.sea img{opacity:0}
+html[data-theme=Dark] .seaBottle{filter:brightness(.92)}

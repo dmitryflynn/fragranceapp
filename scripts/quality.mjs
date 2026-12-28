@@ -829,3 +829,15 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
 for(const file of fs.readdirSync('public').filter(f=>f.endsWith('.js')&&!['surface.js','moment.js','premium.js'].includes(f)))
  assert(!fs.readFileSync('public/'+file,'utf8').includes('showModal('),file+' opens a dialog without present()')
 console.log('Every pop-up is a page or a tray')
+{
+ // The water under the leading bottle. See public/sea.js.
+ const at=(hour,weather)=>{ctx.__w=weather;return run(`(()=>{const old=todayContext;todayContext=()=>({weather:__w});try{return seaKind(new Date(2026,11,28,${hour}))}finally{todayContext=old}})()`)}
+ assert.deepEqual([at(11),at(16),at(17),at(23),at(5),at(6),at(11,'Rain'),at(20,'Rain'),at(20,'Warm')],['day','day','dusk','dusk','dusk','day','rain','rain','dusk'])
+ for(const kind of ['day','rain','dusk']){assert(fs.existsSync(`public/sea-${kind}.webp`));assert(src('sw.js').includes(`/sea-${kind}.webp`))}
+ // A 10 by 10 photo with a bottle in columns 3 to 6 and rows 2 to 7, and one stray speck.
+ const px=new Uint8ClampedArray(400);for(let y=2;y<8;y++)for(let x=3;x<7;x++)px[(y*10+x)*4+3]=255
+ px[(9*10+9)*4+3]=255;ctx.__px=px
+ assert.deepEqual(JSON.parse(run('JSON.stringify(bottleBounds(__px,10,10))')),{top:.2,bottom:.8,left:.3,right:.7})
+ ctx.__px=new Uint8ClampedArray(400);assert.equal(run('bottleBounds(__px,10,10)'),null)
+ console.log('Sky by weather and hour, and where a bottle meets the water, passed')
+}

@@ -8,7 +8,7 @@
 4. **Big numbers, small units.** Use `bigNumber`, with the unit in `<small>`.
 5. **Color means something.** It belongs to photos and accord bars (`accordShade` in `public/detail.js`). Buttons are never blue. The main one is near black in light mode and soft white in dark (`--selected`). A choice already made, like Sample ✓, stays gray beside it.
 6. **Quiet buttons** (`chip`) are white on the page and gray inside a card, so they always show.
-7. **Motion is small.** Bars fill once. Cards give slightly under a finger. All of it stops when the phone asks for less motion.
+7. **Motion is small.** Bars fill once. A new pick settles onto the water once. Cards give slightly under a finger. All of it stops when the phone asks for less motion.
 8. **The background runs to the very top of the phone**, behind the clock. iPhone decides this when the icon is added, from a tag set in `public/index.html` and `vercel/install.mjs`. Anything pinned to the top needs `env(safe-area-inset-top)`.
 9. **Premium stays quiet** until it is opened. See `PREMIUM.md`.
 10. **Someone's own words are never small.** A memory sits on the page in large type, with no box.
@@ -22,3 +22,4 @@
 
 To add a new kind of card, add its class to the first list in `calm.css`.
 18. **One color per bottle.** The glow behind a bottle comes from its own photo and is the same on every screen. Opening it never changes the color.
+19. **One sea.** The bottle that leads Home or a fragrance page stands on the same still water as the ad and kolone.app, and so does the sign-in page. `public/sea.js` draws it. The sky means something: rain when today is set to rain, dusk from 5 PM to 6 AM, otherwise day. Only one bottle per page stands on it. Small photos keep the plain studio light, and so does any photo that can't be cut out of its background.
