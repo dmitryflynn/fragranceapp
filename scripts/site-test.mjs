@@ -31,15 +31,20 @@ assert((await(await go('mac','/',inside)).text()).includes('<html lang=en data-i
 assert(!(await(await go('mac','/',{headers:{cookie:fake}})).text()).includes('<html lang=en data-in>'),'a made up cookie changes nothing')
 // Everything the page shows exists, and nothing comes from another company.
 const files=new Set([...site.matchAll(/\/site\/media\/([\w.-]+)/g)].map(m=>m[1]).filter(f=>f.includes('.')))
-// The scroll shot is one stream. Its header says how long each picture is, and that has to add up. Every eighth picture is there on its own too.
-const shots=Number(/COUNT=(\d+)/.exec(site)[1]);for(let k=0;k<shots;k+=8)files.add('s'+String(k).padStart(3,'0')+'.webp')
-for(const f of ['shot.bin','shot-small.bin','shot-tall.bin']){
- const b=fs.readFileSync('site/media/'+f),n=b.readUInt32LE(0),h=JSON.parse(b.subarray(4,4+n));files.add(f)
- assert.equal(h.n.length,shots);assert.equal(4+n+h.n.reduce((x,y)=>x+y),b.length);assert.match(h.codec,/^avc1\.6400(28|20)$/)
- // The strip for upright phones also says where in the full picture each one was cut.
- if(f==='shot-tall.bin'){assert.equal(h.x.length,shots);assert(h.x.every(x=>x>=0&&x+h.w<=h.full))}else assert.equal(h.x,undefined)
+// The page asks for its pictures by name while it runs, so they are listed here.
+for(const n of ['sky-day','sky-rain','sky-dusk','phone-back','screen-shelf','screen-shelf-bar','screen-rain','screen-rain0','screen-rain-bar','screen-plum','screen-plum0','screen-plum-bar','card1','card2','card3'])files.add(n+'.webp')
+// Every bottle's turn is 360 pictures in one stream. Its header says which picture each piece is and how long, and all of that has to add up.
+const stage=['amber','rain','plum','moss','ember','rouge','solstice'],sizes=new Set()
+for(const n of [...stage,'all','few'])for(const end of n==='few'?['']:['','-s']){
+ const f=`turn-${n}${end}.bin`,b=fs.readFileSync('site/media/'+f),z=b.readUInt32LE(0),h=JSON.parse(b.subarray(4,4+z));files.add(f)
+ assert.match(h.codec,/^avc1\.[0-9a-f]{6}$/);assert.equal(4+z+h.n.reduce((x,y)=>x+y),b.length);assert.equal(h.k.length,360);assert.equal(h.n.length,360);assert.equal(h.r.length,360);assert.equal(360%h.gop,0)
+ assert.deepEqual([...h.k].sort((x,y)=>x-y),h.k.map((_,i)=>i),'every degree once')
+ h.k.forEach((k,i)=>{if(k%h.gop===0)assert(h.k.slice(i).every(x=>x>=k),'a group starts fresh');if(k%h.gop%4===0)assert.equal(h.r[i],'1','every fourth picture stands without the ones between')})
+ if(stage.includes(n))sizes.add(end+h.w+'x'+h.h)
 }
-for(const k of /REST=\[([\d,]+)\]/.exec(site)[1].split(',')){assert(k%2===0&&k<shots);files.add('h'+k.padStart(3,'0')+'.webp')}
+assert.equal(sizes.size,2,'one unpacking chip does all seven, so they must be the same size')
+for(const n of [...stage,'all'])files.add(`turn-${n}.webp`)
+const pace=/const PACE=\[([\d,]+)\]/.exec(site)[1].split(',').map(Number);assert.equal(pace.length,57);assert.equal(pace[0],0);assert.equal(pace.at(-1),1000);assert(pace.every((x,i)=>!i||x>pace[i-1]))
 for(const f of files)assert(fs.existsSync('site/media/'+f),'Missing '+f)
 for(const f of fs.readdirSync('site/media'))assert(files.has(f)||f==='DM-LICENSE.txt','Unused '+f)
 assert(!/fragrantica|fimgs|perfumenz/i.test(site))

@@ -25,24 +25,30 @@ If someone has a sign-in cookie, the server adds `data-in` to the page and the b
 
 - `site/index.html` is the whole page. Styles and script are inside it, and it uses no libraries.
 - `site/media` holds the pictures and the font. The build copies them out as plain files, so **anything in that folder is public**. Never put catalog data or other people's photos there.
-- `shot.bin` is one long 3D shot of 449 pictures, packed as a video stream (H.264). `shot-small.bin` is the same with a little less detail, for touch screens. `shot-tall.bin` is for a phone held upright. It holds only a strip 864 pixels wide that follows the subject, because that is all such a window shows. Its header has a list `x` saying where each strip was cut from.
-- `s000.webp`, `s008.webp` and so on are every eighth picture on its own, for browsers that cannot unpack the stream.
+- `sky-*.webp` are the empty sea and sky by day, in rain and at dusk, seen wide from one spot.
+- `screen-*.webp` are the real app's screens. The ones ending in `0` are the same screen with the bottle gone. The `-bar` ones hold only what stays put, the clock and the tab bar.
+- `phone-back.webp` is the back of the phone. `card*.webp` are the little cards that float beside it.
+- `turn-*.bin` is one bottle turning all the way around, one picture for every degree, packed as a video stream (H.264). Color is in the top half, the cut-out shape in the bottom half. The ones ending in `-s` are smaller, for touch screens. `turn-all` holds the eleven shelf bottles side by side. `turn-few` is the same, smaller, for when they whirl. `turn-*.webp` is the first picture of each, shown until the stream is there.
 
 ## How the scrolling works
 
-The page is very tall, the picture stays put, and scrolling moves time. The script turns the scroll position into a moment between 0 and 28, picks the picture for it and draws it with WebGL. Scrolling up plays it backwards.
+Nothing on the page is a film. An earlier version was one long shot cut into frames, and no number of frames made it feel smooth. Now the page works out where everything is for the exact point it is scrolled to, and draws that with WebGL. That is why there are no steps.
 
-- The stream is unpacked with WebCodecs, which uses the chip that plays films. That is what keeps a phone smooth. The file starts with four bytes giving the length of a small JSON header, then the header (codec, size, group length, bytes per picture), then the pictures.
-- Every eighth picture stands on its own, so the page can start anywhere and run backward.
-- A few pictures around the current moment are kept on the graphics chip. They go there straight from the video chip. Do not put a 2D canvas in between. On an iPhone 14 that held the whole page to about seven pictures a second.
-- A touch device that still falls behind is asked for less: fewer pixels first, then every second picture, then every fourth (`pace` in the script).
+- The page is very tall, the stage stays put, and scrolling moves time from 0 to 28 beats. `PACE` says how much of the page each half beat gets.
+- The picture hangs from the scroll on a soft spring (`frame`), so a clicky mouse wheel still feels like one smooth pull.
+- `cameraAt`, `bottlesAt`, `phoneAt`, `screenAt` and `CARDS` say where everything is at a moment. The camera's path in `PATH` is time, place, what it looks at, and the speed of both.
+- The sky and sea are looked up in one wide picture for every point of the window, so the view can move. Whatever stands on the water is drawn once more upside down, and the water's own ripples break it up.
+- The phone is real geometry with the app's screen on it.
+- A bottle is a flat cut-out that always faces the viewer. Only its turning uses pictures. The two nearest degrees melt into each other, so it turns without steps.
+- The streams are unpacked with WebCodecs, which uses the chip that plays films. Twelve pictures make a group that can be unpacked on its own. Turning fast skips the ones in between.
+- Starting an unpacking chip costs a stutter. So all seven stage bottles have the same picture size and share one (`Chip`). It is fed a few pictures per turn, never a whole group at once.
+- Pictures go straight from the video chip to the graphics chip. Do not put a 2D canvas in between. On an iPhone 14 that held the whole page to about seven pictures a second.
+- A touch device that falls behind gets fewer pixels (`pace` in the script).
 - Open `kolone.app/#speed` to see on the device itself how fast it is running. Send that when something stutters.
-- In a fast fling only the first of each group is unpacked, so it keeps up.
-- On a screen finer than about 2100 pixels, a mouse user gets a 3200 pixel picture (the `h` files) when the scrolling stops near a moment in `REST`.
 - Browsers keep these files for a day. Raise `V` in the script whenever they change.
-- The words live in the page, not in the pictures. Each `.say` has a `data-t` with four moments: starts to appear, fully there, starts to leave, gone.
+- The words live in the page. Each `.say` has a `data-t` with four moments: starts to appear, fully there, starts to leave, gone.
 - `SPOT` says where the subject stands at each moment, so a tall window can crop around it.
-- People who ask for less motion get resting moments only. People who ask to save data get every eighth picture.
+- People who ask for less motion get no spring, no rain and still water. Without the video chip, or when someone saves data, the bottles don't turn and everything else is the same.
 
 ## The pictures
 
