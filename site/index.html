@@ -14,7 +14,7 @@
 <meta name=twitter:card content=summary_large_image>
 <link rel=icon href=/icon.svg>
 <link rel=preload href=/site/media/dm.woff2 as=font type=font/woff2 crossorigin>
-<link rel=preload href=/site/media/s000.webp?v=6 as=image fetchpriority=high>
+<link rel=preload href=/site/media/s000.webp?v=7 as=image fetchpriority=high>
 <script>
 // The installed app and friend links belong to the app, not to this page.
 if(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||location.hash.startsWith('#friend='))location.replace('/app'+location.search+location.hash)
@@ -39,7 +39,7 @@ nav a:not(.pill){font-size:16px;font-weight:500}
 nav .pill{min-height:42px;padding:0 20px;font-size:16px}
 /* ---------- One long shot. The page is tall, the picture stays put, and scrolling moves time. ---------- */
 #story{position:relative;height:1450svh}
-.stage{position:sticky;top:0;height:100vh;height:100lvh;overflow:clip;background:#f3f5f8 url(/site/media/s000.webp?v=6) 50% 100%/cover}
+.stage{position:sticky;top:0;height:100vh;height:100lvh;overflow:clip;background:#f3f5f8 url(/site/media/s000.webp?v=7) 50% 100%/cover}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;visibility:hidden}
 .say{position:absolute;display:grid;gap:18px;opacity:0;visibility:hidden;will-change:transform,opacity}
 .say p{font-size:clamp(19px,1.5vw,24px);color:#28343b;max-width:26ch;text-wrap:pretty}
@@ -113,224 +113,352 @@ const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ramp=(x,a,b)=>(x=clamp((x-a)/
 if(document.documentElement.dataset.in!==undefined)for(const a of [$('#enter'),$('#enter2')]){a.textContent='Open KOLONE';a.href='/app'}
 
 // ---------- The shot ----------
-// Time runs from 0 to END beats as you scroll. REST and the still pictures count in sixteenths of a beat.
-const PER=16,END=28,STILLS=449,V='?v=6'
+// Nothing here is a film. The sky, the water, the phone, the cards and every bottle's place are worked out for the exact point the page is scrolled to,
+// so there are no steps between one moment and the next. Only the bottles turning around use pictures: one for every degree, melted into each other.
+// Time runs from 0 to END beats as you scroll. See SITE.md.
+const END=28,V='?v=7',$c=document.createElement.bind(document)
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,touch=matchMedia('(pointer: coarse)').matches,light=navigator.connection?.saveData===true
 const film=$('#film'),story=$('#story'),stage=$('.stage'),hint=$('#hint')
 const says=$$('.say').map(e=>({e,t:e.dataset.t.split(' ').map(Number),side:e.classList.contains('left')?-1:e.classList.contains('right')?1:0,w:-1}))
-// Where the shot comes to rest on a very fine screen. Each of these moments has a picture sharp enough for one, /site/media/h<number>.webp.
-const REST=[0,8,16,24,32,40,48,56,80,88,96,104,136,144,152,160,168,176,212,220,228,236,244,252,292,300,308,316,324,332,340,348,356,364,398,404,412,418,448]
-// Where the subject stands across the picture at each moment, so a narrow window can keep it in view.
-const SPOT=[[0,.5],[3.9,.5],[5.2,.61],[6.6,.61],[7.8,.64],[11.6,.64],[12.8,.36],[16.4,.36],[17.6,.64],[23.4,.64],[24.8,.67],[26.3,.67],[27.7,.5],[28,.5]]
-// How far down the page each half beat ends, in thousandths. Moments where a lot moves get more of the page, so nothing ever flies past
-// faster than it can be followed. This is worked out from how far everything travels on screen.
+// How far down the page each half beat ends, in thousandths. Moments where a lot moves get more of the page.
 const PACE=[0,11,24,37,48,58,67,75,88,111,133,159,187,216,244,272,295,313,330,344,356,371,387,405,424,446,462,479,496,510,523,538,556,573,592,614,630,647,664,681,698,715,732,749,766,783,800,817,835,860,886,908,923,936,960,985,1000]
 const momentOf=u=>{u*=1000;let i=1;while(i<56&&PACE[i]<u)i++;return (i-1+(u-PACE[i-1])/(PACE[i]-PACE[i-1]))/2}
-const placeOf=t=>{const i=Math.min(55,Math.floor(t*2));return lerp(PACE[i],PACE[i+1],t*2-i)/1000}
+// Where the subject stands across the picture at each moment, so a narrow window can keep it in view.
+const SPOT=[[0,.5],[3.9,.5],[5.2,.61],[6.6,.61],[7.8,.64],[11.6,.64],[12.8,.36],[16.4,.36],[17.6,.64],[23.4,.64],[24.8,.67],[26.3,.67],[27.7,.5],[28,.5]]
 const spot=t=>{for(let i=1;i<SPOT.length;i++)if(t<=SPOT[i][0])return lerp(SPOT[i-1][1],SPOT[i][1],ramp(t,SPOT[i-1][0],SPOT[i][0]));return .5}
+// Two ways of easing: bump starts and ends softly, out starts at once and settles.
+const bump=(t,a,b)=>{const x=clamp((t-a)/(b-a));return x*x*x*(x*(6*x-15)+10)},out=(t,a,b,p=4)=>1-(1-clamp((t-a)/(b-a)))**p,rad=Math.PI/180,TAU=Math.PI*2
 
-// ---------- Getting the pictures ----------
-// The shot is one compressed video stream, unpacked by the same chip that plays films, so a phone barely notices it.
-// Sixteen pictures make a group that can be unpacked on its own, forward or backward. Inside a group, every fourth picture doesn't
-// need the ones between. Scrolling slowly shows every picture. Scrolling fast skips the ones in between, which nobody could see anyway.
-// A handful of unpacked pictures around the current moment stay on the graphics chip. They go there straight from the video chip.
-// Never through a 2D canvas: on an iPhone 14 that held the whole page to about seven pictures a second.
-const SLOTS=touch?40:52,slots=[],where=new Map()
-const cost={copy:0,made:0,draws:0,turns:0}
-let went=false,head=null,bytes=null,have=0,off=[],times=[0],groups=[],rank=[],decoder=null,turn=0,ready=[],job=null,sent=new Set(),fails=0,dirty=true,now16=0,way=1
-const gl=film.getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'high-performance'})
-let put=null
+// ---------- The bottles ----------
+// Height of each, where it stands at the start, where it stands at the end, and in which order the phone takes them.
+const TALL=[1.74,1.3,1.297,1.332,1.28,.985,1.45,1.0489,1.254,1.3685,1.362,1.202],DEAL=[4,6,3,1,0,11,9,2,7,8,10,5],ORDER=[5,8,1,7,10,9,2,11,0,3,6,4]
+const STAND={4:[0,-.75,0],6:[-1.02,.05,12],3:[1.02,.12,-14],1:[-2.05,.75,12],0:[.62,1.75,-10],11:[2.02,-.55,-20],9:[-.98,1.95,0],2:[-1.72,-1.05,16],7:[2.15,1.35,10],8:[3.05,.35,-20],10:[1.12,2.35,10],5:[-3.15,.15,18]}
+const LAST={4:[0,-1,0],6:[-1.12,-.35],3:[1.12,-.3],0:[-.62,.75],1:[2.15,.35],11:[-2.12,.25],2:[.78,.85],8:[-3.05,-.25],7:[3.05,-.15],9:[1.95,1.65],10:[-1.85,1.7],5:[-3.35,1.75]}
+// Who comes out of the phone for a moment of its own: from when, until when, to which side. Then the four that follow each other.
+const VISIT={0:[8,11.1,1],6:[12.7,15.9,-1]},RELAY=[[3,17.7],[8,18.95],[11,20.2],[2,21.45]],RL=2.25
+// How far the whole shelf has turned. All of them share one set of pictures, so they share this too.
+const turnAll=T=>T<20?20*Math.min(T,4.6)+540*bump(T,4.9,8.1):360*bump(T,26.35,27.95)-300*(1-out(T,24.4,25.9,2.6))+30*Math.min(T-24.4,1.95)-58.5
+// Everything standing or floating at one moment: which bottle, where its foot is, how big, how far turned and how far tipped.
+function bottlesAt(T){
+ const L=[]
+ for(let k=0;k<12;k++){
+  const j=DEAL[k],h=TALL[j],[x,y,a]=STAND[j],t0=4.75+.17*ORDER.indexOf(j)
+  let p=null
+  if(T<t0+1.45){
+   const u=clamp((T-t0)/1.45)
+   if(u<=0)p=[x,y,-.012,1,0]
+   else{
+    const a0=j===4?-90:Math.atan2(y,x)/rad;let n=-90-a0;while(n<300)n+=360
+    const g=u*u*(3-2*u),an=(a0+n*g)*rad,r0=Math.max(.75,Math.hypot(x,y)),r=lerp(r0,1.75,bump(u,0,.5))*(1-bump(u,.6,1))+.08,S=lerp(1,.62,bump(u,.1,.6))*(1-.88*bump(u,.66,1)),z=lerp(h/2-.012,1.6,bump(u,0,.72))+.35*Math.sin(Math.PI*u)
+    p=[r*Math.cos(an),r*Math.sin(an),z-h*S/2,S,20*Math.sin(Math.PI*u)*rad]
+   }
+   L.push({j,p,by:j===4?'amber':'all',turn:j===4?38*Math.min(T,4.6)+540*u*u*(3-2*u):turnAll(T),show:1-bump(u,.93,.99)})
+  }else if(VISIT[j]&&T>=VISIT[j][0]&&T<VISIT[j][1]+.9){
+   const [f0,q,side]=VISIT[j],e=out(T,f0,f0+1.25,3)*(1-bump(T,q,q+.88)),S=lerp(.7/h,1.72/h,e),f=clamp((T-f0)/(q+.88-f0)),yaw=-720*side*(f+.05*Math.sin(TAU*f))
+   L.push({j,p:[side*.7*e,lerp(-.02,-1.4,e),lerp(1.72,1.46,e)-h*S/2,S,side*(8-7*f)*e*rad],by:j?'plum':'rain',turn:yaw,show:bump(T,f0-.02,f0+.05)*(1-bump(T,q+.8,q+.9))})
+  }else if(T>=24.4+.035*k){
+   const te=24.4+.035*k,q=T-te,e=out(T,te,te+1.3,2.6),a1=360*2*k/12+20,an=(-90+a1*e+24*q)*rad,rr=lerp(0,1.48+.12*Math.sin(k*2.1),out(T,te,te+.8,2.4)),z1=.62+2.05*k/11
+   let S=lerp(.1,.76,out(T,te,te+.9,2.4))*(h>1.5?1.5/h:1),X=rr*Math.cos(an),Y=rr*Math.sin(an)-.1*(1-e),Z=lerp(1.55,z1,e);const d=bump(T,26.35+.03*k,27.6+.03*k)
+   if(d>0){const [x2,y2]=LAST[j];X=lerp(X,x2,d);Y=lerp(Y,y2,d);Z=lerp(Z,h/2-.012,d)+.35*Math.sin(Math.PI*d);S=lerp(S,1,d)}
+   L.push({j,p:[X,Y,Z-h*S/2,S,0],by:j===4?'amber':'all',turn:turnAll(T)*(k%2&&j!==4?1:1),show:bump(q,0,.12)})
+  }
+ }
+ for(const [j,t0] of RELAY)if(T>=t0&&T<t0+RL){
+  const h=TALL[j],v=(T-t0)/RL,e=bump(v,0,.3)*(1-bump(v,.76,1)),S=lerp(.45/h,1.55/h,e),x=1.06*bump(v,0,.34)-1.58*bump(v,.3,.8)+.52*bump(v,.74,1)
+  L.push({j,p:[x,-.03-1.42*e-.25*Math.sin(Math.PI*v),lerp(1.62,1.46,e)+.1*Math.sin(TAU*v)-h*S/2,S,-14*Math.cos(Math.PI*v)*e*rad],by:{3:'moss',8:'ember',11:'rouge',2:'solstice'}[j],turn:-720*v,show:bump(v,0,.03)*(1-bump(v,.95,.99))})
+ }
+ return L
+}
+// ---------- The phone ----------
+const phoneAt=T=>{
+ const u=out(T,4,5.3,2.6),v=bump(T,26.2,27.5),yaw=560*(1-u)+360*bump(T,11.65,12.65)-360*bump(T,16.65,17.65)+360*bump(T,23.75,24.65)+8*Math.sin(T*.8)+14*bump(T,7.6,8.6)-28*bump(T,11.6,12.8)+28*bump(T,16.6,17.8)-14*bump(T,23,24)+400*v
+ return {on:T>=4&&T<27.6,at:[0,0,1.5+2.6*(1-u)+.12*(Math.sin(Math.PI*clamp(T-11.65))+Math.sin(Math.PI*clamp(T-16.65)))+5.2*v*v],rx:(-1.5+10*(1-u))*rad,ry:(-20*(1-u)+1.2*Math.sin(T*.9))*rad,rz:yaw*rad}
+}
+// What its screen shows: which picture, how much of the bottle has left it, how far it is scrolled, how soft it has gone.
+const away=(T,a,b)=>bump(T,a,a+.5)*(1-bump(T,b+.35,b+.8)),gone=(T,a,b)=>bump(T,a-.05,a+.12)*(1-bump(T,b+.72,b+.88))
+const screenAt=T=>T<7.4?{a:'shelf',b:'shelf',m:0,roll:260*bump(T,5,7.2),soft:0}:T<12.15?{a:'rain',b:'rain0',m:gone(T,8,11.1),roll:0,soft:away(T,8,11.1)*.9}:T<17.15?{a:'plum',b:'plum0',m:gone(T,12.7,15.9),roll:0,soft:away(T,12.7,15.9)*.9}:{a:'shelf',b:'shelf',m:0,roll:980*bump(T,17.3,26),soft:bump(T,17.9,18.5)*(1-bump(T,24.2,24.7))*.75}
+const CARDS=[['card1',8.7,10.9,-.72,-.75,2.12,12],['card2',9,10.95,-.74,-.95,1.15,10],['card3',13.5,15.7,.74,-.95,1.72,-12]]
+// ---------- The camera ----------
+// Time, place, what it looks at, and how fast both are moving there. The path between is a smooth curve through all of them.
+const PATH=[[0,0,-4.75,1.02,0,-.6,1.2,0,0,0,0,0,0],
+ [1.2,-1.2,-5.7,1.5,0,-.2,.95,-.5675,-1.4254,.7953,0,.4882,-.1693],
+ [3,.4,-8.2,2.9,0,.4,1.1,1.004,-.6024,.1567,0,.0591,.1591],
+ [4,1.1,-8.2,2.6,0,.3,1.25,.7731,.351,-.533,0,-.1995,.1881],
+ [5,1.4,-7.9,2.1,0,.1,1.45,-1.0965,.0982,-.4249,0,-.1611,.1387],
+ [6.3,-1.4,-7.9,1.7,0,0,1.5,-1.2525,.2621,-.2258,0,-.0103,.013],
+ [7.7,-1,-7.1,1.45,0,0,1.55,.2821,.52,-.1342,0,-.0322,.0281],
+ [9.5,-1.7,-6.7,1.4,0,-.1,1.55,.256,.1566,.1315,0,-.0064,-.0076],
+ [11.4,.7,-6.6,1.6,0,0,1.55,1.2079,-.3312,-.1713,0,.0422,.0015],
+ [12.4,1.5,-7,1.3,0,0,1.55,.5724,-.1884,-.28,0,-.0425,-.0005],
+ [14.2,1.8,-6.5,1.2,0,-.1,1.55,-.5597,.3244,.0899,0,-.0049,.0001],
+ [16.2,-.5,-6.6,1.5,0,0,1.55,-1.1672,-.3845,.1962,0,.0326,.0002],
+ [17.4,-1.4,-7.1,1.7,0,0,1.55,-.2492,-.3044,.0881,0,-.0115,-.0007],
+ [20,.2,-7,1.55,0,0,1.55,1.0785,.1676,-.0727,0,.0021,.0039],
+ [22.6,1.1,-7.1,1.7,0,0,1.58,-1.1803,-.3662,.2026,0,.003,.0197],
+ [24.8,-1.5,-8.2,2.2,0,0,1.62,.7785,-.3874,.1419,0,-.0128,.0079],
+ [26.2,.8,-8.2,2.1,0,0,1.55,.8755,.5465,-.3736,0,.0401,-.1538],
+ [28,0,-7,1.35,0,.1,1.25,0,0,0,0,0,0]]
+const SHIFT=[[0,0],[3.9,0],[5.2,-.11],[6.6,-.11],[7.8,-.14],[11.6,-.14],[12.8,.14],[16.4,.14],[17.6,-.14],[23.4,-.14],[24.8,-.17],[26.3,-.17],[27.7,0],[28,0]]
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>{const n=Math.hypot(...a);return a.map(x=>x/n)},dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
+function cameraAt(T){
+ let i=0;while(i<PATH.length-2&&PATH[i+1][0]<T)i++
+ const p=PATH[i],q=PATH[i+1],h=q[0]-p[0],s=clamp((T-p[0])/h),a=(1+2*s)*(1-s)*(1-s),b=s*(1-s)*(1-s)*h,c=s*s*(3-2*s),d=s*s*(s-1)*h,v=k=>p[1+k]*a+p[7+k]*b+q[1+k]*c+q[7+k]*d
+ const at=[v(0),v(1),v(2)],to=[v(3),v(4),v(5)],f=unit([to[0]-at[0],to[1]-at[1],to[2]-at[2]]),r=unit(cross(f,[0,0,1])),u=cross(r,f);let sh=0
+ for(let k=1;k<SHIFT.length;k++)if(T<=SHIFT[k][0]){sh=lerp(SHIFT[k-1][1],SHIFT[k][1],bump(T,SHIFT[k-1][0],SHIFT[k][0]));break}
+ return {at,f,r,u,z:lerp(50,61,bump(T,5.8,8)*(1-bump(T,23.6,25)))/36*1080,sh:sh*1920}
+}
+// ---------- Drawing ----------
+const gl=film.getContext('webgl2',{alpha:false,antialias:!touch,depth:false,stencil:false,powerPreference:'high-performance'})
+const HEAD=`#version 300 es
+precision highp float;`
+let P={},quad,shell,shellN=0,mirror,mirrorTex,pics={},white
+function program(vs,fs){
+ const p=gl.createProgram();for(const [t,c] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const x=gl.createShader(t);gl.shaderSource(x,HEAD+c);gl.compileShader(x);gl.attachShader(p,x)}
+ gl.bindAttribLocation(p,0,'p');gl.bindAttribLocation(p,1,'n');gl.linkProgram(p);const u={};for(let i=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i--;){const n=gl.getActiveUniform(p,i).name;u[n]=gl.getUniformLocation(p,n)}
+ return {p,u}
+}
+// World to window. m holds where the wide picture sits in the window: scale, x, y and the window's own size.
+const VIEW=`uniform vec3 eye,right,up,fwd;uniform vec2 lens;uniform vec3 fit;uniform vec2 win;
+vec4 see(vec3 w){vec3 d=w-eye;float z=dot(d,fwd);vec2 v=vec2(960.+lens.x*dot(d,right)/z-lens.y,540.-lens.x*dot(d,up)/z)*fit.x+fit.yz;return vec4((v/win*2.-1.)*vec2(1,-1)*z,0,z);}`
 function setup(){
- const make=(type,code)=>{const x=gl.createShader(type);gl.shaderSource(x,code);gl.compileShader(x);return x},prog=gl.createProgram()
- gl.attachShader(prog,make(gl.VERTEX_SHADER,'attribute vec2 p;uniform vec4 box;varying vec2 u;void main(){u=box.xy+box.zw*vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}'))
- // Above the top edge the sky carries on, softened so no raindrop turns into a stripe.
- gl.attachShader(prog,make(gl.FRAGMENT_SHADER,`precision highp float;varying vec2 u;uniform sampler2D a,b;uniform float m,tall;
-  vec3 at(sampler2D s,vec2 q){vec3 c=texture2D(s,clamp(q,0.,1.)).rgb;if(tall<.5||q.y>.06)return c;vec3 k=vec3(0.);for(int i=-4;i<5;i++)k+=texture2D(s,vec2(clamp(q.x+float(i)*.03,0.,1.),.004)).rgb;return mix(k/9.,c,smoothstep(0.,.06,q.y));}
-  void main(){vec3 c=at(a,u);if(m>0.)c=mix(c,at(b,u),m);gl_FragColor=vec4(c,1.);}`))
- gl.linkProgram(prog);gl.useProgram(prog)
- gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const q=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(q);gl.vertexAttribPointer(q,2,gl.FLOAT,false,0,0)
- const at=n=>gl.getUniformLocation(prog,n);put={box:at('box'),m:at('m'),tall:at('tall')};gl.uniform1i(at('a'),0);gl.uniform1i(at('b'),1)
+ // The sky and the sea. Each point of the window looks along its own line and finds what is there in a wide photograph-like picture of the empty place.
+ P.sea=program(`in vec2 p;void main(){gl_Position=vec4(p,0,1);}`,`uniform vec3 eye,right,up,fwd;uniform vec2 lens;uniform vec3 fit;uniform vec2 win;uniform sampler2D day,rain,dusk,mir;uniform vec3 mixs;uniform float time,deep;out vec4 o;
+ vec3 look(sampler2D s,vec2 q,float l){return textureLod(s,q,l).rgb;}
+ void main(){vec2 px=vec2(gl_FragCoord.x,win.y-gl_FragCoord.y),v=(px-fit.yz)/fit.x;vec3 d=fwd+right*(v.x-960.+lens.y)/lens.x-up*(v.y-540.)/lens.x,e=d;bool sea=d.z<-1e-4;float far=0.;
+  if(sea){vec3 w=eye+d*(-eye.z/d.z);e=w-vec3(0,-9.2,2.3);far=length(w-eye);}
+  float dy=max(e.y,.05);vec2 q=vec2(.5+.43333*e.x/dy,.5-.72222*e.z/dy);q.y=clamp(q.y,.002,.998);
+  vec3 c=vec3(0);if(mixs.x>.001)c+=look(day,q,0.)*mixs.x;if(mixs.y>.001)c+=look(rain,q,0.)*mixs.y;if(mixs.z>.001)c+=look(dusk,q,0.)*mixs.z;
+  if(sea){vec3 b=vec3(0);if(mixs.x>.001)b+=look(day,q,4.)*mixs.x;if(mixs.y>.001)b+=look(rain,q,4.)*mixs.y;if(mixs.z>.001)b+=look(dusk,q,4.)*mixs.z;
+   // Looking down into water shows its depth, looking across it shows the sky.
+   c*=mix(vec3(1),vec3(.50,.62,.72),smoothstep(.16,.56,-normalize(d).z)*mixs.x*deep);
+   // The ripples of the picture itself break up what is mirrored in it.
+   float r=dot(c-b,vec3(.33))*(mixs.y>.5?2.2:5.),near=clamp(6./far,.3,1.6);vec2 m=gl_FragCoord.xy/win+vec2(r*.030+sin(px.y*.045+time*.9)*.0012,r*.055+sin(px.y*.021-time*.7)*.0016)*near;
+   vec4 k=textureLod(mir,m,0.);c=k.rgb+c*(1.-k.a);}
+  o=vec4(c,1);}`)
+ // One bottle: a flat picture that always faces the viewer, standing at its place in the scene.
+ P.bottle=program(`${VIEW}
+ in vec2 p;uniform vec3 mid;uniform vec2 size;uniform float tip,flip;out vec2 q;out float high;
+ void main(){q=p*.5+.5;vec2 s=p*size*.5;float c=cos(tip),n=sin(tip);s=vec2(s.x*c+s.y*n,-s.x*n+s.y*c);vec3 w=mid;high=mid.z+s.y;vec3 d=w-eye;if(flip>.5)d.z=-mid.z-eye.z;float z=dot(d,fwd);
+  vec2 v=vec2(960.+lens.x*(dot(d,right)+s.x)/z-lens.y,540.-lens.x*(dot(d,up)+(flip>.5?-s.y:s.y))/z)*fit.x+fit.yz;gl_Position=vec4((v/win*2.-1.)*vec2(1,-1),0,1);}`,`in vec2 q;in float high;uniform sampler2D a,b;uniform vec4 tile;uniform float m,op,flip;uniform vec3 tone;out vec4 o;
+ vec4 at(sampler2D s,vec2 u){u=tile.xy+clamp(u,.002,.998)*tile.zw;vec3 c=texture(s,vec2(u.x,u.y*.5)).rgb;float k=clamp((texture(s,vec2(u.x,.5+u.y*.5)).g-.02)/.96,0.,1.);return vec4(min(c,vec3(k)),k);}
+ vec4 both(vec2 u){vec4 c=at(a,u);return m>.001?mix(c,at(b,u),m):c;}
+ void main(){vec2 u=vec2(q.x,1.-q.y),dx=dFdx(u),dy=dFdy(u);float big=length(dy)*tile.w*float(textureSize(a,0).y)*.5;vec4 c;
+  // Drawn much smaller than it was taken, it needs averaging, or fine edges would shimmer.
+  if(big<1.25)c=both(u);else if(big<3.)c=(both(u+dx*.125+dy*.375)+both(u-dx*.125-dy*.375)+both(u+dx*.375-dy*.125)+both(u-dx*.375+dy*.125))*.25;
+  else{c=vec4(0);for(int i=0;i<4;i++)for(int j=0;j<4;j++)c+=both(u+dx*(float(i)*.25-.375)+dy*(float(j)*.25-.375));c/=16.;}
+c.rgb*=tone;float k=op;if(flip>.5)k*=.66*exp(-max(high,0.)*.42);o=c*k;}`)
+ // The phone: a slab with round corners, its screen, its metal edge and its back.
+ P.phone=program(`${VIEW}
+ in vec3 p;in vec3 n;uniform mat3 turn;uniform vec3 at;uniform float flip;out vec3 l,nn;out float high;void main(){l=p;vec3 w=turn*p+at;nn=turn*n;high=w.z;if(flip>.5)w.z=-w.z;gl_Position=see(w);}`,`in vec3 l,nn;in float high;uniform int side;uniform float flip,m,roll,soft,op,shine;uniform sampler2D a,b,bar,back;uniform vec4 room;uniform vec3 tone;out vec4 o;
+ float box(vec2 p,vec2 h,float r){vec2 d=abs(p)-h+r;return length(max(d,0.))+min(max(d.x,d.y),0.)-r;}
+ void main(){vec3 c;vec3 e=normalize(nn);
+  if(side==2){float s=.5+.5*sin(e.x*5.+e.y*2.4+.6);c=mix(vec3(.16,.165,.175),vec3(.80,.81,.84),s*s*(.55+.45*abs(l.y/.066)));}
+  else if(side==1){vec2 u=vec2(.5-l.x/(2.72*.4731),.5-l.z/2.72);vec4 k=texture(back,u);c=k.rgb/max(k.a,.01);c=pow(c,vec3(.72))*1.22;}
+  else{vec2 p=l.xz;float g=box(p,vec2(.58,1.28485),.155),fr=box(p,vec2(.616,1.333),.188),w=fwidth(g);
+   vec2 u=vec2(l.x/1.16+.5,.5-l.z/2.5697);float y=min(u.y,.978),sf=soft*smoothstep(.062,.11,y)*(1.-smoothstep(.785,.815,y));vec2 s=vec2(u.y>.9815?.012:u.x,(roll+y*room.x)/room.y);
+   vec3 k=mix(texture(a,s).rgb,texture(b,s).rgb,m);
+   // Going soft: a wide, even blur, so the bottle in front has the stage.
+   if(sf>.01){vec3 z=vec3(0);float t=0.;for(int i=-2;i<3;i++)for(int j=-2;j<3;j++){float g_=exp(-float(i*i+j*j)*.35);vec2 v=s+vec2(float(i),float(j)*.4346/room.y*room.x)*.034*sf;z+=mix(textureLod(a,v,sf*5.2).rgb,textureLod(b,v,sf*5.2).rgb,m)*g_;t+=g_;}k=mix(k,mix(z/t,vec3(.98),.28*sf),smoothstep(0.,.35,sf));}
+   // The clock and the tab bar stay put while the shelf rolls under them.
+   if(room.w>.5){vec4 f=u.y>.9815?vec4(0):texture(bar,u);float top=1.-smoothstep(.066,.108,y);k=mix(k,vec3(.905,.945,.985),room.z*top);k=k*(1.-f.a)+f.rgb;}
+   k=mix(k,vec3(.012),1.-smoothstep(-.012,.012,box((u-vec2(.5,.0337))*vec2(1.16,2.5697),vec2(.1775,.0519),.0519)/.02));
+   float glow=smoothstep(.0,.5,1.-abs((l.x*.8+l.z*.35)-shine))*.075;
+   k*=dot(tone,vec3(.333))*(flip>.5?.42:1.);c=mix(k,vec3(.008)/tone,smoothstep(-w,w,g));c=mix(c,vec3(.45,.46,.48),smoothstep(-w,w,fr));c+=glow*(1.-smoothstep(-w,w,fr));}
+  if(side!=0)c*=tone;float k=op;if(flip>.5)k*=.62*exp(-max(high,0.)*.42);o=vec4(c,1)*k;}`)
+ P.card=program(`${VIEW}
+ in vec2 p;uniform mat3 turn;uniform vec3 at;uniform vec2 size;uniform float flip,lift;out vec2 q;out float high;void main(){q=p*.5+.5;vec3 w=turn*vec3(p.x*size.x,lift,p.y*size.y)+at;high=w.z;if(flip>.5)w.z=-w.z;gl_Position=see(w);}`,`in vec2 q;in float high;uniform sampler2D a;uniform float op,flip,edge;uniform vec3 tone;out vec4 o;void main(){vec4 c=texture(a,vec2(q.x,1.-q.y));if(edge>.5)c=vec4(vec3(.70,.72,.75)*c.a,c.a);float k=op;if(flip>.5)k*=.6*exp(-max(high,0.)*.42);c.rgb*=tone;o=c*k;}`)
+ P.drop=program(`${VIEW}
+ in vec4 p;out float k;void main(){k=p.w;gl_Position=see(p.xyz);}`,`in float k;uniform float op;out vec4 o;void main(){float a=(1.-abs(k))*op;o=vec4(vec3(.95,.97,1.)*a,a);}`)
+ const buf=d=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);return b}
+ quad=buf([-1,-1,1,-1,-1,1,1,1])
+ // Round cornered slab: front fan, back fan, and the band between, slightly rounded over.
+ const ring=(w,h,r,n=14)=>{const L=[];for(const [x,z,a] of [[w-r,h-r,0],[r-w,h-r,90],[r-w,r-h,180],[w-r,r-h,270]])for(let i=0;i<=n;i++){const t=(a+90*i/n)*rad;L.push([x+r*Math.cos(t),z+r*Math.sin(t),Math.cos(t),Math.sin(t)])}return L}
+ const A=ring(.635,1.352,.205),F=[],B=[],E=[],n=A.length,D=[[-.0705,.972,-.9],[-.060,.994,-.5],[-.045,1,0],[.045,1,0],[.060,.994,.5],[.066,.972,.9]]
+ const pt=(i,k)=>{const [x,z,a,b]=A[i%n],[y,s,t]=D[k],q=Math.sqrt(1-t*t);return [x-a*(1-s)*.6,y,z-b*(1-s)*.6,a*q,t,b*q]}
+ for(let i=0;i<n;i++){F.push([0,-.0705,0,0,-1,0],pt(i,0),pt(i+1,0));B.push([0,.066,0,0,1,0],pt(i+1,5),pt(i,5));for(let k=0;k<5;k++)E.push(pt(i,k),pt(i,k+1),pt(i+1,k),pt(i+1,k),pt(i,k+1),pt(i+1,k+1))}
+ for(const L of [F,B])for(const v of L){v[3]=0;v[4]=L===F?-1:1;v[5]=0}
+ shell={b:buf([...F,...B,...E].flat()),f:F.length,k:B.length,e:E.length}
+ mirror=gl.createFramebuffer();mirrorTex=texture();drops.b=gl.createBuffer();gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);wide=0
 }
 function texture(){const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);for(const [a,b] of [[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,a,b);return t}
 function fill(t,from){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,from)}
-// A phone that has been asleep can lose everything on the graphics chip. Start that part again.
-film.addEventListener('webglcontextlost',e=>{e.preventDefault();put=null;slots.length=0;where.clear();sharp.clear()})
-film.addEventListener('webglcontextrestored',()=>{setup();if(went){went=false;plain()}dirty=true})
-if(gl)setup()
-const away=k=>{const d=(k-now16)*way;return d<0?1000-d:d}
-function keep(k,from){
- if(!put)return
- let s=where.has(k)?slots[where.get(k)]:null
- if(!s){
-  if(slots.length<SLOTS){s={k:-1,c:texture()};slots.push(s)}
-  // Pictures already passed make room first, the oldest before the rest.
-  else{let far=-1;for(const x of slots)if(away(x.k)>far){far=away(x.k);s=x}where.delete(s.k)}
-  s.k=k;where.set(k,slots.indexOf(s))
+// A still picture, with smaller copies of itself so it stays clean at any size.
+async function picture(name,cut){
+ const i=new Image;i.src='/site/media/'+name+'.webp'+V;await i.decode();if(!gl||gl.isContextLost())return
+ if(cut)gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);const t=texture();fill(t,i);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false)
+ gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);const e=gl.getExtension('EXT_texture_filter_anisotropic');if(e)gl.texParameterf(gl.TEXTURE_2D,e.TEXTURE_MAX_ANISOTROPY_EXT,8)
+ pics[name]={t,w:i.naturalWidth,h:i.naturalHeight};dirty=true;return pics[name]
+}
+// ---------- Turning a bottle ----------
+// A full turn is 360 pictures in one compressed stream, unpacked by the chip that plays films. Color sits above, the cut-out shape below.
+// Only the angles around the present one are kept. Turning fast skips the ones in between, which nobody could see anyway.
+const cost={made:0,draws:0,turns:0,late:0}
+let dirty=true
+class Turn{
+ constructor(name,room){this.name=name;this.room=room;this.slots=[];this.where=new Map();this.sent=new Set();this.ready=[];this.job=null;this.now=0;this.way=1;this.rush=0;this.gear=0;this.mine=0;this.still=null;this.asked=false}
+ around(d){return ((d%360)+540)%360-180}
+ async load(){
+  if(this.asked)return;this.asked=true
+  picture('turn-'+this.name).then(p=>{this.still=p}).catch(()=>{})
+  if(!gl||typeof VideoDecoder!=='function'||light)return
+  try{
+   const r=await fetch('/site/media/turn-'+this.name+(touch?'-s':'')+'.bin'+V);if(!r.ok)return
+   const b=new Uint8Array(await r.arrayBuffer()),n=new DataView(b.buffer).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(b.subarray(4,4+n)))
+   if(!(await VideoDecoder.isConfigSupported({codec:h.codec,codedWidth:h.w,codedHeight:h.h})).supported)return
+   this.bytes=b.subarray(4+n);this.off=[0];for(const x of h.n)this.off.push(this.off.at(-1)+x);this.rank=[];this.groups=[]
+   h.k.forEach((k,i)=>{const first=k%h.gop===0;this.rank[k]=first?3:+h.r[i]?2:k%2?0:1;if(first)this.groups.push({a:i,b:0});this.groups.at(-1).b=i+1});this.head=h;dirty=true
+  }catch{}
  }
- const t=performance.now();fill(s.c,from);cost.copy=cost.copy*.9+(performance.now()-t)*.1;dirty=true
-}
-function near(k){let best=null,d=1e9;for(const s of slots){const v=Math.abs(s.k-k);if(v<d){d=v;best=s}}return best}
-// Unpacked pictures arrive eight at once. Taking a few per turn, nearest first, keeps every turn short.
-const gap=f=>Math.abs(Math.round(f.timestamp/1000)-now16)
-function take(most){
- if(!ready.length)return
- if(ready.length>1)ready.sort((a,b)=>gap(a)-gap(b))
- for(let i=0;ready.length&&(i<most||ready.length>24);i++){const f=ready.shift();if(gap(f)<140)keep(Math.round(f.timestamp/1000),f);f.close()}
- // Whatever is left but no longer near gives its memory back to the video chip.
- ready=ready.filter(f=>gap(f)<140||(f.close(),false))
-}
-function start(){
- const mine=turn
- decoder=new VideoDecoder({
-  output(f){if(mine!==turn)return f.close();cost.made++;sent.delete(Math.round(f.timestamp/1000));if(rank[Math.round(f.timestamp/1000)]<least)f.close();else ready.push(f)},
-  error(){if(mine!==turn)return;decoder=null;job=null;sent.clear();if(++fails<4)setTimeout(()=>{if(!decoder)start()},200);else plain()}
- })
- decoder.configure({codec:head.codec,codedWidth:head.w,codedHeight:head.h})
-}
-// What to unpack next: the first of these groups that isn't here or on its way. Level 0 is every picture of a group, 1 every second, 2 every fourth, 3 only the first.
-function next(list){
- for(const [g,level] of list){
-  const G=groups[g];if(!G||off[G.b]>have)continue
-  const all=[];let missing=false
-  for(let i=G.a;i<G.b;i++){const k=head.k[i];if(rank[k]>=Math.max(level,least)){all.push(i);missing||=!where.has(k)&&!sent.has(k)}}
-  if(missing)return {g,all,i:0}
+ start(){
+  const mine=++this.mine;this.sent.clear();this.job=null
+  this.dec=new VideoDecoder({output:f=>{cost.made++;const k=Math.round(f.timestamp/1000);if(mine!==this.mine||this.where.has(k))return f.close();this.sent.delete(k);this.ready.push(f);dirty=true},error:()=>{if(mine===this.mine){this.dec=null;this.fails=(this.fails||0)+1}}})
+  this.dec.configure({codec:this.head.codec,codedWidth:this.head.w,codedHeight:this.head.h})
  }
- return null
-}
-let rush=0,gear=0
-// If a device still can't keep up, ask less of it: first fewer pixels, then only every fourth picture.
-let least=0,ease=1,slow=0,turns=0
-function pace(ms){
- if(!touch||ms>400)return
- slow+=ms;if(++turns<40)return
- const mean=slow/turns;slow=turns=0;if(mean<42||least)return
- if(ease===1){ease=.7;wide=0;size()}else least=2
-}
-// Unpacking a whole group at once makes the graphics chip skip a beat, so it is fed a few pictures per turn, just ahead of the scroll.
-function tend(c,end){
- if(!head||!decoder||decoder.state!=='configured')return
- const g=Math.floor(c/head.gop),s=near(c),miss=s?Math.abs(s.k-c):99,list=[]
- // It takes a clear slowdown to go back to more pictures, so it doesn't flip between the two and unpack things twice.
- const calmer=[0,.8,1.2,7][gear],soon=Math.abs(end-c)<12
- // Where it will come to rest is already known, so close to that every picture is worth having.
- const wanted=rush>12||miss>head.gop?3:soon&&miss<9?0:rush>2.8||miss>4?2:rush>1.15?1:0,level=gear=wanted<gear&&!soon&&rush>calmer?gear:wanted
- if(level>1)for(let i=0;i<(level>2?7:4);i++)list.push([g+i*way,level]);else{list.push([g,level],[g+way,level]);if(!touch&&rush<.3)list.push([g-way,level])}
- // Scrolled somewhere else meanwhile: drop what is no longer wanted. Every group starts fresh, so nothing breaks.
- if(job&&!list.some(x=>x[0]===job.g))finish()
- let room=miss>4?12:level>1?4:2
- // Never have much on its way, or a sudden turn has to wait for pictures nobody needs any more.
- while(room-->0&&sent.size<[14,12,8,4][level]){
-  if(!job&&!(job=next(list)))break
-  const i=job.all[job.i],k=head.k[i];sent.add(k)
-  decoder.decode(new EncodedVideoChunk({type:job.i?'delta':'key',timestamp:k*1000,data:bytes.subarray(off[i],off[i+1])}))
-  if(++job.i===job.all.length)finish()
+ finish(){const mine=this.mine,done=this.job.all.slice(0,this.job.i);this.job=null;this.dec.flush().then(()=>{if(mine===this.mine){for(const i of done)this.sent.delete(this.head.k[i]);dirty=true}}).catch(()=>{})}
+ // Off stage: hand everything back.
+ rest(){if(!this.slots.length&&!this.dec)return;this.mine++;if(this.dec&&this.dec.state!=='closed')this.dec.close();this.dec=null;for(const f of this.ready)f.close();this.ready=[];for(const s of this.slots)gl.deleteTexture(s.c);this.slots=[];this.where.clear();this.sent.clear();this.job=null}
+ to(angle,dt){
+  const d=Math.abs(angle-this.now);this.rush=lerp(this.rush,Math.min(d,400)/(dt*60),.3);if(d>1e-4)this.way=angle>this.now?1:-1;this.now=angle
+  if(!this.head||this.fails>3)return;if(!this.dec)this.start();if(this.dec.state!=='configured')return
+  const {head:h,where,sent,groups}=this,G=groups.length,g=Math.floor((((angle%360)+360)%360)/h.gop),r=this.rush,want=r>9?3:r>2.6?2:r>1.2?1:0,gear=this.gear=want<this.gear&&r>[0,.9,1.7,6][this.gear]?this.gear:want,L=[]
+  for(let i=0;i<[2,2,4,6][gear];i++)L.push(((g+i*this.way)%G+G)%G)
+  if(this.job&&!L.includes(this.job.g))this.finish()
+  let room=gear>1?4:3
+  while(room-->0&&sent.size<[14,10,8,4][gear]){
+   if(!this.job)for(const x of L){const q=groups[x],all=[];let size=0;for(let i=q.a;i<q.b;i++){const k=h.k[i],here=where.has(k)||sent.has(k);if(this.rank[k]<gear||here&&this.rank[k]<2)continue;all.push(i);if(!here)size=all.length}if(size){all.length=size;this.job={g:x,all,i:0};break}}
+   if(!this.job)break
+   const j=this.job,i=j.all[j.i];sent.add(h.k[i]);this.dec.decode(new EncodedVideoChunk({type:j.i?'delta':'key',timestamp:h.k[i]*1000,data:this.bytes.subarray(this.off[i],this.off[i+1])}));if(++j.i===j.all.length)this.finish()
+  }
+  const gap=f=>Math.abs(this.around(f.timestamp/1000-angle));this.ready.sort((a,b)=>gap(a)-gap(b))
+  for(let n=0;this.ready.length&&(n<(touch?2:3)||this.ready.length>20);n++){const f=this.ready.shift(),k=Math.round(f.timestamp/1000);if(!where.has(k))this.keep(k,f);f.close()}
+  if(this.job||sent.size||this.ready.length)dirty=true
  }
- if(job||sent.size)dirty=true
-}
-function finish(){const mine=turn,done=job.all.slice(0,job.i);job=null;decoder.flush().then(()=>{if(mine===turn){for(const i of done)sent.delete(head.k[i]);dirty=true}}).catch(()=>{})}
-// A phone held upright only ever shows a strip of the picture, so it gets a file with just that strip, which follows the subject.
-const strip=()=>touch&&W/H<.6
-let narrow=false,shown=false
-async function stream(){
- const mine=++turn;narrow=strip()
- for(const f of ready)f.close();ready=[];job=null;sent.clear();if(decoder&&decoder.state!=='closed')decoder.close();decoder=null;head=bytes=null;have=0;groups=[];for(const s of slots)gl.deleteTexture(s.c);slots.length=0;where.clear();shown=false;film.style.visibility='hidden'
- const r=await fetch('/site/media/shot'+(narrow?'-tall':touch?'-small':'')+'.bin'+V);if(!r.ok)throw 0
- let early=new Uint8Array(0);const read=r.body.getReader()
- for(;;){
-  const {done,value}=await read.read();if(done)break
-  if(mine!==turn)return read.cancel()
-  if(!head){
-   const j=new Uint8Array(early.length+value.length);j.set(early);j.set(value,early.length);early=j
-   if(j.length<4)continue
-   const n=new DataView(j.buffer).getUint32(0,true);if(j.length<4+n)continue
-   const h=JSON.parse(new TextDecoder().decode(j.subarray(4,4+n)));off=[0];for(const x of h.n)off.push(off.at(-1)+x)
-   times=h.t.map(x=>x/128);rank=[];groups=[];h.k.forEach((k,i)=>{const first=k%h.gop===0;rank[k]=first?3:+h.r[i]?2:k%4===2?1:0;if(first)groups.push({a:i,b:0});groups.at(-1).b=i+1})
-   if(!(await VideoDecoder.isConfigSupported({codec:h.codec,codedWidth:h.w,codedHeight:h.h})).supported){read.cancel();throw 0}
-   bytes=new Uint8Array(off.at(-1));head=h;bytes.set(j.subarray(4+n));have=j.length-4-n;start()
-  }else{bytes.set(value,have);have+=value.length}
-  dirty=true
+ keep(k,f){
+  let s;if(this.slots.length<this.room){s={k:-1,c:texture()};this.slots.push(s)}else{let far=-1;for(const x of this.slots){const d=this.around(x.k-this.now)*this.way,v=d<-1?1000-d:Math.abs(d);if(v>far){far=v;s=x}}this.where.delete(s.k)}
+  s.k=k;this.where.set(k,s);fill(s.c,f);dirty=true
+ }
+ // The two pictures on either side of an angle, and how much of the second.
+ pair(angle){
+  const p=((angle%360)+360)%360,i=Math.floor(p),a=this.where.get(i%360),b=this.where.get((i+1)%360);if(a&&b)return [a.c,b.c,p-i]
+  let best=null,far=1e9;for(const s of this.slots){const v=Math.abs(this.around(s.k-p));if(v<far){far=v;best=s}}
+  return best?[best.c,best.c,0]:this.still?[this.still.t,this.still.t,0]:null
  }
 }
-// Without that chip, or when they asked to save data, every eighth picture on its own still tells the story.
-async function plain(){
- if(went||!put)return;went=true;head=null;times=[];for(let k=0;k<STILLS;k+=8)times.push(k/PER)
- for(let k=0;k<times.length;k++){const i=new Image;i.src='/site/media/s'+String(k*8).padStart(3,'0')+'.webp'+V;try{await i.decode()}catch{continue}
-  if(!put)return;const c=texture();fill(c,i);slots.push({k,c});dirty=true}
+const KEEP=touch?26:30,turns={all:new Turn('all',touch?20:26)};for(const n of ['amber','rain','plum','moss','ember','rouge','solstice'])turns[n]=new Turn(n,KEEP)
+// From when to when each is needed, with a little warning.
+const NEED={all:[-1,8.15,24.2,29],amber:[-1,8.15,24.2,29],rain:[7.4,12.1],plum:[12.2,16.9],moss:[17.3,20],ember:[18.6,21.3],rouge:[19.8,22.6],solstice:[21.1,23.9]}
+// Where each bottle of the shelf sits in the shared picture, and how wide it is for its height.
+const TILE={0:[0,0,.1663,.496],2:[.1663,0,.1663,.496],5:[.3326,0,.1663,.496],7:[.4989,0,.1663,.496],9:[.6652,0,.1663,.496],11:[.8315,0,.1663,.496],1:[0,.496,.1663,.496],3:[.1663,.496,.1663,.496],6:[.3326,.496,.1663,.496],8:[.4989,.496,.1663,.496],10:[.6652,.496,.1663,.496]},WIDE={0:.8,1:.8,2:.8,3:.8,5:.8,6:.8,7:.8,8:.8,9:.8,10:.8,11:.8,amber:.8,rain:.8,plum:.8,moss:.8,ember:.8,rouge:.8,solstice:.8}
+// ---------- Rain ----------
+const drops={n:230,at:[]};for(let i=0;i<drops.n;i++){const r=k=>{const x=Math.sin((i+1)*k)*43758.5453;return x-Math.floor(x)};drops.at.push([r(12.9)*9-4.5,r(78.2)*7-3.2,r(37.7)*5,.7+r(9.1)*.6])}
+function drawRain(sec,k){
+ const D=[];for(const [x,y,z,s] of drops.at){const h=((z-sec*7.5*s)%5+5)%5,w=.0058*s,l=.15*s,dx=h*.044;for(const [a,b,c] of [[-1,-1],[1,-1],[-1,1],[-1,1],[1,-1],[1,1]].map(v=>[v[0],v[1],0]))D.push(x+dx+a*w,y,h+b*l+.1,b)}
+ use(P.drop);gl.uniform1f(P.drop.u.op,.5*k);gl.bindBuffer(gl.ARRAY_BUFFER,drops.b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(D),gl.DYNAMIC_DRAW);gl.disableVertexAttribArray(1);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,drops.n*6)
 }
-
-// ---------- Drawing ----------
-let W=0,H=0,run=1,tallest=0,wide=0
+// ---------- Putting it together ----------
+let W=0,H=0,run=1,tallest=0,wide=0,cam,fit
 function size(){
  // An address bar that slides away is not a new window. Reacting to it would make the picture jump.
  const w=stage.clientWidth,h=stage.clientHeight;if(w===wide&&h===tallest)return
- wide=w;tallest=h;let d=Math.min(devicePixelRatio||1,2),s=Math.min(1,3200/(w*d))
- if(touch)s=Math.min(s,Math.sqrt(2.1e6/(w*d*h*d)))*ease
- W=Math.round(w*d*s);H=Math.round(h*d*s);film.width=W;film.height=H;gl?.viewport(0,0,W,H);run=story.offsetHeight-h*2;dirty=true
- // Turned on its side, or back: fetch the other shape.
- if(turn&&!went&&strip()!==narrow)stream().catch(plain)
+ wide=w;tallest=h;let d=Math.min(devicePixelRatio||1,2),s=Math.min(1,2600/(w*d));if(touch)s=Math.min(s,Math.sqrt(2.1e6/(w*d*h*d)))*ease
+ W=Math.round(w*d*s);H=Math.round(h*d*s);film.width=W;film.height=H;run=story.offsetHeight-h*2;dirty=true
+ if(gl&&mirror){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,mirrorTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,W>>1,H>>1,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindFramebuffer(gl.FRAMEBUFFER,mirror);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,mirrorTex,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
 }
-addEventListener('resize',size);size();document.fonts?.ready.then(()=>{wide=0;size()})
-if(gl&&typeof VideoDecoder==='function'&&!light)stream().catch(plain);else plain()
-function lay(k,a,b,m,t){
- if(!a||!put)return
- // Fill the window. A tall one keeps the picture in the lower part and lets its sky run up behind the words.
- // While the phone crosses the top edge it fills the window instead, so nothing is cut off.
- const tall=H>W,low=W/H<.62?.77:.86,room=tall?Math.max(ramp(t,3.3,3.9)*(1-ramp(t,5.1,5.8)),ramp(t,25.8,26.3)):0,h=tall?H*lerp(low,1,room):H,s=Math.max(W/1920,h/1080),w=1920*s,q=1080*s,y=tall?H-q:(H-q)*.62,x=clamp(W/2-spot(t)*w,W-w,0)
- const cut=head?.x?head.w/head.full:1,from=head?.x?head.x[k]/head.full:0
- gl.uniform4f(put.box,(-x/w-from)/cut,-y/q,W/w/cut,H/q);gl.uniform1f(put.m,m);gl.uniform1f(put.tall,y>0?1:0)
- gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,b||a);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,a)
- gl.drawArrays(gl.TRIANGLES,0,3);cost.draws++
+let ease=1,slow=0,beats=0
+// If a phone can't keep up, ask less of it.
+function pace(ms){if(!touch||ms>400||ease<.6)return;slow+=ms;if(++beats<45)return;const m=slow/beats;slow=beats=0;if(m>42){ease*=.75;wide=0;size()}}
+function use(q){
+ gl.useProgram(q.p);const u=q.u,c=cam;if(u.eye){gl.uniform3fv(u.eye,c.at);gl.uniform3fv(u.right,c.r);gl.uniform3fv(u.up,c.u);gl.uniform3fv(u.fwd,c.f);gl.uniform2f(u.lens,c.z,c.sh);gl.uniform3f(u.fit,fit.s,fit.x,fit.y);gl.uniform2f(u.win,W,H)}
 }
-// ---------- Coming to rest, on very fine screens only ----------
-// Full HD is already sharp on most screens, and there the shot simply stops where the scrolling stops.
-const sharp=new Map(),asked=new Set();let moved=0,seenY=scrollY,focus=0,rest=0
-const restNear=k=>REST.reduce((a,b)=>Math.abs(b-k)<Math.abs(a-k)?b:a)
-async function fetchSharp(k){
- if(k===undefined||sharp.has(k)||asked.has(k)||light||touch||W<2100)return
- asked.add(k)
- try{const r=await fetch('/site/media/h'+String(k).padStart(3,'0')+'.webp'+V);if(!r.ok)throw 0;const b=await createImageBitmap(await r.blob());if(!put)return;const t=texture();fill(t,b);b.close();sharp.set(k,t);dirty=true
-  for(const [j,b] of sharp)if(sharp.size>4&&Math.abs(REST.indexOf(j)-REST.indexOf(rest))>1){gl.deleteTexture(b);sharp.delete(j)}
- }catch{}finally{asked.delete(k)}
+const bind=(n,t)=>{gl.activeTexture(gl.TEXTURE0+n);gl.bindTexture(gl.TEXTURE_2D,t)},flat=()=>{gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.disableVertexAttribArray(1);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0)}
+// Turned about its own x, then y, then z, the way the scene was first built.
+const spin3=(x,y,z)=>{const [a,b,c,d,e,f]=[Math.cos(x),Math.sin(x),Math.cos(y),Math.sin(y),Math.cos(z),Math.sin(z)];return [e*c,f*c,-d,e*d*b-f*a,f*d*b+e*a,c*b,e*d*a+f*b,f*d*a-e*b,c*a]}
+function drawBottle(o,tone,flip){
+ const T=turns[o.by],h=TALL[o.j],[x,y,z,S,tip]=o.p,view=Math.atan2(cam.at[0]-x,-(cam.at[1]-y))/rad,angle=o.by==='all'?o.turn:o.turn-view,q=T.pair(angle);if(!q||o.show<.004)return
+ const u=P.bottle.u;use(P.bottle);flat();bind(1,q[1]);bind(0,q[0]);gl.uniform1i(u.a,0);gl.uniform1i(u.b,1);gl.uniform1f(u.m,q[2]);gl.uniform4fv(u.tile,o.by==='all'?TILE[o.j]:[0,0,1,1])
+ gl.uniform3f(u.mid,x,y,z+h*S/2);gl.uniform2f(u.size,h*S*1.06*WIDE[o.by==='all'?o.j:o.by],h*S*1.06);gl.uniform1f(u.tip,tip*Math.cos((o.turn-view)*rad*(o.by==='all'?0:1)));gl.uniform1f(u.flip,flip);gl.uniform1f(u.op,o.show);gl.uniform3fv(u.tone,tone);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
 }
-// The picture nearest to a moment.
-const pictureAt=t=>{let a=0,b=times.length-1;while(b-a>1){const m=a+b>>1;times[m]<=t?a=m:b=m}return t-times[a]>times[b]-t?b:a}
+function drawPhone(T,ph,tone,flip){
+ const s=screenAt(T),a=pics['screen-'+s.a],b=pics['screen-'+s.b],back=pics['phone-back'],bar=pics['screen-'+(s.a==='shelf'?'shelf-bar':s.a.slice(0,4)+'-bar')];if(!a||!b||!back||!bar)return
+ const q=P.phone,u=q.u,M=spin3(ph.rx,ph.ry,ph.rz);use(q);gl.bindBuffer(gl.ARRAY_BUFFER,shell.b);gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12)
+ bind(3,back.t);bind(2,bar.t);bind(1,b.t);bind(0,a.t);gl.uniform1i(u.a,0);gl.uniform1i(u.b,1);gl.uniform1i(u.bar,2);gl.uniform1i(u.back,3)
+ gl.uniformMatrix3fv(u.turn,false,M);gl.uniform3fv(u.at,ph.at);gl.uniform1f(u.flip,flip);gl.uniform1f(u.op,1);gl.uniform1f(u.m,s.m);gl.uniform1f(u.soft,s.soft);gl.uniform1f(u.roll,s.roll/864);gl.uniform4f(u.room,1,s.a==='shelf'?a.h/a.w/(2419/1092):1,clamp(s.roll/4),s.a==='shelf'?1:0);gl.uniform3fv(u.tone,tone);gl.uniform1f(u.shine,((ph.rz/rad%360+540)%360-180)*.05+.3)
+ // Which faces are turned toward the viewer.
+ const to=[cam.at[0]-ph.at[0],cam.at[1]-ph.at[1],(flip?-cam.at[2]:cam.at[2])-ph.at[2]],front=-(M[3]*to[0]+M[4]*to[1]+M[5]*to[2])>.0705,rear=M[3]*to[0]+M[4]*to[1]+M[5]*to[2]>.066
+ gl.enable(gl.CULL_FACE);gl.frontFace(flip?gl.CW:gl.CCW);gl.uniform1i(u.side,2);gl.drawArrays(gl.TRIANGLES,shell.f+shell.k,shell.e);gl.disable(gl.CULL_FACE)
+ if(front){gl.uniform1i(u.side,0);gl.drawArrays(gl.TRIANGLES,0,shell.f)}if(rear){gl.uniform1i(u.side,1);gl.drawArrays(gl.TRIANGLES,shell.f,shell.k)}
+}
+function drawCard([name,p,q,x,y,zz,a],T,flip,tone){
+ const c=pics[name],e=out(T,p,p+.9,3)*(1-bump(T,q,q+.6));if(!c||e<.02)return
+ const S=lerp(.3,.92,e),u=P.card.u;use(P.card);flat();bind(0,c.t);gl.uniform1i(u.a,0);gl.uniformMatrix3fv(u.turn,false,spin3(0,-x*6*e*rad,a*e*rad));gl.uniform3f(u.at,x*lerp(.2,1,e),lerp(-.09,y,e),lerp(.95,zz,e)+.02*Math.sin(T*1.3+x*5));gl.uniform2f(u.size,.4*S,.4*S*c.h/c.w);gl.uniform1f(u.flip,flip);gl.uniform1f(u.op,bump(e,.02,.2));gl.uniform3fv(u.tone,tone)
+ for(const [l,g] of [[.036,1],[.024,1],[.012,1],[0,0]]){gl.uniform1f(u.lift,l*S);gl.uniform1f(u.edge,g);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
+}
+function draw(T,sec){
+ cam=cameraAt(T)
+ // Fill the window. A tall one keeps the picture in the lower part and lets the sky run up behind the words.
+ // While the phone crosses the top edge it fills the window instead.
+ const tall=H>W,low=W/H<.62?.77:.86,room=tall?Math.max(ramp(T,3.3,3.9)*(1-ramp(T,5.1,5.8)),ramp(T,25.8,26.3)):0,h=tall?H*lerp(low,1,room):H,s=tall?h/1080:Math.max(W/1920,h/1080),y=tall?H-1080*s:(H-1080*s)*.62
+ fit={s,x:clamp(W/2-spot(T)*1920*s,Math.min(W-1920*s,0),Math.max(W-1920*s,0)),y}
+ const rain=bump(T,6.9,7.9)-bump(T,11.7,12.6),dusk=bump(T,11.7,12.6)-bump(T,16.7,17.6),day=1-rain-dusk,tone=[day+rain*.93+dusk*.95,day+rain*.95+dusk*.87,day+rain*.965+dusk*.89],plain=[1,1,1]
+ const ph=phoneAt(T),L=bottlesAt(T).map(o=>({d:dot([o.p[0]-cam.at[0],o.p[1]-cam.at[1],1-cam.at[2]],cam.f),go:f=>drawBottle(o,o.by==='rain'||o.by==='plum'?plain:tone,f)}))
+ if(ph.on)L.push({d:dot([-cam.at[0],-cam.at[1],1-cam.at[2]],cam.f),go:f=>drawPhone(T,ph,tone,f)});for(const c of CARDS)if(T>c[1]&&T<c[2]+.6)L.push({d:dot([c[3]-cam.at[0],c[4]*out(T,c[1],c[1]+.9,3)-.08-cam.at[1],1-cam.at[2]],cam.f),go:f=>drawCard(c,T,f,tone)})
+ L.sort((a,b)=>b.d-a.d)
+ gl.bindFramebuffer(gl.FRAMEBUFFER,mirror);gl.viewport(0,0,W>>1,H>>1);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);for(const o of L)o.go(1)
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);const q=P.sea,u=q.u;use(q);flat();bind(3,mirrorTex);bind(2,pics['sky-dusk'].t);bind(1,pics['sky-rain'].t);bind(0,pics['sky-day'].t);gl.uniform1i(u.day,0);gl.uniform1i(u.rain,1);gl.uniform1i(u.dusk,2);gl.uniform1i(u.mir,3);gl.uniform3f(u.mixs,day,rain,dusk);gl.uniform1f(u.time,calm?0:sec);gl.uniform1f(u.deep,.45+.55*Math.max(1-bump(T,5,8),bump(T,25.5,28)));gl.disable(gl.BLEND);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.enable(gl.BLEND)
+ for(const o of L)o.go(0)
+ const wet=bump(T,6.95,7.5)*(1-bump(T,12.1,12.75));if(wet>.01)drawRain(calm?0:sec,wet);cost.draws++
+}
+// ---------- Loading ----------
+const blank=()=>{const t=texture();gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([238,242,246,255]));return {t,w:1,h:1}}
+let ready=false
+async function open(){
+ pics['sky-day']=pics['sky-rain']=pics['sky-dusk']=blank()
+ await Promise.all([picture('sky-day'),turns.amber.load(),turns.all.load()]);await Promise.all(['amber','all'].map(async n=>{while(!turns[n].still)await new Promise(r=>setTimeout(r,30))}));ready=true;dirty=true
+ await Promise.all(['screen-shelf','screen-shelf-bar','phone-back','sky-rain','screen-rain','screen-rain0','screen-rain-bar','card1','card2'].map(n=>picture(n,/bar|card/.test(n)).catch(()=>{})))
+ turns.rain.load();await Promise.all(['sky-dusk','screen-plum','screen-plum0','screen-plum-bar','card3'].map(n=>picture(n,/bar|card/.test(n)).catch(()=>{})))
+ for(const n of ['plum','moss','ember','rouge','solstice'])await turns[n].load()
+}
+addEventListener('resize',size)
+if(gl){setup();size();open();document.fonts?.ready.then(()=>{wide=0;size()})
+ // A phone that has been asleep can lose everything on the graphics chip. Start again.
+ film.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false;for(const n in turns){turns[n].slots=[];turns[n].where.clear();turns[n].still=null;turns[n].asked=false;turns[n].head=null}pics={}})
+ film.addEventListener('webglcontextrestored',()=>{setup();size();open()})
+}else size()
+// ---------- Moving ----------
 // Where the shot is, from 0 at the top of the page to 1 at the bottom, and how fast it is moving.
-let spotNow=0,speed=0,at=0,was=-1,last=0
+let spotNow=0,speed=0,at=0,was=-1,last=0,shown=false
 function frame(now){
- requestAnimationFrame(frame);cost.turns++
- const dt=clamp((now-last)/1000,.001,.05);if(at!==was||dirty)pace(now-last);last=now
- let goal=clamp(scrollY/run)
- if(Math.abs(scrollY-seenY)>1){moved=now;seenY=scrollY}
- const fine=W>=2100&&!touch||calm,still=fine&&now-moved>90,to=restNear(momentOf(goal)*PER)
- if(fine&&(to!==rest||!sharp.has(to)&&!asked.has(to))){rest=to;fetchSharp(to);const i=REST.indexOf(to);if(still){fetchSharp(REST[i+1]);fetchSharp(REST[i-1])}}
- if(still||calm)goal=placeOf(to/PER)
+ requestAnimationFrame(frame);cost.turns++;if(now-last>25)cost.late++
+ const dt=clamp((now-last)/1000,.001,.05);if(at!==was)pace(now-last);last=now
+ const goal=clamp(scrollY/run)
  // The picture hangs from the scroll on a soft spring. It picks up speed gently and comes to rest without swinging or creeping,
  // so a clicky mouse wheel feels like one smooth pull. Worked out exactly, so it feels the same at any refresh rate.
- const pull=touch?26:still?7:13,x=spotNow-goal,push=(speed+pull*x)*dt,fade=Math.exp(-pull*dt)
- if(calm||Math.abs(x)*run<.4&&Math.abs(speed)*run<12){spotNow=goal;speed=0}else{spotNow=goal+(x+push)*fade;speed=(speed-pull*push)*fade}
+ const pull=touch?24:9.5,x=spotNow-goal,push=(speed+pull*x)*dt,fade=Math.exp(-pull*dt)
+ if(calm||Math.abs(x)*run<.05&&Math.abs(speed)*run<2){spotNow=goal;speed=0}else{spotNow=goal+(x+push)*fade;speed=(speed-pull*push)*fade}
  at=momentOf(spotNow)
- const f0=focus;focus=still&&spotNow===goal&&sharp.has(to)?Math.min(1,focus+.2*dt*60):0
- if(at===was&&rush>.1){rush=0;dirty=true}
- take(rush>5?5:touch?2:3)
- if(at===was&&!dirty&&focus===f0){if(!ready.length)return;dirty=true;return}
- if(at!==was)way=at>=was?1:-1
- const c=pictureAt(at);{const x=Math.abs(c-now16)/(dt*60);rush=lerp(rush,x,x>rush?.35:.12)};now16=c;dirty=false;tend(c,pictureAt(momentOf(goal)))
- const s=near(c)
- if(s)lay(s.k,s.c,focus>0?sharp.get(to):null,focus,at)
- if(s&&!shown){shown=true;film.style.visibility='visible'}
+ if(ready){
+  // Rain falls and water moves by themselves. Everything else only needs drawing when something changed.
+  const alive=!calm&&(at>6.9&&at<12.8||!touch)
+  if(at!==was||dirty||alive){
+   dirty=false;const L=bottlesAt(at);cam=cameraAt(at)
+   for(const n in turns){const N=NEED[n];let on=false;for(let i=0;i<N.length;i+=2)on||=at>=N[i]&&at<N[i+1];if(!on){turns[n].rest();continue}
+    const o=L.find(o=>o.by===n);turns[n].to(n==='all'?turnAll(at):o?o.turn-Math.atan2(cam.at[0]-o.p[0],-(cam.at[1]-o.p[1]))/rad:0,dt)}
+   draw(at,now/1000);if(!shown){shown=true;film.style.visibility='visible'}
+  }
+ }
  if(at===was)return
  was=at
  for(const q of says){
   const [i,j,k,l]=q.t,w=(i===j?1:ramp(at,i,j))*(1-ramp(at,k,l)),out=at>k;if(w===q.w)continue
   q.w=w;const e=q.e;e.style.opacity=w.toFixed(3);e.style.visibility=w<.01?'hidden':'visible'
-  if(!calm)e.style.transform=q.side&&W>=H?`translate3d(${((1-w)*q.side*(out?90:-60)*(out?1:-1)).toFixed(1)}px,0,0)`:`translate3d(0,${((1-w)*(out?-46:46)).toFixed(1)}px,0)`
+  if(!calm)e.style.transform=q.side&&W>=H?`translate3d(${((1-w)*q.side*(out?90:-60)*(out?1:-1)).toFixed(2)}px,0,0)`:`translate3d(0,${((1-w)*(out?-46:46)).toFixed(2)}px,0)`
  }
  hint.style.opacity=1-ramp(at,.1,.8)
 }
 requestAnimationFrame(frame)
 // kolone.app/#speed shows how the device is coping, for chasing a stutter.
 if(location.hash==='#speed'){
- const o=Object.assign(document.createElement('pre'),{style:'position:fixed;z-index:99;left:8px;bottom:90px;font:12px/1.35 ui-monospace,monospace;background:#000b;color:#fff;padding:8px 10px;border-radius:10px;letter-spacing:0;pointer-events:none'});document.body.append(o);let b={...cost}
- setInterval(()=>{const d=k=>cost[k]-b[k];o.textContent=`page ${d('turns')}/s  pictures ${d('draws')}/s\nunpacked ${d('made')}/s  copy ${cost.copy.toFixed(1)}ms\n${went?'simple':head?.codec||'none'} ${W}x${H} level ${Math.max(least,gear)} behind ${Math.abs((near(now16)?.k??0)-now16)} errors ${fails}`;b={...cost}},1000)
+ const o=Object.assign($c('pre'),{style:'position:fixed;z-index:99;left:8px;bottom:90px;font:12px/1.35 ui-monospace,monospace;background:#000b;color:#fff;padding:8px 10px;border-radius:10px;letter-spacing:0;pointer-events:none'});document.body.append(o);let b={...cost}
+ setInterval(()=>{const d=k=>cost[k]-b[k];o.textContent=`page ${d('turns')}/s  late ${d('late')}  draws ${d('draws')}/s\nunpacked ${d('made')}/s  ${W}x${H}  beat ${at.toFixed(2)}`;b={...cost}},1000)
 }
 </script>
