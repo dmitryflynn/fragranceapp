@@ -137,7 +137,7 @@ const spot=t=>{for(let i=1;i<SPOT.length;i++)if(t<=SPOT[i][0])return lerp(SPOT[i
 // Never through a 2D canvas: on an iPhone 14 that held the whole page to about seven pictures a second.
 const SLOTS=touch?40:52,slots=[],where=new Map()
 const cost={copy:0,made:0,draws:0,turns:0}
-let went=false,head=null,bytes=null,have=0,off=[],times=[0],groups=[],rank=[],decoder=null,turn=0,ready=[],flying=new Set(),fails=0,dirty=true,now16=0,way=1
+let went=false,head=null,bytes=null,have=0,off=[],times=[0],groups=[],rank=[],decoder=null,turn=0,ready=[],job=null,sent=new Set(),fails=0,dirty=true,now16=0,way=1
 const gl=film.getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'high-performance'})
 let put=null
 function setup(){
@@ -157,14 +157,14 @@ function fill(t,from){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D
 film.addEventListener('webglcontextlost',e=>{e.preventDefault();put=null;slots.length=0;where.clear();sharp.clear()})
 film.addEventListener('webglcontextrestored',()=>{setup();if(went){went=false;plain()}dirty=true})
 if(gl)setup()
-const away=k=>{const d=(k-now16)*way;return d<0?-d*1.6:d}
+const away=k=>{const d=(k-now16)*way;return d<0?1000-d:d}
 function keep(k,from){
  if(!put)return
  let s=where.has(k)?slots[where.get(k)]:null
  if(!s){
   if(slots.length<SLOTS){s={k:-1,c:texture()};slots.push(s)}
-  // The one furthest off makes room, and pictures already passed count as further.
-  else{let far=away(k);for(const x of slots)if(away(x.k)>far){far=away(x.k);s=x}if(!s)return;where.delete(s.k)}
+  // Pictures already passed make room first, the oldest before the rest.
+  else{let far=-1;for(const x of slots)if(away(x.k)>far){far=away(x.k);s=x}where.delete(s.k)}
   s.k=k;where.set(k,slots.indexOf(s))
  }
  const t=performance.now();fill(s.c,from);cost.copy=cost.copy*.9+(performance.now()-t)*.1;dirty=true
@@ -182,21 +182,20 @@ function take(most){
 function start(){
  const mine=turn
  decoder=new VideoDecoder({
-  output(f){if(mine!==turn)return f.close();cost.made++;if(rank[Math.round(f.timestamp/1000)]<least)f.close();else ready.push(f)},
-  error(){if(mine!==turn)return;decoder=null;flying.clear();if(++fails<4)setTimeout(()=>{if(!decoder)start()},200);else plain()}
+  output(f){if(mine!==turn)return f.close();cost.made++;sent.delete(Math.round(f.timestamp/1000));if(rank[Math.round(f.timestamp/1000)]<least)f.close();else ready.push(f)},
+  error(){if(mine!==turn)return;decoder=null;job=null;sent.clear();if(++fails<4)setTimeout(()=>{if(!decoder)start()},200);else plain()}
  })
  decoder.configure({codec:head.codec,codedWidth:head.w,codedHeight:head.h})
 }
-// level 0 unpacks every picture of a group, 1 every fourth, 2 only the first.
-function want(g,level){
- level=Math.max(level,least);const G=groups[g]
- if(!G||flying.has(g)||flying.size>1||off[G.b]>have||ready.length>16||!decoder||decoder.state!=='configured')return
- const list=[];let all=true
- for(let i=G.a;i<G.b;i++)if(rank[head.k[i]]>=level){list.push(i);all&&=where.has(head.k[i])}
- if(all)return
- const mine=turn;flying.add(g)
- for(const i of list)decoder.decode(new EncodedVideoChunk({type:i===G.a?'key':'delta',timestamp:head.k[i]*1000,data:bytes.subarray(off[i],off[i+1])}))
- decoder.flush().catch(()=>{}).finally(()=>{if(mine===turn){flying.delete(g);dirty=true}})
+// What to unpack next: the first of these groups that isn't here or on its way. Level 0 is every picture of a group, 1 every fourth, 2 only the first.
+function next(list){
+ for(const [g,level] of list){
+  const G=groups[g];if(!G||off[G.b]>have)continue
+  const all=[];let missing=false
+  for(let i=G.a;i<G.b;i++){const k=head.k[i];if(rank[k]>=Math.max(level,least)){all.push(i);missing||=!where.has(k)&&!sent.has(k)}}
+  if(missing)return {g,all,i:0}
+ }
+ return null
 }
 let rush=0
 // If a device still can't keep up, ask less of it: first fewer pixels, then only every fourth picture.
@@ -207,18 +206,30 @@ function pace(ms){
  const mean=slow/turns;slow=turns=0;if(mean<42||least)return
  if(ease===1){ease=.7;wide=0;size()}else least=1
 }
+// Unpacking a whole group at once makes the graphics chip skip a beat, so it is fed a few pictures per turn, just ahead of the scroll.
 function tend(c){
- if(!head)return;const g=Math.floor(c/head.gop),s=near(c),off=s?Math.abs(s.k-c):99
- if(rush>12||off>head.gop){for(let i=0;i<7;i++)want(g+i*way,2);return}
- if(rush>2.6||off>3){for(let i=0;i<4;i++)want(g+i*way,1);return}
- want(g,0);want(g+way,0);want(g-way,0)
+ if(!head||!decoder||decoder.state!=='configured')return
+ const g=Math.floor(c/head.gop),s=near(c),miss=s?Math.abs(s.k-c):99,level=rush>12||miss>head.gop?2:rush>2.6||miss>3?1:0,list=[]
+ if(level)for(let i=0;i<(level>1?7:4);i++)list.push([g+i*way,level]);else{list.push([g,0],[g+way,0]);if(!touch)list.push([g-way,0])}
+ // Scrolled somewhere else meanwhile: drop what is no longer wanted. Every group starts fresh, so nothing breaks.
+ if(job&&!list.some(x=>x[0]===job.g))finish()
+ let room=miss>2?12:Math.min(8,Math.ceil(rush)+(touch?1:2))
+ // Never have much on its way, or a sudden turn has to wait for pictures nobody needs any more.
+ while(room-->0&&sent.size<[18,8,4][level]){
+  if(!job&&!(job=next(list)))break
+  const i=job.all[job.i],k=head.k[i];sent.add(k)
+  decoder.decode(new EncodedVideoChunk({type:job.i?'delta':'key',timestamp:k*1000,data:bytes.subarray(off[i],off[i+1])}))
+  if(++job.i===job.all.length)finish()
+ }
+ if(job||sent.size)dirty=true
 }
+function finish(){const mine=turn,done=job.all.slice(0,job.i);job=null;decoder.flush().then(()=>{if(mine===turn){for(const i of done)sent.delete(head.k[i]);dirty=true}}).catch(()=>{})}
 // A phone held upright only ever shows a strip of the picture, so it gets a file with just that strip, which follows the subject.
 const strip=()=>touch&&W/H<.6
 let narrow=false,shown=false
 async function stream(){
  const mine=++turn;narrow=strip()
- for(const f of ready)f.close();ready=[];flying.clear();if(decoder&&decoder.state!=='closed')decoder.close();decoder=null;head=bytes=null;have=0;groups=[];for(const s of slots)gl.deleteTexture(s.c);slots.length=0;where.clear();shown=false;film.style.visibility='hidden'
+ for(const f of ready)f.close();ready=[];job=null;sent.clear();if(decoder&&decoder.state!=='closed')decoder.close();decoder=null;head=bytes=null;have=0;groups=[];for(const s of slots)gl.deleteTexture(s.c);slots.length=0;where.clear();shown=false;film.style.visibility='hidden'
  const r=await fetch('/site/media/shot'+(narrow?'-tall':touch?'-small':'')+'.bin'+V);if(!r.ok)throw 0
  let early=new Uint8Array(0);const read=r.body.getReader()
  for(;;){
@@ -296,7 +307,7 @@ function frame(now){
  at=momentOf(spotNow)
  const f0=focus;focus=still&&spotNow===goal&&sharp.has(to)?Math.min(1,focus+.2*dt*60):0
  if(at===was&&rush>.1){rush=0;dirty=true}
- take(touch?3:6)
+ take(rush>5?5:touch?2:3)
  if(at===was&&!dirty&&focus===f0){if(!ready.length)return;dirty=true;return}
  if(at!==was)way=at>=was?1:-1
  const c=pictureAt(at);rush=lerp(rush,Math.abs(c-now16)/(dt*60),.4);now16=c;dirty=false;tend(c)
