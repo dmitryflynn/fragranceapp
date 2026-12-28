@@ -33,6 +33,7 @@ assert(!(await(await go('mac','/',{headers:{cookie:fake}})).text()).includes('<h
 const files=new Set([...site.matchAll(/\/site\/media\/([\w.-]+)/g)].map(m=>m[1]).filter(f=>f.includes('.')))
 // The scroll shot is numbered pictures, so the page names only the first. Every one of them has to be there.
 const shots=Number(/COUNT=(\d+)/.exec(site)[1]);for(let k=0;k<shots;k++)files.add('s'+String(k).padStart(3,'0')+'.webp')
+for(const k of /REST=\[([\d,]+)\]/.exec(site)[1].split(',')){assert(k%2===0&&k<shots);files.add('h'+k.padStart(3,'0')+'.webp')}
 for(const f of files)assert(fs.existsSync('site/media/'+f),'Missing '+f)
 for(const f of fs.readdirSync('site/media'))assert(files.has(f)||f==='DM-LICENSE.txt','Unused '+f)
 assert(!/fragrantica|fimgs|perfumenz/i.test(site))

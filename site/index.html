@@ -109,6 +109,8 @@ const COUNT=449,PER=16,END=(COUNT-1)/PER,pic=k=>'/site/media/s'+String(k).padSta
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,light=navigator.connection?.saveData===true
 const film=$('#film'),pen=film.getContext('2d',{alpha:false}),story=$('#story'),hint=$('#hint')
 const says=$$('.say').map(e=>({e,t:e.dataset.t.split(' ').map(Number),side:e.classList.contains('left')?-1:e.classList.contains('right')?1:0}))
+// Where the shot comes to rest. Each of these moments has a picture sharp enough for a very good screen, /site/media/h<number>.webp.
+const REST=[0,8,16,24,32,40,48,56,80,88,96,104,136,144,152,160,168,176,212,220,228,236,244,252,292,300,308,316,324,332,340,348,356,364,398,404,412,418,448]
 // Where the subject stands across the picture at each moment, so a narrow window can keep it in view.
 const SPOT=[[0,.5],[3.9,.5],[5.2,.61],[6.6,.61],[7.8,.64],[11.6,.64],[12.8,.36],[16.4,.36],[17.6,.64],[23.4,.64],[24.8,.67],[26.3,.67],[27.7,.5],[28,.5]]
 const spot=t=>{for(let i=1;i<SPOT.length;i++)if(t<=SPOT[i][0])return lerp(SPOT[i-1][1],SPOT[i][1],ramp(t,SPOT[i-1][0],SPOT[i][0]));return .5}
@@ -138,27 +140,47 @@ function tend(c,way){
 const near=k=>{for(let d=0;d<COUNT;d++){if(ready.has(k-d))return k-d;if(ready.has(k+d))return k+d}return -1}
 const sky=Object.assign(document.createElement('canvas'),{width:24,height:1}).getContext('2d')
 let W=0,H=0,dirty=true
-function size(){const d=Math.min(devicePixelRatio||1,2),w=film.clientWidth,h=film.clientHeight,s=Math.min(1,2400/(w*d));W=Math.round(w*d*s);H=Math.round(h*d*s);film.width=W;film.height=H;dirty=true}
+function size(){const d=Math.min(devicePixelRatio||1,2),w=film.clientWidth,h=film.clientHeight,s=Math.min(1,3200/(w*d));W=Math.round(w*d*s);H=Math.round(h*d*s);film.width=W;film.height=H;pen.imageSmoothingQuality='high';dirty=true}
 addEventListener('resize',size);size()
-function lay(k,t){
- const b=ready.get(k);if(!b)return
+function lay(b,t){
  // Fill the window. A tall one keeps the picture in the lower part and lets its sky run up behind the words.
  // While the phone crosses the top edge it fills the window instead, so nothing is cut off.
  const tall=H>W,room=Math.max(ramp(t,3.3,3.9)*(1-ramp(t,5.1,5.8)),ramp(t,25.8,26.3)),h=tall?H*lerp(.86,1,room):H,s=Math.max(W/b.width,h/b.height),w=b.width*s,y=tall?H-b.height*s:(H-b.height*s)*.62,x=clamp(W/2-spot(t)*w,W-w,0)
  if(y>0){sky.drawImage(b,0,0,b.width,4,0,0,24,1);pen.drawImage(sky.canvas,0,0,24,1,x,-1,w,y+3)}
  pen.drawImage(b,x,y,w,b.height*s)
 }
+// ---------- Coming to rest ----------
+// When the scrolling stops, the shot glides to the nearest resting moment and the sharp picture fades in over the same one.
+const sharp=new Map(),asked=new Set();let moved=0,seenY=scrollY,focus=0,rest=0
+const restNear=k=>REST.reduce((a,b)=>Math.abs(b-k)<Math.abs(a-k)?b:a)
+async function fetchSharp(k){
+ if(k===undefined||sharp.has(k)||asked.has(k)||light)return
+ asked.add(k)
+ try{const r=await fetch('/site/media/h'+String(k).padStart(3,'0')+'.webp');if(!r.ok)throw 0;sharp.set(k,await createImageBitmap(await r.blob()));dirty=true
+  // Each one is big once unpacked, so only a few stay.
+  for(const [j,b] of sharp)if(sharp.size>4&&Math.abs(REST.indexOf(j)-REST.indexOf(rest))>1){b.close();sharp.delete(j)}
+ }catch{}finally{asked.delete(k)}
+}
 let at=0,was=-1,way=1
-function frame(){
+let last=0
+function frame(now){
  requestAnimationFrame(frame)
- const run=story.offsetHeight-innerHeight*2,goal=Math.round(clamp(scrollY/run)*END*PER/2)*2/PER
- // The picture trails the finger slightly, which is what makes it feel heavy and smooth.
- at=calm?goal:Math.abs(goal-at)<.002?goal:lerp(at,goal,.13)
- if(at===was&&!dirty)return
+ // Steps of a sixtieth of a second, however fast this screen draws.
+ const dt=Math.min(6,(now-last)/16.7||1);last=now
+ const run=story.offsetHeight-innerHeight*2,want=clamp(scrollY/run)*END
+ if(Math.abs(scrollY-seenY)>1){moved=now;seenY=scrollY}
+ const still=now-moved>170,to=restNear(want*PER)
+ if(to!==rest||!sharp.has(to)&&!asked.has(to)){rest=to;fetchSharp(to);const i=REST.indexOf(to);if(still){fetchSharp(REST[i+1]);fetchSharp(REST[i-1])}}
+ const goal=still||calm?to/PER:Math.round(want*PER/2)*2/PER
+ // The picture trails the finger slightly, which is what makes it feel heavy and smooth. At rest it glides instead.
+ at=calm?goal:Math.abs(goal-at)<.004?goal:still?at+clamp((goal-at)*(1-.9**dt),-.045*dt,.045*dt):lerp(at,goal,1-.87**dt)
+ const f0=focus,home=at===to/PER&&sharp.has(to);focus=home?Math.min(1,focus+.09*dt):0
+ if(at===was&&!dirty&&focus===f0)return
  if(at!==was)way=at>=was?1:-1
  was=at;dirty=false
  const c=clamp(Math.round(at*PER),0,COUNT-1);tend(c,way)
- const a=near(c);if(a>=0)lay(a,at)
+ const a=near(c);if(a>=0&&focus<1)lay(ready.get(a),at)
+ if(focus>0){pen.globalAlpha=focus;lay(sharp.get(to),at);pen.globalAlpha=1}
  for(const {e,t:[i,j,k,l],side} of says){
   const w=(i===j?1:ramp(at,i,j))*(1-ramp(at,k,l)),out=at>k;e.style.opacity=w.toFixed(3);e.style.visibility=w<.01?'hidden':'visible'
   if(!calm)e.style.transform=side&&W>=H?`translateX(${((1-w)*side*(out?90:-60)*(out?1:-1)).toFixed(1)}px)`:`translateY(${((1-w)*(out?-46:46)).toFixed(1)}px)`
