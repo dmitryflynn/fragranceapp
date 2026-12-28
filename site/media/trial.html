@@ -187,7 +187,7 @@ function start(){
  })
  decoder.configure({codec:head.codec,codedWidth:head.w,codedHeight:head.h})
 }
-// What to unpack next: the first of these groups that isn't here or on its way. Level 0 is every picture of a group, 1 every fourth, 2 only the first.
+// What to unpack next: the first of these groups that isn't here or on its way. Level 0 is every picture of a group, 1 every second, 2 every fourth, 3 only the first.
 function next(list){
  for(const [g,level] of list){
   const G=groups[g];if(!G||off[G.b]>have)continue
@@ -204,18 +204,18 @@ function pace(ms){
  if(!touch||ms>400)return
  slow+=ms;if(++turns<40)return
  const mean=slow/turns;slow=turns=0;if(mean<42||least)return
- if(ease===1){ease=.7;wide=0;size()}else least=1
+ if(ease===1){ease=.7;wide=0;size()}else least=2
 }
 // Unpacking a whole group at once makes the graphics chip skip a beat, so it is fed a few pictures per turn, just ahead of the scroll.
 function tend(c){
  if(!head||!decoder||decoder.state!=='configured')return
- const g=Math.floor(c/head.gop),s=near(c),miss=s?Math.abs(s.k-c):99,level=rush>12||miss>head.gop?2:rush>2.6||miss>3?1:0,list=[]
- if(level)for(let i=0;i<(level>1?7:4);i++)list.push([g+i*way,level]);else{list.push([g,0],[g+way,0]);if(!touch)list.push([g-way,0])}
+ const g=Math.floor(c/head.gop),s=near(c),miss=s?Math.abs(s.k-c):99,level=rush>12||miss>head.gop?3:rush>2.4||miss>4?2:rush>1.15?1:0,list=[]
+ if(level>1)for(let i=0;i<(level>2?7:4);i++)list.push([g+i*way,level]);else{list.push([g,level],[g+way,level]);if(!touch)list.push([g-way,level])}
  // Scrolled somewhere else meanwhile: drop what is no longer wanted. Every group starts fresh, so nothing breaks.
  if(job&&!list.some(x=>x[0]===job.g))finish()
- let room=miss>2?12:Math.min(8,Math.ceil(rush)+(touch?1:2))
+ let room=miss>4?12:level>1?4:2
  // Never have much on its way, or a sudden turn has to wait for pictures nobody needs any more.
- while(room-->0&&sent.size<[18,8,4][level]){
+ while(room-->0&&sent.size<[14,12,8,4][level]){
   if(!job&&!(job=next(list)))break
   const i=job.all[job.i],k=head.k[i];sent.add(k)
   decoder.decode(new EncodedVideoChunk({type:job.i?'delta':'key',timestamp:k*1000,data:bytes.subarray(off[i],off[i+1])}))
@@ -240,7 +240,7 @@ async function stream(){
    if(j.length<4)continue
    const n=new DataView(j.buffer).getUint32(0,true);if(j.length<4+n)continue
    const h=JSON.parse(new TextDecoder().decode(j.subarray(4,4+n)));off=[0];for(const x of h.n)off.push(off.at(-1)+x)
-   times=h.t.map(x=>x/128);rank=[];groups=[];h.k.forEach((k,i)=>{const first=k%h.gop===0;rank[k]=first?2:+h.r[i];if(first)groups.push({a:i,b:0});groups.at(-1).b=i+1})
+   times=h.t.map(x=>x/128);rank=[];groups=[];h.k.forEach((k,i)=>{const first=k%h.gop===0;rank[k]=first?3:+h.r[i]?2:k%4===2?1:0;if(first)groups.push({a:i,b:0});groups.at(-1).b=i+1})
    if(!(await VideoDecoder.isConfigSupported({codec:h.codec,codedWidth:h.w,codedHeight:h.h})).supported){read.cancel();throw 0}
    bytes=new Uint8Array(off.at(-1));head=h;bytes.set(j.subarray(4+n));have=j.length-4-n;start()
   }else{bytes.set(value,have);have+=value.length}
@@ -327,6 +327,6 @@ requestAnimationFrame(frame)
 // kolone.app/#speed shows how the device is coping, for chasing a stutter.
 if(location.hash==='#speed'){
  const o=Object.assign(document.createElement('pre'),{style:'position:fixed;z-index:99;left:8px;bottom:90px;font:12px/1.35 ui-monospace,monospace;background:#000b;color:#fff;padding:8px 10px;border-radius:10px;letter-spacing:0;pointer-events:none'});document.body.append(o);let b={...cost}
- setInterval(()=>{const d=k=>cost[k]-b[k];o.textContent=`page ${d('turns')}/s  pictures ${d('draws')}/s\nunpacked ${d('made')}/s  copy ${cost.copy.toFixed(1)}ms\n${went?'simple':head?.codec||'none'} ${W}x${H} level ${Math.max(least,rush>12?2:rush>2.6?1:0)} behind ${Math.abs((near(now16)?.k??0)-now16)} errors ${fails}`;b={...cost}},1000)
+ setInterval(()=>{const d=k=>cost[k]-b[k];o.textContent=`page ${d('turns')}/s  pictures ${d('draws')}/s\nunpacked ${d('made')}/s  copy ${cost.copy.toFixed(1)}ms\n${went?'simple':head?.codec||'none'} ${W}x${H} level ${Math.max(least,rush>12?3:rush>2.4?2:rush>1.15?1:0)} behind ${Math.abs((near(now16)?.k??0)-now16)} errors ${fails}`;b={...cost}},1000)
 }
 </script>
