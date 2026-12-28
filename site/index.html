@@ -14,7 +14,7 @@
 <meta name=twitter:card content=summary_large_image>
 <link rel=icon href=/icon.svg>
 <link rel=preload href=/site/media/dm.woff2 as=font type=font/woff2 crossorigin>
-<link rel=preload href=/site/media/s000.webp?v=3 as=image fetchpriority=high>
+<link rel=preload href=/site/media/s000.webp?v=4 as=image fetchpriority=high>
 <script>
 // The installed app and friend links belong to the app, not to this page.
 if(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||location.hash.startsWith('#friend='))location.replace('/app'+location.search+location.hash)
@@ -39,8 +39,8 @@ nav a:not(.pill){font-size:16px;font-weight:500}
 nav .pill{min-height:42px;padding:0 20px;font-size:16px}
 /* ---------- One long shot. The page is tall, the picture stays put, and scrolling moves time. ---------- */
 #story{position:relative;height:1450svh}
-.stage{position:sticky;top:0;height:100svh;overflow:clip;background:#f3f5f8 url(/site/media/s000.webp?v=3) 50% 100%/cover}
-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stage{position:sticky;top:0;height:100svh;overflow:clip;background:#f3f5f8 url(/site/media/s000.webp?v=4) 50% 100%/cover}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;visibility:hidden}
 .say{position:absolute;display:grid;gap:18px;opacity:0;visibility:hidden;will-change:transform,opacity}
 .say p{font-size:clamp(19px,1.5vw,24px);color:#28343b;max-width:26ch;text-wrap:pretty}
 .say.top{inset:clamp(104px,14.5svh,170px) 24px auto;justify-items:center;text-align:center}
@@ -69,6 +69,8 @@ footer a{color:var(--ink);font-weight:570}
  .say p{max-width:32ch}
  .stage{background-size:auto 84%;background-repeat:no-repeat}
 }
+/* Frosted glass over a moving picture is redrawn on every frame. Touch screens get plain white. */
+@media(pointer:coarse){nav,.join{backdrop-filter:none;-webkit-backdrop-filter:none;background:#fffffff2}}
 @media(prefers-reduced-motion:reduce){.hint:after{animation:none}.pill{transition:none}}
 </style>
 <body>
@@ -104,90 +106,141 @@ if(document.documentElement.dataset.in!==undefined)for(const a of [$('#enter'),$
 
 // ---------- The shot ----------
 // COUNT pictures, sixteen to a beat. Time runs from 0 to END as you scroll.
-// Each is full HD. Browsers keep them for a day, so raise the v at the end of their addresses whenever the pictures change.
-const COUNT=449,PER=16,END=(COUNT-1)/PER,pic=k=>'/site/media/s'+String(k).padStart(3,'0')+'.webp?v=3'
-const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,light=navigator.connection?.saveData===true
-const film=$('#film'),pen=film.getContext('2d',{alpha:false}),story=$('#story'),hint=$('#hint')
-const says=$$('.say').map(e=>({e,t:e.dataset.t.split(' ').map(Number),side:e.classList.contains('left')?-1:e.classList.contains('right')?1:0}))
-// Where the shot comes to rest. Each of these moments has a picture sharp enough for a very good screen, /site/media/h<number>.webp.
+const COUNT=449,PER=16,END=(COUNT-1)/PER,V='?v=4'
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,touch=matchMedia('(pointer: coarse)').matches,light=navigator.connection?.saveData===true
+const film=$('#film'),pen=film.getContext('2d',{alpha:false}),story=$('#story'),stage=$('.stage'),hint=$('#hint')
+const says=$$('.say').map(e=>({e,t:e.dataset.t.split(' ').map(Number),side:e.classList.contains('left')?-1:e.classList.contains('right')?1:0,w:-1}))
+// Where the shot comes to rest on a very fine screen. Each of these moments has a picture sharp enough for one, /site/media/h<number>.webp.
 const REST=[0,8,16,24,32,40,48,56,80,88,96,104,136,144,152,160,168,176,212,220,228,236,244,252,292,300,308,316,324,332,340,348,356,364,398,404,412,418,448]
 // Where the subject stands across the picture at each moment, so a narrow window can keep it in view.
 const SPOT=[[0,.5],[3.9,.5],[5.2,.61],[6.6,.61],[7.8,.64],[11.6,.64],[12.8,.36],[16.4,.36],[17.6,.64],[23.4,.64],[24.8,.67],[26.3,.67],[27.7,.5],[28,.5]]
 const spot=t=>{for(let i=1;i<SPOT.length;i++)if(t<=SPOT[i][0])return lerp(SPOT[i-1][1],SPOT[i][1],ramp(t,SPOT[i-1][0],SPOT[i][0]));return .5}
 
-// Files arrive in passes: every thirty-second picture first, then the gaps, so scrolling works within a second or two.
-const files=Array(COUNT),ready=new Map(),busy=new Set()
-const queue=[];for(const step of calm||light?[16]:[32,16,8,4,2,1])for(let k=0;k<COUNT;k+=step)if(!queue.includes(k))queue.push(k)
-if(!queue.includes(COUNT-1))queue.push(COUNT-1)
-async function load(){
- while(queue.length){
-  // Whatever is closest to where they are looking comes first within the pass.
-  const k=queue.shift()
-  for(let go=0;go<3&&!files[k];go++)try{const r=await fetch(pic(k));if(!r.ok)throw 0;files[k]=await r.blob();dirty=true}catch{await new Promise(r=>setTimeout(r,600*(go+1)))}
+// ---------- Getting the pictures ----------
+// The shot is one compressed video stream, unpacked by the same chip that plays films, so a phone barely notices it.
+// Every eighth picture stands on its own. A group of eight is the smallest thing worth unpacking, and it works forward or backward.
+// A handful of unpacked pictures around the current moment are kept on small canvases, which are reused forever.
+const SLOTS=touch?18:34,slots=[],where=new Map()
+let head=null,bytes=null,have=0,off=[],decoder=null,flying=new Set(),fails=0,dirty=true,now16=0,way=1
+const blank=()=>{const c=typeof OffscreenCanvas==='function'?new OffscreenCanvas(head.w,head.h):Object.assign(document.createElement('canvas'),{width:head.w,height:head.h});return {k:-1,c,p:c.getContext('2d',{alpha:false})}}
+function keep(k,draw){
+ let s=where.has(k)?slots[where.get(k)]:null
+ if(!s){
+  if(slots.length<SLOTS){s=blank();slots.push(s)}
+  // The one furthest behind makes room.
+  else{let far=-1;for(const x of slots){const d=(x.k-now16)*way,v=d<0?-d*1.6:d;if(v>far){far=v;s=x}}where.delete(s.k)}
+  s.k=k;where.set(k,slots.indexOf(s))
+ }
+ draw(s.p);dirty=true
+}
+function near(k){let best=null,d=1e9;for(const s of slots){const v=Math.abs(s.k-k);if(v<d){d=v;best=s}}return best}
+function start(){
+ decoder=new VideoDecoder({
+  output(f){const k=Math.round(f.timestamp/1000);if(Math.abs(k-now16)<SLOTS)keep(k,p=>p.drawImage(f,0,0,head.w,head.h));f.close()},
+  error(){decoder=null;flying.clear();if(++fails<4)setTimeout(()=>{if(!decoder)start()},200);else plain()}
+ })
+ decoder.configure({codec:head.codec,codedWidth:head.w,codedHeight:head.h,optimizeForLatency:true})
+}
+// In a fast fling, or when it has fallen behind, only the first picture of each group is unpacked, so the shot keeps up instead of falling behind.
+function want(g,lead){
+ const a=g*head.gop,b=lead?a+1:Math.min(COUNT,a+head.gop)
+ if(g<0||a>=COUNT||flying.has(g)||flying.size>1||off[b]>have||!decoder||decoder.state!=='configured')return
+ let all=true;for(let k=a;k<b;k++)all&&=where.has(k);if(all)return
+ flying.add(g)
+ for(let k=a;k<b;k++)decoder.decode(new EncodedVideoChunk({type:k===a?'key':'delta',timestamp:k*1000,data:bytes.subarray(off[k],off[k+1])}))
+ decoder.flush().catch(()=>{}).finally(()=>{flying.delete(g);dirty=true})
+}
+let rush=0
+function tend(c){
+ if(!head)return;const g=Math.floor(c/head.gop)
+ const s=near(c);if(rush>5||s&&Math.abs(s.k-c)>head.gop/2){want(g,true);want(g+way,true);want(g+2*way,true);return}
+ want(g);want(g+way);if(!touch)want(g+2*way);want(g-way)
+}
+async function stream(){
+ const r=await fetch('/site/media/'+(touch?'shot-small':'shot')+'.bin'+V);if(!r.ok)throw 0
+ let early=new Uint8Array(0);const read=r.body.getReader()
+ for(;;){
+  const {done,value}=await read.read();if(done)break
+  if(!head){
+   const j=new Uint8Array(early.length+value.length);j.set(early);j.set(value,early.length);early=j
+   if(j.length<4)continue
+   const n=new DataView(j.buffer).getUint32(0,true);if(j.length<4+n)continue
+   const h=JSON.parse(new TextDecoder().decode(j.subarray(4,4+n)));off=[0];for(const x of h.n)off.push(off.at(-1)+x)
+   if(!(await VideoDecoder.isConfigSupported({codec:h.codec,codedWidth:h.w,codedHeight:h.h})).supported){read.cancel();throw 0}
+   bytes=new Uint8Array(off.at(-1));head=h;bytes.set(j.subarray(4+n));have=j.length-4-n;start()
+  }else{bytes.set(value,have);have+=value.length}
+  dirty=true
  }
 }
-// Only pictures near the current moment are kept unpacked. All of them at once would take over a gigabyte.
-function unpack(k){
- if(!files[k]||ready.has(k)||busy.has(k)||busy.size>7)return
- busy.add(k);createImageBitmap(files[k]).then(b=>{ready.set(k,b);dirty=true},()=>{}).finally(()=>busy.delete(k))
+// Without that chip, or when they asked to save data, every eighth picture on its own still tells the story.
+let went=false
+async function plain(){
+ if(went)return;went=true;head??={w:1920,h:1080}
+ for(let k=0;k<COUNT;k+=8){const i=new Image;i.src='/site/media/s'+String(k).padStart(3,'0')+'.webp'+V;try{await i.decode()}catch{continue}
+  slots.push({k,c:i});dirty=true}
 }
-function tend(c,way){
- for(let d=0;d<=18;d++){unpack(c+d*way);if(d<6)unpack(c-d*way)}
- // Anchors, so a fast fling always has something close to show.
- for(const [k,b] of ready)if(Math.abs(k-c)>21&&k%64){b.close();ready.delete(k)}
- if(busy.size<2)for(let k=0;k<COUNT;k+=64)if(!ready.has(k)&&files[k]){unpack(k);break}
-}
-const near=k=>{for(let d=0;d<COUNT;d++){if(ready.has(k-d))return k-d;if(ready.has(k+d))return k+d}return -1}
+if(typeof VideoDecoder==='function'&&!light)stream().catch(plain);else plain()
+
+// ---------- Drawing ----------
 const sky=Object.assign(document.createElement('canvas'),{width:24,height:1}).getContext('2d')
-let W=0,H=0,dirty=true
-function size(){const d=Math.min(devicePixelRatio||1,2),w=film.clientWidth,h=film.clientHeight,s=Math.min(1,3200/(w*d));W=Math.round(w*d*s);H=Math.round(h*d*s);film.width=W;film.height=H;pen.imageSmoothingQuality='high';dirty=true}
-addEventListener('resize',size);size()
+let W=0,H=0,run=1,tallest=0,wide=0
+function size(){
+ // An address bar that slides away is not a new window. Reacting to it would make the picture jump.
+ const w=stage.clientWidth,h=stage.clientHeight;if(w===wide&&h===tallest)return
+ wide=w;tallest=h;let d=Math.min(devicePixelRatio||1,2),s=Math.min(1,3200/(w*d))
+ if(touch)s=Math.min(s,Math.sqrt(2.1e6/(w*d*h*d)))
+ W=Math.round(w*d*s);H=Math.round(h*d*s);film.width=W;film.height=H;pen.imageSmoothingQuality=touch?'medium':'high';run=story.offsetHeight-h*2;dirty=true
+}
+addEventListener('resize',size);size();document.fonts?.ready.then(()=>{wide=0;size()})
 function lay(b,t){
+ if(!b)return;const bw=b.naturalWidth||b.width,bh=b.naturalHeight||b.height
  // Fill the window. A tall one keeps the picture in the lower part and lets its sky run up behind the words.
  // While the phone crosses the top edge it fills the window instead, so nothing is cut off.
- const tall=H>W,room=Math.max(ramp(t,3.3,3.9)*(1-ramp(t,5.1,5.8)),ramp(t,25.8,26.3)),h=tall?H*lerp(.86,1,room):H,s=Math.max(W/b.width,h/b.height),w=b.width*s,y=tall?H-b.height*s:(H-b.height*s)*.62,x=clamp(W/2-spot(t)*w,W-w,0)
- if(y>0){sky.drawImage(b,0,0,b.width,4,0,0,24,1);pen.drawImage(sky.canvas,0,0,24,1,x,-1,w,y+3)}
- pen.drawImage(b,x,y,w,b.height*s)
+ const tall=H>W,room=tall?Math.max(ramp(t,3.3,3.9)*(1-ramp(t,5.1,5.8)),ramp(t,25.8,26.3)):0,h=tall?H*lerp(.86,1,room):H,s=Math.max(W/bw,h/bh),w=bw*s,y=tall?H-bh*s:(H-bh*s)*.62,x=clamp(W/2-spot(t)*w,W-w,0)
+ if(y>0){sky.drawImage(b,0,0,bw,4,0,0,24,1);pen.drawImage(sky.canvas,0,0,24,1,x,-1,w,y+3)}
+ // Only the part that shows is copied.
+ const l=Math.max(0,-x/s),n=Math.min(bw-l,W/s);pen.drawImage(b,l,0,n,bh,x+l*s,y,n*s,bh*s)
 }
-// ---------- Coming to rest ----------
+// ---------- Coming to rest, on very fine screens only ----------
 // Full HD is already sharp on most screens, and there the shot simply stops where the scrolling stops.
-// On a finer screen it glides to the nearest resting moment, where an even sharper picture of the same moment waits.
 const sharp=new Map(),asked=new Set();let moved=0,seenY=scrollY,focus=0,rest=0
 const restNear=k=>REST.reduce((a,b)=>Math.abs(b-k)<Math.abs(a-k)?b:a)
 async function fetchSharp(k){
- if(k===undefined||sharp.has(k)||asked.has(k)||light||W<2100)return
+ if(k===undefined||sharp.has(k)||asked.has(k)||light||touch||W<2100)return
  asked.add(k)
- try{const r=await fetch('/site/media/h'+String(k).padStart(3,'0')+'.webp?v=3');if(!r.ok)throw 0;sharp.set(k,await createImageBitmap(await r.blob()));dirty=true
-  // Each one is big once unpacked, so only a few stay.
+ try{const r=await fetch('/site/media/h'+String(k).padStart(3,'0')+'.webp'+V);if(!r.ok)throw 0;sharp.set(k,await createImageBitmap(await r.blob()));dirty=true
   for(const [j,b] of sharp)if(sharp.size>4&&Math.abs(REST.indexOf(j)-REST.indexOf(rest))>1){b.close();sharp.delete(j)}
  }catch{}finally{asked.delete(k)}
 }
-let at=0,was=-1,way=1
-let last=0
+let at=0,was=-1,last=0,shown=false
 function frame(now){
  requestAnimationFrame(frame)
  // Steps of a sixtieth of a second, however fast this screen draws.
  const dt=Math.min(6,(now-last)/16.7||1);last=now
- const run=story.offsetHeight-innerHeight*2,want=clamp(scrollY/run)*END
+ const want01=clamp(scrollY/run)*END
  if(Math.abs(scrollY-seenY)>1){moved=now;seenY=scrollY}
- const fine=W>=2100||calm,still=fine&&now-moved>90,to=restNear(want*PER)
- if(to!==rest||!sharp.has(to)&&!asked.has(to)){rest=to;fetchSharp(to);const i=REST.indexOf(to);if(still){fetchSharp(REST[i+1]);fetchSharp(REST[i-1])}}
- const goal=still||calm?to/PER:Math.round(want*PER)/PER
+ const fine=W>=2100&&!touch||calm,still=fine&&now-moved>90,to=restNear(want01*PER)
+ if(fine&&(to!==rest||!sharp.has(to)&&!asked.has(to))){rest=to;fetchSharp(to);const i=REST.indexOf(to);if(still){fetchSharp(REST[i+1]);fetchSharp(REST[i-1])}}
+ const goal=still||calm?to/PER:Math.round(want01*PER)/PER
  // The picture trails the finger slightly, which is what makes it feel heavy and smooth. At rest it glides instead.
- at=calm?goal:Math.abs(goal-at)<.004?goal:still?at+clamp((goal-at)*(1-.86**dt),-.06*dt,.06*dt):lerp(at,goal,1-.87**dt)
- const f0=focus,home=still&&at===to/PER&&sharp.has(to);focus=home?Math.min(1,focus+.2*dt):0
+ at=calm?goal:Math.abs(goal-at)<.004?goal:still?at+clamp((goal-at)*(1-.86**dt),-.06*dt,.06*dt):lerp(at,goal,1-(touch?.80:.87)**dt)
+ const f0=focus;focus=still&&at===to/PER&&sharp.has(to)?Math.min(1,focus+.2*dt):0
+ if(at===was&&rush>.1){rush=0;dirty=true}
  if(at===was&&!dirty&&focus===f0)return
  if(at!==was)way=at>=was?1:-1
- was=at;dirty=false
- const c=clamp(Math.round(at*PER),0,COUNT-1);tend(c,way)
- const a=near(c);if(a>=0&&focus<1)lay(ready.get(a),at)
+ const c=clamp(Math.round(at*PER),0,COUNT-1);rush=lerp(rush,Math.abs(c-now16)/dt,.4);now16=c;dirty=false;tend(c)
+ const s=near(c)
+ if(s&&focus<1)lay(s.c,at)
  if(focus>0){pen.globalAlpha=focus;lay(sharp.get(to),at);pen.globalAlpha=1}
- for(const {e,t:[i,j,k,l],side} of says){
-  const w=(i===j?1:ramp(at,i,j))*(1-ramp(at,k,l)),out=at>k;e.style.opacity=w.toFixed(3);e.style.visibility=w<.01?'hidden':'visible'
-  if(!calm)e.style.transform=side&&W>=H?`translateX(${((1-w)*side*(out?90:-60)*(out?1:-1)).toFixed(1)}px)`:`translateY(${((1-w)*(out?-46:46)).toFixed(1)}px)`
+ if(s&&!shown){shown=true;film.style.visibility='visible'}
+ if(at===was)return
+ was=at
+ for(const q of says){
+  const [i,j,k,l]=q.t,w=(i===j?1:ramp(at,i,j))*(1-ramp(at,k,l)),out=at>k;if(w===q.w)continue
+  q.w=w;const e=q.e;e.style.opacity=w.toFixed(3);e.style.visibility=w<.01?'hidden':'visible'
+  if(!calm)e.style.transform=q.side&&W>=H?`translate3d(${((1-w)*q.side*(out?90:-60)*(out?1:-1)).toFixed(1)}px,0,0)`:`translate3d(0,${((1-w)*(out?-46:46)).toFixed(1)}px,0)`
  }
  hint.style.opacity=1-ramp(at,.1,.8)
 }
-load();load();load();load();load();load()
 requestAnimationFrame(frame)
 </script>

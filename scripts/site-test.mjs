@@ -31,8 +31,9 @@ assert((await(await go('mac','/',inside)).text()).includes('<html lang=en data-i
 assert(!(await(await go('mac','/',{headers:{cookie:fake}})).text()).includes('<html lang=en data-in>'),'a made up cookie changes nothing')
 // Everything the page shows exists, and nothing comes from another company.
 const files=new Set([...site.matchAll(/\/site\/media\/([\w.-]+)/g)].map(m=>m[1]).filter(f=>f.includes('.')))
-// The scroll shot is numbered pictures, so the page names only the first. Every one of them has to be there.
-const shots=Number(/COUNT=(\d+)/.exec(site)[1]);for(let k=0;k<shots;k++)files.add('s'+String(k).padStart(3,'0')+'.webp')
+// The scroll shot is one stream. Its header says how long each picture is, and that has to add up. Every eighth picture is there on its own too.
+const shots=Number(/COUNT=(\d+)/.exec(site)[1]);for(let k=0;k<shots;k+=8)files.add('s'+String(k).padStart(3,'0')+'.webp')
+for(const f of ['shot.bin','shot-small.bin']){const b=fs.readFileSync('site/media/'+f),n=b.readUInt32LE(0),h=JSON.parse(b.subarray(4,4+n));files.add(f);assert.equal(h.n.length,shots);assert.equal(4+n+h.n.reduce((x,y)=>x+y),b.length);assert.equal(h.codec,'avc1.640028')}
 for(const k of /REST=\[([\d,]+)\]/.exec(site)[1].split(',')){assert(k%2===0&&k<shots);files.add('h'+k.padStart(3,'0')+'.webp')}
 for(const f of files)assert(fs.existsSync('site/media/'+f),'Missing '+f)
 for(const f of fs.readdirSync('site/media'))assert(files.has(f)||f==='DM-LICENSE.txt','Unused '+f)

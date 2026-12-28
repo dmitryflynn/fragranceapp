@@ -25,18 +25,21 @@ If someone has a sign-in cookie, the server adds `data-in` to the page and the b
 
 - `site/index.html` is the whole page. Styles and script are inside it, and it uses no libraries.
 - `site/media` holds the pictures and the font. The build copies them out as plain files, so **anything in that folder is public**. Never put catalog data or other people's photos there.
-- `s000.webp` to `s448.webp` are one long 3D shot, cut into 449 pictures.
+- `shot.bin` is one long 3D shot of 449 pictures, packed as a video stream (H.264). `shot-small.bin` is the same with a little less detail, for touch screens.
+- `s000.webp`, `s008.webp` and so on are every eighth picture on its own, for browsers that cannot unpack the stream.
 
 ## How the scrolling works
 
 The page is very tall, the picture stays put, and scrolling moves time. The script turns the scroll position into a moment between 0 and 28, picks the picture for it and draws it on a canvas. Scrolling up plays it backwards.
 
-- Pictures load in passes, every thirty-second first and then the gaps, so it works within a moment and gets smoother as the rest arrive.
-- Only the ones near the current moment stay unpacked. All of them at once would take more than a gigabyte of memory.
-- Every picture is full HD, so most screens show them as they are. On a finer screen the shot glides to the nearest moment in `REST` when the scrolling stops, and a 3200 pixel picture of that same moment fades in. Those are the `h` files, and only fine screens load them.
+- The stream is unpacked with WebCodecs, which uses the chip that plays films. That is what keeps a phone smooth. The file starts with four bytes giving the length of a small JSON header, then the header (codec, size, group length, bytes per picture), then the pictures.
+- Every eighth picture stands on its own, so the page can start anywhere and run backward.
+- A few pictures around the current moment are kept on canvases that are reused. In a fast fling only the first of each group is unpacked, so it keeps up.
+- On a screen finer than about 2100 pixels, a mouse user gets a 3200 pixel picture (the `h` files) when the scrolling stops near a moment in `REST`.
+- Browsers keep these files for a day. Raise `V` in the script whenever they change.
 - The words live in the page, not in the pictures. Each `.say` has a `data-t` with four moments: starts to appear, fully there, starts to leave, gone.
 - `SPOT` says where the subject stands at each moment, so a tall window can crop around it.
-- People who ask their device for less motion or less data get every sixteenth picture and no trailing.
+- People who ask for less motion get resting moments only. People who ask to save data get every eighth picture.
 
 ## The pictures
 
