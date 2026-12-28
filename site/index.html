@@ -138,6 +138,8 @@ const LAST={4:[0,-1,0],6:[-1.12,-.35],3:[1.12,-.3],0:[-.62,.75],1:[2.15,.35],11:
 const VISIT={0:[8,11.1,1],6:[12.7,15.9,-1]},RELAY=[[3,17.7],[8,18.95],[11,20.2],[2,21.45]],RL=2.25
 // How far the whole shelf has turned. All of them share one set of pictures, so they share this too.
 const turnAll=T=>T<20?20*Math.min(T,4.6)+540*bump(T,4.9,8.1):360*bump(T,26.35,27.95)-300*(1-out(T,24.4,25.9,2.6))+30*Math.min(T-24.4,1.95)-58.5
+// While they whirl they are small, and a smaller set of pictures keeps a computer from stumbling. Standing still they get the large one.
+const shelfAt=T=>touch||T<4.85||T>27.2?'all':'few'
 // Everything standing or floating at one moment: which bottle, where its foot is, how big, how far turned and how far tipped.
 function bottlesAt(T){
  const L=[]
@@ -152,7 +154,7 @@ function bottlesAt(T){
     const g=u*u*(3-2*u),an=(a0+n*g)*rad,r0=Math.max(.75,Math.hypot(x,y)),r=lerp(r0,1.75,bump(u,0,.5))*(1-bump(u,.6,1))+.08,S=lerp(1,.62,bump(u,.1,.6))*(1-.88*bump(u,.66,1)),z=lerp(h/2-.012,1.6,bump(u,0,.72))+.35*Math.sin(Math.PI*u)
     p=[r*Math.cos(an),r*Math.sin(an),z-h*S/2,S,20*Math.sin(Math.PI*u)*rad]
    }
-   L.push({j,p,by:j===4?'amber':'all',turn:j===4?38*Math.min(T,4.6)+540*u*u*(3-2*u):turnAll(T),show:1-bump(u,.93,.99)})
+   L.push({j,p,shelf:j!==4,by:j===4?'amber':shelfAt(T),turn:j===4?38*Math.min(T,4.6)+540*u*u*(3-2*u):turnAll(T),show:1-bump(u,.93,.99)})
   }else if(VISIT[j]&&T>=VISIT[j][0]&&T<VISIT[j][1]+.9){
    const [f0,q,side]=VISIT[j],e=out(T,f0,f0+1.25,3)*(1-bump(T,q,q+.88)),S=lerp(.7/h,1.72/h,e),f=clamp((T-f0)/(q+.88-f0)),yaw=-720*side*(f+.05*Math.sin(TAU*f))
    L.push({j,p:[side*.7*e,lerp(-.02,-1.4,e),lerp(1.72,1.46,e)-h*S/2,S,side*(8-7*f)*e*rad],by:j?'plum':'rain',turn:yaw,show:bump(T,f0-.02,f0+.05)*(1-bump(T,q+.8,q+.9))})
@@ -160,7 +162,7 @@ function bottlesAt(T){
    const te=24.4+.035*k,q=T-te,e=out(T,te,te+1.3,2.6),a1=360*2*k/12+20,an=(-90+a1*e+24*q)*rad,rr=lerp(0,1.48+.12*Math.sin(k*2.1),out(T,te,te+.8,2.4)),z1=.62+2.05*k/11
    let S=lerp(.1,.76,out(T,te,te+.9,2.4))*(h>1.5?1.5/h:1),X=rr*Math.cos(an),Y=rr*Math.sin(an)-.1*(1-e),Z=lerp(1.55,z1,e);const d=bump(T,26.35+.03*k,27.6+.03*k)
    if(d>0){const [x2,y2]=LAST[j];X=lerp(X,x2,d);Y=lerp(Y,y2,d);Z=lerp(Z,h/2-.012,d)+.35*Math.sin(Math.PI*d);S=lerp(S,1,d)}
-   L.push({j,p:[X,Y,Z-h*S/2,S,0],by:j===4?'amber':'all',turn:turnAll(T)*(k%2&&j!==4?1:1),show:bump(q,0,.12)})
+   L.push({j,p:[X,Y,Z-h*S/2,S,0],shelf:j!==4,by:j===4?'amber':shelfAt(T),turn:turnAll(T),show:bump(q,0,.12)})
   }
  }
  for(const [j,t0] of RELAY)if(T>=t0&&T<t0+RL){
@@ -233,7 +235,7 @@ function setup(){
    c*=mix(vec3(1),vec3(.50,.62,.72),smoothstep(.16,.56,-normalize(d).z)*mixs.x*deep);
    // The ripples of the picture itself break up what is mirrored in it.
    float r=dot(c-b,vec3(.33))*(mixs.y>.5?2.2:5.),near=clamp(6./far,.3,1.6);vec2 m=gl_FragCoord.xy/win+vec2(r*.030+sin(px.y*.045+time*.9)*.0012,r*.055+sin(px.y*.021-time*.7)*.0016)*near;
-   vec4 k=textureLod(mir,m,0.);c=k.rgb+c*(1.-k.a);}
+   vec4 k=textureLod(mir,m,0.);c=k.rgb*mix(vec3(.80,.76,.80),vec3(.62,.70,.79),mixs.x)+c*(1.-k.a);}
   o=vec4(c,1);}`)
  // One bottle: a flat picture that always faces the viewer, standing at its place in the scene.
  P.bottle=program(`${VIEW}
@@ -246,14 +248,14 @@ function setup(){
   // Drawn much smaller than it was taken, it needs averaging, or fine edges would shimmer.
   if(big<1.25)c=both(u);else if(big<3.)c=(both(u+dx*.125+dy*.375)+both(u-dx*.125-dy*.375)+both(u+dx*.375-dy*.125)+both(u-dx*.375+dy*.125))*.25;
   else{c=vec4(0);for(int i=0;i<4;i++)for(int j=0;j<4;j++)c+=both(u+dx*(float(i)*.25-.375)+dy*(float(j)*.25-.375));c/=16.;}
-c.rgb*=tone;float k=op;if(flip>.5)k*=.66*exp(-max(high,0.)*.42);o=c*k;}`)
+c.rgb*=tone;float k=op;if(flip>.5)k*=.86*exp(-max(high,0.)*.40);o=c*k;}`)
  // The phone: a slab with round corners, its screen, its metal edge and its back.
  P.phone=program(`${VIEW}
  in vec3 p;in vec3 n;uniform mat3 turn;uniform vec3 at;uniform float flip;out vec3 l,nn;out float high;void main(){l=p;vec3 w=turn*p+at;nn=turn*n;high=w.z;if(flip>.5)w.z=-w.z;gl_Position=see(w);}`,`in vec3 l,nn;in float high;uniform int side;uniform float flip,m,roll,soft,op,shine;uniform sampler2D a,b,bar,back;uniform vec4 room;uniform vec3 tone;out vec4 o;
  float box(vec2 p,vec2 h,float r){vec2 d=abs(p)-h+r;return length(max(d,0.))+min(max(d.x,d.y),0.)-r;}
  void main(){vec3 c;vec3 e=normalize(nn);
   if(side==2){float s=.5+.5*sin(e.x*5.+e.y*2.4+.6);c=mix(vec3(.16,.165,.175),vec3(.80,.81,.84),s*s*(.55+.45*abs(l.y/.066)));}
-  else if(side==1){vec2 u=vec2(.5-l.x/(2.72*.4731),.5-l.z/2.72);vec4 k=texture(back,u);c=k.rgb/max(k.a,.01);c=pow(c,vec3(.72))*1.22;}
+  else if(side==1){vec2 u=vec2(.5-l.x/(2.72*.4731),.5-l.z/2.72);vec4 k=texture(back,u);c=k.rgb/max(k.a,.01);c=pow(c,vec3(.72))*(.92+.55*smoothstep(-1.3,1.1,l.z));}
   else{vec2 p=l.xz;float g=box(p,vec2(.58,1.28485),.155),fr=box(p,vec2(.616,1.333),.188),w=fwidth(g);
    vec2 u=vec2(l.x/1.16+.5,.5-l.z/2.5697);float y=min(u.y,.978),sf=soft*smoothstep(.062,.11,y)*(1.-smoothstep(.785,.815,y));vec2 s=vec2(u.y>.9815?.012:u.x,(roll+y*room.x)/room.y);
    vec3 k=mix(texture(a,s).rgb,texture(b,s).rgb,m);
@@ -263,8 +265,8 @@ c.rgb*=tone;float k=op;if(flip>.5)k*=.66*exp(-max(high,0.)*.42);o=c*k;}`)
    if(room.w>.5){vec4 f=u.y>.9815?vec4(0):texture(bar,u);float top=1.-smoothstep(.066,.108,y);k=mix(k,vec3(.905,.945,.985),room.z*top);k=k*(1.-f.a)+f.rgb;}
    k=mix(k,vec3(.012),1.-smoothstep(-.012,.012,box((u-vec2(.5,.0337))*vec2(1.16,2.5697),vec2(.1775,.0519),.0519)/.02));
    float glow=smoothstep(.0,.5,1.-abs((l.x*.8+l.z*.35)-shine))*.075;
-   k*=dot(tone,vec3(.333))*(flip>.5?.42:1.);c=mix(k,vec3(.008)/tone,smoothstep(-w,w,g));c=mix(c,vec3(.45,.46,.48),smoothstep(-w,w,fr));c+=glow*(1.-smoothstep(-w,w,fr));}
-  if(side!=0)c*=tone;float k=op;if(flip>.5)k*=.62*exp(-max(high,0.)*.42);o=vec4(c,1)*k;}`)
+   k*=pow(dot(tone,vec3(.333)),1.6)*(flip>.5?.62:1.);c=mix(k,vec3(.008)/tone,smoothstep(-w,w,g));c=mix(c,vec3(.45,.46,.48),smoothstep(-w,w,fr));c+=glow*(1.-smoothstep(-w,w,fr));}
+  if(side!=0)c*=tone;float k=op;if(flip>.5)k*=.80*exp(-max(high,0.)*.38);o=vec4(c,1)*k;}`)
  P.card=program(`${VIEW}
  in vec2 p;uniform mat3 turn;uniform vec3 at;uniform vec2 size;uniform float flip,lift;out vec2 q;out float high;void main(){q=p*.5+.5;vec3 w=turn*vec3(p.x*size.x,lift,p.y*size.y)+at;high=w.z;if(flip>.5)w.z=-w.z;gl_Position=see(w);}`,`in vec2 q;in float high;uniform sampler2D a;uniform float op,flip,edge;uniform vec3 tone;out vec4 o;void main(){vec4 c=texture(a,vec2(q.x,1.-q.y));if(edge>.5)c=vec4(vec3(.70,.72,.75)*c.a,c.a);float k=op;if(flip>.5)k*=.6*exp(-max(high,0.)*.42);c.rgb*=tone;o=c*k;}`)
  P.drop=program(`${VIEW}
@@ -276,6 +278,11 @@ c.rgb*=tone;float k=op;if(flip>.5)k*=.66*exp(-max(high,0.)*.42);o=c*k;}`)
  const A=ring(.635,1.352,.205),F=[],B=[],E=[],n=A.length,D=[[-.0705,.972,-.9],[-.060,.994,-.5],[-.045,1,0],[.045,1,0],[.060,.994,.5],[.066,.972,.9]]
  const pt=(i,k)=>{const [x,z,a,b]=A[i%n],[y,s,t]=D[k],q=Math.sqrt(1-t*t);return [x-a*(1-s)*.6,y,z-b*(1-s)*.6,a*q,t,b*q]}
  for(let i=0;i<n;i++){F.push([0,-.0705,0,0,-1,0],pt(i,0),pt(i+1,0));B.push([0,.066,0,0,1,0],pt(i+1,5),pt(i,5));for(let k=0;k<5;k++)E.push(pt(i,k),pt(i,k+1),pt(i+1,k),pt(i+1,k),pt(i,k+1),pt(i+1,k+1))}
+ // The buttons on its sides.
+ for(const [sx,z,h] of [[1,.42,.155],[-1,.52,.085],[-1,.27,.085],[-1,.78,.045]]){
+  const X=sx*.6475,x=sx*.63,y=.017,q=(a,b,c,d,n)=>{const L=[a,b,c,a,c,d];if(sx<0)L.reverse();for(const v of L)E.push([...v,...n])}
+  q([X,-y,z-h],[X,y,z-h],[X,y,z+h],[X,-y,z+h],[sx,0,0]);q([x,-y,z-h],[X,-y,z-h],[X,-y,z+h],[x,-y,z+h],[0,-1,0]);q([X,y,z-h],[x,y,z-h],[x,y,z+h],[X,y,z+h],[0,1,0]);q([x,-y,z+h],[X,-y,z+h],[X,y,z+h],[x,y,z+h],[0,0,1])
+ }
  for(const L of [F,B])for(const v of L){v[3]=0;v[4]=L===F?-1:1;v[5]=0}
  shell={b:buf([...F,...B,...E].flat()),f:F.length,k:B.length,e:E.length}
  mirror=gl.createFramebuffer();mirrorTex=texture();drops.b=gl.createBuffer();gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);wide=0
@@ -299,7 +306,7 @@ class Turn{
  around(d){return ((d%360)+540)%360-180}
  async load(){
   if(this.asked)return;this.asked=true
-  picture('turn-'+this.name).then(p=>{this.still=p}).catch(()=>{})
+  picture(this.name==='few'?'turn-all':'turn-'+this.name).then(p=>{this.still=p}).catch(()=>{})
   if(!gl||typeof VideoDecoder!=='function'||light)return
   try{
    const r=await fetch('/site/media/turn-'+this.name+(touch?'-s':'')+'.bin'+V);if(!r.ok)return
@@ -360,11 +367,11 @@ class Chip{
  }
  forget(){this.mine++;if(this.dec&&this.dec.state!=='closed')this.dec.close();this.dec=null;this.now=null;for(const {f} of this.queue)f.close();this.queue=[];this.slots=[]}
 }
-const shelfChip=new Chip(touch?20:26),stageChip=new Chip(touch?40:52),chips=[stageChip,shelfChip],turns={all:new Turn('all',shelfChip,.6)};for(const n of ['amber','rain','plum','moss','ember','rouge','solstice'])turns[n]=new Turn(n,stageChip,1)
+const shelfChip=new Chip(touch?20:26),stageChip=new Chip(touch?40:52),chips=[stageChip,shelfChip],turns={all:new Turn('all',shelfChip,.6)};if(!touch){const c=new Chip(30);chips.push(c);turns.few=new Turn('few',c,.8)};for(const n of ['amber','rain','plum','moss','ember','rouge','solstice'])turns[n]=new Turn(n,stageChip,1)
 // From when to when each is needed, with a little warning.
-const NEED={all:[-1,8.15,24.2,29],amber:[-1,8.15,24.2,29],rain:[7.4,12.1],plum:[12.2,16.9],moss:[17.3,20],ember:[18.6,21.3],rouge:[19.8,22.6],solstice:[21.1,23.9]}
+const NEED={all:touch?[-1,8.15,24.2,29]:[-1,5,26.9,29],few:[4.4,8.15,24.2,27.3],amber:[-1,8.15,24.2,29],rain:[7.4,12.1],plum:[12.2,16.9],moss:[17.3,20],ember:[18.6,21.3],rouge:[19.8,22.6],solstice:[21.1,23.9]}
 // Where each bottle of the shelf sits in the shared picture, and how wide it is for its height.
-const TILE={0:[0,0,.1663,.4955],2:[.1663,0,.1663,.4955],5:[.3325,0,.1663,.4955],7:[.4988,0,.1663,.4955],9:[.665,0,.1663,.4955],11:[.8313,0,.1663,.4955],1:[0,.4955,.1663,.4955],3:[.1663,.4955,.1663,.4955],6:[.3325,.4955,.1663,.4955],8:[.4988,.4955,.1663,.4955],10:[.665,.4955,.1663,.4955]},WIDE={0:.8,1:.8,2:.8,3:.8,5:.8,6:.8,7:.8,8:.8,9:.8,10:.8,11:.8,amber:.8,rain:.8,plum:.8,moss:.8,ember:.8,rouge:.8,solstice:.8}
+const TILE={7:[0,0,.265,.4974],11:[.265,0,.1906,.4974],10:[.4556,0,.1588,.4974],3:[.6144,0,.1506,.4974],6:[.765,0,.1412,.4974],5:[0,.4974,.2475,.4974],1:[.2475,.4974,.1944,.4974],2:[.4419,.4974,.1825,.4974],8:[.6244,.4974,.1431,.4974],9:[.7675,.4974,.1237,.4974],0:[.8912,.4974,.1056,.4974]},WIDE={0:.4444,1:.8148,2:.7667,3:.6333,5:1.037,6:.5926,7:1.1111,8:.6,9:.5185,10:.6667,11:.8,amber:.8,rain:.8,plum:.8,moss:.8,ember:.8,rouge:.8,solstice:.8}
 // ---------- Rain ----------
 const drops={n:230,at:[]};for(let i=0;i<drops.n;i++){const r=k=>{const x=Math.sin((i+1)*k)*43758.5453;return x-Math.floor(x)};drops.at.push([r(12.9)*9-4.5,r(78.2)*7-3.2,r(37.7)*5,.7+r(9.1)*.6])}
 function drawRain(sec,k){
@@ -390,9 +397,9 @@ const bind=(n,t)=>{gl.activeTexture(gl.TEXTURE0+n);gl.bindTexture(gl.TEXTURE_2D,
 // Turned about its own x, then y, then z, the way the scene was first built.
 const spin3=(x,y,z)=>{const [a,b,c,d,e,f]=[Math.cos(x),Math.sin(x),Math.cos(y),Math.sin(y),Math.cos(z),Math.sin(z)];return [e*c,f*c,-d,e*d*b-f*a,f*d*b+e*a,c*b,e*d*a+f*b,f*d*a-e*b,c*a]}
 function drawBottle(o,tone,flip){
- const T=turns[o.by],h=TALL[o.j],[x,y,z,S,tip]=o.p,view=Math.atan2(cam.at[0]-x,-(cam.at[1]-y))/rad,angle=o.by==='all'?o.turn:o.turn-view,q=T.pair(angle);if(!q||o.show<.004)return
- const u=P.bottle.u;use(P.bottle);flat();bind(1,q[1]);bind(0,q[0]);gl.uniform1i(u.a,0);gl.uniform1i(u.b,1);gl.uniform1f(u.m,q[2]);gl.uniform4fv(u.tile,o.by==='all'?TILE[o.j]:[0,0,1,1])
- gl.uniform3f(u.mid,x,y,z+h*S/2);gl.uniform2f(u.size,h*S*1.06*WIDE[o.by==='all'?o.j:o.by],h*S*1.06);gl.uniform1f(u.tip,tip*Math.cos((o.turn-view)*rad*(o.by==='all'?0:1)));gl.uniform1f(u.flip,flip);gl.uniform1f(u.op,o.show);gl.uniform3fv(u.tone,tone);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
+ const T=turns[o.by],h=TALL[o.j],[x,y,z,S,tip]=o.p,view=Math.atan2(cam.at[0]-x,-(cam.at[1]-y))/rad,angle=o.shelf?o.turn:o.turn-view,q=T.pair(angle);if(!q||o.show<.004)return
+ const u=P.bottle.u;use(P.bottle);flat();bind(1,q[1]);bind(0,q[0]);gl.uniform1i(u.a,0);gl.uniform1i(u.b,1);gl.uniform1f(u.m,q[2]);gl.uniform4fv(u.tile,o.shelf?TILE[o.j]:[0,0,1,1])
+ gl.uniform3f(u.mid,x,y,z+h*S/2);gl.uniform2f(u.size,h*S*1.1*WIDE[o.shelf?o.j:o.by],h*S*1.1);gl.uniform1f(u.tip,tip*Math.cos((o.turn-view)*rad*(o.shelf?0:1)));gl.uniform1f(u.flip,flip);gl.uniform1f(u.op,o.show);gl.uniform3fv(u.tone,tone);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
 }
 function drawPhone(T,ph,tone,flip){
  const s=screenAt(T),a=pics['screen-'+s.a],b=pics['screen-'+s.b],back=pics['phone-back'],bar=pics['screen-'+(s.a==='shelf'?'shelf-bar':s.a.slice(0,4)+'-bar')];if(!a||!b||!back||!bar)return
@@ -406,7 +413,7 @@ function drawPhone(T,ph,tone,flip){
 }
 function drawCard([name,p,q,x,y,zz,a],T,flip,tone){
  const c=pics[name],e=out(T,p,p+.9,3)*(1-bump(T,q,q+.6));if(!c||e<.02)return
- const S=lerp(.3,.92,e),u=P.card.u;use(P.card);flat();bind(0,c.t);gl.uniform1i(u.a,0);gl.uniformMatrix3fv(u.turn,false,spin3(0,-x*6*e*rad,a*e*rad));gl.uniform3f(u.at,x*lerp(.2,1,e),lerp(-.09,y,e),lerp(.95,zz,e)+.02*Math.sin(T*1.3+x*5));gl.uniform2f(u.size,.4*S,.4*S*c.h/c.w);gl.uniform1f(u.flip,flip);gl.uniform1f(u.op,bump(e,.02,.2));gl.uniform3fv(u.tone,tone)
+ const S=lerp(.3,.92,e),u=P.card.u;use(P.card);flat();bind(0,c.t);gl.uniform1i(u.a,0);gl.uniformMatrix3fv(u.turn,false,spin3(0,-x*6*e*rad,a*e*rad));gl.uniform3f(u.at,x*lerp(.2,1,e),lerp(-.09,y,e),lerp(.95,zz,e)+.02*Math.sin(T*1.3+x*5));gl.uniform2f(u.size,.4*S,.4*S*c.h/c.w);gl.uniform1f(u.flip,flip);gl.uniform1f(u.op,bump(e,.02,.2));gl.uniform3fv(u.tone,tone.map(()=>(tone[0]+tone[1]+tone[2])/3))
  for(const [l,g] of [[.036,1],[.024,1],[.012,1],[0,0]]){gl.uniform1f(u.lift,l*S);gl.uniform1f(u.edge,g);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
 }
 function draw(T,sec){
@@ -431,7 +438,7 @@ async function open(){
  pics['sky-day']=pics['sky-rain']=pics['sky-dusk']=blank()
  await Promise.all([picture('sky-day'),turns.amber.load(),turns.all.load()]);await Promise.all(['amber','all'].map(async n=>{while(!turns[n].still)await new Promise(r=>setTimeout(r,30))}));ready=true;dirty=true
  await Promise.all(['screen-shelf','screen-shelf-bar','phone-back','sky-rain','screen-rain','screen-rain0','screen-rain-bar','card1','card2'].map(n=>picture(n,/bar|card/.test(n)).catch(()=>{})))
- turns.rain.load();await Promise.all(['sky-dusk','screen-plum','screen-plum0','screen-plum-bar','card3'].map(n=>picture(n,/bar|card/.test(n)).catch(()=>{})))
+ turns.rain.load();turns.few?.load();await Promise.all(['sky-dusk','screen-plum','screen-plum0','screen-plum-bar','card3'].map(n=>picture(n,/bar|card/.test(n)).catch(()=>{})))
  for(const n of ['plum','moss','ember','rouge','solstice'])await turns[n].load()
 }
 addEventListener('resize',size)
@@ -458,8 +465,8 @@ function frame(now){
   if(at!==was||dirty||alive){
    dirty=false;const L=bottlesAt(at);cam=cameraAt(at)
    for(const n in turns){const N=NEED[n];let on=false;for(let i=0;i<N.length;i+=2)on||=at>=N[i]&&at<N[i+1];if(!on){turns[n].list=[];continue}
-    const o=L.find(o=>o.by===n);turns[n].to(n==='all'?turnAll(at):o?o.turn-Math.atan2(cam.at[0]-o.p[0],-(cam.at[1]-o.p[1]))/rad:0,dt)}
-   for(const c of chips)c.feed(Object.values(turns).filter(t=>t.chip===c&&t.list.length));if(!shelfChip.take(1)||!touch)stageChip.take(2)
+    const o=L.find(o=>o.by===n);turns[n].to(n==='all'||n==='few'?turnAll(at):o?o.turn-Math.atan2(cam.at[0]-o.p[0],-(cam.at[1]-o.p[1]))/rad:0,dt)}
+   for(const c of chips)c.feed(Object.values(turns).filter(t=>t.chip===c&&t.list.length));{let n=0;for(const c of chips.slice(1))n+=c.take(1);stageChip.take(n?1:2)}
    draw(at,now/1000);if(!shown){shown=true;film.style.visibility='visible'}
   }
  }
