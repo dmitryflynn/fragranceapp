@@ -36,7 +36,7 @@ function answerWear(id,day,feel){
  const card=$('#checkin'),next=checkinCard()
  if(card)next?card.outerHTML=next:card.remove()
  if($('#rotation'))updateRotation()
- planDaily().catch(()=>issue('Daily picks'));habitsChanged()
+ planDaily().catch(()=>issue('Daily picks'))
 }
 
 // ---------- Friday drop ----------
@@ -169,8 +169,9 @@ const callReminders=async body=>{
  return r.json()
 }
 const thisDevice=async()=>pushReady()?(await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription():null
-// Called after wears, answers and ratings. Waits for a pause, and sends nothing
-// when the lists have not changed.
+// Called after every save. Waits for a pause, and sends nothing
+// when nothing in them has changed. A bottle or a wear that is removed has to reach the
+// server too, or a reminder would still name it.
 let habitTimer
 function habitsChanged(){
  clearTimeout(habitTimer)
@@ -202,8 +203,13 @@ async function saveReminders(settings){
 }
 async function stopReminders(){
  const device=await thisDevice()
+ if(device){
+  // Either one is enough. Without a connection the phone still stops listening, and the
+  // server drops it the next time a reminder is refused.
+  const [told,ended]=await Promise.allSettled([callReminders({action:'off',endpoint:device.endpoint}),device.unsubscribe()])
+  if(told.status==='rejected'&&!ended.value)throw Error('off')
+ }
  local.put('reminders','off')
- if(device){await callReminders({action:'off',endpoint:device.endpoint});await device.unsubscribe()}
  reminderState={on:false}
 }
 const hourName=h=>(h%12||12)+(h<12?' AM':' PM')
@@ -299,7 +305,20 @@ async function confirmWear(id){
  d.querySelector('[data-wear]').onclick=()=>{d.close();logWear(id)}
  d.querySelector('[data-other]').onclick=()=>{d.close();$('#rotation')?.scrollIntoView({block:'center'})}
 }
+// An app on the Home Screen can stay open for days. When the date changes, whatever says
+// "today" is drawn again, so yesterday's wear isn't still on them and Undo can't log a new one.
+let dayShown=''
+function newDay(){
+ if(!dayShown||document.hidden||dayShown===localDay())return
+ if(document.querySelector('dialog[open],.quickLayer,form[data-edited],textarea:focus,input:focus,select:focus'))return
+ dayShown=localDay();askNow=false
+ if(map[detail]||!detail&&['Home','Profile'].includes(page)){const y=scrollY;deck=null;slide=0;rotationIndex=0;render();scrollTo(0,y)}
+ planDrop().catch(()=>issue('Friday drop'));habitsChanged()
+}
+document.addEventListener('visibilitychange',newDay)
+setInterval(newDay,30000)
 function startHabits(){
+ dayShown=localDay()
  loadWeather();loadCalendar();planDrop().catch(()=>issue('Friday drop'));habitsChanged();loadFriends().catch(()=>issue('Friends'))
 }
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener?.('message',e=>{if(e.data?.kolone==='open'&&new URL(e.data.url).origin===location.origin)arrive(e.data.url)})

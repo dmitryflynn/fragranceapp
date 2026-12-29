@@ -70,8 +70,10 @@ function localDay(d=new Date()){
 }
 // `day` is today unless someone fills in a day they missed.
 function logWear(id=detail,day=localDay()){
- invalidatePicks()
  const today=day===localDay(),a=state.wears??=[],i=a.findIndex(x=>x.id===id&&x.day===day)
+ // Everything else about a wear can be tapped back in. Their own words can't.
+ if(a[i]?.memo&&!confirm('Remove this wear and its memory?'))return
+ invalidatePicks()
  if(i>=0)a.splice(i,1)
  else{
   startLevel(id)
@@ -80,8 +82,9 @@ function logWear(id=detail,day=localDay()){
   a.splice(at<0?a.length:at,0,wear)
  }
  save(i>=0?'Wear removed':today?'':'Logged for '+dayLabel(day).replace('Yesterday','yesterday'))
- habitsChanged()
- if(detail){$("#studio").outerHTML=studio(map[detail]);$('#inventory').outerHTML=inventoryControls()}else if(page==="Profile"){render();document.querySelector(".monthCard")?.focus({preventScroll:true})}else {rotationIndex=Math.max(0,rotationOptions().findIndex(x=>x.id===id));updateRotation();planDaily().catch(()=>issue('Daily picks'))}
+ // A brand page has nothing to update.
+ if(detail&&!map[detail]){}
+ else if(detail){$("#studio").outerHTML=studio(map[detail]);$('#inventory').outerHTML=inventoryControls()}else if(page==="Profile"){render();document.querySelector(".monthCard")?.focus({preventScroll:true})}else {rotationIndex=Math.max(0,rotationOptions().findIndex(x=>x.id===id));updateRotation();planDaily().catch(()=>issue('Daily picks'))}
  if(i<0&&today)wearMoment(id)
 }
 function journal(){

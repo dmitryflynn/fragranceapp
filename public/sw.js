@@ -48,7 +48,9 @@ self.onfetch=e=>{
  if(hit&&path!==indexPath&&path.startsWith('/data/'))return hit
  if(path===indexPath&&e.request.cache==='reload')return fetch(e.request)
  try{
- const r=await fetch(e.request)
+ // The browser may hold a data file from the last release for an hour. Check, or this
+ // release would keep the old one for good.
+ const r=await (path.startsWith('/data/')?fetch(e.request,{cache:'no-cache'}):fetch(e.request))
  if(r.status>=500&&hit)return hit
  if(r.ok&&!r.redirected&&!/no-store/.test(r.headers.get('cache-control')||'')){
  try{await cache.put(path,r.clone())}catch{}
