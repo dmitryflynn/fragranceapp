@@ -43,7 +43,12 @@ async function ask(args,done){
  const response=await requestCatalog({...args,seq,custom})
  if(seq===serial)done(response)
 }
-function message(s){$('#toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('#toast').textContent='',2300)}
+function message(s){
+ const toast=$('#toast');toast.textContent=s
+ // An open page or tray covers everything, this message too, unless it goes on top of it.
+ if(toast.showPopover&&document.querySelector('dialog[open]')){toast.removeAttribute('popover');toast.setAttribute('popover','manual');toast.showPopover()}
+ clearTimeout(timer);timer=setTimeout(()=>{toast.textContent='';toast.removeAttribute?.('popover')},2300)
+}
 let returnPosition=0
 function openSettings(){
  returnPosition=scrollY
