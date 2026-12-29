@@ -101,15 +101,20 @@ html[data-theme] body dialog.scan p.muted{margin:0 0 16px;font-size:16px;line-he
 .scan button.wide{width:100%}
 html[data-theme] body dialog.scan button.link{min-height:46px;margin:0;padding:0 2px;font:500 15px DM,system-ui,sans-serif;letter-spacing:-.012em;color:var(--quiet)!important;text-decoration:none}
 .scanFoot{display:flex;justify-content:space-evenly;gap:18px;margin-top:6px}
-.scanPhoto{position:relative;height:clamp(150px,30dvh,260px);margin-bottom:12px;border-radius:22px;overflow:hidden;background:var(--fill)}
-.scanPhoto img{display:block;width:100%;height:100%;object-fit:cover}
+.scanPhoto{position:relative;width:fit-content;max-width:100%;min-height:120px;margin:0 auto 12px;border-radius:22px;overflow:hidden;background:var(--fill)}
+/* The whole photo they took, never cropped. */
+.scanPhoto img{display:block;max-width:100%;max-height:52dvh}
 .scanPhoto:after{content:'';position:absolute;left:0;bottom:0;width:38%;height:4px;border-radius:2px;background:#fff;box-shadow:0 0 0 1px #0002}
 @media(prefers-reduced-motion:no-preference){.scanPhoto:after{animation:scanRead 1.1s ease-in-out infinite alternate}@keyframes scanRead{from{transform:translateX(0)}to{transform:translateX(163%)}}}
 /* Each bottle is one large target. The small word beside it fixes a wrong match. */
 html[data-theme] body dialog.scan.scanHas{padding-bottom:0}
 html[data-theme] body .scanList .scanRow{display:flex;align-items:center;gap:12px;width:100%;min-height:70px;margin:0;padding:7px 0;border:0;border-radius:0;background:none!important;box-shadow:none;text-align:left;color:var(--text)!important}
 html[data-theme] body .scanList .scanRow+.scanRow{border-top:1px solid var(--hair)!important}
-html[data-theme] body .scanRow label{position:relative;flex:1;min-width:0;display:flex;align-items:center;gap:12px;margin:0}
+html[data-theme] body dialog.scan .scanPick{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:56px;margin:0;padding:0;border:0;border-radius:12px;background:none;box-shadow:none;text-align:left;color:var(--text)}
+.scanPick>svg{flex:none;color:var(--quiet)}
+html[data-theme] body dialog.scan .scanDrop{flex:none;display:grid;place-items:center;width:44px;height:44px;min-height:0;margin:0 -12px 0 0;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;color:var(--quiet)}
+html[data-theme] body dialog.scan .scanAsk{margin:22px 0 4px;font:570 18px/1.25 DM,system-ui,sans-serif;letter-spacing:-.022em;color:var(--text)}
+html[data-theme] body dialog.scan p.scanOwned{margin:18px 0 16px;font-size:15px}
 html body .scanRow :is(.scanShot,.scanBlank){flex:none;position:relative;width:48px;height:56px;min-height:0;margin:0;border-radius:12px;overflow:hidden}
 /* Only the bottle, with nothing behind it. A photo that can't be cut out keeps its own. */
 html[data-theme] body .scanShot .art.bottle{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;border:0;border-radius:12px;aspect-ratio:auto;background:none!important;box-shadow:none}
@@ -122,11 +127,7 @@ html[data-theme] body .scanShot canvas{display:block;position:absolute;inset:2px
 .scanRow span:not(.scanBlank){flex:1;min-width:0}
 html[data-theme] body .scanRow strong{display:block;font:570 16px/1.2 DM,system-ui,sans-serif;letter-spacing:-.02em;overflow-wrap:anywhere;color:var(--text)!important}
 html[data-theme] body .scanRow small{display:block;margin-top:2px;font:450 14px/1.3 DM,system-ui,sans-serif;letter-spacing:-.01em;text-transform:none;color:var(--quiet)!important}
-.scanRow input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.scanRow i{flex:none;box-sizing:border-box;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--quiet);opacity:.55}
-.scanRow input:checked+i{border:0;opacity:1;background:var(--selected);display:grid;place-items:center}
-.scanRow input:checked+i:after{content:'';width:10px;height:5px;margin-top:-3px;border:solid var(--selected-ink);border-width:0 0 2.2px 2.2px;transform:rotate(-45deg)}
-.scanRow input:focus-visible+i,.scanRow:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.scanRow:focus-visible,.scanPick:focus-visible,.scanDrop:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 /* The main button stays under the thumb, however long the list is. */
 .scanBar{position:sticky;bottom:0;z-index:2;margin:0 -20px;padding:12px 20px max(8px,env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--hair)}
 

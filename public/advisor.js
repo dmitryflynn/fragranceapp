@@ -573,7 +573,7 @@ function openScan(){
   for(let n=1;waiting.length;n++){
    drop();url=URL.createObjectURL(waiting[0])
    show(all>1?`Reading photo ${n} of ${all}`:'Reading labels','<div class=scanPhoto><img alt=""></div><p class="muted scanSlow" role=status hidden>Small print takes a little longer.</p><button type=button class="link wide" data-stop>Cancel</button>','Reading')
-   const seen=d.querySelector('.scanPhoto img');seen.onerror=()=>seen.remove();seen.src=url
+   const seen=d.querySelector('.scanPhoto img');seen.onerror=()=>seen.parentElement.remove();seen.src=url
    d.querySelector('[data-stop]').onclick=()=>{stop();waiting=[];drop();list.length?review():d.close()}
    clearTimeout(slow);slow=setTimeout(()=>{const p=d.querySelector('.scanSlow');if(p)p.hidden=false},9000)
    let result,trouble
@@ -592,34 +592,32 @@ function openScan(){
  const has=id=>!!id&&state.Shelf.includes(id),label=x=>[x.brand,x.name].filter(Boolean).join(' ')||'this bottle'
  // Bottles from a second photo join the ones already found.
  const join=found=>{
-  for(const x of found){
-   if(list.some(y=>x.id?y.id===x.id:!y.id&&label(y).toLowerCase()===label(x).toLowerCase()))continue
-   list.push({...x,on:x.sure&&!has(x.id)})
-  }
+  for(const x of found)if(!list.some(y=>x.id?y.id===x.id:!y.id&&label(y).toLowerCase()===label(x).toLowerCase()))list.push({...x})
  }
- const wanted=()=>list.filter(x=>x.on&&!has(x.id))
+ // Certain and not owned yet. The button adds exactly these.
+ const wanted=()=>list.filter(x=>x.sure&&!has(x.id))
  const plus='<svg width=20 height=20 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.7 stroke-linecap=round><path d="M12 5v14M5 12h14"/></svg>'
  // The bottle on its own, cut out of its photo. 384 because a 128 photo is too small to cut well.
  const small=id=>`<div class="tileImage scanShot">${bottleImage(id,map[id]).replace(/\/(768|128)\?/,'/384?')}</div>`
+ const chevron=icon('right',18),cross='<svg width=18 height=18 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.7 stroke-linecap=round aria-hidden=true><path d="M6 6l12 12M18 6 6 18"/></svg>'
  const row=(x,i)=>{
-  const r=map[x.id],owned=has(x.id),name=r?r[0]:calmName(x.name||x.brand)
-  // The label's own words only help when they differ from the guess.
-  const note=!r?'Not in the catalog. Add by name':owned?'On your shelf':x.sure?esc(tidyName(r[1])):labelKey(x.name)===labelKey(name)?esc(tidyName(r[1]))+' · Is this it?':`Label says ${esc(calmName(x.name||x.brand))}`
-  return `<div class=scanRow><label>${owned?'':`<input type=checkbox data-i=${i} ${x.on?'checked':''}><i aria-hidden=true></i>`}${r?small(x.id):`<span class=scanBlank aria-hidden=true>${plus}</span>`}<span><strong>${esc(name)}</strong><small>${note}</small></span></label>${owned&&x.sure?'':`<button type=button class=link data-fix=${i} aria-label="Change ${esc(name)}">${r?'Change':'Find'}</button>`}</div>`
+  const r=map[x.id],name=r&&x.sure?r[0]:calmName(x.name||x.brand),house=r&&x.sure?tidyName(r[1]):calmName(x.name?x.brand:'')
+  return `<div class=scanRow><button type=button class=scanPick data-fix=${i}>${r?small(x.id):`<span class=scanBlank aria-hidden=true>${plus}</span>`}<span><strong>${esc(name)}</strong><small>${x.sure?esc(house)||'Added by name':r?'Tap to check':'Tap to find it'}</small></span>${x.sure?'':chevron}</button>${x.sure?`<button type=button class=scanDrop data-drop=${i} aria-label="Remove ${esc(name)}">${cross}</button>`:''}</div>`
  }
+ // One list of what will be added. Labels that need an answer wait below it, and bottles
+ // they already own are only named.
  const review=()=>{
   if(!list.length)return start()
-  const n=list.filter(x=>!has(x.id)).length
-  // What needs an answer comes first, and what they already own comes last.
-  const order=x=>has(x.id)?2:x.sure?1:0,rows=list.map((x,i)=>[x,i]).sort((a,b)=>order(a[0])-order(b[0])||a[1]-b[1])
-  show(!n?'You have all of these':n===1?'1 new bottle':n+' new bottles',`<div class=scanList>${rows.map(x=>row(...x)).join('')}</div>
-  <div class=scanBar>${n?'<button type=button class="pill wide" data-add></button>':''}<button type=button class="link wide" data-more>Add another photo</button></div>`,'Has')
-  const add=d.querySelector('[data-add]'),count=()=>{if(!add)return;const n=wanted().length;add.disabled=!n;add.textContent=n?`Add ${n===1?'1 bottle':n+' bottles'}`:'Tap the ones that are right'}
-  d.querySelector('.scanList').onchange=e=>{if(e.target.dataset.i){list[e.target.dataset.i].on=e.target.checked;count()}}
+  const all=list.map((x,i)=>[x,i]),ready=all.filter(([x])=>x.sure&&!has(x.id)),ask=all.filter(([x])=>!x.sure),owned=all.filter(([x])=>x.sure&&has(x.id)),n=ready.length
+  const rows=set=>`<div class=scanList>${set.map(x=>row(...x)).join('')}</div>`
+  show(!n&&!ask.length?'You have all of these':`Found ${list.length===1?'1 bottle':list.length+' bottles'}`,`${n?rows(ready):''}
+  ${ask.length?`<h3 class=scanAsk>${ask.length===1?'Not sure about this one':`Not sure about these ${ask.length}`}</h3>${rows(ask)}`:''}
+  ${owned.length?`<p class="muted scanOwned">Already on your shelf: ${owned.map(([x])=>esc(map[x.id][0])).join(', ')}</p>`:''}
+  <div class=scanBar>${n?`<button type=button class="pill wide" data-add>Add ${n===1?'1 bottle':n+' bottles'} to your shelf</button>`:''}<button type=button class="link wide" data-more>Add another photo</button></div>`,'Has')
   for(const b of d.querySelectorAll('[data-fix]'))b.onclick=()=>choose(Number(b.dataset.fix))
+  for(const b of d.querySelectorAll('[data-drop]'))b.onclick=()=>{const at=d.scrollTop;list.splice(Number(b.dataset.drop),1);review();d.scrollTop=at}
   d.querySelector('[data-more]').onclick=()=>pick(false)
-  if(add)add.onclick=finish
-  count()
+  const add=d.querySelector('[data-add]');if(add)add.onclick=finish
  }
  // The right bottle for one label. The closest ones are there at once, and typing searches
  // the whole catalog without leaving the scan.
@@ -637,12 +635,12 @@ function openScan(){
    placeCuts()
    for(const b of box.querySelectorAll('[data-id]'))b.onclick=()=>{
     const id=b.dataset.id,twin=list.some((y,j)=>j!==i&&y.id===id)
-    if(twin){list.splice(i,1);list.find(y=>y.id===id).on=!has(id)}
-    else Object.assign(x,{id,sure:true,on:!has(id)})
+    if(twin){list.splice(i,1);list.find(y=>y.id===id).sure=true}
+    else Object.assign(x,{id,sure:true})
     done()
    }
    const own=box.querySelector('[data-own]')
-   if(own)own.onclick=()=>{Object.assign(x,{id:'',name,sure:false,on:true});done()}
+   if(own)own.onclick=()=>{Object.assign(x,{id:'',name,sure:true});done()}
   }
   offer(x.options)
   let turn=0,timer

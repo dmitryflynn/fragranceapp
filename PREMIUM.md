@@ -31,7 +31,7 @@ Settings, Premium, "Preview as" switches between Free, Trial, Trial with 3 days 
 
 The scan opens the camera at once and shows its result in a plain tray. Keep it that way: no intro screen, no dark room.
 
-The scan is only as good as its matching. `matchLabel` in `public/search.js` turns a label into catalog bottles: short house names (YSL), misread letters, a strength like Eau de Parfum, and a brand and name read the wrong way round. A bottle is ticked only when the label was readable and one bottle clearly fits. Everything else is offered with the label's own words, and anything the catalog lacks can be added by name. Test new label problems in `scripts/recommendation-test.mjs`.
+The scan is only as good as its matching. `matchLabel` in `public/search.js` turns a label into catalog bottles: short house names (YSL), misread letters, a strength like Eau de Parfum, and a brand and name read the wrong way round. A bottle goes straight into the list to add only when the label was readable and one bottle clearly fits. Everything else is offered with the label's own words, and anything the catalog lacks can be added by name. Test new label problems in `scripts/recommendation-test.mjs`.
 
 A conversation counts as one question, on its first answer, with up to 12 messages. It is kept in memory for two hours and never saved. The app sends the last few turns, the shelf, their taste, KOLONE's current suggestions and any fragrance they named (`namedScents`).
 
