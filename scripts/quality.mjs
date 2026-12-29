@@ -983,5 +983,6 @@ console.log('Every pop-up is a page or a tray')
  const button=name=>({tagName:'BUTTON',getAttribute:()=>name}),press=(el,timeStamp,clientX=50)=>{let stopped=false;hear({isTrusted:true,detail:1,timeStamp,clientX,clientY:50,target:{closest:()=>el},preventDefault(){},stopImmediatePropagation(){stopped=true}});return stopped}
  const open=button('open'),close=button('close')
  assert.deepEqual([press(open,1000),press(close,1200),press(close,1500),press(close,1600),press(open,1700,200)],[false,true,false,false,false])
+ const folded=src('dock.js');assert(folded.indexOf("classList.contains('tucked'))return tuck(false)")<folded.indexOf('if(!name)return'),'a tap on the rim of the folded tabs unfolds them too')
  console.log('What the interface sweep fixed stays fixed')
 }
