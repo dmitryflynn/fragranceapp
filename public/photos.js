@@ -202,6 +202,16 @@ const tileCuts=new Map()
 // Marked on the tile and its card too, because a style rule that has to look inside every
 // card is slow on a full shelf.
 function standUp(art){for(const el of [art,art.closest('.tileImage'),art.closest('.card')])el?.classList.add(el===art?'cut':'onFloor')}
+// The bottle's faint reflection on the paper. It is drawn, because Safari's own reflection
+// can ignore the fade and show a second bottle upside down.
+function mirrorOf(canvas){
+ const m=document.createElement('canvas'),w=m.width=canvas.width,h=m.height=Math.max(1,Math.round(canvas.height*.2)),g=m.getContext('2d'),fade=g.createLinearGradient(0,0,0,h)
+ fade.addColorStop(0,'#00000038');fade.addColorStop(1,'#0000')
+ g.setTransform(1,0,0,-1,0,canvas.height);g.drawImage(canvas,0,0)
+ g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='destination-in';g.fillStyle=fade;g.fillRect(0,0,w,h)
+ m.className='mirror';m.setAttribute('aria-hidden','true')
+ return m
+}
 function placeCut(art,key){
  const canvas=tileCuts.get(key)
  if(!canvas)return false
@@ -210,7 +220,8 @@ function placeCut(art,key){
  const mine=document.createElement('canvas')
  mine.width=canvas.width;mine.height=canvas.height;mine.getContext('2d').drawImage(canvas,0,0);mine.setAttribute('aria-hidden','true')
  tileCuts.delete(key);tileCuts.set(key,canvas)
- art.querySelector('canvas')?.remove();art.append(mine)
+ for(const old of art.querySelectorAll('canvas'))old.remove()
+ art.append(mine,mirrorOf(canvas))
  standUp(art)
  return true
 }
@@ -238,8 +249,9 @@ async function cutBottle(img,art){
    canvas.width=cw;canvas.height=ch;g.drawImage(result,-x,-y)
   }
   canvas.setAttribute('aria-hidden','true')
-  art.querySelector('canvas')?.remove()
-  art.append(canvas);standUp(art)
+  for(const old of art.querySelectorAll('canvas'))old.remove()
+  art.append(canvas);if(tile)art.append(mirrorOf(canvas))
+  standUp(art)
   if(tile){if(tileCuts.size>=60)tileCuts.delete(tileCuts.keys().next().value);tileCuts.set(key,canvas)}
  }finally{result.close()}
 }

@@ -46,7 +46,10 @@ let ratingLimit=6
 async function ratingRows(){
  const el=$('#ratingRows'),ids=ratedIds()
  if(!el||!ids.length||profileSection!=='Activity')return
- const rows=await Promise.all(ids.slice(0,ratingLimit).map(id=>loadRow(id).catch(()=>null)))
- if(!el.isConnected)return
- el.innerHTML=rows.map(r=>r?preview(r,'★ '+state['rating'+r[8]]+' / 5'):'<p>Could not load this fragrance.</p>').join('')+(ids.length>ratingLimit?'<button class="chip wide" onclick="ratingLimit+=6;ratingRows()">Show more</button>':'')
+ const draw=rows=>{el.innerHTML=rows.map(r=>r?preview(r,'★ '+state['rating'+r[8]]+' / 5'):'<p>Could not load this fragrance.</p>').join('')+(ids.length>ratingLimit?'<button class="chip wide" onclick="ratingLimit+=6;ratingRows()">Show more</button>':'')}
+ const shown=ids.slice(0,ratingLimit)
+ // Drawn at once when they are all here, so coming back lands on the same row.
+ if(shown.every(id=>map[id]))return draw(shown.map(id=>map[id]))
+ const rows=await Promise.all(shown.map(id=>loadRow(id).catch(()=>null)))
+ if(el.isConnected)draw(rows)
 }

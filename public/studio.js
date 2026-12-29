@@ -84,7 +84,7 @@ function logWear(id=detail,day=localDay()){
  save(i>=0?'Wear removed':today?'':'Logged for '+dayLabel(day).replace('Yesterday','yesterday'))
  // A brand page has nothing to update.
  if(detail&&!map[detail]){}
- else if(detail){$("#studio").outerHTML=studio(map[detail]);$('#inventory').outerHTML=inventoryControls()}else if(page==="Profile"){render();document.querySelector(".monthCard")?.focus({preventScroll:true})}else {rotationIndex=Math.max(0,rotationOptions().findIndex(x=>x.id===id));updateRotation();planDaily().catch(()=>issue('Daily picks'))}
+ else if(detail){$("#studio").outerHTML=studio(map[detail]);$('#inventory').outerHTML=inventoryControls()}else if(page==="Profile"){render();document.querySelector(".monthCard")?.focus({preventScroll:true})}else {rotationIndex=Math.max(0,rotationOptions().findIndex(x=>x.id===id));updateRotation();if($('#storeItems'))refreshGrid();planDaily().catch(()=>issue('Daily picks'))}
  if(i<0&&today)wearMoment(id)
 }
 function journal(){

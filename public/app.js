@@ -62,6 +62,7 @@ function returnProfile(){
 // Adding can start from any of the three lists, and Back returns to where it started.
 let addTo='Shelf',addFrom='Home'
 function go(p,list='Shelf'){if(p==='Add'){addTo=list;if(!['Add','Custom'].includes(page))addFrom=page}
+ if(p==='Friends'&&page!=='Friends')returnPosition=page==='Profile'?scrollY:0
  if(p==='Profile'&&page!=='Settings')profileSection='Taste'
  if(p==='Custom'){if(page!=='Custom')customFrom=page}else{customName='';customSearch=null}
   browseAll=false;rotationIndex=0;offset=0;storeQuery='';storeSort='Recent';compareId="";deck=null;slide=0;exactNote="";pending++;trail=[];page=p;detail=q=family=gender=season='';limit=30;render();scrollTo(0,0);enter()}
