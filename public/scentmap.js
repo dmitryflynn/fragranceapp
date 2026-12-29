@@ -45,7 +45,7 @@ function openScentMap(fresh=[]){
   if(mode==='byName'){text=chosen?`Where is ${name}?`:'Pick a scent, then its place.'}
   else if(note&&performance.now()<noteTo)text=note
   else if(mode==='start')text=loaded&&loaded<1?`Getting ready, ${Math.round(loaded*100)}%`:'Getting ready'
-  else if(lost)text=front?'Move back until your face and shoulders show':'Show your whole hand and wrist'
+  else if(lost)text=frame?.light!=null&&frame.light<25?'It’s too dark here. Find some light.':front?'Move back until your face and shoulders show':'Show your whole hand and wrist'
   else if(chosen)text=`Tap where ${mark?'it is now':'you sprayed '+name}`
   else text=todaySpots().length?'Move the camera to see what’s where':'Pick a scent below'
   if(mark){act='Remove';on=()=>{setSpot(chosen,null);chosen='';draw()}}
@@ -145,7 +145,7 @@ function openScentMap(fresh=[]){
   try{got=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:front?'user':'environment'},width:{ideal:1280},height:{ideal:720}}})}
   catch(e){if(mine===opening&&d.isConnected)blind(e?.name==='NotAllowedError'?'The camera is off for KOLONE.':undefined);return}
   if(mine!==opening||!d.isConnected||document.hidden){for(const t of got.getTracks())t.stop();return}
-  stream=got;seenAt=performance.now();video.srcObject=got;view.classList.toggle('mirror',front)
+  stream=got;seenAt=performance.now();video.srcObject=got;view.classList.toggle('selfie',front)
   openedAt=performance.now()
   // A call or another app can take the camera for good. Ask for it again, but only once in a
   // while, because iPhone sometimes takes it back each time.

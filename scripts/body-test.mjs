@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import vm from 'node:vm'
-import {readHand,handSpots,poseSpots,place,project,smoother,fusion,schedule,files} from '../public/body.js'
+import {readHand,handSpots,poseSpots,place,project,smoother,fusion,schedule,gain,files} from '../public/body.js'
 import {appPolicy,permissions} from '../vercel/policy.mjs'
 const W=720,H=1280,near=(a,b,by=.01,why='')=>assert(Math.abs(a-b)<=by,why+' '+a+' is not '+b)
 // The palm of a right hand held up, 10 pixels to the centimeter: thumb to the right, as the
@@ -102,6 +102,47 @@ const person=({turn=0,behind=false,x=360,y=600,k=5}={})=>{
  assert.deepEqual(Object.keys(d.frame(0).spots).sort(),['wristL','wristR'])
  h.hands({landmarks:[]},H,W,400);assert.deepEqual(h.frame(400).spots,{},'turning the phone starts over')
 }
+// Arms the body model can't see are guesses, and guesses aren't shown.
+{
+ const seen=(el,wr,shown)=>{const p=person();p[13].visibility=el;p[15].visibility=wr;return Object.keys(poseSpots(p,W,H,shown).spots).filter(k=>/^(elbow|wrist)L/.test(k))}
+ assert.deepEqual(seen(.95,.93),['elbowL','wristL']);assert.deepEqual(seen(.88,.7),['elbowL']);assert.deepEqual(seen(.6,.55),[])
+ assert.deepEqual(seen(.72,.76,{elbowL:1,wristL:1}),['elbowL','wristL'],'no flicker at the edge')
+ // Turned sideways the shoulders are close together, which isn't far away.
+ const thin=person();for(const i of [11,12])thin[i].x=.5+(thin[i].x-.5)*.3
+ assert(poseSpots(thin,W,H));assert.equal(poseSpots(person({k:1.2}),W,H),null,'too far')
+ // Both wrists guessed onto the one hand in view.
+ const f=fusion(),crossed=person();crossed[15]={...crossed[16],x:crossed[16].x+15/W}
+ f.pose({landmarks:[crossed]},W,H,0);f.pose({landmarks:[crossed]},W,H,33);assert(f.frame(33).spots.wristL)
+ f.hands({landmarks:[put(palm(),{x:crossed[16].x*W,y:crossed[16].y*H,turn:Math.PI,scale:.5})],handedness:[named('Right')]},W,H,66)
+ const s=f.frame(66).spots;assert(s.wristR.side);assert(!s.wristL)
+}
+// Another person's hand comes closer to the camera. The marks stay on the hand they were on.
+{
+ const f=fusion(),mine=put(palm(),{x:180}),theirs=put(palm(),{x:560,scale:1.3}),r=named('Right')
+ f.hands({landmarks:[mine],handedness:[r]},W,H,0)
+ for(let i=1;i<20;i++){f.hands({landmarks:i%2?[theirs,mine]:[mine,theirs],handedness:[r,r]},W,H,i*33);near(f.frame(i*33).spots.wristR.x,180,5,'jumped')}
+}
+// A guessed wrist on the other hand doesn't rename that hand, or the two hands blink.
+{
+ const f=fusion(),p=person();p[16].visibility=.3;p[15]={...p[16],visibility:.7}
+ const body={landmarks:[p]},right=put(palm(),{x:p[16].x*W,y:p[16].y*H,turn:Math.PI,scale:.5}),left=put(palm(),{x:600,y:1000,mirror:true,scale:.5})
+ for(let i=0;i<20;i++){
+  if(i%2)f.pose(body,W,H,i*33);else f.hands({landmarks:[right,left],handedness:[named('Right'),named('Left')]},W,H,i*33)
+  if(i>2){const s=f.frame(i*33).spots;assert.equal(s.wristR?.side,'inner');assert.equal(s.wristL?.side,'inner')}
+ }
+}
+// The front camera's picture is hidden by any older rule that shares its class name.
+{
+ const css=fs.readdirSync('public').filter(f=>f.endsWith('.css')).map(f=>fs.readFileSync('public/'+f,'utf8')).join('\n'),name=fs.readFileSync('public/scentmap.js','utf8').match(/view\.classList\.toggle\('(\w+)',front\)/)[1]
+ assert.deepEqual([...css.matchAll(new RegExp('[^{}]*\\.'+name+'\\b[^{}]*\\{','g'))].map(m=>m[0].trim()),['.mapView.'+name+' video{'])
+}
+// An answer that can't be a body, again and again, makes the model look anew.
+{
+ const f=fusion(),bad=person({turn:3});for(let i=0;i<3;i++){f.pose({landmarks:[bad]},W,H,i*33);assert(!f.stuck())}
+ f.pose({landmarks:[bad]},W,H,99);assert(f.stuck());assert(!f.stuck(),'once')
+ for(let i=0;i<9;i++)f.pose({landmarks:[]},W,H,200+i*33);assert(!f.stuck())
+}
+assert.equal(gain(120),1);assert(gain(40)>2&&gain(40)*40<=110&&gain(0)===6)
 // Smooth when still, close behind when moving.
 {
  let run=smoother(),seed=7,worst=0
