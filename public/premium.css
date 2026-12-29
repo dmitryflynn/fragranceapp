@@ -122,6 +122,9 @@ html[data-theme] body .scanShot .art.bottle:before,html[data-theme] body .scanSh
 html[data-theme] body .scanShot .art.bottle img{transition:none!important}
 html[data-theme] body .scanShot .art.bottle.cut img{opacity:0!important}
 html[data-theme=Light] body .scanShot .art.bottle img{mix-blend-mode:multiply}
+/* Nothing to cut off once the bottle stands alone. Clipping here turned the corners of the
+   whole tray black in Chrome. */
+html[data-theme] body :is(.scanShot.onFloor,.scanShot .art.bottle.cut){overflow:visible}
 html[data-theme] body .scanShot canvas{display:block;position:absolute;inset:2px 0;width:100%;height:calc(100% - 4px);object-fit:contain}
 .scanRow .scanBlank{display:grid;place-items:center;background:var(--fill);color:var(--quiet)}
 .scanRow span:not(.scanBlank){flex:1;min-width:0}
