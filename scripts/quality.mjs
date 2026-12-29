@@ -772,6 +772,10 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  let ended=0;const kept={}
  await vm.runInNewContext('let reminderState;'+src('habits.js').match(/async function stopReminders\(\)\{[^]*?\n\}/)[0]+';stopReminders()',{local:{put:(k,v)=>kept[k]=v},thisDevice:async()=>({unsubscribe:async()=>{ended++;return true}}),callReminders:async()=>{throw Error('offline')}})
  assert.equal(ended,1);assert.equal(kept.reminders,'off')
+ // A switch tapped before the server has answered keeps the hours they chose earlier.
+ let saved;const slow={$:()=>({}),local:{get:()=>'on'},message(){},reminderTitle:()=>'',reminderBody:()=>'',defaultReminders:()=>({morning:8,evening:21,drop:true,tz:'UTC',unit:'F'}),callReminders:async()=>({on:true,settings:{morning:6,evening:null,drop:true}}),saveReminders:async x=>saved=x}
+ await vm.runInNewContext('let reminderState=null;'+src('habits.js').match(/async function changeReminders\([^]*?\n\}/)[0]+';changeReminders({},{drop:false})',slow)
+ assert.equal(saved.morning,6);assert.equal(saved.evening,null);assert.equal(saved.drop,false)
  console.log('New day, saved notes and reminders off passed')
  // Their own words are never dropped without asking, and a brand page doesn't break logging.
  run("globalThis.__ask=globalThis.confirm;globalThis.__yes=false;confirm=()=>__yes;state.wears[0].memo='The beach'")
@@ -798,6 +802,11 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  run("local.put('premiumUse',JSON.stringify({month:'2020-01',buy:['1','2']}))");assert.equal(run("usesLeft('buy')"),1)
  // Plans are read from plain words, and asking never changes Home's own suggestion.
  const plan=t=>{ctx.__t=t;return run('JSON.stringify(readPlan(__t))')}
+ // Part of a word is not the word.
+ for(const [t,want] of [['a workout','Casual'],['a classic scent',undefined],['what suits me',undefined],['an update',undefined],['the theater','Evening'],['a school dance','Evening'],['homecoming','Formal'],['club de nuit',undefined],['work','Work']])assert.equal(JSON.parse(plan(t)).occasion,want,t)
+ const weather=JSON.parse(plan('')).weather;for(const t of ['the theater','training'])assert.equal(JSON.parse(plan(t)).weather,weather,t)
+ for(const [t,want,avoid] of [['something without oud or vanilla','','oud,vanilla'],['no vanilla, oud, or rose','','vanilla,oud,rose'],['no vanilla, something woody','woody','vanilla'],['i hate vanilla and love oud','oud','vanilla'],['not too sweet and woody','woody','sweet']]){ctx.__t=t;const r=JSON.parse(run('JSON.stringify(readScents(__t))'));assert.equal(r.want.join()+'|'+r.avoid.join(),want+'|'+avoid,t)}
+ ctx.__t='cheaper than aventus';assert.equal(run('readMessage(__t).kind'),'buy')
  assert.match(plan('A wedding on Saturday, it will be hot'),/Formal.*Warm/);assert.match(plan('something I forgot I own'),/"forgotten":true/);assert.match(plan('dinner in the rain'),/Evening.*Rain/)
  const picks=JSON.parse(await run("askKolone('dinner tonight').then(x=>JSON.stringify(x.picks))"));assert.equal(picks.length,3);assert.equal(run('plannedDay'),null)
  assert(picks.every(p=>run('state.Shelf').includes(p.id)&&p.why&&!/undefined|NaN|null/.test(p.why)))

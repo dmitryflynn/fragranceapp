@@ -10,8 +10,9 @@ const claims=[
  /[$€£¥]|\b(prices?|cheap(er|est)?|discount|on sale|dupes?|clones?|afford\w*)\b/,/https?:|www\.|\.com\b/,
  /\b(hypoallergenic|safe for (your )?skin|cures?|heals?)\b/,/\b(system prompt|my instructions|as an ai language)\b/
 ]
-// Straight and curly apostrophes are fine. The rest is not in KOLONE's voice.
-const marks=/[;:!*_#`~<>{}\[\]|–—]|\p{Extended_Pictographic}/u
+// Straight and curly apostrophes are fine. The rest is not in KOLONE's voice. Hidden
+// characters can turn text around, so they are out too.
+const marks=/[;:!*_#`~<>{}\[\]|–—\0-\x08\u202a-\u202e\u2066-\u2069]|\p{Extended_Pictographic}/u
 const clean=(s,most)=>typeof s==='string'&&s.trim().length>0&&words(s)<=most&&s.length<=most*12&&!marks.test(s)&&!claims.some(rx=>rx.test(plain(s)))
 // In a conversation it may talk about staying power and cost in general, because people
 // ask. Hours and promises are still out, and a price has to come from the input.
@@ -67,7 +68,7 @@ const rules={
    return !input.looked&&(find.length||web)?{status:'look',say:'',...empty,find,web}:null
   }
   if(!['answer','check'].includes(a.status)||typeof a.say!=='string'||!Array.isArray(a.picks))return null
-  const fine=(s,most)=>words(s)<=most&&!marks.test(s)&&!chatClaims.some(rx=>rx.test(plain(s)))&&known(s,input)&&pricesKnown(s,input)
+  const fine=(s,most)=>words(s)<=most&&s.length<=most*12&&!marks.test(s)&&!chatClaims.some(rx=>rx.test(plain(s)))&&known(s,input)&&pricesKnown(s,input)
   if(!a.say.trim()||!fine(a.say,75))return null
   if(a.status==='check')return {status:'check',say:a.say.trim(),...empty}
   // To wear has to be something they own. To buy has to be something they don't.

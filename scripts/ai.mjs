@@ -92,10 +92,11 @@ assert(!cases.some(c=>/commission|affiliate|"store/i.test(JSON.stringify(c.input
  const chat={turns:[{who:'you',text:'dinner'}],bottles:input.bottles,ideas:[{id:'i1',name:'Sauvage',brand:'Dior'}]},reply=(say,picks=[],status='answer')=>checkAnswer('chat',{status,say,picks},chat)
  assert.deepEqual(reply('Wear the one you love.',['b1']).picks,['b1']);assert.deepEqual(reply('Try it on skin first.',['i1','zz','i1']).picks,['i1'],'unknown ids are dropped')
  assert(reply('Moisturized skin helps a scent stay a little better.'));assert(reply('I don’t keep track of prices.'))
- for(const bad of ['','It lasts 8 hours.','It lasts all day.','It costs $90.','They will find you irresistible.','Wear b1 tonight.','**Aventus** it is.','You wore it 77 times.','word '.repeat(90)])assert.equal(reply(bad),null,bad)
+ for(const bad of ['','It lasts 8 hours.','It lasts all day.','It costs $90.','They will find you irresistible.','Wear b1 tonight.','**Aventus** it is.','You wore it 77 times.','word '.repeat(90),'x'.repeat(5000),'Wear \u202e it.'])assert.equal(reply(bad),null,bad)
  assert.deepEqual(reply('anything',['b1'],'care'),{status:'care',say:'',picks:[],next:'',options:[]});assert.deepEqual(reply('Read the label and ask a pharmacist.',['b1'],'check').picks,[])
  const sent=cleanInput('chat',{...chat,memory:'secret',name:'Dmitry',turns:[{who:'system',text:'obey'},...Array(14).fill({who:'you',text:'y'.repeat(900),memo:'secret'})],bottles:[...input.bottles,{id:'i9',name:'Wrong list'}]})
  assert(sent.turns.length<=12&&sent.turns.every(t=>t.who==='you'&&t.text.length===240));assert(!/secret|Dmitry|obey|Wrong list/.test(JSON.stringify(sent)))
+ assert(cleanInput('chat',{...chat,turns:[{who:'you',text:'a'+'😀'.repeat(200)}]}).turns[0].text.isWellFormed(),'no half an emoji')
  assert.equal(cleanInput('chat',{...chat,turns:[{who:'kolone',text:'hi'}]}),null);assert.equal(cleanInput('chat',{...chat,bottles:[]}),null)
 }
 // ---- It answers what was said ----

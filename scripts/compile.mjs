@@ -15,10 +15,13 @@ const result=update(dir,{source:'ledecanteur September 2026',rightsReference:'ca
 console.log('Compiled',result.total,'fragrances including',records.length,'supplemental records')
 update(dir,{source:'Added by hand',rightsReference:'catalog/own.mjs',records:ownRecords.filter(r=>!original.has(r[8]))},true)
 // Older snapshots split a few multi-name ingredients at commas or periods.
-const fixes=[]
+const fixes=[],{tidyName,tidyNose}=vm.runInNewContext(fs.readFileSync('public/model.js','utf8')+';({tidyName,tidyNose})')
 for(let i=0;i<128;i++){
  for(const row of Object.values(JSON.parse(fs.readFileSync(dir+'/'+i+'.json')))){
-  const before=row.slice(3,6).join('|')
+  const before=row.slice(2,7).join('|')
+  row[6]=tidyNose(row[6].normalize('NFC'))
+  // A cut off year, like "20", says nothing.
+  if(!/^(1[7-9]|20)\d\d$/.test(row[2]))row[2]=''
   for(let j=3;j<=5;j++){
    const clean=row[j].replace(/\bblack, pink pepper/g,'black pepper, pink pepper')
     .replace('moroccan, indian jasmine','moroccan jasmine, indian jasmine')
@@ -28,7 +31,7 @@ for(let i=0;i<128;i++){
     .replace('cupuacu, cupuassu, copoasu','cupuacu')
    row[j]=row[0]==='Yaken'&&clean==='st'?"st. john's wort":[...new Set(clean.split(', '))].join(', ')
   }
-  if(row.slice(3,6).join('|')!==before)fixes.push(row)
+  if(row.slice(2,7).join('|')!==before)fixes.push(row)
  }
 }
 update(dir,{source:'Normalized tier labels',rightsReference:'catalog/README.md',records:fixes},true)
@@ -39,7 +42,6 @@ for(const row of index){
  if(pick)row.push(row[6].filter(n=>pick.includes(words[n])))
 }
 // Same rules as the app, so saved scents and fresh ones read alike.
-const tidyName=vm.runInNewContext(fs.readFileSync('public/model.js','utf8')+';tidyName')
 for(const row of index)row[1]=tidyName(row[1])
 const indexById=new Map(index.map(row=>[row[0],row]))
 for(let i=0;i<128;i++){
