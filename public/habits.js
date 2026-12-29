@@ -240,6 +240,8 @@ async function changeReminders(control,change){
  try{
   if(change===null)await stopReminders()
   else{
+   // On a slow connection the switches still show the usual times. Theirs come first.
+   if(!reminderState&&local.get('reminders')==='on')reminderState=await callReminders()
    if(change.place==='ask'){change={place:await roughPlace()};rememberPlace(change.place);loadWeather(true)}
    // Time zone and units follow the phone, in case someone moved.
    const {tz,unit}=defaultReminders()
@@ -259,6 +261,7 @@ async function checkReminders(){
  if(local.get('reminders')!=='on'||reminderState||!pushReady())return
  try{
   const answer=await callReminders(),device=await thisDevice()
+  if(reminderState)return
   reminderState=answer
   if(!answer.on||!device)local.put('reminders','off')
   const host=$('#reminders');if(host)host.innerHTML=reminderTitle(host)+reminderBody()

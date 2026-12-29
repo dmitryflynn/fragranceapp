@@ -772,6 +772,10 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  let ended=0;const kept={}
  await vm.runInNewContext('let reminderState;'+src('habits.js').match(/async function stopReminders\(\)\{[^]*?\n\}/)[0]+';stopReminders()',{local:{put:(k,v)=>kept[k]=v},thisDevice:async()=>({unsubscribe:async()=>{ended++;return true}}),callReminders:async()=>{throw Error('offline')}})
  assert.equal(ended,1);assert.equal(kept.reminders,'off')
+ // A switch tapped before the server has answered keeps the hours they chose earlier.
+ let saved;const slow={$:()=>({}),local:{get:()=>'on'},message(){},reminderTitle:()=>'',reminderBody:()=>'',defaultReminders:()=>({morning:8,evening:21,drop:true,tz:'UTC',unit:'F'}),callReminders:async()=>({on:true,settings:{morning:6,evening:null,drop:true}}),saveReminders:async x=>saved=x}
+ await vm.runInNewContext('let reminderState=null;'+src('habits.js').match(/async function changeReminders\([^]*?\n\}/)[0]+';changeReminders({},{drop:false})',slow)
+ assert.equal(saved.morning,6);assert.equal(saved.evening,null);assert.equal(saved.drop,false)
  console.log('New day, saved notes and reminders off passed')
  // Their own words are never dropped without asking, and a brand page doesn't break logging.
  run("globalThis.__ask=globalThis.confirm;globalThis.__yes=false;confirm=()=>__yes;state.wears[0].memo='The beach'")
