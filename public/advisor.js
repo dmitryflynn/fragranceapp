@@ -520,51 +520,61 @@ const scanRow=()=>premiumVisible()?`<button type=button class=premiumDoor onclic
 // What went wrong, and what to do. `again` means the photo was fine, so it is kept and one
 // tap tries it once more.
 const scanWords={
- offline:['You’re offline.','Your photo is kept. Try again when you’re connected.',true],
- slow:['That took too long.','Your photo is kept. It usually works the second time.',true],
- busy:['A lot is being read right now.','Your photo is kept. Try again in a minute.',true],
- catalog:['I couldn’t open the catalog.','Your photo is kept. Try again in a moment.',true],
- down:['The scan isn’t answering.','It’s not your photo. Try again in a moment.',true],
- photo:['That photo won’t open.','Take a new one, or choose another.'],
- dark:['It’s too dark to read.','Turn on a light and face the names to you.'],
- empty:['I couldn’t find a name.','Move closer, and turn the names to face you.']
+ offline:['You’re offline','Your photo is kept. Try again when you’re connected.',true],
+ slow:['That took too long','Your photo is kept. Try it again.',true],
+ busy:['Too many scans at once','Your photo is kept. Try again in a minute.',true],
+ catalog:['Couldn’t open the catalog','Your photo is kept. Try it again.',true],
+ down:['The scan isn’t answering','It’s not your photo. Try again in a moment.',true],
+ photo:['That photo won’t open','Take a new one, or choose another.'],
+ dark:['Too dark to read','Turn on a light and face the names to you.'],
+ empty:['No names found','Move closer, and turn the names to face you.']
 }
+// Scanning goes straight to the camera. There is no screen of ours before it, and only a
+// plain tray after it.
 function openScan(){
  if(!mayUse('scan'))return
- const d=premiumRoom('Scan your bottles','',[]),body=d.querySelector('.roomBody')
- // `list` is every bottle read so far, from all their photos.
- let list=[],waiting=[],job=null,url='',slow,counted=false // More photos of the same shelf are one scan.
- d.classList.add('scan');d.insertAdjacentHTML('beforeend',roomClose())
- const stop=()=>{job?.abort();job=null;clearTimeout(slow);d.classList.remove('thinking')}
- const drop=()=>{d.querySelector('.scanPhoto')?.remove();if(url)URL.revokeObjectURL(url);url=''}
- d.addEventListener('close',()=>{stop();drop()})
- const show=(html,kind='')=>{d.classList.toggle('reviewing',!!kind);d.classList.toggle('choosing',kind==='choosing');d.words(html);d.scrollTop=0}
- const picker=(text,look,camera)=>`<label class=${look}>${text}<input type=file accept="image/*" ${camera?'capture=environment':'multiple'}></label>`
- const start=(title='Stand them together.',line='Good light, names facing you.',again=false)=>{
-  // The choices sit where a thumb is, and the way back is there when something was found.
-  const back=list.length?'<button type=button data-back>Back to your bottles</button>':''
-  show(`<h2 role=status>${title}</h2><p class=roomLine>${line}</p>${again?'<button type=button class=roomMain data-again>Try again</button>':picker('Take a photo','roomMain',true)}
-  <div class="roomFoot ${back?'':'one'}">${picker(again?'Different photo':'Choose photos','roomQuiet')}${back}</div>`)
-  const retry=d.querySelector('[data-again]'),home=d.querySelector('[data-back]')
-  if(retry)retry.onclick=read
-  if(home)home.onclick=()=>{waiting=[];drop();review()}
+ if(!globalThis.koloneSession?.ai){
+  const d=sheet('The scan isn’t on yet','<p class=muted>You can still add bottles by name.</p><button type=button class="pill wide" data-search>Search the catalog</button>')
+  d.querySelector('[data-search]').onclick=()=>{d.close();addTo='Shelf';go('Add')}
+  return
  }
- d.addEventListener('change',e=>{
-  if(e.target.type!=='file'||!e.target.files?.length)return
-  stop();waiting=[...e.target.files].slice(0,6);read()
- })
+ // `list` is every bottle read so far, from all their photos.
+ let d=null,list=[],waiting=[],job=null,url='',slow,counted=false // More photos of the same shelf are one scan.
+ const stop=()=>{job?.abort();job=null;clearTimeout(slow)}
+ const drop=()=>{if(url)URL.revokeObjectURL(url);url=''}
+ const show=(title,html,kind='')=>{
+  if(!d){
+   d=sheet(title,'<div class=scanBody></div>');d.addEventListener('close',()=>{stop();drop()})
+  }
+  d.className=d.className.replace(/ ?scan\w*/g,'')+' scan'+(kind?' scan'+kind:'')
+  d.setAttribute('aria-label',title);d.querySelector('.row h2').textContent=title;d.querySelector('.scanBody').innerHTML=html;d.scrollTop=0
+ }
+ // The phone's own camera or photo picker. Tapping away from it is fine.
+ const pick=camera=>{
+  const input=document.createElement('input')
+  input.type='file';input.accept='image/*';input.className='scanInput'
+  camera?input.setAttribute('capture','environment'):input.multiple=true
+  input.onchange=()=>{const files=[...input.files];input.remove();if(!files.length)return;stop();waiting=files.slice(0,6);read()}
+  // Leaving the camera without a photo is how someone asks for the ones they already have.
+  input.oncancel=()=>{input.remove();if(!d)start()}
+  document.querySelector('.scanInput')?.remove();(d||document.body).append(input);input.click()
+ }
+ const start=(title='Scan your bottles',line='',again=false)=>{
+  show(title,`${line?`<p class=muted role=status>${line}</p>`:''}<button type=button class="pill wide" data-main>${again?'Try again':'Take a photo'}</button>
+  <div class=scanFoot><button type=button class=link data-photos>${again?'New photo':'Choose photos'}</button>${list.length?'<button type=button class=link data-back>Back to your bottles</button>':''}</div>`)
+  d.querySelector('[data-main]').onclick=()=>again?read():pick(true)
+  d.querySelector('[data-photos]').onclick=()=>pick(false)
+  const back=d.querySelector('[data-back]')
+  if(back)back.onclick=()=>{waiting=[];review()}
+ }
  // Reads each photo in turn. What was read before a photo fails is kept.
  const read=async()=>{
-  d.classList.remove('settled')
   const mine=job=new AbortController(),all=waiting.length
   for(let n=1;waiting.length;n++){
-   // Their own photo fills the room while it is read.
    drop();url=URL.createObjectURL(waiting[0])
-   d.insertAdjacentHTML('afterbegin','<div class=scanPhoto aria-hidden=true><img alt=""></div>');const seen=d.querySelector('.scanPhoto img')
-   seen.onerror=()=>seen.remove();seen.src=url
-   show(`<p class=askEcho role=status>${all>1?`Reading photo ${n} of ${all}`:'Reading the labels'}</p><p class=scanSlow hidden>Small print takes a little longer.</p><div class="roomFoot one"><button type=button data-stop>Cancel</button></div>`)
-   d.classList.add('thinking')
-   d.querySelector('[data-stop]').onclick=()=>{stop();waiting=[];drop();list.length?review():start()}
+   show(all>1?`Reading photo ${n} of ${all}`:'Reading labels','<div class=scanPhoto><img alt=""></div><p class="muted scanSlow" role=status hidden>Small print takes a little longer.</p><button type=button class="link wide" data-stop>Cancel</button>','Reading')
+   const seen=d.querySelector('.scanPhoto img');seen.onerror=()=>seen.remove();seen.src=url
+   d.querySelector('[data-stop]').onclick=()=>{stop();waiting=[];drop();list.length?review():d.close()}
    clearTimeout(slow);slow=setTimeout(()=>{const p=d.querySelector('.scanSlow');if(p)p.hidden=false},9000)
    let result,trouble
    try{result=await readBottles(waiting[0],mine.signal)}catch(e){trouble=e.reason||'photo';if(!e.reason)issue('Bottle scan')}
@@ -589,23 +599,24 @@ function openScan(){
  }
  const wanted=()=>list.filter(x=>x.on&&!has(x.id))
  const plus='<svg width=20 height=20 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.7 stroke-linecap=round><path d="M12 5v14M5 12h14"/></svg>'
+ const small=id=>bottleImage(id,map[id]).replace(/\/(768|384)\?/,'/128?')
  const row=(x,i)=>{
-  if(!x.id)return `<div class=scanRow><label><span class=scanBlank aria-hidden=true>${plus}</span><span><strong>${esc(calmName(x.name||x.brand))}</strong><small>Not in the catalog. Add it by name?</small></span><input type=checkbox data-i=${i} ${x.on?'checked':''}><i aria-hidden=true></i></label><button type=button data-fix=${i}>Find it</button></div>`
-  const r=map[x.id],owned=has(x.id)
-  return `<div class="scanRow ${x.sure||x.on?'':'unsure'}"><label>${bottleImage(x.id,r)}<span><strong>${esc(r[0])}</strong><small>${owned?'Already on your shelf':x.sure?esc(tidyName(r[1])):`Is this it? Label: ${esc(label(x))}`}</small></span>${owned?'':`<input type=checkbox data-i=${i} ${x.on?'checked':''}><i aria-hidden=true></i>`}</label>${owned&&x.sure?'':`<button type=button data-fix=${i} aria-label="Change ${esc(r[0])}">Change</button>`}</div>`
+  const r=map[x.id],owned=has(x.id),name=r?r[0]:calmName(x.name||x.brand)
+  // The label's own words only help when they differ from the guess.
+  const note=!r?'Not in the catalog. Add by name':owned?'On your shelf':x.sure?esc(tidyName(r[1])):labelKey(x.name)===labelKey(name)?esc(tidyName(r[1]))+' · Is this it?':`Label says ${esc(calmName(x.name||x.brand))}`
+  return `<div class=scanRow><label>${owned?'':`<input type=checkbox data-i=${i} ${x.on?'checked':''}><i aria-hidden=true></i>`}${r?small(x.id):`<span class=scanBlank aria-hidden=true>${plus}</span>`}<span><strong>${esc(name)}</strong><small>${note}</small></span></label>${owned&&x.sure?'':`<button type=button class=link data-fix=${i} aria-label="Change ${esc(name)}">${r?'Change':'Find'}</button>`}</div>`
  }
  const review=()=>{
   if(!list.length)return start()
-  const fresh=list.filter(x=>!has(x.id)),n=fresh.length,left=fresh.filter(x=>!x.sure).length
+  const n=list.filter(x=>!has(x.id)).length
   // What needs an answer comes first, and what they already own comes last.
-  const order=x=>has(x.id)?2:x.sure?1:0
-  const rows=list.map((x,i)=>[x,i]).sort((a,b)=>order(a[0])-order(b[0])||a[1]-b[1])
-  show(`<h2 class=long role=status>${!n?'You have all of these.':n===1?'One new bottle.':`${countWord(n)[0].toUpperCase()+countWord(n).slice(1)} new bottles.`}</h2>${left?`<p class=roomLine>${left===n?'Tap the ones that are right.':left===1?'One needs a look from you.':countWord(left)[0].toUpperCase()+countWord(left).slice(1)+' need a look from you.'}</p>`:''}
-  <div class=scanList>${rows.map(x=>row(...x)).join('')}</div>
-  <div class=scanBar>${n?'<button type=button class=roomMain data-add></button>':''}<div class="roomFoot one">${picker('Add another photo','roomQuiet')}</div></div>`,'reviewing')
-  const add=d.querySelector('[data-add]'),count=()=>{if(!add)return;const n=wanted().length;add.disabled=!n;add.textContent=n?`Add ${n===1?'it':n} to your shelf`:'Choose your bottles'}
-  d.querySelector('.scanList').onchange=e=>{if(!e.target.dataset.i)return;list[e.target.dataset.i].on=e.target.checked;e.target.closest('.scanRow').classList.remove('unsure');count()}
+  const order=x=>has(x.id)?2:x.sure?1:0,rows=list.map((x,i)=>[x,i]).sort((a,b)=>order(a[0])-order(b[0])||a[1]-b[1])
+  show(!n?'You have all of these':n===1?'1 new bottle':n+' new bottles',`<div class=scanList>${rows.map(x=>row(...x)).join('')}</div>
+  <div class=scanBar>${n?'<button type=button class="pill wide" data-add></button>':''}<button type=button class="link wide" data-more>Add another photo</button></div>`,'Has')
+  const add=d.querySelector('[data-add]'),count=()=>{if(!add)return;const n=wanted().length;add.disabled=!n;add.textContent=n?`Add ${n===1?'1 bottle':n+' bottles'}`:'Tap the ones that are right'}
+  d.querySelector('.scanList').onchange=e=>{if(e.target.dataset.i){list[e.target.dataset.i].on=e.target.checked;count()}}
   for(const b of d.querySelectorAll('[data-fix]'))b.onclick=()=>choose(Number(b.dataset.fix))
+  d.querySelector('[data-more]').onclick=()=>pick(false)
   if(add)add.onclick=finish
   count()
  }
@@ -613,17 +624,15 @@ function openScan(){
  // the whole catalog without leaving the scan.
  const choose=i=>{
   const x=list[i],at=d.scrollTop
-  d.classList.add('settled')
-  show(`<h2 class=long>Which one is it?</h2><p class=roomLine>The label reads “${esc(label(x))}”.</p>
-  <div class=scanFind>${icon('search',19)}<input type=search placeholder="Search the catalog" aria-label="Search the catalog" autocomplete=off enterkeyhint=search></div>
+  show('Which one is it?',`<p class=muted>The label says ${esc(label(x))}.</p><input type=search class=logSearch placeholder="Search the catalog" aria-label="Search the catalog" autocomplete=off enterkeyhint=search>
   <div class="scanList scanOptions" role=group aria-label="Matching bottles" aria-live=polite></div>
-  <div class=scanBar><div class=roomFoot><button type=button data-back>Back</button><button type=button data-none>Leave it out</button></div></div>`,'choosing')
-  const box=d.querySelector('.scanOptions'),field=d.querySelector('.scanFind input')
+  <div class="scanBar scanFoot"><button type=button class=link data-back>Back</button><button type=button class=link data-none>Leave it out</button></div>`,'Has')
+  const box=d.querySelector('.scanOptions'),field=d.querySelector('.scanBody input')
   const done=()=>{review();d.scrollTop=at}
   const offer=(ids,typed='')=>{
    const name=typed||calmName(x.name||x.brand)
-   box.innerHTML=ids.map(id=>`<button type=button data-id="${id}" ${id===x.id?'aria-current=true':''}>${bottleImage(id,map[id])}<span><strong>${esc(map[id][0])}</strong><small>${esc(tidyName(map[id][1]))}${[{men:'for men',women:'for women'}[map[id][9]],map[id][2]].filter(Boolean).map(v=>' · '+esc(v)).join('')}</small></span></button>`).join('')
-    +(name?`<button type=button data-own><span class=scanBlank aria-hidden=true>${plus}</span><span><strong>${esc(name)}</strong><small>None of these. Add it by name</small></span></button>`:'')
+   box.innerHTML=ids.map(id=>`<button type=button class=scanRow data-id="${id}" ${id===x.id?'aria-current=true':''}>${small(id)}<span><strong>${esc(map[id][0])}</strong><small>${esc(tidyName(map[id][1]))}${[{men:'for men',women:'for women'}[map[id][9]],map[id][2]].filter(Boolean).map(v=>' · '+esc(v)).join('')}</small></span></button>`).join('')
+    +(name?`<button type=button class=scanRow data-own><span class=scanBlank aria-hidden=true>${plus}</span><span><strong>${esc(name)}</strong><small>None of these. Add by name</small></span></button>`:'')
    for(const b of box.querySelectorAll('[data-id]'))b.onclick=()=>{
     const id=b.dataset.id,twin=list.some((y,j)=>j!==i&&y.id===id)
     if(twin){list.splice(i,1);list.find(y=>y.id===id).on=!has(id)}
@@ -641,14 +650,14 @@ function openScan(){
    timer=setTimeout(async()=>{
     const [hit,like]=await Promise.all([requestCatalog({mode:'search',q,start:0,seq:0,custom:state.custom}),requestCatalog({mode:'labels',seq:0,labels:[{brand:'',name:q},{brand:x.brand,name:q}],custom:state.custom})]).catch(()=>[])
     // Exact words first. Then what sounds like it, so a typo still finds the bottle.
-    const ids=[...new Set([...(hit?.out||[]),...(like?.out||[]).flatMap?.(l=>l.rows)||[]].map(r=>r[8]))].slice(0,12)
+    const ids=[...new Set([...(hit?.out||[]),...(like?.out||[]).flatMap(l=>l.rows)].map(r=>r[8]))].slice(0,12)
     const ready=(await Promise.all(ids.map(id=>loadRow(id).then(()=>id,()=>null)))).filter(Boolean)
     if(mine===turn&&field.isConnected)offer(ready,q)
-   },220)
+   },180)
   }
   field.onkeydown=e=>{if(e.key==='Enter')field.blur()}
   d.querySelector('[data-back]').onclick=done
-  d.querySelector('[data-none]').onclick=()=>{list.splice(i,1);done()}
+  d.querySelector('[data-none]').onclick=()=>{list.splice(i,1);list.length?done():d.close()}
  }
  const finish=()=>{
   const chosen=wanted();if(!chosen.length)return
@@ -663,13 +672,7 @@ function openScan(){
   for(const id of ids)if(state.trials?.[id])state.trials[id].stage='Purchased'
   invalidatePicks();save(ids.length===1?'Added to your shelf':`${ids.length} added to your shelf`);go('Shelf')
  }
- // Say so before they stand up all their bottles, not after.
- if(!globalThis.koloneSession?.ai){
-  show('<h2>The scan isn’t on yet.</h2><p class=roomLine>You can still add bottles by name. It takes a few letters each.</p><button type=button class=roomMain data-search>Search the catalog</button>')
-  d.querySelector('[data-search]').onclick=()=>{d.close();addTo='Shelf';go('Add')}
-  return
- }
- start()
+ pick(true)
 }
 
 // ---------- The monthly letter ----------

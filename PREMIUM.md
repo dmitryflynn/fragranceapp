@@ -11,7 +11,7 @@ The screens are built and the AI is connected for testing. Payments are not. Onl
 
 ## The look
 
-`premiumRoom()` in `public/premium.js` is the dark room the Premium tools open in, except Ask KOLONE. `words()` swaps the text and `light()` swaps the bottle, or two side by side. Managing, switching, canceling and gifts share one `accountRoom()`, where the member's card stays put and only the words change. The ways in are deliberately quiet. Each is one small line with `premiumMark()`, the O from the logo, in the app's own colors (`premiumDoor`). Ask KOLONE sits inside the wear card on Home and never gets a card of its own. It opens as a plain chat on the app's own page (`openAsk`), because asking should be as quick as texting. Its ideas are optional and leave after the first message. The dark room starts only after a tap.
+`premiumRoom()` in `public/premium.js` is the dark room the Premium tools open in, except Ask KOLONE and the bottle scan. `words()` swaps the text and `light()` swaps the bottle, or two side by side. Managing, switching, canceling and gifts share one `accountRoom()`, where the member's card stays put and only the words change. The ways in are deliberately quiet. Each is one small line with `premiumMark()`, the O from the logo, in the app's own colors (`premiumDoor`). Ask KOLONE sits inside the wear card on Home and never gets a card of its own. It opens as a plain chat on the app's own page (`openAsk`), because asking should be as quick as texting. Its ideas are optional and leave after the first message. The dark room starts only after a tap.
 
 ## Try it
 
@@ -28,6 +28,8 @@ Settings, Premium, "Preview as" switches between Free, Trial, Trial with 3 days 
 | `layerPair` | Choose the pair and the order | Says why they work |
 | `monthLetter` | Collect the facts and a plain letter | Writes the letter once, then it is kept on the phone |
 | `readBottles` | Match labels to the catalog | Reads the labels in the photo |
+
+The scan opens the camera at once and shows its result in a plain tray. Keep it that way: no intro screen, no dark room.
 
 The scan is only as good as its matching. `matchLabel` in `public/search.js` turns a label into catalog bottles: short house names (YSL), misread letters, a strength like Eau de Parfum, and a brand and name read the wrong way round. A bottle is ticked only when the label was readable and one bottle clearly fits. Everything else is offered with the label's own words, and anything the catalog lacks can be added by name. Test new label problems in `scripts/recommendation-test.mjs`.
 
