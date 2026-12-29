@@ -101,10 +101,42 @@ html[data-theme] body .premiumRoom label.roomMain.roomMain{display:grid;place-it
 html[data-theme] body .premiumRoom label.roomQuiet{display:grid;place-items:center;min-height:46px;margin:0;font:450 15px DM,system-ui,sans-serif;letter-spacing:-.01em;color:var(--ivory)!important}
 .premiumRoom label:is(.roomMain,.roomQuiet) input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
 .premiumRoom label:is(.roomMain,.roomQuiet):has(input:focus-visible){outline:1.5px solid var(--gold);outline-offset:4px}
-.scanPhoto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55}
+/* A band of light passes over the photo, the way a lamp is moved along a shelf. */
+.scanPhoto{position:absolute;inset:0;overflow:hidden;background:#050506}
+.scanPhoto img{display:block;width:100%;height:100%;object-fit:cover;opacity:.42}
+html[data-theme] body .roomBody p.scanSlow{margin:-7dvh 0 7dvh}
+@media(prefers-reduced-motion:no-preference){
+ .scanPhoto:after{content:'';position:absolute;inset:-20% -60%;background:linear-gradient(100deg,#f7e4c400 40%,#f7e4c42e 50%,#f7e4c400 60%);animation:scanLight 3.4s cubic-bezier(.45,0,.55,1) infinite}
+ @keyframes scanLight{from{transform:translateX(-55%)}to{transform:translateX(55%)}}
+ .scanPhoto img{animation:scanSeen .7s ease both}
+ @keyframes scanSeen{from{opacity:0}}
+}
 .reviewing .roomPhoto{opacity:.25!important}
-.reviewing .roomBody{margin-top:0;padding-top:max(96px,calc(env(safe-area-inset-top) + 82px));background:none}
+.reviewing .roomBody{margin-top:0;padding-top:max(82px,calc(env(safe-area-inset-top) + 68px));background:none}
 .scanList{margin-top:20px;border-top:1px solid #f7f2ea1f}
+/* Each bottle is one large target. The small word beside it fixes a wrong match. */
+.scanRow{display:flex;align-items:center;gap:6px;border-bottom:1px solid #f7f2ea1f}
+html[data-theme] body .scanList .scanRow label{border:0}
+html[data-theme] body .scanList .scanRow button{flex:none;width:auto;min-width:44px;min-height:46px;padding:0 0 0 10px;border:0;font:450 14px DM,system-ui,sans-serif;letter-spacing:-.01em;color:var(--soft)!important}
+.scanRow i{order:-1}
+.scanRow.unsure .bottle{opacity:.62}
+.scan.reviewing:after{content:'';position:fixed;z-index:1;top:0;left:0;right:0;height:calc(env(safe-area-inset-top) + 70px);background:linear-gradient(#050506 62%,#05050600);pointer-events:none}
+.scan.reviewing .roomMark{z-index:2}
+/* Coming back to the list is instant. The slow light is for the first look only. */
+.scan.choosing .roomBody>*,.scan.settled .roomBody>*{animation:none!important}
+.scanBlank{flex:none!important;display:grid;place-items:center;width:52px;height:60px;border-radius:12px;background:#f7f2ea14;color:var(--soft)}
+.scanList [aria-current] strong:after{content:' · picked';font-weight:450;color:var(--gold)}
+/* The main button stays under the thumb, however long the list is. */
+.scan.reviewing .roomBody{flex:1 0 auto;display:flex;flex-direction:column;padding-bottom:0}
+.scanBar{position:sticky;bottom:0;z-index:2;margin:auto -28px 0;padding:22px 28px max(10px,env(safe-area-inset-bottom));background:linear-gradient(#05050600,#050506 26px)}
+html[data-theme] body .premiumRoom .scanBar .roomMain.roomMain{margin-top:0}
+.scanFind{display:flex;align-items:center;gap:10px;min-height:50px;margin-top:20px;padding:0 16px;border-radius:26px;background:#f7f2ea17;color:var(--soft)}
+.scanFind svg{flex:none}
+html[data-theme] body .premiumRoom .scanFind input{flex:1;min-width:0;height:50px;margin:0;padding:0;border:0;outline:0;background:none!important;box-shadow:none;font:450 17px DM,system-ui,sans-serif;letter-spacing:-.015em;color:var(--ivory)!important;appearance:none}
+html[data-theme] body .premiumRoom .scanFind input:is(*,:hover,:focus,:focus-visible){border:0!important;outline:0!important;border-radius:0!important;box-shadow:none!important;background:none!important}
+.scanFind input::-webkit-search-cancel-button{display:none}
+.scanFind input::placeholder{color:var(--soft);opacity:1}
+.scanFind:focus-within{box-shadow:0 0 0 1.5px var(--gold)}
 html[data-theme] body .scanList :is(label,button){position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:78px;box-sizing:border-box;padding:9px 0;margin:0;border:0;border-bottom:1px solid #f7f2ea1f;border-radius:0;background:none!important;box-shadow:none;text-align:left;color:var(--ivory)!important}
 html body .scanList .bottle{width:52px;height:60px;flex:none;border-radius:12px;margin:0;overflow:hidden}
 .scanList span{flex:1;min-width:0}

@@ -55,10 +55,23 @@ assert(!cases.some(c=>/commission|affiliate|"store/i.test(JSON.stringify(c.input
  // A model that refuses the extra settings is asked again without them.
  let tries=0;const plain=await run(async(u,o)=>{const b=JSON.parse(o.body);tries++;return b.response_format?says('',400):says(good)});assert(plain.answer&&tries===2)
  assert.deepEqual(lineup('scan',{NVIDIA_VISION_MODEL:'x/y'})[0],'x/y')
+ // A photo goes out large, and small again for a model that refuses it.
+ {
+  const jpg='data:image/jpeg;base64,',photo=jpg+'A'.repeat(4000),small=jpg+'A'.repeat(400),bottle=JSON.stringify({found:[{brand:'Creed',name:'Aventus',sure:true}]}),nothing=JSON.stringify({found:[]}),seen=[]
+  const picky=async(u,o)=>{const url=JSON.parse(o.body).messages[1].content[1].image_url.url;seen.push(url.length);return url===photo?says('',413):says(bottle)}
+  assert.equal((await run(picky,'scan',{photo,small})).answer.found[0].name,'Aventus');assert.equal((await run(picky,'scan',{photo,small})).answer.found.length,1)
+  assert.deepEqual(seen,[photo.length,small.length,small.length],'it remembers which size works')
+  // Seeing nothing gets a second look, and nothing twice is still an answer.
+  const [eye,other]=lineup('scan')
+  assert.equal((await run(async(u,o)=>says(await by(u,o)===eye?nothing:bottle),'scan',{photo})).model,other)
+  assert.deepEqual((await run(async()=>says(nothing),'scan',{photo})).answer,{found:[]})
+  assert.equal((await run(async()=>says('',500),'scan',{photo,small})).reason,'down')
+  assert(cleanInput('scan',{photo,small,name:'x'}).small&&!cleanInput('scan',{photo,name:'x'}).name);assert.equal(cleanInput('scan',{photo,small:jpg+'A'.repeat(300000)}),null)
+ }
  // Only known fields are passed on, each cut to size. Events, names and notes are dropped.
  const sent=cleanInput('ask',{plan:'x'.repeat(900),email:'a@b.c',events:[{title:'Therapy'}],memory:'secret',now:{day:'Friday',who:'me'},bottles:[{id:'b1',name:'Aventus',brand:'Creed',memo:'secret',stars:9},{id:'9828',name:'No'}]})
  assert.equal(sent.plan.length,160);assert(!/secret|Therapy|a@b|"who"|9828|stars/.test(JSON.stringify(sent)))
- for(const [job,bad] of [['ask',{}],['ask',null],['buy',{scent:{name:'x'},facts:{verdict:'maybe'}}],['layer',{first:{name:'x'}}],['letter',{month:'May',facts:{}}],['scan',{photo:'https://evil.test/x.jpg'}],['scan',{photo:'data:image/svg+xml;base64,AAAA'}],['scan',{photo:'data:image/jpeg;base64,'+'A'.repeat(300000)}],['toString',{}],['constructor',{}]])assert.equal(cleanInput(job,bad),null,job)
+ for(const [job,bad] of [['ask',{}],['ask',null],['buy',{scent:{name:'x'},facts:{verdict:'maybe'}}],['layer',{first:{name:'x'}}],['letter',{month:'May',facts:{}}],['scan',{photo:'https://evil.test/x.jpg'}],['scan',{photo:'data:image/svg+xml;base64,AAAA'}],['scan',{photo:'data:image/jpeg;base64,'+'A'.repeat(1500000)}],['toString',{}],['constructor',{}]])assert.equal(cleanInput(job,bad),null,job)
  // Every test question survives the cleaning, so the tests ask what the app would ask.
  for(const c of cases)assert(cleanInput(c.job,c.input),c.name)
  // The route: no key, bad input, and too many at once.

@@ -125,7 +125,7 @@ function cleanTaste(t){
 function catalogQuery(m){
  const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)
  const optional=v=>v==null||typeof v==='string'&&v.length<=200
- if(!obj(m)||!['search','house','brands','taste','similar','daily','drop','trends','find','named'].includes(m.mode))return null
+ if(!obj(m)||!['search','house','brands','taste','similar','daily','drop','trends','find','named','labels'].includes(m.mode))return null
  if(m.custom!=null&&!(Array.isArray(m.custom)&&m.custom.length<=2000&&m.custom.every(catalogRow)))return null
  const out={mode:m.mode,seq:Number.isFinite(m.seq)?m.seq:undefined,custom:m.custom||[]}
  if(m.mode==='search'){
@@ -135,6 +135,10 @@ function catalogQuery(m){
   return {...out,q:m.q||'',exactNote:m.exactNote,gender:m.gender,family:m.family,season:m.season,skip:m.skip,start}
  }
  if(m.mode==='named')return typeof m.q==='string'&&m.q.length<=300?{...out,q:m.q,known:texts(m.known,300)}:null
+ if(m.mode==='labels'){
+  const label=v=>typeof v==='string'?v.slice(0,80):''
+  return Array.isArray(m.labels)&&m.labels.length<=30&&m.labels.every(obj)?{...out,labels:m.labels.map(l=>({brand:label(l.brand),name:label(l.name)}))}:null
+ }
  if(m.mode==='house')return typeof m.house==='string'&&m.house?{...out,house:m.house}:null
  if(m.mode==='brands'||m.mode==='trends')return out
  if(m.exclude!=null&&!Array.isArray(m.exclude))return null

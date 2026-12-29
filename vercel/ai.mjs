@@ -56,11 +56,15 @@ const shape={
   const f=v.facts||{},most=f.most&&words(f.most.name,140)?{name:words(f.most.name,140),times:count(f.most.times)}:undefined
   return words(v.month,12)&&count(f.wears)?{month:words(v.month,12),facts:tidy({wears:count(f.wears),bottles:count(f.bottles),most,leans:list(f.leans,3,a=>words(a,40)),loved:words(f.loved,140),disliked:words(f.disliked,140),forgotten:words(f.forgotten,140),weather:words(f.weather,40)})}:null
  },
- // One small JPEG. The app has already made it smaller, which also removes its location.
- scan:v=>typeof v.photo==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(v.photo)&&v.photo.length<=photoLimit?{photo:v.photo}:null
+ // One photo, twice. `photo` is sharp enough for small print and `small` is for a model that
+ // refuses it. The app has already redrawn both, which also removes the photo's location.
+ scan(v){
+  const jpeg=(p,most)=>typeof p==='string'&&p.length<=most&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(p)
+  return jpeg(v.photo,photoLimit)&&(v.small===undefined||jpeg(v.small,smallLimit))?tidy({photo:v.photo,small:v.small}):null
+ }
 }
-const photoLimit=240000
-export const bodyLimit=photoLimit+2000
+const photoLimit=1400000,smallLimit=240000
+export const bodyLimit=photoLimit+smallLimit+2000
 export const cleanInput=(job,input)=>Object.hasOwn(shape,job)&&input&&typeof input==='object'?shape[job](input):null
 
 // ---------- One question to one model ----------
@@ -76,17 +80,28 @@ const curl=s=>s.replace(/(\p{L})'(\p{L})/gu,'$1’$2')
 const dress=v=>typeof v==='string'?curl(v):Array.isArray(v)?v.map(dress):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,k==='id'?x:dress(x)])):v
 // Some models refuse the extra settings below. Remember which, so it costs one try.
 const simple=new Set()
+// The same for models that refuse a large photo.
+const nearsighted=new Set()
 async function one(model,job,input,key,signal,send){
  const system=systemPrompt(job)+'\nThe schema: '+JSON.stringify(schemas[job])
- const user=job==='scan'?[{type:'text',text:'Read the bottles in this photo.'},{type:'image_url',image_url:{url:input.photo}}]:userMessage(input)
+ const see=url=>[{type:'text',text:'Read the bottles in this photo.'},{type:'image_url',image_url:{url}}]
+ const user=job==='scan'?see(input.small&&nearsighted.has(model)?input.small:input.photo):userMessage(input)
  const body={model,messages:[{role:'system',content:system},{role:'user',content:user}],max_tokens:room[job],temperature:job==='letter'?.6:job==='chat'?.5:.3,stream:false}
  const extra={response_format:{type:'json_schema',json_schema:{name:job,schema:schemas[job]}},...(model.startsWith('nvidia/')?{chat_template_kwargs:{enable_thinking:false}}:{})}
  const post=b=>send(endpoint,{method:'POST',signal,headers:{'Content-Type':'application/json',Accept:'application/json',Authorization:'Bearer '+key},body:JSON.stringify(b)})
- let r=await post(simple.has(model)?{...body,max_tokens:body.max_tokens+1200}:{...body,...extra})
+ const first=()=>post(simple.has(model)?{...body,max_tokens:body.max_tokens+1200}:{...body,...extra})
+ let r=await first()
+ // Perhaps the photo was too large for it.
+ if(job==='scan'&&input.small&&!nearsighted.has(model)&&([400,413,422].includes(r.status)||r.status>=500)){
+  body.messages[1].content=see(input.small);r=await first()
+  if(r.ok)nearsighted.add(model)
+ }
  if([400,422].includes(r.status)&&!simple.has(model)){simple.add(model);r=await post({...body,max_tokens:body.max_tokens+1200})}
  if(!r.ok)throw new Trouble(reasons[r.status]||'down')
  const answer=checkAnswer(job,readJson((await r.json()).choices?.[0]?.message?.content),input)
  if(!answer)throw new Trouble('blocked')
+ // Seeing no bottles at all is worth a second look by the other model.
+ if(job==='scan'&&!answer.found.length)throw new Trouble('empty')
  return {answer:dress(answer),model}
 }
 
@@ -94,8 +109,8 @@ async function one(model,job,input,key,signal,send){
 export async function askModels(job,input,{key,env={},send=fetch,timing=pace[job]}){
  const stop=new AbortController(),models=[...new Set(lineup(job,env))],started=Date.now()
  return new Promise(done=>{
-  let next=0,open=0,reason='slow',timer
-  const finish=result=>{clearTimeout(timer);clearTimeout(end);stop.abort();done({...result,ms:Date.now()-started})}
+  let next=0,open=0,reason='slow',timer,empty=false
+  const finish=result=>{clearTimeout(timer);clearTimeout(end);stop.abort();done({...(empty&&!result.answer?{answer:{found:[]}}:result),ms:Date.now()-started})}
   const start=()=>{
    clearTimeout(timer)
    if(next>=models.length)return
@@ -103,7 +118,7 @@ export async function askModels(job,input,{key,env={},send=fetch,timing=pace[job
    if(next<models.length)timer=setTimeout(start,timing.backup)
    one(model,job,input,key,stop.signal,send).then(finish,e=>{
     if(stop.signal.aborted)return
-    open--;reason=e.reason||'down'
+    open--;reason=e.reason||'down';empty||=reason==='empty'
     // A bad key is bad for every model.
     if(reason!=='key'&&next<models.length)start()
     else if(!open||reason==='key')finish({answer:null,reason})

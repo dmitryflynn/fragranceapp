@@ -29,6 +29,8 @@ Settings, Premium, "Preview as" switches between Free, Trial, Trial with 3 days 
 | `monthLetter` | Collect the facts and a plain letter | Writes the letter once, then it is kept on the phone |
 | `readBottles` | Match labels to the catalog | Reads the labels in the photo |
 
+The scan is only as good as its matching. `matchLabel` in `public/search.js` turns a label into catalog bottles: short house names (YSL), misread letters, a strength like Eau de Parfum, and a brand and name read the wrong way round. A bottle is ticked only when the label was readable and one bottle clearly fits. Everything else is offered with the label's own words, and anything the catalog lacks can be added by name. Test new label problems in `scripts/recommendation-test.mjs`.
+
 A conversation counts as one question, on its first answer, with up to 12 messages. It is kept in memory for two hours and never saved. The app sends the last few turns, the shelf, their taste, KOLONE's current suggestions and any fragrance they named (`namedScents`).
 
 Messages about self harm, abuse or danger are caught on the phone by `needsCare`, before anything is sent, and show `careWords()`. They are never counted.
