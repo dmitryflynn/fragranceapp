@@ -30,10 +30,10 @@ function openScentMap(fresh=[]){
  <button type=button class="circle mapFlip" aria-label="Switch camera"><svg width=22 height=22 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.7 stroke-linecap=round stroke-linejoin=round aria-hidden=true><path d="M4 11a8 8 0 0 1 14-4.6L20 8.500M20 4v4.500h-4.500M20 13a8 8 0 0 1-14 4.600L4 15.500M4 20v-4.500h4.500"/></svg></button>
  <div class=mapTray><div class=mapHint><p role=status></p><button type=button class=link hidden></button></div><div class=mapList role=group aria-label="Your scents"></div></div>`,'page')
  d.classList.add('scentMap')
- const view=d.querySelector('.mapView'),video=d.querySelector('video'),layer=d.querySelector('.mapMarks'),hint=d.querySelector('.mapHint p'),side=d.querySelector('.mapHint .link'),list=d.querySelector('.mapList')
+ const view=d.querySelector('.mapView'),video=d.querySelector('video'),layer=d.querySelector('.mapMarks'),hint=d.querySelector('.mapHint p'),side=d.querySelector('.mapHint .link'),list=d.querySelector('.mapList'),flip=d.querySelector('.mapFlip')
  const stop=new AbortController()
  // Everything scanned or placed is in the row, however many. The rest is only a suggestion.
- const must=[...fresh,...todaySpots().map(s=>s.id)]
+ const had=state.Samples.join(),must=[...fresh,...todaySpots().map(s=>s.id)]
  let ids=[...new Set([...must,...state.wears.filter(w=>w.day===localDay()).map(w=>w.id),...likelyWears()])].filter((id,i)=>map[id]&&(i<14||must.includes(id)))
  let chosen=fresh.find(id=>map[id]&&!spotOf(id))||'',front=false,stream=null,tracker=null,frame=null,mode='start',loaded=0,seenAt=performance.now(),run=0,asked=0,note='',noteTo=0,placedAt=-1e9,finding=null
 
@@ -99,7 +99,7 @@ function openScentMap(fresh=[]){
   }
   // Names sit beside their place, and move apart when two scents are close together.
   now.sort((a,b)=>a.at.y-b.at.y)
-  let below=70,above=H-34 // the tray's round corners cover the last bit
+  let below=flip.offsetTop+58,above=H-34 // the tray's round corners cover the last bit
   const tags=now.map(({s,at,r})=>{
    const el=tag('tag'+s.id,`<strong>${esc(map[s.id][0])}</strong><small>${spotNames[s.spot]}</small>`,'mapTag'),wide=el.offsetWidth,tall=el.offsetHeight
    const x=at.x+r/2+10+wide<W-8?at.x+r/2+10:Math.max(8,at.x-r/2-10-wide),y=Math.max(below,at.y-tall/2)
@@ -146,7 +146,7 @@ function openScentMap(fresh=[]){
   got.getVideoTracks()[0].onended=()=>{if(stream===got&&!document.hidden)camera()}
   video.play().catch(()=>{});asked=requestAnimationFrame(loop)
  }
- d.querySelector('.mapFlip').onclick=()=>{front=!front;layer.replaceChildren();camera()}
+ flip.onclick=()=>{front=!front;layer.replaceChildren();camera()}
  // Without a camera, or on a phone that can't follow a body, places are picked by name.
  let why=''
  const fallBack=text=>{if(mode==='byName'||!d.isConnected)return;shut();tracker?.close();tracker=null;mode='byName';why=text;d.classList.add('noCamera');draw()}
@@ -157,7 +157,7 @@ function openScentMap(fresh=[]){
  // The phone takes the camera away in the background.
  const away=()=>{if(mode==='byName')return;if(document.hidden){opening++;shut()}else camera()}
  document.addEventListener('visibilitychange',away)
- d.addEventListener('close',()=>{document.removeEventListener('visibilitychange',away);opening++;shut();stop.abort();tracker?.close();tracker=null;if(!detail)render()})
+ d.addEventListener('close',()=>{document.removeEventListener('visibilitychange',away);opening++;shut();stop.abort();tracker?.close();tracker=null;if(!detail||fresh.length||state.Samples.join()!==had)render()})
 
  // ----- Any other scent -----
  const findOne=()=>{
@@ -165,7 +165,7 @@ function openScentMap(fresh=[]){
   t.classList.add('scan');finding=t
   const field=t.querySelector('input'),box=t.querySelector('.scanOptions'),own=[...new Set([...state.Samples,...state.Shelf,...state.Wishlist])].filter(id=>map[id])
   const offer=found=>{
-   box.innerHTML=found.slice(0,40).map(id=>`<button type=button class=scanRow data-id="${id}"><div class="tileImage scanShot">${bottleImage(id,map[id]).replace(/\/(768|128)\?/,'/384?')}</div><span><strong>${esc(map[id][0])}</strong><small>${esc(tidyName(map[id][1]))}</small></span></button>`).join('')||'<p class=muted>No matches.</p>'
+   box.innerHTML=found.slice(0,40).map(id=>`<button type=button class=scanRow data-id="${id}"><div class="tileImage scanShot">${bottleImage(id,map[id]).replace(/\/(768|128)\?/,'/384?')}</div><span><strong>${esc(map[id][0])}</strong><small>${esc(tidyName(map[id][1]))}</small></span></button>`).join('')||(field.value.trim()?'<p class=muted>No matches.</p>':'')
    placeCuts()
   }
   box.onclick=e=>{const id=e.target.closest('[data-id]')?.dataset.id;if(!id)return;t.close();ids=[id,...ids.filter(x=>x!==id)];chosen=id;note='';draw();list.scrollLeft=0}

@@ -28,7 +28,7 @@ window.dock=(current,icon,go,openAdd)=>{
   }
   dockBar.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible'))tuck(false)})
   dockAsk.onclick=()=>{closeQuick();canAsk()?openAsk():findScent()}
-  row.querySelector('.dockAdd').onclick=()=>document.querySelector('.quick')?closeQuick():openQuick(openAdd)
+  row.querySelector('.dockAdd').onclick=()=>document.querySelector('.quickLayer:not(.leaving)')?closeQuick():openQuick(openAdd)
   document.querySelector('nav').replaceChildren(row)
   watchPage()
  }
@@ -66,7 +66,7 @@ function followTabs(go){
  dockBar.addEventListener('click',e=>{
   const name=dockTabs[dockButtons.indexOf(e.target.closest('button'))],nav=document.querySelector('nav')
   if(!name||e.timeStamp-slid<400)return
-  if(nav.classList.contains('tucked'))return tuck(false)
+  if(nav.classList.contains('tucked')){closeQuick();return tuck(false)}
   closeQuick()
   // The tab someone is already on takes them back to the top first.
   if(name===page&&!detail&&scrollY>40)return scrollTo({top:0,behavior:still()?'auto':'smooth'})
