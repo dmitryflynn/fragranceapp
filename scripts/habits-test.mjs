@@ -163,6 +163,12 @@ const phone=device('ann-phone'),save=(s=phone.sub,x={})=>({action:'save',setting
  assert.equal((await loser.call('/api/friends',{action:'peek',code:old})).status,404)
  clock=base+8*86400000;const later=await user(loser===bob?codes.bob:codes.cat);assert.equal((await later.call('/api/friends',{action:'peek',code:next})).status,404)
  const last=(await a.json('/api/friends',{action:'link',card:card('Ann')})).code;await loser.json('/api/friends',{action:'accept',code:last,card:card('L')})
+ // Someone whose own list is full can't take a link, and it still works afterwards.
+ const spare=(await a.json('/api/friends',{action:'link',card:card('Ann')})).code,third=await user(winner===bob?codes.bob:codes.cat),name=winner===bob?'bob':'cat'
+ const record=JSON.parse(bucket.data.get('friends/people/'+name)?.raw||'null')||{id:'x',card:card('W'),list:[],link:null};await bucket.put('friends/people/'+name,JSON.stringify({...record,list:Array.from({length:50},(_,i)=>({who:'p'+i,id:'i'+i}))}))
+ assert.equal((await third.call('/api/friends',{action:'accept',code:spare,card:card('W')})).status,409)
+ await bucket.put('friends/people/'+name,JSON.stringify(record));assert.equal((await third.call('/api/friends',{action:'accept',code:spare,card:card('W')})).status,200,'the link was not used up')
+ await third.json('/api/friends',{action:'leave'})
  // Deleting an account's data leaves nothing for friends to see.
  await visit('/account',{method:'POST',headers:{cookie:a.cookie,origin:O},body:'action=delete&confirm=DELETE&account='+a.session.id})
  assert(!bucket.data.has('friends/people/ann'));assert.equal((await loser.json('/api/friends')).friends.length,0)

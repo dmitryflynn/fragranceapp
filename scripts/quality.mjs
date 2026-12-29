@@ -230,6 +230,9 @@ assert.match(run("feedbackPanel('1')"),/What didn’t work/)
 run("changeRating('1',5)")
 assert(run("!state.feedback[1].reasons&&state.feedback[1].seasons.Winter===1"))
 run("changeRating('1',5)")
+// Clearing the stars takes the reasons for them away. Seasons are their own answer.
+assert(run("!state.rating1&&!state.feedback[1].reasons&&state.feedback[1].seasons.Winter===1"));assert.match(run("feedbackPanel('1')"),/by season/)
+run("state.feedback={1:{reasons:['Blend']}};state.rating1=5;changeRating('1',5)")
 assert(run("!state.feedback[1]"))
 console.log("Contrasts, repeated blends, prominence, intensity, seasonal reversals and feedback persistence passed")
 run("state.Shelf=[];state.trials={};state.rating9828=5;state.rating27352=5;state.feedback={9828:{loud:['pineapple'],seasons:{Summer:1}}}")
@@ -414,6 +417,43 @@ console.log('Shelf exclusions, incomplete feedback, stale daily response and bac
  run("clearTimeout(syncDelay);askVersion=__v;cloudCopy=null;for(const k of ['revision','sent','dirty'])local.put(k,'');local.put('cloud','off')")
  realDocument.querySelector=look;ctx.__kept=kept;run('state=JSON.parse(__kept)')
  console.log('Lost save answers and busy screens passed')
+}
+
+{
+ // A damaged save costs one entry, not the shelf, and never replaces the online copy.
+ const kept=run('JSON.stringify(state)'),raw=memory.get('kolone.test.accord1'),older=memory.get('kolone.test.previous'),put=v=>memory.set('kolone.test.accord1',v)
+ const whole={Shelf:['472','6458'],Wishlist:[],Samples:[],custom:[],prefs:[],name:'T',inventory:{472:{size:50}},wears:[{id:'472',day:'2026-12-01',name:'a',brand:'b'}],rating472:5,note472:'Mine'}
+ memory.set('kolone.test.previous','');memory.set('kolone.test.revision','r1');memory.set('kolone.test.sent','s')
+ put(JSON.stringify(whole));assert.equal(run("initialCollection().note472+local.get('revision')"),'Miner1')
+ put(JSON.stringify({...whole,wears:[...whole.wears,{id:'472',day:'2026-12-02',name:'a',brand:'b',feel:9}],inventory:{...whole.inventory,6458:{size:'big'}},rating6458:7}))
+ const mended=JSON.parse(run('JSON.stringify(initialCollection())'));assert.deepEqual(mended,whole)
+ assert(run("!local.get('revision')&&!local.get('sent')"),'the online copy is joined, not replaced')
+ put('{"Shelf":["47');memory.set('kolone.test.previous',JSON.stringify(whole));assert.equal(run('initialCollection().Shelf.length'),2);assert.equal(run('lastLocal=local.get("accord1");staleTab()'),false)
+ // The page takes a moment to reload. A tap in that time belongs to the new copy.
+ ctx.__new={...whole,note472:'From the other phone'};run("state=JSON.parse(JSON.stringify(__new));state.note472='Old';applyRecord(__new,'r2');state.rating6458=4;checkpoint()")
+ assert.equal(JSON.parse(memory.get('kolone.test.accord1')).note472,'From the other phone')
+ run("keepNote({dataset:{note:'472'},value:'Old',defaultValue:'Old'})");assert.equal(run('state.note472'),'From the other phone','a note nobody touched is not put back')
+ // Any alphabet can be searched. A word used to come out empty and match everything.
+ assert(run("norm('Красная Москва').includes(norm('москва'))&&!norm('Dior Sauvage').includes(norm('москва'))&&norm('J’Adore')===norm('j adore')"))
+ // A wear test that was typed but not saved waits for its scent.
+ ctx.__f=ctx.FormData;ctx.FormData=class{constructor(f){return Object.entries(f.elements).map(([k,x])=>[k,x.value])}}
+ const form=(id,opening,edited)=>({dataset:{test:id,...(edited?{edited}:{})},elements:{opening:{value:opening}},closest:()=>({})})
+ ctx.__one=form('472','Smoky','true');ctx.__two=form('6458','');ctx.__three=form('472','')
+ run('keepTest(__one);keepTest(__two);returnTest(__two);returnTest(__three)');assert.deepEqual([ctx.__two,ctx.__three].map(x=>x.elements.opening.value),['','Smoky']);run('testDraft=null');ctx.FormData=ctx.__f
+ run("state.trials={472:{stage:'Testing',opening:'a',dry:'',projection:'',later:1}};commitTrial('472',{stage:'Testing',opening:'b',dry:'',projection:''})");assert.equal(run("state.trials[472].later+state.trials[472].opening"),'1b')
+ // Leap days, and a flight that makes the last wear tomorrow's.
+ run("state.wears=[{id:'472',day:'2028-02-29',name:'a',brand:'b',memo:'Leap'}]");assert.deepEqual(['2029-02-28','2032-02-28','2032-02-29'].map(d=>run("memoryToday('"+d+"')?.memo")),['Leap',undefined,'Leap'])
+ run("state.feedback={};state.avoid=[];state.avoidedNotes=[];state.Shelf=['472'];state.wears=[{id:'472',day:'2027-01-01',name:'a',brand:'b'}]");assert.match(run("rotationOptions('2026-12-31')[0].reason"),/Worn yesterday/)
+ // The logger was opened before midnight. "Today" is the day of the tap.
+ const part=x=>({setAttribute(){},querySelectorAll:()=>[],...x}),seen=[],grid=part(),panel={classList:{add(){}},addEventListener(){},close(){},querySelector:q=>q==='.logGrid'?grid:q==='.logSearch'?null:part(),querySelectorAll:()=>[]}
+ ctx.__panel=panel;ctx.__logged=seen;run("globalThis.__k=[sheet,logWear,localDay,render];sheet=()=>__panel;render=()=>{};logWear=(id,day)=>__logged.push(day||localDay());state.wears=[];openLogger();localDay=()=>'2031-01-01'")
+ grid.onclick({target:{closest:()=>part({dataset:{id:'472'}})}});assert.deepEqual(seen,['2031-01-01']);run('[sheet,logWear,localDay,render]=__k')
+ // A cancelled form starts over, a late search can't replace the add form, and someone's own
+ // photo replaces the one the browser kept.
+ assert.match(src('surface.js'),/addEventListener\('close',[^\n]*form\.reset\(\);delete form\.dataset\.edited/);assert.match(src('experience.js'),/addMissing=q=>\{\s*clearTimeout\(timer\);asked\+\+/);assert.match(src('photos.js'),/\?v=0',\{cache:'reload'\}/)
+ for(const k of ['revision','sent','notice','dirty'])memory.set('kolone.test.'+k,'')
+ memory.set('kolone.test.previous',older||'');put(raw);ctx.__kept=kept;run("clearTimeout(syncDelay);lastLocal=local.get('accord1');state=JSON.parse(__kept)")
+ console.log('Damaged saves, late taps, unsaved words, alphabets and odd days passed')
 }
 
 // White studio borders, black caps and chrome highlights must not win a hue vote.
@@ -616,6 +656,16 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  assert.equal(both.wears.length,2);assert.equal(both.wears.find(x=>x.id==='1').feel,1)
  assert.deepEqual([both.rating1,both.rating2,both.name,both.note1],[5,4,'Dima','mine']);assert.deepEqual([...both.avoidedNotes],['rose']);assert.deepEqual([...both.avoid],[])
  assert(run('validState(combineCollections(__a,__b))'))
+ // Whatever one side leaves blank comes from the other, and words from both are kept.
+ ctx.__a={...ctx.__a,note1:'mine',rating9:0,inventory:{1:{size:50,left:null,cost:null}},trials:{1:{stage:'Testing',opening:'',dry:'Soft',projection:'',hours:null}},feedback:{1:{seasons:{Winter:1}}},wears:[{id:'1',day:'2026-12-01',name:'a',brand:'b',memo:'x'.repeat(200)}]}
+ ctx.__b={...ctx.__b,note1:'theirs',inventory:{1:{size:40,left:30,asOf:'2026-12-01',wore:true,cost:80}},trials:{1:{stage:'Sampled',opening:'Bright',dry:'Woody',projection:'Strong',hours:4}},feedback:{1:{stages:{0:1},seasons:{Summer:-1}}},wears:[{id:'1',day:'2026-12-01',name:'a',brand:'b',weather:'Cool',memo:'y'.repeat(200)}]}
+ const all=JSON.parse(run('JSON.stringify(combineCollections(__a,__b))'));ctx.__c=all
+ assert(run('validState(__c)'),'a cleared rating must not stop two copies from joining');assert.equal(all.rating9,0)
+ assert.deepEqual(all.inventory[1],{size:50,cost:80,left:30,asOf:'2026-12-01',wore:true})
+ assert.deepEqual(all.trials[1],{stage:'Testing',opening:'Bright',dry:'Soft\nWoody',projection:'Strong',hours:4})
+ assert.deepEqual(all.feedback[1],{seasons:{Summer:-1,Winter:1},stages:{0:1}})
+ assert.equal(all.wears[0].weather,'Cool');for(const words of ['mine','theirs','y'.repeat(200)])assert(all.note1.includes(words));assert.equal(all.wears[0].memo,'x'.repeat(200))
+ assert.deepEqual(JSON.parse(run('JSON.stringify(combineCollections(__c,__b))')),all,'joining again changes nothing')
  ctx.__saved=kept;run('state=JSON.parse(__saved)')
  console.log('Own ratings, scent names, note families and combined shelves passed')
 }

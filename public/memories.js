@@ -25,7 +25,9 @@ function openMemory(i){
 }
 // The most recent earlier year that has a memory on this date.
 function memoryToday(today=localDay()){
- return state.wears.filter(w=>w.memo&&w.day<today&&w.day.slice(5)===today.slice(5)&&w.day.slice(0,4)<today.slice(0,4)).sort((a,b)=>b.day.localeCompare(a.day))[0]||null
+ // One from 29 February comes back on the 28th when the year has no 29th.
+ const dates=[today.slice(5),...(today.endsWith('02-28')&&dayBefore(today,-1).endsWith('03-01')?['02-29']:[])]
+ return state.wears.filter(w=>w.memo&&w.day<today&&dates.includes(w.day.slice(5))&&w.day.slice(0,4)<today.slice(0,4)).sort((a,b)=>b.day.localeCompare(a.day))[0]||null
 }
 function memoryCard(){
  const w=premiumVisible()&&memoryToday()

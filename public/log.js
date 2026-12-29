@@ -17,8 +17,9 @@ function openLogger(){
  const ids=likelyWears()
  // Nothing to wear yet, so go straight to adding the first one.
  if(!ids.length)return go('Add')
- let day=localDay(),changed=false,query=''
- const d=sheet('What are you wearing?',`<div class=profileTabs role=group aria-label=Day><button type=button data-day="${day}" aria-pressed=true>Today</button><button type=button data-day="${dayBefore(day)}" aria-pressed=false>Yesterday</button><button type=button data-other aria-pressed=false>Earlier</button></div>
+ // `ago` is how far back the chosen day is, or null for a date picked by hand.
+ let day=localDay(),ago=0,changed=false,query=''
+ const d=sheet('What are you wearing?',`<div class=profileTabs role=group aria-label=Day><button type=button data-ago=0 aria-pressed=true>Today</button><button type=button data-ago=1 aria-pressed=false>Yesterday</button><button type=button data-other aria-pressed=false>Earlier</button></div>
  <input type=date class=logDate aria-label="Which day" max="${dayBefore(day)}" hidden>
  ${ids.length>12?'<input type=search class=logSearch aria-label="Search your bottles" placeholder="Search your bottles" autocomplete=off>':''}
  <div class=logGrid></div><button type=button class="chip wide" data-new>Add a new fragrance</button>`)
@@ -35,7 +36,8 @@ function openLogger(){
   const other='other' in button.dataset
   date.hidden=!other
   if(other)date.value||=dayBefore(localDay(),2)
-  day=other?date.value:button.dataset.day
+  ago=other?null:Number(button.dataset.ago)
+  day=other?date.value:dayBefore(localDay(),ago)
   for(const b of d.querySelectorAll('.profileTabs button'))b.setAttribute('aria-pressed',String(b===button))
   retitle()
  }
@@ -50,7 +52,13 @@ function openLogger(){
  grid.onclick=e=>{
   const tile=e.target.closest('button')
   if(!tile)return
-  const id=tile.dataset.id,today=day===localDay()
+  const id=tile.dataset.id
+  // Midnight may have passed since this opened. "Today" means the day of the tap.
+  if(ago!==null&&day!==dayBefore(localDay(),ago)){
+   const marked=worn(id);day=dayBefore(localDay(),ago);retitle()
+   if(marked!==worn(id))return
+  }
+  const today=day===localDay()
   // Close first when it is today, because the wear moment takes over the screen.
   if(today&&!worn(id)){d.close();return logWear(id)}
   logWear(id,day);changed=true

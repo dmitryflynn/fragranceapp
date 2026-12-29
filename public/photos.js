@@ -63,6 +63,9 @@ async function preparePhoto(file){
  if([401,403].includes(r.status)){button.textContent='Reopen KOLONE to verify your account';return}
  if(!r.ok||!(await r.json()).saved)throw Error()
  revisions[id]=Date.now();dialog.close()
+ // The browser keeps the catalog's picture for up to a day. Replace it now, or that one would
+ // be back the next time the app opens.
+ for(const width of [128,384,768,1536])fetch('/bottle/'+id+'/'+width+'?v=0',{cache:'reload'}).catch(()=>{})
  if(detail===id)render()
  message('Photo saved')
  }catch{button.textContent='Could not save · Retry';button.disabled=false}
