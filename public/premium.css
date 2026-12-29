@@ -122,6 +122,9 @@ html[data-theme] body .scanShot .art.bottle:before,html[data-theme] body .scanSh
 html[data-theme] body .scanShot .art.bottle img{transition:none!important}
 html[data-theme] body .scanShot .art.bottle.cut img{opacity:0!important}
 html[data-theme=Light] body .scanShot .art.bottle img{mix-blend-mode:multiply}
+/* Nothing to cut off once the bottle stands alone. Clipping here turned the corners of the
+   whole tray black in Chrome. */
+html[data-theme] body :is(.scanShot.onFloor,.scanShot .art.bottle.cut){overflow:visible}
 html[data-theme] body .scanShot canvas{display:block;position:absolute;inset:2px 0;width:100%;height:calc(100% - 4px);object-fit:contain}
 .scanRow .scanBlank{display:grid;place-items:center;background:var(--fill);color:var(--quiet)}
 .scanRow span:not(.scanBlank){flex:1;min-width:0}
@@ -184,7 +187,7 @@ html body .addOne[aria-pressed=true]{background:#12191e;color:#fff!important;bor
 html[data-theme=Dark] body .addOne[aria-pressed=true]{background:var(--selected);color:var(--selected-ink)!important}
 .addOne:disabled{opacity:.5}
 .addOwn{display:block;min-height:44px;margin:2px auto 6px}
-.diarySearch,html body .logger .logDate{width:100%;box-sizing:border-box;font-size:16px;margin:4px 0 12px}
+.diarySearch,html body .logger .logDate{width:100%;min-height:48px;box-sizing:border-box;font-size:16px;margin:4px 0 12px}
 .logger .logDate[hidden]{display:none}
 .detail .saveBar .chip{flex:none;min-height:50px;padding-inline:16px}
 .collection .discoverTitle .chip{display:inline-flex;align-items:center;gap:6px;min-height:44px}

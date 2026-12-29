@@ -35,6 +35,14 @@ html[data-theme] body main .sourcing .detailHeading{margin:0}
 html[data-theme] body main :is(.similarCard .list:last-child,.wearItem:last-child,.linkCard>:last-child){border-bottom:0}
 html[data-theme] body main .similarCard h2{margin-bottom:2px}
 
+/* Friends. Long names and bottles stay on their own line. */
+html[data-theme] body main .friendsStrip>small{letter-spacing:-.01em;font:450 14px/1.35 DM,system-ui,sans-serif;color:var(--quiet)}
+.friendsStrip strong,.friendsStrip span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.friendsStrip strong{flex:none;max-width:50%}
+.friendsStrip svg{flex:none}
+html[data-theme] body dialog.sheet>:is(.chip,.pill,.link){max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center}
+html[data-theme] body dialog.sheet>.link{text-align:left}
+
 /* Lines inside a card are barely there. */
 html[data-theme] body main :is(.list.scentRow,.settingsPage .gapLink,.wearItem,.linkCard>*,.facts){border-color:var(--hair)!important}
 
@@ -86,8 +94,11 @@ html[data-theme] body main .accordLine>svg:last-child{opacity:.35}
 /* A quiet button is white on the page and gray inside a card, so it always shows. */
 html[data-theme] body main .chip:not([aria-pressed=true]):not(.active){background:var(--card)!important;border-color:transparent!important;box-shadow:var(--thumb)}
 html[data-theme=Dark] body main .chip:not([aria-pressed=true]):not(.active){background:var(--fill)!important}
-html[data-theme] body main :is(.analysis,.signal,.similarCard,.monthCard,.impressionCard) .chip:not([aria-pressed=true]):not(.active){background:var(--fill)!important;box-shadow:none}
+html[data-theme] body main :is(#rotation,.analysis,.signal,.similarCard,.monthCard,.impressionCard) .chip:not([aria-pressed=true]):not(.active){background:var(--fill)!important;box-shadow:none}
 html[data-theme] body main :is(.filters select,.sortbar select,.sortbar input,.search input,.search){border-color:transparent!important;background-color:var(--card)!important;box-shadow:var(--thumb)}
+/* Under 16px, iPhone zooms the whole page in when someone taps a field. */
+html[data-theme] body :is(main,dialog) :is(select,input){font-size:16px}
+html[data-theme] body main .sortbar select{font-size:16px}
 html[data-theme] body main :is(.profileTabs,.storeTabs,.tabs){background:var(--fill)!important;border:0;box-shadow:none}
 html[data-theme=Light] body main :is(.profileTabs){background:#e4ebf2!important}
 html[data-theme] body main .profileTabs button[aria-pressed=true]{background:var(--card)!important;box-shadow:var(--thumb)}
@@ -428,6 +439,8 @@ html[data-theme] body main .settingsPage .analysis{padding-bottom:16px}
 html[data-theme] body main .analysis>.row>.link{min-width:0;justify-content:flex-end;text-align:right}
 html[data-theme] body main .rotpick p{text-wrap:balance}
 .detail>.houseLink .brandRef:has([data-trim]:not([hidden])){max-width:170px}
+/* Same for a logo that needs no trimming, or the arrow drifts off to the far edge. */
+.detail>.houseLink .brandRef:has(.refLogo:not([hidden])):has(.refText[hidden]){max-width:170px}
 
 /* ---------- Your taste opens Profile ---------- */
 html[data-theme] body main .tasteLead{padding:20px 4px 26px}
@@ -521,6 +534,8 @@ html[data-theme] body dialog.compare .insight{border:0;border-radius:24px;backgr
 html[data-theme] body dialog.joinFlow.page{padding:calc(env(safe-area-inset-top) + 4px) 0 env(safe-area-inset-bottom)!important;overflow:hidden}
 html[data-theme] body dialog.joinFlow>form>.row{display:flex}
 html[data-theme] body dialog.directory>input{margin:0 0 14px}
+/* Safari stretches a grid tray to its full height, which made these buttons enormous. */
+html[data-theme] body dialog.lens[open]{align-content:start;grid-auto-rows:max-content}
 html[data-theme] body dialog.lens .lensHead{grid-template-columns:72px minmax(0,1fr);gap:16px}
 html[data-theme] body dialog.lens :is(.lensArt,.lensArt .notePhoto){width:72px;height:72px;margin:0}
 html[data-theme] body dialog#viewer[open]{display:flex;flex-direction:column;border-radius:0}
@@ -805,6 +820,7 @@ html[data-theme] body nav .dockTabs{flex:1 1 0;display:flex;min-width:64px;paddi
 html[data-theme] body nav .dockTabs button{flex:1 1 0;min-width:0;width:auto;height:54px;margin:0;padding:0;border-radius:27px;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;overflow:hidden;color:var(--quiet);font-weight:530}
 html[data-theme] body nav .dockTabs button.on{color:var(--text);font-weight:640}
 html[data-theme] body nav .dockTabs button span{white-space:nowrap;font-size:12px;color:inherit!important}
+@media(max-width:350px){html[data-theme] body nav .dockTabs button span{font-size:11px;letter-spacing:-.03em}}
 .dockThumb{position:absolute;top:5px;left:5px;width:calc((100% - 10px)/4);height:54px;border-radius:27px;background:var(--well);transform:translateX(calc(var(--at,0)*100%));transition:transform .5s var(--spring),opacity .2s,scale .25s}
 .held .dockThumb{scale:1.06}
 html[data-theme] body nav .dockAsk{flex:0 1 0;min-width:0;max-width:none;display:flex;flex-direction:row;justify-content:flex-start;align-items:center;gap:11px;height:auto;margin:0;padding:0;border-radius:32px;overflow:hidden;opacity:0;visibility:hidden;font:530 17px/1 DM,system-ui,sans-serif;letter-spacing:-.025em;color:var(--quiet);white-space:nowrap}
