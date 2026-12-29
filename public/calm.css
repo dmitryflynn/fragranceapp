@@ -854,6 +854,7 @@ html[data-theme] body nav .quick .quickWear span{display:block;width:100%;min-wi
 html[data-theme] body nav .quickWear .tileImage{position:relative;width:100%;margin:0 0 7px;border-radius:20px;overflow:hidden}
 html[data-theme] body nav .quickWear .art.bottle{width:100%;height:auto;min-height:0;aspect-ratio:1/1.16;overflow:hidden;border:0;margin:0;border-radius:20px}
 .quickActs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 8px;margin-top:20px}
+.quickActs.of5{grid-template-columns:repeat(6,minmax(0,1fr))}.quickActs.of5 button{grid-column:span 2}.quickActs.of5 button:nth-child(4){grid-column:2/span 2}
 .quickActs.of4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .quickActs i{display:grid;place-items:center;width:60px;height:60px;margin:0 auto 8px;border-radius:50%;background:var(--well);color:var(--text)}
 html[data-theme] body nav .quickActs span{display:block;font:500 14px/1.25 DM,system-ui,sans-serif;letter-spacing:-.02em;color:var(--text);white-space:nowrap}

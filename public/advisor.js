@@ -613,11 +613,12 @@ function openScan(){
   show(!n&&!ask.length?'You have all of these':`Found ${list.length===1?'1 bottle':list.length+' bottles'}`,`${n?rows(ready):''}
   ${ask.length?`<h3 class=scanAsk>${ask.length===1?'Not sure about this one':`Not sure about these ${ask.length}`}</h3>${rows(ask)}`:''}
   ${owned.length?`<p class="muted scanOwned">Already on your shelf: ${owned.map(([x])=>esc(map[x.id][0])).join(', ')}</p>`:''}
-  <div class=scanBar>${n?`<button type=button class="pill wide" data-add>Add ${n===1?'1 bottle':n+' bottles'} to your shelf</button>`:''}<button type=button class="link wide" data-more>Add another photo</button></div>`,'Has')
+  <div class=scanBar>${n?`<button type=button class="pill wide" data-add>Add ${n===1?'1 bottle':n+' bottles'} to your shelf</button>`:''}<div class=scanFoot>${n?'<button type=button class=link data-try>Just trying them</button>':''}<button type=button class=link data-more>Add another photo</button></div></div>`,'Has')
   for(const b of d.querySelectorAll('[data-fix]'))b.onclick=()=>choose(Number(b.dataset.fix))
   for(const b of d.querySelectorAll('[data-drop]'))b.onclick=()=>{const at=d.scrollTop;list.splice(Number(b.dataset.drop),1);review();d.scrollTop=at}
   d.querySelector('[data-more]').onclick=()=>pick(false)
-  const add=d.querySelector('[data-add]');if(add)add.onclick=finish
+  const add=d.querySelector('[data-add]');if(add)add.onclick=()=>finish()
+  const trying=d.querySelector('[data-try]');if(trying)trying.onclick=()=>finish(true)
  }
  // The right bottle for one label. The closest ones are there at once, and typing searches
  // the whole catalog without leaving the scan.
@@ -659,7 +660,8 @@ function openScan(){
   d.querySelector('[data-back]').onclick=done
   d.querySelector('[data-none]').onclick=()=>{list.splice(i,1);list.length?done():d.close()}
  }
- const finish=()=>{
+ // `trying` keeps them as samples and goes on to where each one is sprayed.
+ const finish=trying=>{
   const chosen=wanted();if(!chosen.length)return
   const ids=chosen.map((x,n)=>{
    if(x.id)return x.id
@@ -668,6 +670,7 @@ function openScan(){
    register(r);state.custom.unshift(r);return r[8]
   })
   d.close()
+  if(trying===true){trySample(ids);save('');return openScentMap(ids)}
   state.Shelf.unshift(...ids);for(const k of ['Samples','Wishlist'])state[k]=state[k].filter(id=>!ids.includes(id))
   for(const id of ids)if(state.trials?.[id])state.trials[id].stage='Purchased'
   invalidatePicks();save(ids.length===1?'Added to your shelf':`${ids.length} added to your shelf`);go('Shelf')

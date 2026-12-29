@@ -16,6 +16,10 @@ run("state.Shelf=['472'];state.inventory[472]={size:100,left:40,cost:125};detail
 assert.match(run('details()'),/>100<small>wears left/)
 assert.match(run('home()'),/What to wear/)
 assert(run('validState(state)'))
+// Scent map marks are checked like the rest of a saved shelf, and two phones' marks join.
+assert(run("validState({...state,spots:[{id:'1',day:'2026-12-29',at:1,spot:'wristL',u:.1,v:0}]})"))
+assert(!run("validState({...state,spots:[{id:'1',day:'2026-12-29',at:1,spot:'wristL',u:null,v:0}]})"))
+assert(run("combineCollections({...state,spots:[{id:'1',day:'d',spot:'wristL'}]},{...state,spots:[{id:'1',day:'d',spot:'chest'},{id:'2',day:'d',spot:'neckL'}]}).spots.map(s=>s.id+s.spot).join()")==='1wristL,2neckL')
 assert(!run("validState({...state,Shelf:['invalid']})"))
 assert(run("fit(map['6458'])?.score>50"))
 console.log('Rendered Home, Profile and details for new and returning users')

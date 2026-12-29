@@ -20,6 +20,7 @@ function validState(s){try{
  obj(s.feedback||{})&&Object.entries(s.feedback||{}).every(([k,f])=>id(k)&&obj(f)&&obj(f.stages??{})&&Object.entries(f.stages??{}).every(([j,v])=>['0','1','2'].includes(j)&&[1,-1].includes(v))&&(f.projection===undefined||['','Intimate','Moderate','Strong'].includes(f.projection))&&list(f.notes||[])&&list(f.loud||[])&&list(f.reasons||[])&&(f.reasons||[]).every(x=>['Blend','Sweetness','Intensity'].includes(x))&&obj(f.seasons||{})&&Object.entries(f.seasons||{}).every(([season,v])=>seasons.includes(season)&&[-1,0,1].includes(v)))&&
  obj(s.inventory)&&Object.entries(s.inventory).every(([k,b])=>id(k)&&obj(b)&&[b.size,b.cost,b.left,b.sprays].every(numeric)&&[undefined,true,false].includes(b.wore)&&(b.asOf===undefined||typeof b.asOf==='string'))&&numeric(s.sprays)&&
  obj(s.trials||{})&&Object.entries(s.trials||{}).every(([k,b])=>id(k)&&obj(b)&&numeric(b.hours)&&list([b.stage,b.opening,b.dry,b.projection]))&&
+ Array.isArray(s.spots||[])&&(s.spots||[]).every(x=>obj(x)&&id(x.id)&&list([x.day,x.spot])&&[x.u,x.v,x.at].every(Number.isFinite))&&
  Object.entries(s).every(([k,v])=>!k.startsWith('rating')||Number.isInteger(v)&&v>=0&&v<=5)
 }catch{return false}}
 let lastLocal=local.get('accord1'),unsaved=false
@@ -53,6 +54,7 @@ function combineCollections(mine,theirs){
  out.custom=keep(mine.custom,theirs.custom,r=>r[8])
  out.presets=keep(mine.presets,theirs.presets,x=>JSON.stringify(x))
  out.wears=keep(mine.wears,theirs.wears,w=>w.id+w.day).sort((a,b)=>b.day.localeCompare(a.day))
+ out.spots=keep(mine.spots,theirs.spots,s=>s.id+s.day)
  for(const k of ['inventory','trials','feedback','saved'])out[k]={...theirs[k],...mine[k]}
  for(const k of Object.keys(out))if(/^(rating|note)\d+$/.test(k))out[k]=mine[k]||theirs[k]
  out.name=mine.name||theirs.name
