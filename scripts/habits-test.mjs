@@ -103,6 +103,9 @@ const phone=device('ann-phone'),save=(s=phone.sub,x={})=>({action:'save',setting
  const hours=Array.from({length:24},(_,h)=>h),full=daily=>async()=>Response.json({daily:{temperature_2m_max:[50],precipitation_probability_max:[10],...daily},hourly:{weather_code:hours,wind_speed_10m:hours.map(h=>h+.4)}})
  assert.deepEqual(await forecast([1,2],full({sunrise:['2026-12-28T07:55'],sunset:['2026-12-28T16:24']})),{high:50,kind:'Cool',sky:hours,wind:hours,sun:[475,984]})
  assert.equal((await forecast([1,2],full({sunrise:[null],sunset:[null]}))).sun,undefined)
+ // Tomorrow comes too, cut out by its date, so the first opening of a day needs no wait.
+ const two=await forecast([1,2],async()=>Response.json({daily:{time:['2026-12-28','2026-12-29'],temperature_2m_max:[50,75],precipitation_probability_max:[10,90],sunrise:['2026-12-28T07:55','2026-12-29T07:55'],sunset:['2026-12-28T16:24','2026-12-29T16:25']},hourly:{time:[...hours.map(h=>'2026-12-28T'+h),...hours.map(h=>'2026-12-29T'+h)],weather_code:[...hours,...hours.map(()=>61)],wind_speed_10m:[...hours,...hours]}}))
+ assert.deepEqual(two,{date:'2026-12-28',high:50,kind:'Cool',sky:hours,wind:hours,sun:[475,984],next:{date:'2026-12-29',high:75,kind:'Rain',sky:hours.map(()=>61),wind:hours,sun:[475,985]}})
  clock=3700000;await go([47.7,-122.2]);assert.equal(calls.length,2)
  for(let i=0;i<3;i++)await go([1,2]);assert.equal((await go([1,2])).status,429)
  assert.equal((await weather({get:async()=>{throw Error()}})('x','{"place":[1,2]}')).status,503)
