@@ -1,0 +1,14 @@
+MediaPipe Tasks Vision 0.10.35, copyright The MediaPipe Authors (Google).
+Licensed under the Apache License, Version 2.0. See LICENSE.txt.
+
+From npm, @mediapipe/tasks-vision@0.10.35 (https://github.com/google-ai-edge/mediapipe)
+  vision.js                    vision_bundle.mjs, renamed, source map comment removed
+  vision_wasm_internal.js      unchanged
+  vision_wasm_internal.wasm    unchanged
+
+From https://storage.googleapis.com/mediapipe-models, float16, version 1, unchanged
+  hand_landmarker.task         MediaPipe Hand Landmarker
+  pose_landmarker_lite.task    MediaPipe Pose Landmarker (lite)
+
+Do not update to 1.0 or later without a look first. Those releases send usage metrics to
+Google and have no setting to turn it off. This is the last release that sends nothing.

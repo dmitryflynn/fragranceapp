@@ -33,10 +33,26 @@ self.addEventListener('notificationclick',e=>{
   open.postMessage({kolone:'open',url:url.href})
  })())
 })
+// The camera tracker is big and its address holds its version. It is kept once it has been
+// used, through every release, until a newer version replaces it.
+async function tracker(request,path){
+ const cache=await caches.open('body-tracker'),hit=await cache.match(path)
+ if(hit)return hit
+ const r=await fetch(request)
+ if(r.status===200){
+  const folder=path.slice(0,path.lastIndexOf('/')+1)
+  try{
+   for(const old of await cache.keys())if(!new URL(old.url).pathname.startsWith(folder))await cache.delete(old)
+   cache.put(path,r.clone()).catch(()=>{})
+  }catch{}
+ }
+ return r
+}
 self.onfetch=e=>{
  const url=new URL(e.request.url)
  if(url.origin!==location.origin||e.request.method!=='GET')return
  const path=url.pathname
+ if(path.startsWith('/body/'))return e.respondWith(tracker(e.request,path))
  if(!shell.includes(path)&&!/^\/((data|marks|botanicals)\/|sea-)/.test(path))return
  e.respondWith((async()=>{
  const cache=await caches.open(path===indexPath?offlineName:version)
