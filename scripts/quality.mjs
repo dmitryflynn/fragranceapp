@@ -967,3 +967,21 @@ console.log('Every pop-up is a page or a tray')
  ctx.__px=new Uint8ClampedArray(400);assert.equal(run('bottleBounds(__px,10,10)'),null)
  console.log('Sky by weather, hour and plan, and where a bottle meets the water, passed')
 }
+{
+ // Found by the interface sweep. Each of these once made a page jump, a tray vanish or a rule count twice.
+ const css=fs.readdirSync('public').filter(x=>x.endsWith('.css'))
+ for(const file of css)assert(!src(file).includes('box-reflect'),file+': WebKit draws box-reflect as a hard copy. Use mirrorOf()')
+ const long=src('calm.css').split('\n').filter(x=>x.length>60&&x.includes('{')&&x.endsWith('}')&&!x.startsWith('@')),twice=long.filter((x,i)=>long.indexOf(x)!==i)
+ assert.deepEqual(twice,[],'the same rule twice in calm.css')
+ const swipes=src('experience.js').match(/\['Settings'[^\]]*\]/g);assert(swipes.length>1&&swipes.every(x=>x.includes("'Add'")),'a page with a back button also goes back from the edge')
+ // "Not for me" shows the next pick at once.
+ const left=JSON.parse(run(`(()=>{const old=[availablePicks,render,message,invalidatePicks,local.put,dailySet];let seen;availablePicks=x=>x.filter(r=>r[8]!=='1');render=()=>seen=dailySet;message=()=>{};invalidatePicks=()=>dailySet=null;local.put=()=>true;dailySet=[Object.assign([],{8:'1'}),Object.assign([],{8:'2'})];try{hidePick('1');return JSON.stringify(seen?.map(r=>r[8])||null)}finally{[availablePicks,render,message,invalidatePicks,local.put,dailySet]=old}})()`))
+ assert.deepEqual(left,['2'])
+ // The second half of a double tap never presses something new. A slow tap and the same button do.
+ const at=src('surface.js'),tap=at.slice(at.indexOf('let lastTap=null'),at.indexOf('// The usual way to build one.'))
+ let hear;vm.runInNewContext(tap,{Math,document:{addEventListener:(_,f)=>hear=f}})
+ const button=name=>({tagName:'BUTTON',getAttribute:()=>name}),press=(el,timeStamp,clientX=50)=>{let stopped=false;hear({isTrusted:true,detail:1,timeStamp,clientX,clientY:50,target:{closest:()=>el},preventDefault(){},stopImmediatePropagation(){stopped=true}});return stopped}
+ const open=button('open'),close=button('close')
+ assert.deepEqual([press(open,1000),press(close,1200),press(close,1500),press(close,1600),press(open,1700,200)],[false,true,false,false,false])
+ console.log('What the interface sweep fixed stays fixed')
+}
