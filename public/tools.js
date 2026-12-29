@@ -23,12 +23,17 @@ const knownScentWord=w=>{
 // Every scent word in a sentence, longest first, split into wanted and unwanted.
 function readScents(text){
  const tokens=text.toLowerCase().replace(/[’']/g,'').replace(/[^\p{L}\d\s-]/gu,' ').split(/\s+/).filter(Boolean),want=[],avoid=[]
+ let past=null // The last unwanted scent, so "without oud or vanilla" means both.
  for(let i=0;i<tokens.length;i++)for(let size=Math.min(3,tokens.length-i);size;size--){
   const word=knownScentWord(tokens.slice(i,i+size).join(' '))||(size===1&&tokens[i].includes('-')?knownScentWord(tokens[i].split('-')[0]):'')
   if(!word)continue
   // "no vanilla", "not too sweet", "without the oud", "less sweet"
   const before=tokens.slice(Math.max(0,i-6),i).join(' '),after=tokens.slice(i+size,i+size+4).join(' ')
-  ;(/\b(no|not|without|hates?|isnt|less|avoid|(dont|doesnt|do not|didnt) (like|want|love|need|feel like)|not feeling|nothing|cant stand|dislikes?|(sick|tired) of|not a fan of|anything but|no more|enough)( (to )?(wear|wearing|smell like|smelling like))?( (too|the|any|that|this|so|as|more|anything|something|a|all|much|with|smell|scent|of|my)){0,3}$/.test(before)||/^(is |are |smells? )?(too much|gross|nasty|disgusting|awful|sucks?|gives me)\b/.test(after)?avoid:want).push(word)
+  const no=/\b(no|not|neither|without|hates?|isnt|less|avoid|(dont|doesnt|do not|didnt) (like|want|love|need|feel like)|not feeling|nothing|cant stand|dislikes?|(sick|tired) of|not a fan of|anything but|no more|enough)( (to )?(wear|wearing|smell like|smelling like))?( (too|the|any|that|this|so|as|more|anything|something|a|all|much|with|smell|scent|of|my)){0,3}$/.exec(before),near=past&&tokens.slice(past.end,i).join(' ')
+  const joined=past&&(/^n?or( (the|any|too))?$/.test(near)||near==='and'&&past.no!=='not'||near===''&&/^n?or\b/.test(after))
+  const out=no||joined||/^(is |are |smells? )?(too much|gross|nasty|disgusting|awful|sucks?|gives me)\b/.test(after)
+  ;(out?avoid:want).push(word)
+  past=out?{end:i+size,no:no?no[1]:past?.no||''}:null
   i+=size-1;break
  }
  return {want:[...new Set(want)].filter(w=>!avoid.includes(w)).slice(0,4),avoid:[...new Set(avoid)].slice(0,4)}
@@ -42,7 +47,7 @@ function readMessage(text){
  // Clear shopping words always mean buying. Softer ones, like "recommend", mean buying
  // unless they're getting ready for something.
  const shops=/\b(buy|buying|purchase|spend|pick up|shopping|do i need|next (bottle|scent|fragrance|cologne|perfume)|wish ?list|new (cologne|perfume|fragrance|scent|bottle)|should i get|to get\b|i dont (own|have))\b/.test(said)||gift
- const soft=/\b(looking for|find me|recommend\w*|suggest\w*|smells? like|remind\w* me of|i (want|need) (a|an|something)|similar to|alternative)\b/.test(said)
+ const soft=/\b(looking for|find me|recommend\w*|suggest\w*|smells? like|remind\w* me of|i (want|need) (a|an|something)|similar to|alternative|cheaper than|less expensive than)\b/.test(said)
  const wears=/\b(wear|wearing|put on|spray on|from my (shelf|collection|bottles)|i (own|have)|my (shelf|collection|bottles))\b/.test(said)&&!/\bi dont (own|have)\b/.test(said)
  const money=said.match(/\$\s?(\d{2,4})|\b(\d{2,4})\s?(dollars|bucks|usd)\b|\b(?:under|below|less than|max|up to|around|about|budget(?: is| of)?)\s+(\d{2,4})\b/),amount=money&&Number(money[1]||money[2]||money[4])
  const max=/\b(any price|no (limit|budget)|money is no|price doesnt)\b/.test(said)?0:amount?levelFor(amount):/\b(cheap|cheaper|inexpensive|budget)\b/.test(said)?1:/\b(affordable|less expensive|not too expensive)\b/.test(said)?2:null
@@ -109,7 +114,8 @@ async function findToBuy(ask,named=[],skip=[]){
  let rows=[]
  if(ask.like&&named.length){
   const seed=await loadRow(named[0]),d=await requestCatalog({mode:'similar',seed:[seed],taste,hidden,exclude:[...mine,named[0]]})
-  rows=(d.out||[]).map(x=>x.r).filter(fits)
+  // The full record lists the notes, which decide what they turned down.
+  rows=(await Promise.all((d.out||[]).map(x=>loadRow(x.r[8]).catch(()=>x.r)))).filter(r=>fits(r)&&!ask.avoid.some(w=>hasScent(r,w)))
  }
  if(rows.length<3){
   const d=await requestCatalog({mode:'find',want:ask.want,also:ask.also,avoid:ask.avoid,max:ask.max||0,gender,season:ask.season,taste,shelf:state.Shelf.slice(0,150),hidden,exclude:[...mine,...named],custom:[]})

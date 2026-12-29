@@ -1,9 +1,13 @@
 importScripts('frequency.js','model.js','stock.js')
-const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')
+// Letters that no accent can be taken off, and the many ways to write "No 5".
+const plainLetters={'œ':'oe','æ':'ae','ø':'o','ß':'ss','ł':'l','đ':'d','ı':'i'}
+const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[œæøßłđı]/g,c=>plainLetters[c]).replace(/\bn[°º]/g,'no').replace(/[^\p{L}\p{N}]/gu,'')
 let rows,ready
 function entry(r,notes=notesOf(r),perfumer=r[6]){
- const name=clean(r[0]),title=name+clean(r[1])
- return {r,perfumer:perfumer||'',notes,name,title,key:title+clean(notes.join(' ')+perfumer+r[7].join(' '))}
+ const name=clean(r[0]),house=clean(r[1]),title=name+house
+ // "Bloom" is what people call Gucci Bloom, so the house in front doesn't count.
+ const short=house&&name.length>house.length&&name.startsWith(house)?name.slice(house.length):name
+ return {r,perfumer:perfumer||'',notes,name,short,title,key:title+clean(notes.join(' ')+perfumer+r[7].join(' '))}
 }
 async function init(){
  const res=await fetch('data/index.json')
@@ -248,7 +252,8 @@ function findScents(m){
  const profile=makeProfile(m.taste||{}),known=profile.stages.size||profile.pairs.size||profile.neighbors.length||profile.loves.size||profile.evidence.size,fit=known?fastFit(profile):null
  const want=m.want||[],also=m.also||[],skip=new Set(m.exclude),hidden=new Set(m.hidden),owned=[],list=[]
  for(const x of rows)if(skip.has(x.r[8]))owned.push(lineOf(x.r,x.notes))
- const avoid=new Set([...(m.avoid||[]),...avoidedAccords(profile)].filter(w=>!want.includes(w))),avoidNotes=[...(m.avoid||[]),...avoidedNotes(profile)].filter(w=>!want.includes(w))
+ // What they turned down in words counts further down the list, as in hasScent.
+ const refused=(m.avoid||[]).filter(w=>!want.includes(w)),avoid=new Set([...refused,...avoidedAccords(profile)].filter(w=>!want.includes(w))),avoidNotes=[...(m.avoid||[]),...avoidedNotes(profile)].filter(w=>!want.includes(w))
  const listsNote=(x,w)=>x.notes.some(n=>canonicalNote(n)===canonicalNote(w)||n.endsWith(' '+w))
  for(let i=0;i<rows.length;i++){
   const x=rows[i],r=x.r,id=r[8]
@@ -256,7 +261,7 @@ function findScents(m){
   if(m.gender&&r[9]!==m.gender&&r[9]!=='unisex')continue
   const level=priceLevel(r)
   if(m.max&&level>m.max)continue
-  if(r[7].slice(0,3).some(a=>avoid.has(a))||avoidNotes.length&&hasNote(x.notes,avoidNotes))continue
+  if(r[7].slice(0,3).some(a=>avoid.has(a))||refused.length&&r[7].slice(0,5).some(a=>refused.includes(a))||avoidNotes.length&&hasNote(x.notes,avoidNotes))continue
   let quality=0,missing=0
   for(const w of want){
    const place=r[7].indexOf(w),listed=listsNote(x,w)
@@ -477,7 +482,7 @@ async function queryCatalog(m){
  if(m.exactNote&&!x.notes.some(n=>canonicalNote(n)===canonicalNote(m.exactNote)))continue
  if(m.gender&&r[9]!==m.gender||m.family&&!r[7].includes(m.family)||!m.exactNote&&!terms.every(t=>x.key.includes(t)))continue
  if(m.season&&!(x.seasons??=seasonOf([...r.slice(0,3),x.notes.join(', '),...r.slice(4)])).includes(m.season))continue
- let k=!key||x.name===key?0:x.name.startsWith(key)?1:terms.every(t=>x.title.includes(t))?2:3
+ let k=!key||x.name===key||x.short===key?0:x.name.startsWith(key)||x.short.startsWith(key)?1:terms.every(t=>x.title.includes(t))?2:3
  count++;if(buckets[k].length<m.start+30)buckets[k].push(r)
  }
  return ({seq:m.seq,count,out:buckets.flat().slice(m.start,m.start+30)})

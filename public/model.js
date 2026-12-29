@@ -28,6 +28,9 @@ function tidyName(name){
  }
  return out
 }
+// It also lost some accents in perfumers' names. Only names we are sure of are here.
+const lostAccents=[['Aure?Lien Guichard','Aurélien Guichard'],['Myle?Ne Alran','Mylène Alran'],['Ste?Phanie De Bruijn','Stéphanie de Bruijn'],['Gökhan ?Im?Ek','Gökhan Şimşek'],['Hüseyin Erdo?Mu?','Hüseyin Erdoğmuş']]
+const tidyNose=nose=>nose.includes('?')?lostAccents.reduce((text,[from,to])=>text.replace(from,to),nose):nose
 function notesOf(r){return [...new Set(r.slice(3,6).flatMap(v=>v.toLowerCase().split(',').map(n=>n.trim())).filter(n=>n&&n!=='unknown'))]}
 const seasons=['Spring','Summer','Fall','Winter']
 const seasonCues=[/floral|rose|jasmine|green|violet|\btea\b|iris|peony|lily|lavender/,/citrus|bergamot|orange|lemon|aquatic|marine|fresh$|mint|grapefruit|lime/,/woody|wood|patchouli|spicy|vetiver|cedar|leather|\bfig\b|earthy|tobacco/,/amber|vanilla|\boud\b|sweet|cinnamon|tonka|resin|incense|balsamic|caramel|cacao/]
@@ -49,7 +52,7 @@ function seasonReasons(r,name){
 
 // Bulgarian rose is still rose. Each variant also counts toward its plain note.
 const kinFamilies=['rose','vetiver','patchouli','musk','jasmine','lavender','cedar','sandalwood','vanilla','amber','oud','bergamot','iris','leather','violet','tobacco','cardamom','lemon','grapefruit','coffee','incense'].map(n=>[n,new RegExp('\\b'+n+'\\b')])
-const noteSpellings={vetyver:'vetiver',agarwood:'oud',tonka:'tonka bean','lily of the valley':'lily-of-the-valley',orris:'iris','orris root':'iris'}
+const noteSpellings={vetyver:'vetiver',agarwood:'oud',tonka:'tonka bean','lily of the valley':'lily-of-the-valley',orris:'iris','orris root':'iris','oak moss':'oakmoss',blackcurrant:'black currant','ylang ylang':'ylang-ylang','passion fruit':'passionfruit','cashmir wood':'cashmirwood','lime (linden blossom)':'lime (linden) blossom'}
 const canonicalNote=n=>Object.hasOwn(noteSpellings,n)?noteSpellings[n]:n
 function distinctNotes(r){return [...new Set(notesOf(r).map(canonicalNote))]}
 function excludedByTaste(r,user){

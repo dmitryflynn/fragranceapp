@@ -113,250 +113,6 @@ html[data-theme] body main .seasonGrid>div{border:0;background:var(--fill)}
 html[data-theme] body main .seasonGrid>div.ideal[data-level=Best]{background:var(--selected);color:var(--selected-ink)}
 html[data-theme] body main .seasonLead{margin-top:2px;color:var(--quiet)}
 
-/* ---------- Profile ---------- */
-
-/* ---------- Touch and motion ---------- */
-@media(prefers-reduced-motion:no-preference){
- main :is(.mostWorn,.letterCard,.toolRow,.rotpick,.list.scentRow,.ownedItem .tile,.ingredient){transition:transform .28s cubic-bezier(.2,.8,.2,1)}
- main :is(.mostWorn,.letterCard,.toolRow,.rotpick,.list.scentRow,.ownedItem .tile,.ingredient):active{transform:scale(.975)}
- main :is(.accordLine .track>i,.bar>i>b,.levelBar>i){transform-origin:left;animation:fill .9s cubic-bezier(.2,.8,.2,1) both}
- @keyframes fill{from{width:0}}
-}
-html[data-theme] body main .personalpage>div>.analysis>.row:has(.link){margin:-8px 0 4px}
-/* On the smallest phones, words get the room before the padding does. */
-@media(max-width:350px){
- html[data-theme] body main :is(.notesCard,.personalpage>div>.analysis:not(.monthly)){padding-inline:12px}
- html[data-theme] body main .ingredients{gap:4px}
- html[data-theme] body main .ingredient{font-size:11.5px;letter-spacing:-.03em;padding-inline:0}
- html[data-theme] body main #rotation{padding-inline:15px}
- .wearing .row>span{gap:12px}
- }
-html[data-theme] body main .house .analysis h2{margin-top:0;font-size:20px;letter-spacing:-.03em}
-html[data-theme] body main .house .analysis>small{display:block;margin:16px 0 8px;font:450 14px DM,system-ui,sans-serif;letter-spacing:-.01em!important;color:var(--quiet)!important}
-
-/* ---------- A fragrance fills the top of its page ----------
-   The photo starts at the very top of the phone, behind the clock and the buttons, and
-   fades into the page. In dark mode its edges are dark, so the clock always reads. */
-html[data-theme] body main .detail .portrait{--rise:calc(env(safe-area-inset-top) + 70px);z-index:0;margin:calc(-1*var(--rise)) -4.945% 0}
-html[data-theme] body main .detail .portrait .art.bottle{height:calc(var(--rise) + clamp(226px,36dvh,330px));border:0;border-radius:0;background:linear-gradient(transparent 72%,var(--page)),radial-gradient(ellipse 92% 62% at 50% 56%,#fff 8%,var(--wash,#dfeaf3) 100%)}
-html[data-theme=Dark] body main .detail .portrait .art.bottle{background:linear-gradient(transparent 70%,var(--page)),radial-gradient(ellipse 72% 46% at 50% 59%,#f3f7fa 0%,var(--halo,#b5c7d7) 45%,var(--ink-wash,#22303c) 100%)}
-html[data-theme] body main .detail .portrait .art.bottle:after{display:none}
-html[data-theme] body main .detail .portrait .art.bottle img{inset:calc(var(--rise) - 6px) 14% auto;width:72%;height:calc(100% - var(--rise) - 26px)}
-html[data-theme] body main .detail .portrait .bottle.missing{height:calc(var(--rise) + 96px);background:none}
-html[data-theme] body main .detail .portrait .bottle.missing b{margin-top:var(--rise);font-size:56px;color:var(--quiet)}
-html[data-theme] body .detail .portrait .phototools{top:auto;right:4.9%;bottom:14px;display:flex;gap:8px}
-html[data-theme] body .detail .portrait .phototools button{background:color-mix(in srgb,var(--card) 74%,transparent)!important;box-shadow:none;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-html[data-theme] body .detail .portrait .phototools svg{stroke:var(--text)!important}
-html[data-theme] body main .detail .portrait>.onShelf{left:4.9%;bottom:18px;background:color-mix(in srgb,var(--card) 74%,transparent)!important;color:var(--text)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-html[data-theme] body .detail .portrait+.houseLink{position:relative;margin-top:8px}
-html[data-theme] body main .detail .ownerActions{grid-template-columns:1fr 1fr}
-.scentMeta button{min-height:44px;margin-block:-12px;padding:0 6px 0 0;border:0;background:none;color:inherit;font:inherit;font-weight:600}
-html[data-theme=Light] body main .scentMeta button{color:#8a6100}
-html[data-theme] body main .accordChart .detailHeading{margin:0 0 8px}
-html[data-theme] body main .accordChart .detailHeading h2{font-size:20px}
-.seasonGallery .seasonGrid{margin-top:12px}
-/* Five notes used to leave one alone on its own row. */
-.ingredients:has(>:nth-child(4n+1):last-child):not(:has(>:only-child)){grid-template-columns:repeat(3,minmax(0,1fr))}
-html[data-theme] body main .similarCard .rowCopy>p{text-transform:none}
-.similarCard .rowCopy>p:first-letter{text-transform:uppercase}
-
-/* ---------- Search boxes ---------- */
-html[data-theme] body main .finder{margin:4px 0 10px}
-html[data-theme] body main .finder input{margin:0;border-color:transparent!important;background:var(--card)!important;box-shadow:var(--thumb)}
-html[data-theme] body main .finder input:focus{border-color:var(--quiet)!important}
-html[data-theme] body main .house>input,html[data-theme] body main .house :is(input,select){border-color:transparent!important;background-color:var(--card)!important}
-
-/* ---------- Card titles and their buttons ---------- */
-html[data-theme] body main .analysis>.row{justify-content:space-between}
-html[data-theme] body main .analysis>.row>.link{margin-right:-4px;padding:0 4px;color:var(--quiet)!important}
-html[data-theme] body main .bell{display:grid;place-items:center;width:44px;height:44px;margin:0 auto 0 -4px;padding:0;border:0;background:none!important;color:var(--quiet)!important}
-html[data-theme] body main .bell[data-on=true]{color:var(--text)!important}
-
-/* ---------- The diary ---------- */
-html[data-theme] body main .wearItem>button{display:flex;align-items:center;gap:14px;width:100%;min-height:72px;padding:9px 0;border:0;background:none;text-align:left}
-html[data-theme] body main .wearItem .art.bottle{flex:none;width:46px;height:54px;min-height:0;aspect-ratio:auto;margin:0;border-radius:13px}
-html[data-theme=Dark] body main .wearItem .art.bottle{background:radial-gradient(ellipse at 50% 42%,#f7f9fb,#b6c6d4 90%)}
-.wearItem span{min-width:0;flex:1}
-html[data-theme] body main .wearItem strong{display:block;font-size:17px;font-weight:570;letter-spacing:-.025em;color:var(--text)}
-html[data-theme] body main .wearItem small{display:block;margin-top:2px;font:450 14px DM,system-ui,sans-serif;letter-spacing:-.01em;color:var(--quiet)!important}
-.wearItem em{display:block;margin-top:5px;font-style:normal;font-size:15px;line-height:1.35;letter-spacing:-.015em;color:var(--text);overflow-wrap:anywhere}
-.wearWhen{margin:0 0 14px}
-html[data-theme] body dialog .wearMemo{margin:0 0 18px;font:570 21px/1.28 DM,system-ui,sans-serif;letter-spacing:-.034em;color:var(--text)!important}
-.wearRemove{display:block;min-height:44px;margin:4px auto 0}
-
-/* ---------- Home's pick for today ---------- */
-html[data-theme] body main .campaign{border:0}
-html[data-theme] body main .campaign .pick{border:0;box-shadow:none}
-
-/* ---------- Profile and settings ---------- */
-html[data-theme] body main .ledger{margin:20px 2px 0;color:var(--quiet)!important;font-size:14px}
-html[data-theme] body main .settingsPage .analysis :is(.gapLink,.hapticRow,summary){min-height:54px;font-size:16px;font-weight:500;letter-spacing:-.018em}
-html[data-theme] body main .settingsPage .analysis .hapticRow{margin-top:0;padding-block:7px}
-html[data-theme] body main .settingsPage .analysis>:last-child{margin-bottom:0;padding-bottom:0}
-html[data-theme] body main .settingsPage .analysis{padding-bottom:16px}
-html[data-theme] body main .analysis>.row>.link{min-width:0;justify-content:flex-end;text-align:right}
-html[data-theme] body main .rotpick p{text-wrap:balance}
-.detail>.houseLink .brandRef:has([data-trim]:not([hidden])){max-width:170px}
-
-/* ---------- Your taste opens Profile ---------- */
-html[data-theme] body main .tasteLead{padding:20px 4px 26px}
-.tasteArt{display:flex;margin-bottom:18px}
-html[data-theme] body main .tasteArt button{width:78px;height:78px;padding:0;border:0;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--card);box-shadow:0 0 0 4px var(--page)}
-.tasteArt button+button{margin-left:-14px}
-html[data-theme] body main .tasteArt :is(.notePhoto,svg){display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;margin:0}
-html[data-theme] body main .tasteArt svg{width:40px;height:40px}
-html[data-theme] body main .tasteLead h2{margin:0;font:570 clamp(28px,8.3vw,34px)/1.12 DM,system-ui,sans-serif;letter-spacing:-.046em;text-wrap:balance;color:var(--text)}
-html[data-theme] body main .tasteLead p{margin:12px 0 0;font-size:17px;line-height:1.4;letter-spacing:-.02em;text-wrap:pretty;color:var(--quiet)!important}
-html[data-theme] body main .tasteLead .chip{margin-top:18px;min-height:46px;padding:0 20px}
-html[data-theme] body main .tasteChoices h3{margin:20px 0 0;font:500 15px DM,system-ui,sans-serif;letter-spacing:-.015em;color:var(--quiet)!important}
-html[data-theme] body main .tasteChoices details{margin-top:18px;border-top:1px solid var(--hair)}
-html[data-theme] body main .tasteChoices summary{min-height:52px}
-html[data-theme] body main .personalpage .bar strong{white-space:nowrap;text-transform:none}
-html[data-theme] body main .personalpage>.gapLink{min-height:58px;margin:12px 0;padding:0 18px;border:0!important;border-radius:24px;background:var(--card)!important;box-shadow:var(--lift)}
-
-/* ---------- The top of Discover ---------- */
-html[data-theme] body main .finder{gap:8px}
-html[data-theme] body main .finder input{flex:1;min-width:0}
-html[data-theme] body main .filterOpen{position:relative;flex:none;display:grid;place-items:center;width:52px;height:52px;padding:0;border:0;border-radius:18px;background:var(--card)!important;box-shadow:var(--thumb);color:var(--text)!important}
-html[data-theme] body main .finder .filterOpen svg{position:static}
-html[data-theme] body main .filterOpen[data-on=true]{background:var(--text)!important;color:var(--page)!important}
-.filterSheet .dayChoices[data-key=gender]{grid-template-columns:repeat(3,minmax(0,1fr))}
-html[data-theme] body dialog.filterSheet .dayChoices[data-key=season] button{min-height:84px}
-.filterSheet .pill.wide{margin-top:16px}
-.sectionHead{display:flex;align-items:center;justify-content:space-between}
-html[data-theme] body main .sectionHead h2{margin:0}
-html[data-theme] body main .sectionHead .link{color:var(--quiet)!important}
-/* The hint is longer than the box on the smallest phones. */
-.finder input::placeholder{text-overflow:ellipsis}
-.finder input:placeholder-shown{text-overflow:ellipsis}
-
-/* Saying no to a pick is a quiet line under it. */
-html[data-theme] body main .campaign .skipPick{display:block;min-height:44px;margin:4px auto -10px;padding:0 18px;border:0;background:none!important;box-shadow:none;pointer-events:auto;font:500 15px DM,system-ui,sans-serif;letter-spacing:-.015em;color:var(--quiet)!important}
-
-/* ---------- Explore on a fragrance page ---------- */
-html[data-theme] body main .shelfSpotlight{padding:18px}
-html[data-theme] body main .shelfSpotlight .row{display:flex;justify-content:space-between;width:100%}
-html[data-theme] body main .shelfSpotlight h2{margin:0;font-size:20px;letter-spacing:-.03em}
-html[data-theme] body main .shelfSpotlight .row .link{display:block;width:auto;margin:0;padding:0;border:0;color:var(--quiet)!important}
-html[data-theme] body main .shelfSpotlight .closest{border:0;margin-top:6px;padding:0}
-html[data-theme] body main .shelfSpotlight .closest h3{margin:0 0 4px}
-.storeTiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 10px}
-html[data-theme] body main .storeTiles a{display:grid;justify-items:center;align-content:center;gap:4px;min-height:112px;padding:12px 4px;border:0;border-radius:18px;background:var(--fill);color:var(--text);text-align:center;text-decoration:none;font:560 15px/1.2 DM,system-ui,sans-serif;letter-spacing:-.02em}
-html[data-theme] body main .storeTiles a svg{margin-bottom:5px}
-html[data-theme] body main .storeTiles a small{margin:0;font-size:13px;white-space:nowrap}
-html[data-theme] body main .ownedItem .tileCopy p{text-transform:none}
-.storeTiles a{transition:transform .28s cubic-bezier(.2,.8,.2,1)}.storeTiles a:active{transform:scale(.975)}
-.moreMatches:not([hidden]){border-top:1px solid var(--hair)}
-#matches>.chip.wide{margin:12px 0 10px}
-
-/* One bright button at a time. Beside "Add to shelf", a choice already made stays gray. */
-html[data-theme=Dark] body main .saveBar .chip[aria-pressed=true]{background:#ffffff24!important;color:var(--text)!important}
-
-/* ---------- Pages and trays (surface.js) ----------
-   Nothing floats. A page fills the screen on the app's own background. A tray is
-   attached to the bottom edge. */
-html[data-theme] body dialog.surface{box-sizing:border-box;width:100%;max-width:510px;border:0;overflow:hidden auto;overscroll-behavior:contain;color:var(--text)}
-html[data-theme] body dialog.surface:focus{outline:none}
-.surface .row>h2,.surface form>.row>h2{margin:0}
-html[data-theme] body dialog.page{height:100dvh!important;max-height:none!important;width:100%!important;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 5% calc(env(safe-area-inset-bottom) + 32px)!important;border-radius:0;background-color:var(--page)!important;box-shadow:none}
-html[data-theme=Light] body dialog.page{background-image:radial-gradient(ellipse 90% 36vh at 0 0,#d9ecfd,transparent)!important}
-html[data-theme=Dark] body dialog.page{background-image:radial-gradient(ellipse 90% 34vh at 0 0,#16222d,transparent)!important}
-dialog.page::backdrop{background:none;backdrop-filter:none}
-/* Stays in reach however far down the page someone is. */
-html[data-theme] body dialog .surfaceBack{position:sticky;top:0;z-index:6;display:grid;place-items:center;flex:none;width:44px;height:44px;margin:0 0 14px;padding:0;border:0!important;border-radius:50%;background:var(--card)!important;box-shadow:var(--thumb);color:var(--text)!important}
-html[data-theme] body dialog.page>.row,html[data-theme] body dialog.page>form>.row{display:block;margin:0 0 12px}
-html[data-theme] body dialog.page>.row h2,html[data-theme] body dialog.page>form>.row h2{margin:0;font:570 34px/1.08 DM,system-ui,sans-serif;letter-spacing:-.05em;text-wrap:balance}
-html[data-theme] body dialog.tray{height:fit-content;max-height:min(88dvh,780px);margin:auto auto 0;padding:30px 20px calc(max(env(safe-area-inset-bottom),10px) + 16px);border-radius:32px 32px 0 0;background:var(--card)!important;box-shadow:0 -18px 60px -20px #0006}
-.tray:before{content:'';position:absolute;top:10px;left:50%;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:var(--text);opacity:.2}
-html[data-theme] body dialog.tray>.row h2{font-size:26px;letter-spacing:-.042em;line-height:1.12}
-html[data-theme] body dialog.tray>.row{margin:0 0 14px}
-dialog.tray::backdrop{background:#05080c80;backdrop-filter:none}
-html[data-theme] body dialog .trayClose:not(:focus-visible){position:absolute;width:1px;height:1px;min-width:0;min-height:0;overflow:hidden;clip-path:inset(50%)}
-@media(prefers-reduced-motion:no-preference){
- dialog.page[open]{animation:pageIn .42s cubic-bezier(.32,.72,0,1)}
- dialog.tray[open]{animation:trayIn .42s cubic-bezier(.32,.72,0,1)}
- dialog.tray[open]::backdrop{animation:dimIn .3s}
- dialog.surface::backdrop{transition:opacity .26s}
- dialog.leaving::backdrop{opacity:0}
-}
-@keyframes pageIn{from{transform:translateX(100%)}}
-@keyframes trayIn{from{transform:translateY(100%)}}
-@keyframes dimIn{from{opacity:0}}
-/* The ones with their own layout */
-html[data-theme] body dialog.logger[open]{flex-direction:column;overflow:hidden}
-html[data-theme] body dialog.compare .pair{padding:14px 0;border-color:var(--hair)!important;background:none!important}
-html[data-theme] body dialog.compare small{font:450 14px/1.35 DM,system-ui,sans-serif;letter-spacing:-.01em;color:var(--quiet)}
-html[data-theme] body dialog.compare .insight{border:0;border-radius:24px;background:var(--card)!important;box-shadow:var(--lift)}
-html[data-theme] body dialog.joinFlow.page{padding:calc(env(safe-area-inset-top) + 4px) 0 env(safe-area-inset-bottom)!important;overflow:hidden}
-html[data-theme] body dialog.joinFlow>form>.row{display:flex}
-html[data-theme] body dialog.directory>input{margin:0 0 14px}
-html[data-theme] body dialog.lens .lensHead{grid-template-columns:72px minmax(0,1fr);gap:16px}
-html[data-theme] body dialog.lens :is(.lensArt,.lensArt .notePhoto){width:72px;height:72px;margin:0}
-html[data-theme] body dialog#viewer[open]{display:flex;flex-direction:column;border-radius:0}
-html[data-theme] body dialog#viewer .surfaceBack{align-self:flex-start;width:44px;border-radius:50%}
-html[data-theme] body dialog#viewer .art.bottle{flex:1;min-height:0;height:auto;width:100%;border-radius:28px}
-/* A memory is written the way it is read, in large type on the page. */
-html[data-theme] body dialog.memory textarea{min-height:38dvh;margin:10px 0 0;padding:0;border:0!important;border-radius:0;background:none!important;box-shadow:none;resize:none;font:570 27px/1.24 DM,system-ui,sans-serif;letter-spacing:-.04em;color:var(--text)!important;outline:none}
-html[data-theme] body dialog.memory textarea::placeholder{color:var(--quiet);opacity:.6}
-
-/* ---------- Your month ---------- */
-html[data-theme] body dialog.recap{display:none;flex-direction:column;background:#0b1016!important;color:#fff!important}
-html[data-theme] body dialog.recap[open]{display:flex}
-.recapSky{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.recapSky i{position:absolute;display:block;width:150vw;max-width:780px;aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,var(--light),transparent)}
-.recapSky i:nth-child(1){left:-62%;top:4%}
-.recapSky i:nth-child(2){right:-78%;top:16%}
-.recapSky i:nth-child(3){left:-46%;top:34%;opacity:.8}
-.recapSky:after{content:'';position:absolute;inset:0;background:linear-gradient(#0b1016 0,#0b101600 20%,#0b101600 46%,#0b1016c7 74%,#0b1016f5)}
-html[data-theme] body dialog.recap>*:not(.recapSky){position:relative;z-index:1}
-html[data-theme] body dialog.recap .surfaceBack{background:#0b10168c!important;color:#fff!important;box-shadow:none}
-html[data-theme] body dialog.recap>.row{position:absolute;top:calc(env(safe-area-inset-top) + 23px);left:80px;right:80px;margin:0;text-align:center}
-html[data-theme] body dialog.recap .row h2{font:500 17px/1.3 DM,system-ui,sans-serif;letter-spacing:-.02em;color:#ffffffc7!important}
-.recapWords{margin-top:auto}
-html[data-theme] body dialog .recapWords p{margin:0;font-size:17px;line-height:1.35;letter-spacing:-.02em;color:#ffffffc7!important}
-html[data-theme] body dialog .recapWords h3{margin:2px 0 30px;font:570 clamp(52px,17vw,76px)/.94 DM,system-ui,sans-serif;letter-spacing:-.062em;color:#fff!important}
-.recapTop{display:block;width:100%;text-align:left}
-html[data-theme] body dialog .recapTop strong{display:block;font:570 28px/1.12 DM,system-ui,sans-serif;letter-spacing:-.045em;color:#fff}
-html[data-theme] body dialog .recapTop span{display:block;margin-top:5px;font-size:15px;color:#ffffffc7}
-.recapStats{display:flex;gap:34px;margin:26px 0 18px}
-.recapStats span{font-size:15px;color:#ffffffc7}
-.recapStats b{display:block;font:570 40px/1 DM,system-ui,sans-serif;letter-spacing:-.05em;color:#fff}
-html[data-theme] body dialog .recapWords .recapAccords{font-size:15px}
-.recapAccords:first-letter{text-transform:uppercase}
-html[data-theme] body dialog.recap .pill.wide{flex:none;margin-top:26px;background:#f1f2f3!important;color:#10161c!important}
-@media(max-height:640px){html[data-theme] body dialog .recapWords h3{font-size:46px;margin-bottom:16px}.recapStats{margin:16px 0 10px}html[data-theme] body dialog.recap .pill.wide{margin-top:16px}}
-@media(prefers-reduced-motion:no-preference){
- .recapSky i{animation:drift 16s ease-in-out infinite alternate}
- .recapSky i:nth-child(2){animation-duration:21s;animation-direction:alternate-reverse}
- .recapSky i:nth-child(3){animation-duration:26s}
- .recapWords>*{animation:wordsIn .8s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(.25s + var(--i,0)*.09s)}
- .recapWords>:nth-child(2){--i:1}.recapWords>:nth-child(3){--i:3}.recapWords>:nth-child(4){--i:4}.recapWords>:nth-child(5){--i:6}.recapWords>:nth-child(6){--i:7}
-}
-@keyframes drift{from{transform:translate(-3%,-2%) scale(1)}to{transform:translate(7%,6%) scale(1.12)}}
-@keyframes wordsIn{from{opacity:0;transform:translateY(14px)}}
-
-/* ---------- Today's bottle leads Home ---------- */
-html[data-theme] body main #rotation{position:relative;overflow:hidden;padding:0;border-radius:30px}
-.wearPhoto{display:block;width:100%}
-html[data-theme] body main .wearPhoto .art.bottle{width:100%;height:clamp(250px,38dvh,340px);aspect-ratio:auto;margin:0;border:0;border-radius:0;background:linear-gradient(transparent 74%,var(--card)),radial-gradient(ellipse 96% 66% at 50% 54%,#fff 8%,var(--wash,#dfeaf3) 100%)}
-html[data-theme=Dark] body main .wearPhoto .art.bottle{background:linear-gradient(transparent 70%,var(--card)),radial-gradient(ellipse 74% 50% at 50% 58%,#f3f7fa 0%,var(--halo,#b5c7d7) 45%,var(--ink-wash,#22303c) 100%)}
-.wearPhoto .art.bottle img{object-position:center}
-.wearTop{position:absolute;z-index:2;top:12px;left:20px;right:12px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
-.wearTop>*{pointer-events:auto}.wearTop span{display:flex;gap:2px}
-html[data-theme] body main #rotation .wearTop h2{margin:0;font:570 17px/1.2 DM,system-ui,sans-serif;letter-spacing:-.03em}
-.wearBody{position:relative;padding:0 18px 10px}
-.wearName{display:block;width:100%;text-align:left}
-html[data-theme] body main .wearName h3{margin:12px 0 0;font:570 clamp(30px,9vw,36px)/1.04 DM,system-ui,sans-serif;letter-spacing:-.05em;text-wrap:balance;color:var(--text)}
-html[data-theme] body main .wearName p{margin:7px 0 0;font-size:16px;letter-spacing:-.02em;color:var(--quiet)!important}
-html[data-theme] body main #rotation .conditions{margin-top:18px}
-html[data-theme] body main #rotation .wearBody>.pill{margin-top:10px;min-height:54px;font-size:17px}
-html[data-theme] body main #rotation .wearLinks{margin-top:18px}
-html[data-theme] body main #rotation .wearLinks .chip{justify-content:center;min-height:48px;text-transform:none}
-/* The pick below it is a suggestion, so its button is quiet. */
-html[data-theme] body main .heroActions .chip{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 20px;font-size:15px}
-
-/* ---------- Profile ---------- */
-
 /* ---------- Touch and motion ---------- */
 @media(prefers-reduced-motion:no-preference){
  main :is(.mostWorn,.letterCard,.toolRow,.rotpick,.list.scentRow,.ownedItem .tile,.ingredient){transition:transform .28s cubic-bezier(.2,.8,.2,1)}
@@ -527,6 +283,11 @@ html[data-theme] body dialog .trayClose:not(:focus-visible){position:absolute;wi
 @keyframes trayIn{from{transform:translateY(100%)}}
 @keyframes dimIn{from{opacity:0}}
 /* The ones with their own layout */
+/* Save stays in reach at the bottom, and what scrolls under it fades out first. */
+.saveFoot{position:sticky;z-index:2;bottom:calc(-32px - env(safe-area-inset-bottom));margin:0 -5.6% calc(-32px - env(safe-area-inset-bottom));padding:30px 5.6% calc(20px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--page) 26px)}
+html[data-theme] body dialog .saveFoot .wide{margin:0}
+/* Waiting shapes have to show on the page and inside a card. */
+html[data-theme=Light] .skeleton{background:#e1e9f1}html[data-theme=Dark] .skeleton{background:var(--fill)}
 html[data-theme] body dialog.logger[open]{flex-direction:column;overflow:hidden}
 html[data-theme] body dialog.compare .pair{padding:14px 0;border-color:var(--hair)!important;background:none!important}
 html[data-theme] body dialog.compare small{font:450 14px/1.35 DM,system-ui,sans-serif;letter-spacing:-.01em;color:var(--quiet)}
@@ -768,7 +529,9 @@ html[data-theme] body main .tileImage .art.bottle{border:0;border-radius:26px;as
 html[data-theme] body :is(main,nav) .tileImage .art.bottle.cut{--paper:color-mix(in srgb,var(--wash,#e4e8ec) 16%,#e3e6e9);background:radial-gradient(ellipse 30% 3.2% at 50% 83.4%,#1b242e4d,transparent),radial-gradient(ellipse 78% 58% at 50% 36%,#fcfcfc,#fcfcfc00),linear-gradient(var(--paper) 60%,color-mix(in srgb,var(--paper) 88%,#8b96a1) 100%)}
 html[data-theme=Dark] body :is(main,nav) .tileImage .art.bottle.cut{--paper:color-mix(in srgb,var(--ink-wash,#1b2026) 30%,#181c21);background:radial-gradient(ellipse 32% 3.4% at 50% 83.4%,#000000a6,transparent),radial-gradient(ellipse 72% 52% at 50% 44%,color-mix(in srgb,var(--halo,#9aa5b0) 14%,#7d868f59),transparent),linear-gradient(var(--paper) 50%,#111519 100%)}
 html[data-theme] body :is(main,nav) .tileImage .art.bottle.cut img{opacity:0}
-html[data-theme] body :is(main,nav) .tileImage .art.bottle canvas{display:block;position:absolute;left:15%;top:20%;width:70%;height:63%;object-fit:contain;object-position:50% 100%;-webkit-box-reflect:below 0 linear-gradient(transparent 80%,#00000038)}
+html[data-theme] body :is(main,nav) .tileImage .art.bottle canvas{display:block;position:absolute;left:15%;top:20%;width:70%;height:63%;object-fit:contain;object-position:50% 100%}
+html[data-theme] body :is(main,nav) .tileImage .art.bottle canvas.mirror{top:83%;height:12.6%;object-position:50% 0}
+dialog .mirror{display:none!important}
 html[data-theme=Dark] body :is(main,nav) .tileImage.onFloor .cardMark img{filter:url(#clearPaper) brightness(0) invert(1);mix-blend-mode:normal}
 html[data-theme=Dark] body :is(main,nav) .tileImage.onFloor .cardMark .markFallback{color:#fff!important}
 html[data-theme=Dark] body main .onFloor~.wishAction,html[data-theme=Dark] body main .card.onFloor>.wishAction{color:#fff!important}
@@ -854,6 +617,7 @@ html[data-theme] body nav .quick .quickWear span{display:block;width:100%;min-wi
 html[data-theme] body nav .quickWear .tileImage{position:relative;width:100%;margin:0 0 7px;border-radius:20px;overflow:hidden}
 html[data-theme] body nav .quickWear .art.bottle{width:100%;height:auto;min-height:0;aspect-ratio:1/1.16;overflow:hidden;border:0;margin:0;border-radius:20px}
 .quickActs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 8px;margin-top:20px}
+.quickActs.of5{grid-template-columns:repeat(6,minmax(0,1fr))}.quickActs.of5 button{grid-column:span 2}.quickActs.of5 button:nth-child(4){grid-column:2/span 2}
 .quickActs.of4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .quickActs i{display:grid;place-items:center;width:60px;height:60px;margin:0 auto 8px;border-radius:50%;background:var(--well);color:var(--text)}
 html[data-theme] body nav .quickActs span{display:block;font:500 14px/1.25 DM,system-ui,sans-serif;letter-spacing:-.02em;color:var(--text);white-space:nowrap}

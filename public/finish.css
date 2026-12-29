@@ -646,7 +646,7 @@ html[data-theme=Dark] .logGrid button[aria-pressed=true]:before{box-shadow:inset
 .logGrid button:active .art.bottle{opacity:.75}
 .logGrid .muted{grid-column:1/-1}
 .logger>.chip.wide{flex:none;margin-top:14px}
-@media(max-height:640px){html body .logger h2{font-size:20px}.logger .profileTabs,.logger .logSearch{margin-bottom:8px}.logger .profileTabs button,html body .logger .logSearch{min-height:40px;height:40px}.logger>.chip.wide{margin-top:8px}}
+@media(max-height:640px){html body .logger h2{font-size:20px}.logger .profileTabs,.logger .logSearch{margin-bottom:8px}.logger .profileTabs button,html body .logger .logSearch{min-height:44px;height:44px}.logger>.chip.wide{margin-top:8px}}
 .anotherPick{display:inline-flex;align-items:center;gap:6px}
 .wearAsk{margin-top:18px}
 html body .wearAsk>p{margin:0;font-weight:570}

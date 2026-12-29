@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto'
 import {readAccounts,match,plausible,issue,verify,claimed,clear,LIFE} from './session.mjs'
 import {revocations} from './revocation.mjs'
 import {invites,guest} from './invites.mjs'
-import {appPolicy} from './policy.mjs'
+import {appPolicy,permissions} from './policy.mjs'
 import {wordmark,installHead,installStyle,installBody,installScript} from './install.mjs'
 import {pushKeys,allowedTick,sendDue} from './push.mjs'
 import {advisor,bodyLimit} from './ai.mjs'
@@ -13,7 +13,7 @@ import {calendar,forgetCalendar} from './calendar.mjs'
 // both say they are a Mac. The page has a way in, so nobody is ever stuck. See SITE.md.
 const onPhone=req=>req.headers.get('sec-ch-ua-mobile')==='?1'||/iPhone|iPod|Windows Phone|IEMobile|BlackBerry|Opera Mini|Android(?=.*Mobile)/i.test(req.headers.get('user-agent')||'')
 const open=new Set(['/app.webmanifest','/icon.png','/icon.svg','/sea-day.webp','/sea-dusk.webp','/dm.woff2'])
-const security={'X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'strict-origin-when-cross-origin','Cross-Origin-Opener-Policy':'same-origin','Permissions-Policy':'camera=(), microphone=(), payment=(), usb=(), geolocation=(self)'}
+const security={'X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'strict-origin-when-cross-origin','Cross-Origin-Opener-Policy':'same-origin','Permissions-Policy':permissions}
 const plain=(status,extra={})=>new Response(null,{status,headers:{'Cache-Control':'no-store',...extra}})
 const text=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const style=`:root{color-scheme:light dark}body{font:16px/1.5 -apple-system,system-ui,sans-serif;max-width:380px;margin:18vh auto 0;padding:0 20px}h1{letter-spacing:.12em;font-size:26px}input,button{font:inherit;width:100%;box-sizing:border-box;padding:14px;margin:8px 0}button{cursor:pointer;background:#11181f;color:#fff;font-weight:650;border:0;border-radius:40px}input{border-radius:16px;border:1px solid #899aaa;background:transparent;color:inherit}a{color:inherit}h1{margin-bottom:40px}@media(prefers-color-scheme:dark){button{background:#f1f2f3;color:#10161c}}

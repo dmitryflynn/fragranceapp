@@ -312,7 +312,9 @@ async function wearMoment(id,added=false){
   const cut=await filmPhoto(id)
   if(!d.isConnected)return cut?.close()
   image=cut
-  const canvas=d.querySelector('canvas'),draw=film(canvas,image),start=performance.now()
+  const canvas=d.querySelector('canvas'),text=d.querySelector('.momentText').offsetTop/d.clientHeight,
+   // A long name on a small phone reaches higher, so the bottle stands above it.
+   ground=Math.max(.3,Math.min(.605,text-.035)),draw=film(canvas,image,{ground,most:Math.min(.45,ground-.115)}),start=performance.now()
   canvas.film=draw;d.classList.add('lit');sound?.play()
   const step=now=>{const t=(now-start)/1000;draw(t);if(t<9&&d.isConnected&&!canvas.held)frame=requestAnimationFrame(step)}
   still?draw(30):step(start)

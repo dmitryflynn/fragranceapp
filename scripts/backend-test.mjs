@@ -230,6 +230,7 @@ assert.equal((await visit('/api/vault',{headers:{cookie:'__Host-kolone='+swapped
 const changed=createApp({worker,bucket,secret,accounts:'ann:'+hashCode('ann',newCode())})
 assert.equal((await visit('/api/vault',{headers:{cookie}},changed)).status,401,'new code ends old sessions')
 assert.match((await visit('/',{headers:{cookie}})).headers.get('content-security-policy'),/connect-src 'self'/)
+assert.match((await visit('/',{headers:{cookie}})).headers.get('permissions-policy'),/camera=\(self\), microphone=\(\)/)
 // Signing out ends the session itself, along with renewed copies of it.
 const enter=async()=>(await login(code)).headers.get('set-cookie').split(';')[0]
 const reach=async(c,path='/api/vault',target=app)=>(await visit(path,{headers:{cookie:c}},target)).status
