@@ -184,7 +184,7 @@ html body .addOne[aria-pressed=true]{background:#12191e;color:#fff!important;bor
 html[data-theme=Dark] body .addOne[aria-pressed=true]{background:var(--selected);color:var(--selected-ink)!important}
 .addOne:disabled{opacity:.5}
 .addOwn{display:block;min-height:44px;margin:2px auto 6px}
-.diarySearch,html body .logger .logDate{width:100%;box-sizing:border-box;font-size:16px;margin:4px 0 12px}
+.diarySearch,html body .logger .logDate{width:100%;min-height:48px;box-sizing:border-box;font-size:16px;margin:4px 0 12px}
 .logger .logDate[hidden]{display:none}
 .detail .saveBar .chip{flex:none;min-height:50px;padding-inline:16px}
 .collection .discoverTitle .chip{display:inline-flex;align-items:center;gap:6px;min-height:44px}
