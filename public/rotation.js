@@ -44,9 +44,9 @@ function rotationCard(){
 }
 // The bottle of the day fills the top of the card. The name under it says the same thing
 // to a screen reader, so the photo is skipped there.
-const wearPhoto=id=>`<button class=wearPhoto tabindex=-1 aria-hidden=true onclick="openItem('${id}')">${bottleImage(id,map[id])}</button>`
+const wearPhoto=id=>`<button class=wearPhoto tabindex=-1 aria-hidden=true onclick="openItem('${id}')">${bottleImage(id,map[id]).replace("/384?","/768?")}</button>`
 // The card is missing until the first bottle is on the shelf, so there may be nothing to replace.
-function updateRotation(){ const card=$('#rotation');if(card)card.outerHTML=rotationCard() }
+function updateRotation(){ const card=$('#rotation');if(card){card.outerHTML=rotationCard();setAir();wakeSea(true)} }
 // ---------- How much is left ----------
 // `left` is what someone last typed, and `asOf` is the day they typed it. Wears after
 // that lower the level. Nothing is written when a wear is logged, removed or backdated,

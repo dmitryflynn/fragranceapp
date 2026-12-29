@@ -11,7 +11,7 @@ const run=code=>vm.runInContext(code,ctx)
 run(src('data/featured.json')+'.forEach(register)')
 run('picksFailed=true') // Most checks below look at Home with its built-in scents.
 assert.match(run('home()'),/View fragrance/)
-assert.match(run('profile()'),/class=tasteLead/)
+assert.match(run('profile()'),/class="?tasteLead/)
 run("state.Shelf=['472'];state.inventory[472]={size:100,left:40,cost:125};detail='472'")
 assert.match(run('details()'),/>100<small>wears left/)
 assert.match(run('home()'),/What to wear/)
@@ -86,7 +86,7 @@ assert.equal(memory.get('kolone.test.revision'),'newer')
 assert.equal(memory.get('kolone.test.dirty'),'0')
 run("state.Shelf.push('98765432')")
 assert.match(run('home()'),/What to wear/)
-assert.match(run('profile()'),/class=tasteLead/)
+assert.match(run('profile()'),/class="?tasteLead/)
 console.log('Previous-save fallback, restore and incomplete shelves passed')
 
 const other=JSON.stringify({...run('state'),name:'More recent edits'})
@@ -829,3 +829,35 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
 for(const file of fs.readdirSync('public').filter(f=>f.endsWith('.js')&&!['surface.js','moment.js','premium.js'].includes(f)))
  assert(!fs.readFileSync('public/'+file,'utf8').includes('showModal('),file+' opens a dialog without present()')
 console.log('Every pop-up is a page or a tray')
+{
+ // The water under the leading bottle. See public/sea.js.
+ const at=(hour,{code,hand,plan,occasion,wind,plain}={})=>{ctx.__o={code,hand,plan,occasion,wind};return JSON.parse(run(`(()=>{const o=__o,old=[planAhead,weatherNow,state.context];planAhead=()=>o.plan||null;weatherNow=o.code===undefined?null:{day:localDay(),kind:'Any',high:60,sky:Array(24).fill(o.code),wind:Array(24).fill(o.wind||0),sun:[420,1020]};state.context={date:localDay(),...(o.hand?{weather:o.hand}:{}),...(o.occasion?{occasion:o.occasion}:{})};try{return JSON.stringify(seaScene(new Date(2026,11,28,${hour}),${!!plain}))}finally{[planAhead,weatherNow,state.context]=old}})()`))}
+ const kind=(...x)=>at(...x).kind
+ assert.deepEqual([kind(11),kind(17),kind(21),kind(3),kind(6)],['day','dusk','night','night','dawn'],'the hour alone')
+ assert.deepEqual([0,1,2,3,45,48,53,61,67,71,77,80,82,85,95,99].map(code=>kind(12,{code})),['clear','clear','clouds','overcast','fog','fog','rain','rain','rain','snow','snow','rain','rain','snow','storm','storm'])
+ // An open sky shows the hour. Snow at midnight is still snow, only darker.
+ assert.equal(kind(23,{code:0}),'night');assert.deepEqual([at(23,{code:73}).kind,at(23,{code:73}).night],['snow',true]);assert.equal(at(12,{code:0}).night,false)
+ assert.equal(at(12,{code:0,wind:30}).wind,true);assert.equal(kind(12,{code:73,hand:'Warm'}),'clear','a choice by hand wins')
+ // The picture is of the plan, at the plan's hour, under that hour's weather.
+ const dinner={kind:'Evening',what:'dinner',at:19.5*60,end:21*60}
+ assert.deepEqual([at(15,{code:0,plan:dinner}).kind,at(15,{code:0,plan:dinner}).extras],['night',['city','candles']]);assert.equal(kind(15,{code:61,plan:dinner}),'rain')
+ assert.deepEqual(at(15,{code:0,plan:dinner,plain:true}),{kind:'clear',phase:'day',extras:[],wind:false,night:false},'Discover and Profile only get the sky')
+ assert.deepEqual(at(12,{plan:{kind:'Formal',what:'',at:780,end:840}}).extras,[],'nothing festive behind a funeral')
+ assert.deepEqual([at(12,{occasion:'Evening'}).kind,at(12,{occasion:'Work'}).extras],['night',['city']])
+ // Every word the calendar can say has a scene, and every scene has its picture.
+ const words=/\^\(([^)]+)\)\$/.exec(fs.readFileSync('vercel/calendar.mjs','utf8').match(/planWord=(.+)/)[1])[1].split('|')
+ for(const w of words)assert(run(`planScenes[${JSON.stringify(w)}]?.length`)>0,w)
+ const pictures=['day','rain','dusk','clear','clouds','overcast','fog','storm','snow','dawn','night','city','citynight','stadium','peaks','island','sails','candle','petals','lantern']
+ for(const name of pictures)assert(fs.existsSync(`public/sea-${name}.webp`),name)
+ assert(pictures.reduce((n,x)=>n+fs.statSync(`public/sea-${x}.webp`).size,0)<800000)
+ for(const name of ['day','rain','dusk'])assert(src('sw.js').includes(`/sea-${name}.webp`))
+ // A 10 by 10 photo with a bottle in columns 3 to 6 and rows 2 to 7, and one stray speck.
+ const px=new Uint8ClampedArray(400);for(let y=2;y<8;y++)for(let x=3;x<7;x++)px[(y*10+x)*4+3]=255
+ px[(9*10+9)*4+3]=255;ctx.__px=px
+ assert.deepEqual(JSON.parse(run('JSON.stringify(bottleBounds(__px,10,10))')),{top:.2,bottom:.8,left:.3,right:.7})
+ // The edge of a cut is smoothed and pulled in. The middle is untouched.
+ const block=new Uint8ClampedArray(1600);for(let y=5;y<15;y++)for(let x=5;x<15;x++)block[(y*20+x)*4+3]=255
+ ctx.__block=block;run('smoothEdge(__block,20,20)');assert.deepEqual([block[(10*20+10)*4+3],block[(2*20+2)*4+3]],[255,0]);assert(block[(5*20+5)*4+3]<60,'corner softened')
+ ctx.__px=new Uint8ClampedArray(400);assert.equal(run('bottleBounds(__px,10,10)'),null)
+ console.log('Sky by weather, hour and plan, and where a bottle meets the water, passed')
+}

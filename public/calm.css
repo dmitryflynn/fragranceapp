@@ -717,3 +717,61 @@ html.keyboard[data-theme] body dialog.chat{padding-bottom:calc(var(--keys,0px) +
 /* Brand pages. Follow keeps its distance from the logo, with or without bottles. */
 .househead h1+.pill{margin-top:22px}
 .houseBottles.waiting{height:127px}
+
+/* ---------- The bottle on the water ---------- */
+/* public/sea.js draws it. The photo stays in place underneath, unseen, so its size decides
+   where everything goes. */
+html[data-theme] body main .wearPhoto .art.bottle{height:clamp(262px,39dvh,350px)}
+html[data-theme] body main .wearPhoto .art.bottle img{inset:28px 8% auto;width:84%;height:calc(100% - 28px - 19%)}
+html[data-theme] body main .detail .portrait .art.bottle{height:calc(var(--rise) + clamp(290px,44dvh,390px))}
+html[data-theme] body main .detail .portrait .art.bottle img{height:calc(100% - var(--rise) - 19%)}
+.seaWater,.seaBottle{position:absolute;pointer-events:none}
+.seaWater{inset:0;width:100%;height:100%;-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
+.seaBottle{will-change:transform}
+html[data-theme] body main .art.bottle.sea{background:var(--card)}
+html[data-theme] body main .portrait .art.bottle.sea{background:none}
+html body main .art.bottle.sea img{opacity:0}
+html[data-theme=Dark] .seaBottle{filter:brightness(.92)}
+/* Words over a night or storm sky. They sit on the picture, so the theme doesn't decide. */
+.wearTop :is(h2,button),.leadLabel{transition:color .5s}
+html[data-theme] body main [data-night=true] :is(.wearTop h2,.leadLabel){color:#fff!important;text-shadow:0 1px 14px #0009}
+html[data-theme] body main [data-night=true] :is(.wearTop .bell,.wishAction){color:#fff!important}
+
+/* The page takes a little color from today's sky. */
+html{--air:#d9ecfd}
+html[data-sky=clear]{--air:#c6e2fd}html[data-sky=dawn]{--air:#fbe3d2}html[data-sky=dusk]{--air:#ecd9e2}
+html[data-sky=night]{--air:#ced8ea}html:is([data-sky=rain],[data-sky=storm],[data-sky=overcast],[data-sky=fog]){--air:#dbe3ea}html[data-sky=snow]{--air:#dfebf6}
+html[data-theme=Dark]{--air:#16222d}
+html[data-theme=Dark][data-sky=dawn]{--air:#2b221f}html[data-theme=Dark][data-sky=dusk]{--air:#2a1f2b}
+html[data-theme=Dark]:is([data-sky=rain],[data-sky=storm],[data-sky=overcast],[data-sky=fog]){--air:#1b2126}html[data-theme=Dark][data-sky=night]{--air:#141e33}
+html[data-theme] body{background-image:linear-gradient(var(--air),transparent min(38vh,330px))}
+
+/* ---------- Bottles on Discover and the shelf ---------- */
+/* Cut out of their photos and trimmed, so they all stand on one line, on a polished floor.
+   A photo that can't be cut out keeps its studio light. */
+html[data-theme] body main .tileImage .art.bottle{border:0;border-radius:26px;aspect-ratio:1/1.16;overflow:hidden}
+html[data-theme=Light] body main .tileImage .art.bottle.cut{background:linear-gradient(transparent 76%,#ffffffb8 100%),radial-gradient(ellipse 80% 58% at 50% 46%,#fff,transparent),linear-gradient(var(--wash,#e6eef5),color-mix(in srgb,var(--wash,#e6eef5) 62%,#fff) 78%,color-mix(in srgb,var(--halo,#cfdce7) 52%,#fff) 78.4%,#fff)}
+html[data-theme=Dark] body main .tileImage .art.bottle.cut{background:radial-gradient(ellipse 78% 50% at 50% 48%,color-mix(in srgb,var(--halo,#9fb2c4) 34%,transparent),transparent),linear-gradient(var(--ink-wash,#1b242d),color-mix(in srgb,var(--ink-wash,#1b242d) 70%,#000) 78%,color-mix(in srgb,var(--ink-wash,#1b242d) 88%,#fff) 78.4%,#0d1217)}
+html[data-theme] body main .tileImage .art.bottle.cut img{opacity:0}
+html[data-theme] body main .tileImage .art.bottle canvas{display:block;position:absolute;left:15%;top:20%;width:70%;height:63%;object-fit:contain;object-position:50% 100%;-webkit-box-reflect:below 0 linear-gradient(transparent 72%,#0000004d)}
+html[data-theme=Dark] body main .tileImage:has(.cut) .cardMark img{filter:url(#clearPaper) brightness(0) invert(1);mix-blend-mode:normal}
+html[data-theme=Dark] body main .tileImage:has(.cut) .cardMark .markFallback{color:#fff!important}
+html[data-theme=Dark] body main .tileImage:has(.cut)~.wishAction,html[data-theme=Dark] body main .card:has(.cut)>.wishAction{color:#fff!important}
+html[data-theme] body main .tileCopy{padding:12px 4px 0}
+html[data-theme] body main .grid.bottles{gap:26px 14px}
+
+/* The first pick on Discover, and the bottle above someone's taste. */
+html[data-theme] body main .leadPick,html[data-theme] body main .tasteLead.onWater{position:relative;overflow:hidden;padding:0 0 20px;margin:0 0 18px;border:0;border-radius:32px;background:var(--card);box-shadow:var(--lift)}
+html[data-theme] body main .leadPick>.wishAction{position:absolute;z-index:3;top:10px;right:10px;width:46px;height:46px;background:none;border:0;box-shadow:none}
+html[data-theme] body main .leadName{position:relative;display:block;width:100%;padding:2px 20px 0;text-align:left}
+html[data-theme] body main .leadName .fragrance-name{display:block;margin:10px 0 0;font:570 clamp(25px,7.2vw,30px)/1.12 DM,system-ui,sans-serif;letter-spacing:-.045em;text-wrap:balance}
+html[data-theme] body main .leadName p{margin:8px 0 0;font-size:15px;color:var(--quiet)}
+html[data-theme] body main .tasteLead.onWater{margin-top:14px;padding-bottom:22px}
+html[data-theme] body main .tasteLead.onWater>:is(h2,p,.chip,.tasteArt){position:relative;margin-left:20px;margin-right:20px}
+html[data-theme] body main .tasteLead.onWater .tasteArt{margin-top:-46px;margin-bottom:14px;z-index:2}
+html[data-theme] body main .tasteLead.onWater .tasteArt button{width:64px;height:64px;box-shadow:0 0 0 4px var(--card)}
+html[data-theme] body main .tasteLead.onWater .chip{background:var(--fill)!important;box-shadow:none}
+html[data-theme] body main .leadLabel{position:absolute;z-index:2;top:20px;left:20px;margin:0;font:570 15px/1.2 DM,system-ui,sans-serif;letter-spacing:-.02em}
+/* A fragrance page runs up behind the logo, so the logo follows its sky as well. */
+html[data-theme=Light]:has(.portrait[data-night=true]) body>header :is(button,.logo){color:#fff!important}
+html[data-theme=Light]:has(.portrait[data-night=true]) body>header .circle{background:#ffffff24!important}

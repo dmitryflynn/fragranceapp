@@ -131,13 +131,19 @@ function bestHouse(){
  const best=[...houses].filter(([,[n]])=>n>=2).map(([name,[n,sum]])=>[name,sum/n]).sort((a,b)=>b[1]-a[1])[0]
  return best&&best[1]>=3.5?best[0]:''
 }
+// The bottle that stands for them: worn most, then rated highest, then newest.
+function signatureBottle(){
+ const mine=state.Shelf.filter(id=>map[id]),counts=new Map(ranking(state.wears.map(x=>x.id)))
+ return mine.reduce((best,id)=>{const points=(counts.get(id)||0)*10+(state['rating'+id]||0);return points>best.points?{id,points,worn:counts.get(id)||0}:best},{id:'',points:-1}) 
+}
 function tasteLead(){
  const left=ratingsLeft(),{love,skip}=left?{love:[],skip:[]}:tasteWords(),house=left?'':bestHouse()
  const names=list=>listed(list.map(x=>x.name)),chosen=state.prefs.slice(0,3)
  const say=love.length?'You go for '+names(love)+'.':left?(chosen.length?'You like '+listed(chosen)+'.':'Your taste starts here.'):'You keep an open mind.'
  const more=left?`Rate ${left} ${left===1?'scent':'scents'} you know and this page fills in.`:[skip.length?'You usually skip '+names(skip)+'.':'',house?tidyName(house)+' is your best house.':''].filter(Boolean).join(' ')
  const art=love.length?love:chosen.map(name=>({name,accord:true}))
- return `<section class=tasteLead aria-label="Your taste">${art.length?`<div class=tasteArt>${art.map(x=>`<button type=button data-word="${esc(x.name)}" aria-label="${esc(x.name)}" onclick="${x.accord?'followNote(this.dataset.word,true)':'browseIngredient(this.dataset.word)'}">${x.accord?familyArt(x.name):noteArt(x.name,44)}</button>`).join('')}</div>`:''}
+ const lead=signatureBottle()
+ return `<section class="tasteLead${lead.id?' onWater':''}" aria-label="Your taste">${lead.id?wearPhoto(lead.id)+(lead.worn>1?'<h3 class=leadLabel>Most worn</h3>':''):''}${art.length?`<div class=tasteArt>${art.map(x=>`<button type=button data-word="${esc(x.name)}" aria-label="${esc(x.name)}" onclick="${x.accord?'followNote(this.dataset.word,true)':'browseIngredient(this.dataset.word)'}">${x.accord?familyArt(x.name):noteArt(x.name,44)}</button>`).join('')}</div>`:''}
  <h2>${esc(say)}</h2>${more?`<p>${esc(more)}</p>`:''}<button type=button class=chip onclick="rateKnown()">Rate scents you know</button></section>`
 }
 

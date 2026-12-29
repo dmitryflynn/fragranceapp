@@ -8,7 +8,7 @@
 4. **Big numbers, small units.** Use `bigNumber`, with the unit in `<small>`.
 5. **Color means something.** It belongs to photos and accord bars (`accordShade` in `public/detail.js`). Buttons are never blue. The main one is near black in light mode and soft white in dark (`--selected`). A choice already made, like Sample ✓, stays gray beside it.
 6. **Quiet buttons** (`chip`) are white on the page and gray inside a card, so they always show.
-7. **Motion is small.** Bars fill once. Cards give slightly under a finger. All of it stops when the phone asks for less motion.
+7. **Motion is small.** Bars fill once. A new pick settles onto the water once. Cards give slightly under a finger. All of it stops when the phone asks for less motion.
 8. **The background runs to the very top of the phone**, behind the clock. iPhone decides this when the icon is added, from a tag set in `public/index.html` and `vercel/install.mjs`. Anything pinned to the top needs `env(safe-area-inset-top)`.
 9. **Premium stays quiet** until it is opened. See `PREMIUM.md`.
 10. **Someone's own words are never small.** A memory sits on the page in large type, with no box.
@@ -22,3 +22,7 @@
 
 To add a new kind of card, add its class to the first list in `calm.css`.
 18. **One color per bottle.** The glow behind a bottle comes from its own photo and is the same on every screen. Opening it never changes the color.
+19. **One sea.** The bottle that leads Home or a fragrance page stands on the same still water as the ad and kolone.app, and so does the sign-in page. `public/sea.js` draws it. The sky means something: it is the real weather at that hour (clear, clouds, overcast, fog, rain, storm or snow), and an open sky turns to dawn, dusk or night. Only one bottle per page stands on it.
+   Skies start from photographs: overcast, rain, storm, snow and dusk are photographed skies, and the clouds at sunrise, by day and at night are cut from a photograph. Never computer-made clouds. Snow and rain fall in layers, sharp in the middle and out of focus up close, some in front of the bottle. Things on the horizon are out of focus too.
+20. **The scene is the plan.** When the calendar or a choice by hand says where someone is going, the water shows it, at the hour of the plan and in that hour's weather. `planScenes` in `public/sea.js` decides, `public/sea-scenes.js` draws. Dinner has candles, a date adds petals, a party has fireworks, a concert, show or film has stage lights, a wedding has petals, a prom or graduation has lanterns, work and school have the skyline, a game has the stadium, a workout has mountains, a trip has islands, and brunch, lunch, coffee and friends have sails. A plan KOLONE keeps nameless, like a funeral, changes nothing. Discover and Profile only show the sky.
+21. **Bottles stand on one line.** On Discover and the shelf each bottle is cut out, trimmed and set on the same polished floor. A photo that can't be cut out keeps the studio light.

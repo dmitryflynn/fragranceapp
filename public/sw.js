@@ -1,7 +1,7 @@
 self.addEventListener("install",e=>e.waitUntil(self.skipWaiting()))
 const version='kolone-__BUILD__'
 const offlineName='kolone.catalog.v1',indexPath='/data/index.json'
-const shell=['/app.js','/frequency.js','/model.js','/stock.js','/vault.js','/intelligence.js','/experience.js','/search.js','/houses.js','/dock.js','/gsap.min.js','/photos.js','/cutout.js','/identity.js','/note-images.js','/ingredients.js','/collector.js','/brand-marks.js','/marks.js','/studio.js','/rotation.js','/surface.js','/tools.js','/habits.js','/weather.js','/calendar.js','/gaps.js','/recap.js','/friends.js','/discover.js','/moment.js','/log.js','/premium.js','/advisor.js','/memories.js','/install.js','/detail.js','/dm.woff2','/news.woff2','/mobile.css','/brand.css','/collector.css','/studio.css','/detail.css','/finish.css','/premium.css','/calm.css','/icon.svg','/icon.png','/app.webmanifest']
+const shell=['/app.js','/frequency.js','/model.js','/stock.js','/vault.js','/intelligence.js','/experience.js','/search.js','/houses.js','/dock.js','/gsap.min.js','/photos.js','/cutout.js','/identity.js','/note-images.js','/ingredients.js','/collector.js','/brand-marks.js','/marks.js','/studio.js','/rotation.js','/surface.js','/sea.js','/sea-scenes.js','/sea-day.webp','/sea-rain.webp','/sea-dusk.webp','/tools.js','/habits.js','/weather.js','/calendar.js','/gaps.js','/recap.js','/friends.js','/discover.js','/moment.js','/log.js','/premium.js','/advisor.js','/memories.js','/install.js','/detail.js','/dm.woff2','/news.woff2','/mobile.css','/brand.css','/collector.css','/studio.css','/detail.css','/finish.css','/premium.css','/calm.css','/icon.svg','/icon.png','/app.webmanifest']
 self.oninstall=e=>e.waitUntil(caches.open(version).then(c=>c.addAll(shell)))
 self.onactivate=e=>e.waitUntil((async()=>{
  const offline=await caches.open(offlineName)
@@ -37,12 +37,12 @@ self.onfetch=e=>{
  const url=new URL(e.request.url)
  if(url.origin!==location.origin||e.request.method!=='GET')return
  const path=url.pathname
- if(!shell.includes(path)&&!/^\/(data|marks|botanicals)\//.test(path))return
+ if(!shell.includes(path)&&!/^\/((data|marks|botanicals)\/|sea-)/.test(path))return
  e.respondWith((async()=>{
  const cache=await caches.open(path===indexPath?offlineName:version)
  const hit=await cache.match(path)
  // Revalidate scripts and styles together with the authenticated document.
- if(hit&&shell.includes(path)&&!/[.](js|css)$/.test(path))return hit
+ if(hit&&(shell.includes(path)||path.startsWith('/sea-'))&&!/[.](js|css)$/.test(path))return hit
  if(path===indexPath&&e.request.cache==='reload')return fetch(e.request)
  try{
  const r=await fetch(e.request)

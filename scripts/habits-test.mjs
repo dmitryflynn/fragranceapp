@@ -98,6 +98,11 @@ const phone=device('ann-phone'),save=(s=phone.sub,x={})=>({action:'save',setting
  const sky=weather({limit:4,now:()=>clock,get:async u=>{calls.push(u);return Response.json({daily:{temperature_2m_max:[90],precipitation_probability_max:[80]}})}}),go=place=>sky('ann',JSON.stringify({place}))
  assert.deepEqual(await (await go([47.6789,-122.2123])).json(),{high:90,kind:'Rain'});await go([47.71,-122.19])
  assert.equal(calls.length,1,'one rough area, one lookup');assert.match(calls[0],/latitude=47.7&longitude=-122.2&/)
+ assert.match(calls[0],/hourly=weather_code,wind_speed_10m/)
+ // The sky hour by hour, and when the sun is up. Anything odd is left out, never guessed.
+ const hours=Array.from({length:24},(_,h)=>h),full=daily=>async()=>Response.json({daily:{temperature_2m_max:[50],precipitation_probability_max:[10],...daily},hourly:{weather_code:hours,wind_speed_10m:hours.map(h=>h+.4)}})
+ assert.deepEqual(await forecast([1,2],full({sunrise:['2026-12-28T07:55'],sunset:['2026-12-28T16:24']})),{high:50,kind:'Cool',sky:hours,wind:hours,sun:[475,984]})
+ assert.equal((await forecast([1,2],full({sunrise:[null],sunset:[null]}))).sun,undefined)
  clock=3700000;await go([47.7,-122.2]);assert.equal(calls.length,2)
  for(let i=0;i<3;i++)await go([1,2]);assert.equal((await go([1,2])).status,429)
  assert.equal((await weather({get:async()=>{throw Error()}})('x','{"place":[1,2]}')).status,503)

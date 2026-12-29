@@ -129,6 +129,8 @@ const visit=(path,o={},target=app)=>target(new Request(O+path,{redirect:'manual'
 assert.equal((await visit('/')).headers.get('location'),'/login')
 for(const path of ['/app.js','/data/index.json','/data/0.json','/api/vault','/bottle/9828/128'])assert.equal((await visit(path,forged)).status,401)
 assert.equal((await visit('/app.webmanifest')).status,200)
+// What the sign-in page shows is open to anyone. It is our own render and a free font.
+for(const path of ['/sea-day.webp','/sea-dusk.webp','/dm.woff2'])assert.equal((await visit(path)).status,200)
 for(const path of ['/login','/signup']){
  // The sign-in pages carry the Home Screen steps, and their policy allows exactly that script.
  const r=await visit(path),html=await r.text(),policy=r.headers.get('content-security-policy'),script=html.match(/<script>([\s\S]*)<\/script>/)[1]
