@@ -167,11 +167,13 @@ console.log('Self-exclusion, fit parity, contrasting ratings, avoided notes and 
 // check for a newer copy first.
 {
  const asked=[],rows=new Map([['/data/5.json','saved'],['/app.js','old'],['/data/index.json','old']]),self={addEventListener(){}}
- vm.runInNewContext(src('sw.js'),{self,URL,Response,location:{origin:'https://k.app'},caches:{open:async()=>({match:async p=>rows.get(p),put:async()=>{}})},fetch:async r=>{asked.push(r.url);return {status:200,ok:false}}})
+ vm.runInNewContext(src('sw.js'),{self,URL,Response,location:{origin:'https://k.app'},caches:{open:async()=>({match:async p=>rows.get(p),put:async()=>{}})},fetch:async(r,o)=>{asked.push({url:r.url,...o});return {status:200,ok:false}}})
  const get=path=>new Promise(done=>self.onfetch({request:{url:'https://k.app'+path,method:'GET'},respondWith:done}))
  assert.equal(await get('/data/5.json'),'saved');assert.equal(asked.length,0)
  for(const path of ['/app.js','/data/index.json','/data/6.json'])await get(path)
  assert.equal(asked.length,3)
+ // A copy the browser kept from the last release must be checked before this one stores it.
+ assert.equal(asked.find(x=>x.url.endsWith('/data/6.json')).cache,'no-cache')
 }
 // Drawing the water never asks the page for sizes or goes through a style that has to look
 // inside everything. Both made the whole app wait, on every frame or for every photo.
@@ -383,6 +385,32 @@ await run('syncVault()')
 assert.equal(run("local.get('cloud')"),'off')
 assert(!run("local.get('revision')"))
 console.log('Shelf exclusions, incomplete feedback, stale daily response and backup deletion passed')
+{
+ // A phone that misses the answer to a save must know its own copy. Someone in the middle of
+ // something is asked later, and backup carries on.
+ const kept=run('JSON.stringify(state)'),realDocument=ctx.document
+ let saved=null,rev=0,busy=false,lose=false,open
+ ctx.fetch=async(url,o={})=>{
+  if(o.method!=='POST')return Response.json({record:saved&&JSON.parse(saved),revision:rev?'r'+rev:''})
+  const body=JSON.parse(o.body);assert.equal(body.revision||'',rev?'r'+rev:'','saved over a newer copy')
+  saved=JSON.stringify(body.record);rev++
+  if(lose){lose=false;throw Error('offline')}
+  return Response.json({revision:'r'+rev})
+ }
+ const look=realDocument.querySelector
+ realDocument.querySelector=s=>/dialog\[open\]/.test(s)?(busy?{}:null):look?.call(realDocument,s)
+ run("globalThis.__v=askVersion;globalThis.__asked=0;askVersion=()=>{__asked++};globalThis.__t=setTimeout;local.put('cloud','on');local.put('revision','');local.put('sent','');cloudCopy=null;state={...state,name:'One'};checkpoint()")
+ await run('syncVault()');assert.equal(rev,1)
+ lose=true;run("state.name='Two';checkpoint()");await run('syncVault()');assert.equal(rev,2);assert.equal(run("local.get('revision')"),'r1')
+ run("state.name='Three';checkpoint()");await run('syncVault()')
+ assert.equal(run('__asked'),0,'asked about its own copy');assert.equal(JSON.parse(saved).name,'Three')
+ saved=JSON.stringify({...JSON.parse(saved),name:'Other phone'});rev++;run("state.name='Four';checkpoint()")
+ busy=true;await run('syncVault()');assert(run('!cloudCopy&&__asked===0'),'a question nobody could see stops backup')
+ busy=false;await run('syncVault()');assert(run('!!cloudCopy&&__asked===1'))
+ run("clearTimeout(syncDelay);askVersion=__v;cloudCopy=null;for(const k of ['revision','sent','dirty'])local.put(k,'');local.put('cloud','off')")
+ realDocument.querySelector=look;ctx.__kept=kept;run('state=JSON.parse(__kept)')
+ console.log('Lost save answers and busy screens passed')
+}
 
 // White studio borders, black caps and chrome highlights must not win a hue vote.
 const swatch=(...colors)=>ctx.bottleTone(colors.flatMap(rgb=>[...rgb,255]),colors.length)
@@ -726,6 +754,28 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  assert(run('state.wears[0].at>0&&state.wears[1].at===undefined&&validState(state)'));assert.equal(run('JSON.stringify(__seen)'),'["472"]')
  run("logWear('430',dayBefore(localDay()))");assert.equal(run('state.wears.length'),3,'a second tap takes it off')
  console.log('Quick logging order, missed days and undo passed')
+ // An app left open overnight starts the new day by itself, but never under someone's hands.
+ run("globalThis.__r2=render;globalThis.__h2=habitsChanged;globalThis.__drawn=0;globalThis.__told=0;render=()=>{__drawn++};habitsChanged=()=>{__told++};globalThis.scrollY=0;globalThis.scrollTo=()=>{};page='Home';detail='';dayShown='2000-01-01'")
+ const looking=ctx.document.querySelector
+ ctx.document.querySelector=()=>({});run('newDay()');assert.equal(run('__drawn'),0)
+ ctx.document.querySelector=()=>null;run('newDay();newDay()');assert.equal(run('__drawn'),1)
+ // Every save updates the reminder lists, so a removed bottle isn't suggested.
+ run("__told=0;save('')");assert.equal(run('__told'),1)
+ // A note belongs to the scent it was written for, even if another page has opened.
+ run("detail='6458';keepNote({dataset:{note:'472'},value:'Lovely'})");assert.equal(run('state.note472'),'Lovely');assert.equal(run('state.note6458'),undefined)
+ run("delete state.note472;render=__r2;habitsChanged=__h2;detail=null;page='Shelf'");ctx.document.querySelector=looking
+ // Turning reminders off without a connection still stops them on this phone.
+ let ended=0;const kept={}
+ await vm.runInNewContext('let reminderState;'+src('habits.js').match(/async function stopReminders\(\)\{[^]*?\n\}/)[0]+';stopReminders()',{local:{put:(k,v)=>kept[k]=v},thisDevice:async()=>({unsubscribe:async()=>{ended++;return true}}),callReminders:async()=>{throw Error('offline')}})
+ assert.equal(ended,1);assert.equal(kept.reminders,'off')
+ console.log('New day, saved notes and reminders off passed')
+ // Their own words are never dropped without asking, and a brand page doesn't break logging.
+ run("globalThis.__ask=globalThis.confirm;globalThis.__yes=false;confirm=()=>__yes;state.wears[0].memo='The beach'")
+ const memoId=run('state.wears[0].id'),memoDay=run('state.wears[0].day')
+ run(`logWear('${memoId}','${memoDay}')`);assert.equal(run('state.wears.length'),3,'a memory is kept unless they agree')
+ run(`__yes=true;logWear('${memoId}','${memoDay}')`);assert.equal(run('state.wears.length'),2)
+ run("__seen.length=0;state.wears=[];detail='house:Creed'");assert.doesNotThrow(()=>run("logWear('472')"));assert.equal(run('__seen.length+state.wears.length'),2)
+ run("confirm=__ask;detail=null")
 }
 // Premium: only the owner sees it, counts are fair, and every reason comes from real data.
 {

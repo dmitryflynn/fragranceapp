@@ -21,7 +21,7 @@ if(beforeCleanup!==[state.Shelf.length,state.Samples.length,state.Wishlist.lengt
  if(!checkpoint())message('Storage full. Cleanup is temporary.')
 }
 const featured=['472','6458','3865','33519'],families=['woody','citrus','floral','sweet','fresh','amber','aromatic','green','vanilla','leather','musky','fruity','powdery','aquatic','oud']
-function save(msg){dailySet=availablePicks(dailySet);state.saved=Object.fromEntries([...state.Shelf,...state.Wishlist,...state.Samples,...ratedIds(),...state.wears.map(w=>w.id),...Object.keys(state.trials||{}),...Object.keys(state.feedback||{})].filter(id=>map[id]).map(id=>[id,map[id]]));if(!checkpoint())return staleTab()?staleWarning():message("Storage full. Export before closing.");message(msg)}
+function save(msg){dailySet=availablePicks(dailySet);state.saved=Object.fromEntries([...state.Shelf,...state.Wishlist,...state.Samples,...ratedIds(),...state.wears.map(w=>w.id),...Object.keys(state.trials||{}),...Object.keys(state.feedback||{})].filter(id=>map[id]).map(id=>[id,map[id]]));if(!checkpoint())return staleTab()?staleWarning():message("Storage full. Export before closing.");habitsChanged();message(msg)}
 // Saved copies can hold an older spelling. Names people typed themselves (13 digit ids) stay as typed.
 function register(r){if(r[8].length<13)r[0]=tidyName(r[0]);map[r[8]]=r}
 let serial=0,pending=0,gender='',season='',trail=[],searchTimer
@@ -299,7 +299,7 @@ function details(){
  </details></section>
  <section data-scent-panel="My log" ${detailSection==='My log'?'':'hidden'}>
  ${owned?'':`<button class="chip wide" aria-pressed="${state.wears.some(w=>w.id===detail&&w.day===localDay())}" onclick="logWear();render()">${state.wears.some(w=>w.id===detail&&w.day===localDay())?'Worn today ✓':'Wear today'}</button>`}${inventoryControls()}${testPanel(detail)}
- <section class=impressionCard><h2>My impressions</h2><div class="personal" role=group aria-label="My rating">${[1,2,3,4,5].map(v=>`<button aria-label="${v} ${v===1?'star':'stars'}" aria-pressed="${(state['rating'+detail]||0)===v}" class="${state['rating'+detail]>=v?'lit':''}" onclick="rate(${v})">★</button>`).join('')}<span class=muted>${state['rating'+detail]?state['rating'+detail]+' / 5':'Rate this scent'}</span></div><textarea aria-label="My impressions" placeholder="How did it wear on your skin?" rows=3 onchange="state['note'+detail]=this.value;save('Notes saved')">${esc(state['note'+detail]||'')}</textarea></section><div id=tuneRating>${feedbackPanel(detail)}</div>
+ <section class=impressionCard><h2>My impressions</h2><div class="personal" role=group aria-label="My rating">${[1,2,3,4,5].map(v=>`<button aria-label="${v} ${v===1?'star':'stars'}" aria-pressed="${(state['rating'+detail]||0)===v}" class="${state['rating'+detail]>=v?'lit':''}" onclick="rate(${v})">★</button>`).join('')}<span class=muted>${state['rating'+detail]?state['rating'+detail]+' / 5':'Rate this scent'}</span></div><textarea aria-label="My impressions" placeholder="How did it wear on your skin?" rows=3 data-note="${detail}" onchange="keepNote(this)">${esc(state['note'+detail]||'')}</textarea></section><div id=tuneRating>${feedbackPanel(detail)}</div>
  </section>
  <section data-scent-panel="Explore" ${detailSection==='Explore'?'':'hidden'}>
  ${shelfSpotlight(r)}
@@ -419,7 +419,16 @@ function create(e){
  const r=[v('title'),v('house'),v('year'),v('top'),v('heart'),v('base'),v('perfumer'),v('accords').toLowerCase().split(',').map(x=>x.trim()).filter(Boolean),String(Date.now()),v('audience')]
  register(r);state.custom.unshift(r);state.Shelf.unshift(r[8]);customName='';save('');go('Shelf');wearMoment(r[8],true)
 }
-function render(){serial++;clearTimeout(searchTimer);
+// Tapping a button on a phone doesn't take the cursor out of a text box, so what someone
+// just wrote is kept before the page changes. It always goes to the scent it was written for.
+function keepNote(field=$('[data-note]')){
+ if(!field)return
+ const key='note'+field.dataset.note
+ if((state[key]||'')===field.value)return
+ state[key]=field.value;save('Notes saved')
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)keepNote()})
+function render(){keepNote();serial++;clearTimeout(searchTimer);
 $('#tools').innerHTML=!detail&&page==='Profile'?`<button class="circle find" id=profileSettings aria-label="Settings" onclick="openSettings()"><svg width=23 height=23 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden=true><path d="M10 2h4l.6 2.5 2 .9L19 4l2.5 3.8-1.9 1.9.3 2.4 2.1 1.5-1.6 4.1-2.7-.3-1.7 1.5-.2 2.6h-7.6L8 19l-1.7-1.6-2.7.3L2 13.6l2.1-1.5.3-2.4-1.9-1.9L5 4l2.4 1.4 2-.9Z"/><circle cx=12 cy=12 r=3.6 /></svg></button>`:!detail&&['Settings','Friends','Custom','Add'].includes(page)?`<button class="circle return" aria-label="${['Custom','Add'].includes(page)?'Back':'Back to profile'}" onclick="back()">${icon('back')}</button>`:(detail?`<button class="circle return" aria-label="Back" onclick="back()">${icon('back')}</button>`:'')+(detail||!['Discover','Add'].includes(page)?`<button class="circle find" aria-label="Search fragrances" onclick="go('Discover');document.querySelector('.finder input').focus()">${icon('search')}</button>`:'')
 window.dock(page==="Settings"||page==="Friends"?"Profile":page==="Samples"?"Shelf":page,icon,go,openLogger);document.querySelector("body > .save")?.remove()
 document.body.dataset.page=detail?'detail':page;let shelf=page==='Shelf'

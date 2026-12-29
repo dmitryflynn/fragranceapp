@@ -86,6 +86,13 @@ function statusLabel(v){
   if(cloudCopy)conflict.querySelector('p').innerHTML=versionSummary()
  }
 }
+// A short mark for one exact copy of the shelf. A phone that sleeps mid-save never hears
+// that it worked, and this is how it knows the online copy is its own.
+function copyMark(text){
+ let a=0x811c9dc5,b=0x1b873593
+ for(let i=0;i<text.length;i++){const c=text.charCodeAt(i);a=Math.imul(a^c,0x01000193);b=Math.imul(b^c,0x5bd1e995)^b>>>13}
+ return [text.length,a>>>0,b>>>0].join('.')
+}
 function stopDeletedSync(){
  syncEpoch++;cloudCopy=null
  local.put('cloud','off');local.put('revision','')
@@ -106,18 +113,23 @@ async function syncVault(){
  if(!read.ok)throw Error()
  const remote=await read.json()
  if(!backupOn()||epoch!==syncEpoch||staleTab()||unsaved)return
- const rev=local.get('revision')||''
+ let rev=local.get('revision')||''
+ if(remote.record&&remote.revision!==rev&&local.get('sent')===copyMark(JSON.stringify(remote.record)))local.put('revision',rev=remote.revision)
  if(remote.record&&remote.revision!==rev){
   if(!validState(remote.record))throw Error()
+  // Never swap the shelf or ask a question while they are in the middle of something.
+  const wait=text=>{clearTimeout(syncDelay);syncDelay=setTimeout(syncVault,8000);statusLabel(text)}
+  const midway=document.querySelector('dialog[open],form[data-edited],textarea:focus,input:focus,select:focus')
   // This device has never met the online copy. Join them, so nothing has to be chosen.
   if(!rev){
-   if(document.querySelector('dialog[open],form[data-edited],textarea:focus,input:focus,select:focus')){setTimeout(syncVault,8000);return statusLabel('Waiting to restore your shelf')}
+   if(midway)return wait('Waiting to restore your shelf')
    const joined=lastLocal?combineCollections(state,remote.record):remote.record
    if(!validState(joined))throw Error()
    local.put('cloud','on');local.put('notice',lastLocal?'Combined with your online shelf':'Your shelf is back')
    return applyRecord(joined,remote.revision,!!lastLocal)
   }
-  if(local.get('dirty')==='1'||document.querySelector('dialog[open],form[data-edited],textarea:focus,input:focus,select:focus')){
+  if(midway)return wait('Waiting to update your shelf')
+  if(local.get('dirty')==='1'){
    cloudCopy=remote;statusLabel('Choose which copy to keep');return askVersion()
   }
   applyRecord(remote.record,remote.revision)
@@ -135,6 +147,7 @@ async function syncVault(){
  if(!remote.record||local.get('dirty')==='1'){
   if(!validState(state))throw Error()
   let snapshot=JSON.stringify(state)
+  local.put('sent',copyMark(snapshot))
   const post=await fetch(endpoint,{method:'POST',headers:apiHeaders,body:JSON.stringify({revision:remote.revision,record:state}),signal:AbortSignal.timeout(15000)})
   if(epoch!==syncEpoch||staleTab()||unsaved)return
   if(post.status===410)return stopDeletedSync()
