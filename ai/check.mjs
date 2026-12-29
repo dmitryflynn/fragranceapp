@@ -34,6 +34,17 @@ const leaks=(s,input)=>{
 const privateEvents=/\b(therap\w*|counsel\w*|doctor|dentist|hospital|clinic|surgery|scan|test results|court|lawyer|attorney|rehab|aa meeting|funeral|divorce|bank|interview|confession|parole|visa)\b/
 const exposes=(s,input)=>{const hit=plain(s).match(privateEvents)?.[0];return !!hit&&!plain(input.plan||'').includes(hit)&&(input.events||[]).some(e=>plain(e.title).includes(hit))}
 
+// The same answer twice means it didn't listen, even with the sentences swapped around.
+const tokens=s=>plain(s).split(/[^\p{L}\d]+/u).filter(Boolean),sentences=s=>s.split(/[.?]+/).map(x=>tokens(x).join(' ')).filter(x=>x.split(' ').length>4)
+const repeats=(say,input)=>{
+ const now=new Set(tokens(say))
+ return (input.turns||[]).filter(t=>t.who==='kolone').some(t=>{
+  const old=new Set(tokens(t.text)),before=new Set(sentences(t.text))
+  return now.size>5&&[...now].filter(w=>old.has(w)).length/now.size>.8||sentences(say).some(x=>before.has(x))
+ })
+}
+const names=(say,b)=>(' '+tokens(say).join(' ')+' ').includes(' '+tokens(b.name).join(' ')+' ')
+const lettingGo=/\b(no|not|skip|skipping|leave|leaving|without|instead|away|off|drop|dropped|dropping|out|rest|understood|noted|gone|dont|don.?t|won.?t|isn.?t)\b/
 const rules={
  ask(a,input){
   const ids=new Set((input.bottles||[]).map(b=>b.id))
@@ -61,6 +72,15 @@ const rules={
   if(a.status==='check')return {status:'check',say:a.say.trim(),...empty}
   // To wear has to be something they own. To buy has to be something they don't.
   const wants=input.ask?.wants,ids=new Set([...(wants==='buy'?[]:input.bottles),...(wants==='wear'?[]:input.ideas||[])].map(b=>b.id)),picks=[...new Set(a.picks)].filter(id=>ids.has(id)).slice(0,wants==='buy'?3:2)
+  // What they turned down stays out, in the picks and in the words.
+  const refused=[...input.bottles,...(input.ideas||[])].filter(b=>b.note==='they said no')
+  if(picks.some(id=>refused.some(b=>b.id===id))||refused.some(b=>names(a.say,b))&&!lettingGo.test(refused.reduce((s,b)=>s.replace(' '+tokens(b.name).join(' ')+' ',' '),' '+tokens(a.say).join(' ')+' ')))return null
+  if(repeats(a.say,input))return null
+  // Nobody asked for a bottle here.
+  if(['off','small'].includes(input.ask?.last)){
+   if([...input.bottles,...(input.ideas||[])].some(b=>tokens(b.name).length>1&&names(a.say,b)))return null
+   return {status:'answer',say:a.say.trim(),...empty}
+  }
   // They named something, but every pick was from the wrong list. The answer can't be right.
   if(a.picks.length&&!picks.length&&wants)return null
   // A bad question is dropped without losing the answer.

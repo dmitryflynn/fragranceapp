@@ -9,7 +9,7 @@
 5. **Color means something.** It belongs to photos and accord bars (`accordShade` in `public/detail.js`). Buttons are never blue. The main one is near black in light mode and soft white in dark (`--selected`). A choice already made, like Sample ✓, stays gray beside it.
 6. **Quiet buttons** (`chip`) are white on the page and gray inside a card, so they always show.
 7. **Motion is small.** Bars fill once. A new pick settles onto the water once. Cards give slightly under a finger. All of it stops when the phone asks for less motion.
-8. **The background runs to the very top of the phone**, behind the clock. iPhone decides this when the icon is added, from a tag set in `public/index.html` and `vercel/install.mjs`. Anything pinned to the top needs `env(safe-area-inset-top)`.
+8. **The background runs to the very top of the phone**, behind the clock. iPhone decides this when the icon is added, from a tag set in `public/index.html` and `vercel/install.mjs`. The tag has to be in the page as it is served. An icon added without it shows a flat strip there, so `html[data-clock=strip]` fades the page out of the strip's color. Anything pinned to the top needs `env(safe-area-inset-top)`.
 9. **Premium stays quiet** until it is opened. See `PREMIUM.md`.
 10. **Someone's own words are never small.** A memory sits on the page in large type, with no box.
 11. **A fragrance page opens on its photo**, edge to edge and behind the clock, in that bottle's own color.

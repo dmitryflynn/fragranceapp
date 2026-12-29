@@ -31,12 +31,12 @@ const needsCare=/\b(kill(ing)? my ?self|suicid\w*|end(ing)? (my life|it all)|(wa
 
 // KOLONE's own answer to a plan, best first, up to five bottles. It is what people get when
 // the AI is off or slow. `lean` is 'lighter' or 'bolder' than the bottle `than`.
-async function askKolone(text,{lean,than,day}={}){
+async function askKolone(text,{lean,than,day,skip}={}){
  if(needsCare.test(text.replace(/[‘’]/g,"'")))return {status:'care',say:'',picks:[]}
  const plan=readPlan(text)
  plannedDay={weather:day?.weather||plan.weather,occasion:day?.occasion||plan.occasion}
  try{
-  let list=rotationOptions().filter(x=>x.days!==0)
+  let list=rotationOptions().filter(x=>x.days!==0&&!skip?.(x.id))
   if(plan.forgotten)list=[...list].sort((a,b)=>(b.days??9999)-(a.days??9999))
   if(lean){const from=heft(map[than]);list=list.filter(x=>x.id!==than&&(lean==='lighter'?heft(map[x.id])<from-.2:heft(map[x.id])>from+.2))}
   return {status:'pick',say:'',picks:list.slice(0,5).map(x=>({id:x.id,why:askReason(x)}))}
@@ -70,44 +70,67 @@ async function answerTalk(turns,signal){
  return ownTalk(turns,found)
 }
 const wantsAnother=/\b(something else|another|different|other one|others|not that|don.?t like (it|that)|what else)\b/i
+const ownNamed=text=>state.Shelf.filter(id=>map[id]&&labelKey(map[id][0]).length>3&&(' '+text.toLowerCase()+' ').includes(' '+map[id][0].toLowerCase()))
+// Everything they turned down in this conversation. A scent or a note stays out until they
+// bring it up again themselves. Nothing is saved, so a new chat starts fresh.
+function turnedDown(turns){
+ const ids=new Set(),notes=new Set();let last=[],asked='',now=false
+ for(const t of turns){
+  if(t.who!=='you'){if(t.ids?.length)last=t.ids;asked=t.next||'';continue}
+  const m=readMessage(t.text),said=unmarked(t.text),hates=dislikes.test(said)
+  // "I hate Taurus Gold" names part of what was shown. That beats guessing the last one.
+  const part=last.filter(id=>map[id]&&(map[id][0]+' '+tidyName(map[id][1])).toLowerCase().split(/[^\p{L}\d]+/u).some(w=>w.length>4&&!plainWords.has(w)&&said.split(/[^\p{L}\d]+/u).includes(w)))
+  const named=[...new Set([...ownNamed(t.text),...part])]
+  now=hates&&named.length>0||refuses(t.text,asked)
+  if(now)for(const id of hates&&named.length?named:last)ids.add(id)
+  else for(const id of named)ids.delete(id)
+  if(!m.gift)for(const w of m.avoid)notes.add(w)
+  for(const w of m.want)notes.delete(w)
+ }
+ return {ids,notes:[...notes],now,asked:new Set(now?[]:ownNamed(turns.at(-1).text))}
+}
 // Reads the question and runs the tools it needs, before anyone writes an answer.
 async function useTools(turns){
- const texts=turns.filter(t=>t.who==='you').map(t=>t.text),text=texts.at(-1),ask=readAsk(texts),shown=turns.flatMap(t=>t.ids||[]).filter(id=>map[id]&&!state.Shelf.includes(id))
+ const texts=turns.filter(t=>t.who==='you').map(t=>t.text),text=texts.at(-1),ask=readAsk(texts),no=turnedDown(turns),shown=turns.flatMap(t=>t.ids||[]).filter(id=>map[id]&&!state.Shelf.includes(id))
+ ask.avoid=[...new Set([...ask.avoid,...no.notes])].slice(0,6);ask.want=ask.want.filter(w=>!ask.avoid.includes(w))
  // Their calendar fills in what they didn't say. Their own words always win.
  const plan=ask.kind==='buy'?null:planFor(text,ask.occasion)
  if(plan&&!ask.occasion)ask.occasion=plan.kind
  // "Something like that" and "is it worth it" point at a scent from earlier.
  let named=await namedScents(text)
  for(let i=texts.length-2;!named.length&&ask.like&&ask.step&&i>=0;i--)named=await namedScents(texts[i])
- const own=state.Shelf.filter(id=>map[id]&&labelKey(map[id][0]).length>3&&(' '+text.toLowerCase()+' ').includes(' '+map[id][0].toLowerCase())),close=[...named,...own]
- const skip=wantsAnother.test(text)?shown:[]
+ const own=ownNamed(text),close=[...named,...own]
+ const skip=[...new Set([...(wantsAnother.test(text)?shown:[]),...no.ids])]
+ // Out of the running, unless this message asks for it by name.
+ const barred=id=>!no.asked.has(id)&&(no.ids.has(id)||!!map[id]&&ask.avoid.some(w=>hasScent(map[id],w)))
+ const tone=readTone(text,{refused:no.now,named:close.length>0})
  // A smell the rules have no word for, like a campsite. The AI can turn it into scents to
  // look for. Without the AI, it's better to say so than to guess.
  const vague=ask.like&&!close.length&&!ask.want.length
  let buy=[]
- if(ask.kind==='buy'&&!ask.one&&!vague)buy=await findToBuy(ask,close,skip).catch(()=>{issue('Ask KOLONE search');return []})
+ if(ask.kind==='buy'&&!ask.one&&!vague&&!['off','small'].includes(tone))buy=await findToBuy(ask,close,skip).catch(()=>{issue('Ask KOLONE search');return []})
  const about=named.length?named:/\b(it|that|this one)\b/i.test(text)?shown.slice(-1):[]
- return {ask,plan,named,own,vague,buy,shown,skip,search:ask.web?webWords(text,about.length?about:own):''}
+ return {ask,plan,named,own,vague,buy,shown,skip,no,barred,tone,search:ask.web?webWords(text,about.length?about:own):''}
 }
 // Everything the AI may know. The whole shelf, what they lean toward, what the tools found,
 // and the last few turns. Memories, notes, names and what they paid are left out.
-function talkFacts(turns,{ask,plan,named,buy,shown,search},looked){
+function talkFacts(turns,{ask,plan,named,buy,shown,search,barred,tone},looked){
  const real=new Map(),today=localDay(),weather=ask.weather||todayContext().weather,money=/\$|price|cost|cheap|expensive|worth|spend|budget/i.test(turns.at(-1).text)
  const give=(id,letter,extra)=>{const short=letter+([...real.keys()].filter(k=>k[0]===letter).length+1);real.set(short,id);return describe(id,{id:short,...((letter==='i'||money)&&priceOf(id)?{price:priceOf(id)}:{}),...extra})}
  plannedDay={weather,occasion:ask.occasion}
  let bottles
  try{
-  const ready=rotationOptions().filter(x=>x.days!==0),fits=new Set(ready.map(x=>x.id))
+  const ready=rotationOptions().filter(x=>x.days!==0&&!barred(x.id)),fits=new Set(ready.map(x=>x.id))
   const last=new Map();for(const w of state.wears)if(!last.has(w.id)||last.get(w.id)<w.day)last.set(w.id,w.day)
   const rest=state.Shelf.filter(id=>map[id]&&!fits.has(id))
-  bottles=[...ready.map(x=>[x.id,'']),...rest.map(id=>[id,last.get(id)===today?'worn today':state.inventory[id]?.left===0?'empty':state['rating'+id]<3?'rated low':'not for this season'])].slice(0,24).map(([id,note])=>{
+  bottles=[...ready.map(x=>[x.id,'']),...rest.map(id=>[id,barred(id)?'they said no':last.get(id)===today?'worn today':state.inventory[id]?.left===0?'empty':state['rating'+id]<3?'rated low':'not for this season'])].slice(0,24).map(([id,note])=>{
    const days=last.has(id)?daysApart(today,last.get(id)):null,wears=state.wears.filter(w=>w.id===id).length
    return give(id,'b',{...(days===null?{}:{lastWorn:agoWords(days)}),...(wears?{wears}:{}),suits:dayFit(map[id]).reasons.map(v=>v.toLowerCase()),...(note?{note}:{})})
   })
  }finally{plannedDay=null}
- const ideas=[...new Set([...named,...buy,...shown.slice(-3),...(ask.kind==='buy'?[]:[...availablePicks(dailySet),...state.Wishlist])])].filter(id=>map[id]&&!state.Shelf.includes(id)).slice(0,8).map(id=>give(id,'i',{...(named.includes(id)?{asked:true}:{}),...(buy.includes(id)?{found:true}:{})}))
+ const ideas=[...new Set([...named,...buy,...shown.slice(-3),...(ask.kind==='buy'?[]:[...availablePicks(dailySet),...state.Wishlist])])].filter(id=>map[id]&&!state.Shelf.includes(id)&&!barred(id)).slice(0,8).map(id=>give(id,'i',{...(named.includes(id)?{asked:true}:{}),...(buy.includes(id)?{found:true}:{})}))
  const likes=[...new Set([...state.prefs,...ranking(state.Shelf.filter(id=>map[id]&&(state['rating'+id]||0)>=4).flatMap(id=>map[id][7].slice(0,3))).map(x=>x[0])])].slice(0,6)
- return {real,input:{turns:turns.slice(-9).map(({who,text,next})=>({who,text:next?text+' '+next:text})),now:{day:new Date().toLocaleDateString('en-US',{weekday:'long'}),time:partOfDay(),weather:{Warm:'warm',Cool:'cool',Rain:'rainy'}[weather],plan:planPhrase(plan)},ask:{wants:ask.kind,scents:ask.want,without:ask.avoid,spend:ask.max?'up to '+[,'$60','$130','$230','any amount'][ask.max]:ask.max===0?'any amount':'',occasion:ask.occasion.toLowerCase(),step:ask.step},taste:{likes,avoids:(state.avoid||[]).slice(0,6)},bottles,ideas,...(search?{search}:{}),...(looked?{looked:true}:{})}}
+ return {real,input:{turns:turns.slice(-9).map(({who,text,next})=>({who,text:next?text+' '+next:text})),now:{day:new Date().toLocaleDateString('en-US',{weekday:'long'}),time:partOfDay(),weather:{Warm:'warm',Cool:'cool',Rain:'rainy'}[weather],plan:planPhrase(plan)},ask:{last:tone,wants:['off','small','unclear'].includes(tone)?'':ask.kind,scents:ask.want,without:ask.avoid,spend:ask.max?'up to '+[,'$60','$130','$230','any amount'][ask.max]:ask.max===0?'any amount':'',occasion:ask.occasion.toLowerCase(),step:ask.step},taste:{likes,avoids:(state.avoid||[]).slice(0,6)},bottles,ideas,...(search?{search}:{}),...(looked?{looked:true}:{})}}
 }
 // Fragrances they named that aren't on the shelf. A name has to match exactly, and a single
 // word also has to be well known, because "Summer" and "Dinner" are perfumes too.
@@ -130,8 +153,15 @@ const dayReason=(id,ask)=>{plannedDay={weather:ask.weather||todayContext().weath
 // The same conversation without the AI. It can choose from the shelf, find something new,
 // go lighter or bolder, move on, and ask what would narrow it down.
 async function ownTalk(turns,found){
- const {ask,named,own,vague,buy}=found,text=turns.at(-1).text,shown=turns.flatMap(t=>t.ids||[]).filter(id=>state.Shelf.includes(id)),than=shown.at(-1),question=found.plan&&!ask.step?null:nextQuestion(ask)
+ const {ask,named,own,vague,buy}=found,text=turns.at(-1).text,shown=turns.flatMap(t=>t.ids||[]).filter(id=>state.Shelf.includes(id)),than=shown.at(-1),{barred,tone,no}=found,question=found.plan&&!ask.step?null:nextQuestion(ask)
  const reply=(say,ids=[],next=null)=>({status:'answer',say,ids,next:next?.say||'',options:next?.options||[]})
+ // Not everything is a request for a bottle.
+ const unsaid=lines=>lines.find(l=>!turns.some(t=>t.who==='kolone'&&t.text===l))||lines[0]
+ if(tone==='off')return reply(unsaid(['That’s outside my world. Fragrance is what I know. Ask me what to wear, or for something new to try.','Not something I can help with, I’m afraid. I’m good with bottles.','I’ll leave that one to someone else. Tell me where you’re headed and I’ll choose a scent.']))
+ if(tone==='small')return reply(/thank|thx|\bty\b/i.test(text)?'Any time.':'I’m here. Ask me what to wear, or for something new to try.')
+ if(tone==='unclear'&&!/\?\s*$|^(why|how|who|what|is|are|does|do|can|could|tell|explain|compare)\b/i.test(text))return reply(unsaid(['I’m not sure what you mean by that.','I didn’t follow that one either. A place or a mood helps.','Still not with you. Try one of these.']),[],{say:'Where are you headed?',options:['Work','A date','Seeing friends','Staying in']})
+ // Say what was heard before moving on.
+ const fresh=readMessage(text).avoid,heard=fresh.length?`No ${listed(fresh)}, then. `:no.now?'Understood, not that one. ':''
  if(ask.web){
   const id=named[0]||own[0],price=id&&priceOf(id)
   return reply(price?`I can’t check stores right now. A full bottle from ${tidyName(map[id][1])} is usually ${price}.`:'I can’t look that up right now. Try again in a moment.',id?[id]:[])
@@ -143,16 +173,16 @@ async function ownTalk(turns,found){
   if(vague)return reply('I’m not sure which scents that means. Give me a word to go on and I’ll find some.',[],{say:'Which is closest?',options:['Smoky','Woody','Fresh']})
   if(!buy.length)return reply('Nothing I know fits all of that. Try another scent or a higher price.',[],ask.max?{say:'Want to spend a little more?',options:['Any price']}:null)
   const near=!ask.gift&&ask.want.length&&state.Shelf.find(id=>map[id]&&ask.want.every(w=>map[id][7].slice(0,3).includes(w)))
-  return reply(`I’d start with ${map[buy[0]][0]}. ${findReason(buy[0],ask)}${near?` You own ${map[near][0]}, which leans the same way.`:''}`,buy.slice(0,3),question)
+  return reply(`${heard}I’d start with ${map[buy[0]][0]}. ${findReason(buy[0],ask)}${near?` You own ${map[near][0]}, which leans the same way.`:''}`,buy.slice(0,3),question)
  }
  const lean=than&&(/\b(lighter|fresher|softer|quieter|subtle)\b/i.test(text)?'lighter':/\b(bolder|stronger|heavier|louder|warmer)\b/i.test(text)?'bolder':''),next=than&&wantsAnother.test(text)
  if(!lean&&!next&&!ask.kind&&/^(why|how|who|what('s| is| are| does| do| makes)|is|are|does|do|can|could|tell|explain|compare)\b/i.test(text)||/^why\b/i.test(text))return reply(than&&/^why/i.test(text)?askReason({id:than,days:null}):'I can’t get to that one right now. I can still choose something from your shelf, or find you something new.')
- const {status,picks}=await askKolone(text,{lean,than,day:ask}),fits=picks.filter(p=>!(next?shown:[]).includes(p.id))
+ const {status,picks}=await askKolone(text,{lean,than,day:ask,skip:barred}),fits=picks.filter(p=>!(next?shown:[]).includes(p.id))
  // They asked for a scent they own, like "something smoky I have".
  const pick=ask.want.length&&fits.find(p=>ask.want.some(w=>map[p.id][7].slice(0,4).includes(w)||notesOf(map[p.id]).includes(w)))||fits[0]
  if(status==='care')return {status,say:'',ids:[]}
- if(pick)return reply(`I’d wear ${map[pick.id][0]}${!lean&&!next&&planPhrase(found.plan)?` for ${planPhrase(found.plan).replace(/ (now|today)$/,'')}`:''}. ${dayReason(pick.id,ask)?'':`It’s mostly ${listed(map[pick.id][7].slice(0,2))}. `}${pick.why}`,[pick.id],lean||next?null:question)
- return reply(lean?`Nothing ${lean} on your shelf suits this. I’d stay with ${map[than][0]}.`:next?'That’s everything on your shelf that suits today.':nothingFits())
+ if(pick)return reply(`${heard}I’d wear ${map[pick.id][0]}${!lean&&!next&&planPhrase(found.plan)?` for ${planPhrase(found.plan).replace(/ (now|today)$/,'')}`:''}. ${dayReason(pick.id,ask)?'':`It’s mostly ${listed(map[pick.id][7].slice(0,2))}. `}${pick.why}`,[pick.id],lean||next?null:question)
+ return reply(lean?`Nothing ${lean} on your shelf suits this. I’d stay with ${map[than][0]}.`:next||no.now?'That’s everything on your shelf that suits today.':fresh.length?`Everything on your shelf that suits today has ${listed(fresh)} in it.`:nothingFits())
 }
 // Yes, Sample it first or Skip it, with the one reason that decided it.
 // The rules decide. The AI may only write a better reason, and only when the reason

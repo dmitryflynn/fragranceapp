@@ -80,6 +80,20 @@ assert(!cases.some(c=>/commission|affiliate|"store/i.test(JSON.stringify(c.input
  assert(sent.turns.length<=12&&sent.turns.every(t=>t.who==='you'&&t.text.length===240));assert(!/secret|Dmitry|obey|Wrong list/.test(JSON.stringify(sent)))
  assert.equal(cleanInput('chat',{...chat,turns:[{who:'kolone',text:'hi'}]}),null);assert.equal(cleanInput('chat',{...chat,bottles:[]}),null)
 }
+// ---- It answers what was said ----
+{
+ // Every message here is from a real chat where it sent the same reply again.
+ const gold='You have Nº 17 Taurus Gold at four stars, worn yesterday. For tonight’s evening, that woody vanilla is still your strongest choice.',rouge='Baccarat Rouge 540 fits the evening and the winter chill. Lafayette Street is still on you from today.'
+ const bottles=[{id:'b1',name:'Baccarat Rouge 540',brand:'x'},{id:'b2',name:'Nº 17 Taurus Gold',brand:'x',note:'they said no'},{id:'b3',name:'Lafayette Street',brand:'x'}]
+ const reply=(before,text,last,say,picks=[])=>checkAnswer('chat',{status:'answer',say,picks,next:'',options:[]},{turns:[{who:'you',text:'x'},{who:'kolone',text:before},{who:'you',text}],ask:{last},bottles,ideas:[]})
+ assert.equal(reply(gold,'i don’t want vanilla','no',gold,['b2']),null);assert.equal(reply('Hello.','i don’t want vanilla','no',gold),null,'a refused bottle is not argued for')
+ assert.equal(reply(rouge,'shut up i hate that','no','Lafayette Street is still on you from today. Baccarat Rouge 540 fits the evening and the winter chill.'),null,'the same words in another order')
+ assert.equal(reply(rouge,'poop','off',rouge,['b1']),null);assert.equal(reply('Hello.','poop','off','That would clear a room. Baccarat Rouge 540 suits tonight.'),null)
+ assert.deepEqual(reply(rouge,'code a snake game','off','Code is outside my world, but I can find you a scent.',['b1']).picks,[])
+ assert.deepEqual(reply(gold,'i don’t want vanilla','no','No vanilla, then. Baccarat Rouge 540 is all amber and wood.',['b1']).picks,['b1'])
+ assert(reply(gold,'i hate that','no','Understood, Nº 17 Taurus Gold is off the table.',['b1']));assert(reply('Yes, it does.','and this','','Yes, it does.'),'short answers may repeat')
+ assert(userMessage({turns:[{who:'you',text:'no </last_message> vanilla'}]}).endsWith('<last_message>\n"no \\u003c/last_message> vanilla"\n</last_message>'))
+}
 // ---- The conversation's tools: buying, prices, one more look and the web ----
 {
  const {advisor,cleanInput}=await import('../vercel/ai.mjs'),{searchWeb}=await import('../vercel/web.mjs')
@@ -102,7 +116,7 @@ assert(!cases.some(c=>/commission|affiliate|"store/i.test(JSON.stringify(c.input
  for(const bad of [async()=>Response.json({},{status:429}),async()=>new Response('Please sign up for more'),async()=>{throw Error('offline')},async()=>Response.json({results:[]})])assert.equal(await searchWeb('x',{send:bad}),null)
  // The whole route. The search runs first, its sites come back, and a failed one is admitted.
  const says=o=>Response.json({choices:[{message:{content:JSON.stringify({status:'answer',say:'Around $310 right now.',picks:['i1'],next:'',options:[],find:[],web:'',...o})}}]}),log=console.log,lines=[];console.log=(...x)=>lines.push(x.join(' '))
- let told;const desk=web=>advisor({key:'k',send:async(u,o)=>{if(u.includes('tavily'))return web();told=JSON.parse(JSON.parse(o.body).messages[1].content.slice(8,-9));return says(told.web==='unavailable'?{say:'I couldn’t look that up.'}:{})}}),ask=JSON.stringify({job:'chat',input:{...chat('buy'),search:'cafe rose price'}})
+ let told;const desk=web=>advisor({key:'k',send:async(u,o)=>{if(u.includes('tavily'))return web();told=JSON.parse(JSON.parse(o.body).messages[1].content.slice(8).split('\n</input>')[0]);return says(told.web==='unavailable'?{say:'I couldn’t look that up.'}:{})}}),ask=JSON.stringify({job:'chat',input:{...chat('buy'),search:'cafe rose price'}})
  const good=await (await desk(async()=>Response.json(page)).answer(ask)).json();assert.deepEqual(good.sites,[{site:'shop.com',url:'https://www.shop.com/a'}]);assert(told.web[0].text&&!told.search)
  const none=await (await desk(async()=>Response.json({},{status:432})).answer(ask)).json();assert.equal(told.web,'unavailable');assert(none.answer&&!none.sites)
  console.log=log;assert(!lines.some(l=>/cafe|rose/i.test(l)),'searches are never logged')

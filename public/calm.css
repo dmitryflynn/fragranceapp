@@ -787,3 +787,11 @@ html[data-theme] body main .leadLabel{position:absolute;z-index:2;top:20px;left:
 /* A fragrance page runs up behind the logo, so the logo follows its sky as well. */
 html[data-theme=Light]:has(.portrait[data-night=true]) body>header :is(button,.logo){color:#fff!important}
 html[data-theme=Light]:has(.portrait[data-night=true]) body>header .circle{background:#ffffff24!important}
+
+/* Behind the clock. An icon added with the tag in index.html runs the page to the top of
+   the phone. An older one has a flat strip there in the page color, so the page fades out
+   of that color and no line shows. */
+html[data-clock=over] body{min-height:100vh}
+html[data-clock=strip][data-theme=Light] body,html[data-clock=strip][data-theme=Light] body dialog.page{background-image:linear-gradient(var(--page),transparent 120px),radial-gradient(ellipse 90% 36vh at 0 0,#d9ecfd,transparent)!important}
+html[data-clock=strip][data-theme=Dark] body,html[data-clock=strip][data-theme=Dark] body dialog.page{background-image:linear-gradient(var(--page),transparent 120px),radial-gradient(ellipse 90% 34vh at 0 0,#16222d,transparent)!important}
+html[data-clock=strip][data-theme=Dark] body main .detail .portrait{-webkit-mask-image:linear-gradient(transparent,#000 90px);mask-image:linear-gradient(transparent,#000 90px)}
