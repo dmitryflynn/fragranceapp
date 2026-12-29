@@ -13,6 +13,8 @@ let n=0;const at=(title,start,...more)=>ev('UID:u'+n++,la('DTSTART',start),'DURA
 {
  for(const [title,want] of [['Dinner with Mia at Canlis','Evening dinner'],['date night','Evening date'],['Date with Mia','Evening date'],['Team sync','Work meeting'],['AP Bio final exam','Work school'],['Lunch w/ Sam','Casual lunch'],['Jake’s wedding','Formal wedding'],['Winter Formal','Formal formal event'],['Shift 4-9','Work work'],['Soccer practice','Casual workout'],['Interview at Boeing','Formal '],['Grandpa’s funeral','Formal '],['Date @ Canlis','Evening date'],['Date 💙','Evening date'],['Recovery run','Casual workout'],['Squadron meeting','Work meeting'],['Baby shower','Casual time with friends']]){const p=readPlanName(title);assert.equal(p&&p.kind+' '+p.what,want,title);assert(!p.what||planWord.test(p.what),p.what)}
  for(const title of ['Therapy','Lab results','Physical','Chemo','Dr. Osei','Dentist','Court date','Divorce lawyer dinner','AA meeting','Blood test','Essay due date','Trash day','Release date','','Sat plans','Canceled: Dinner'])assert.equal(readPlanName(title),null,title)
+ for(const title of ['Day off work','No school','Office closed','Grief group meeting','Mortgage meeting','Urologist meeting','Run errands'])assert.equal(readPlanName(title),null,title)
+ for(const [title,want] of [['Quinceañera','Formal'],['New Year’s Eve','party'],['Dance practice','workout'],['Work anniversary','work'],['Prom dress shopping','time with friends']])assert.equal(readPlanName(title).what||readPlanName(title).kind,want,title)
  console.log('Calendar names, private events and plan words passed')
 }
 // ---- Files: repeats, moved and canceled events, clock changes, other zones ----
@@ -37,6 +39,11 @@ let n=0;const at=(title,start,...more)=>ev('UID:u'+n++,la('DTSTART',start),'DURA
  assert.deepEqual(read(zone,ev('UID:o','DTSTART;TZID=Pacific Standard Time:20261226T180000','DURATION:PT1H','SUMMARY:Dinner')),['dinner 1080'])
  // A long title is folded over two lines, and one broken event doesn't hide the rest.
  assert.deepEqual(read('BEGIN:VEVENT\r\nUID:f\r\nDTSTART:20261227T030000Z\r\nDURATION:PT1H\r\nSUMMARY:Din\r\n ner\r\nEND:VEVENT',ev('UID:x','DTSTART:20261226Tnonsense','SUMMARY:Party')),['dinner 1140'])
+ // One line the reader can't take never hides the other events.
+ for(const bad of [['RRULE:FREQ=NEVER'],['DESCRIPTION:one','two']])assert.deepEqual(read(at('Gym','20261226T070000',...bad),at('Dinner','20261226T190000')),['dinner 1140'],bad[0])
+ // A wedding that started days ago and ends tomorrow is still on. A repeat moved to another day isn't.
+ assert.deepEqual(read(ev('UID:m','DTSTART;VALUE=DATE:20261223','DTEND;VALUE=DATE:20261228','SUMMARY:Wedding')),['wedding null'])
+ assert.deepEqual(read(ev('UID:y','DTSTART;VALUE=DATE:20251226','RRULE:FREQ=YEARLY','SUMMARY:Gala'),ev('UID:y','RECURRENCE-ID;VALUE=DATE:20261226','DTSTART;VALUE=DATE:20261228','SUMMARY:Gala')),[])
  for(const bad of ['','<html>','BEGIN:VEVENT'])assert.equal(readFeed(bad,LA,now),null)
  assert.equal(new Date(toReal(2026,3,8,12,0,LA)).toISOString(),'2026-03-08T19:00:00.000Z');assert.equal(new Date(toReal(2026,11,1,0,30,LA)).toISOString(),'2026-11-01T07:30:00.000Z')
  console.log('Calendar files, repeats, moved events and time zones passed')
