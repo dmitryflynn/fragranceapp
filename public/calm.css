@@ -830,7 +830,8 @@ html[data-theme=Dark] body .quick{--glass-fill:#1b232cd9}
 nav{--dock-gap:calc(12px + var(--safe))}
 html[data-theme] body nav .quick{bottom:calc(var(--dock-gap) + 74px)}
 html[data-theme] body .quick h2{margin:0 4px 12px;font:570 17px/1.2 DM,system-ui,sans-serif;letter-spacing:-.03em;color:var(--text)}
-html[data-theme] body nav .quick button{display:block;height:auto;min-width:0;max-width:none;padding:0;background:none;border-radius:20px;color:var(--text);text-align:center}
+/* Safari sizes a button in a grid to its text unless it's told a width. */
+html[data-theme] body nav .quick button{display:block;width:100%;justify-self:stretch;height:auto;min-width:0;max-width:none;padding:0;background:none;border-radius:20px;color:var(--text);text-align:center}
 .quick .quickWear{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;overflow:visible;margin:0;padding:0}
 html[data-theme] body nav .quick .quickWear span{display:block;width:100%;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:500 13px/1.3 DM,system-ui,sans-serif;letter-spacing:-.02em;color:var(--text)}
 html[data-theme] body nav .quickWear .tileImage{position:relative;width:100%;margin:0 0 7px;border-radius:20px;overflow:hidden}
