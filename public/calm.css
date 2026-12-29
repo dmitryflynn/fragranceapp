@@ -733,8 +733,10 @@ html[data-theme=Light] body main :is(.wearPhoto,.leadPick) .art.bottle.sea{margi
 html[data-theme=Dark] .seaWater{-webkit-mask-image:linear-gradient(#000 74%,transparent);mask-image:linear-gradient(#000 74%,transparent)}
 html[data-theme=Light] body main .portrait .art.bottle.sea{border-radius:0 0 32px 32px;overflow:hidden}
 .seaBottle{will-change:transform}
-html[data-theme] body main .art.bottle.sea{background:var(--card)}
-html[data-theme] body main .portrait .art.bottle.sea{background:none}
+/* --sea holds the scene's own colors, set before its picture has loaded. */
+html[data-theme] body main .art.bottle.sea{background:var(--sea,var(--card))}
+html[data-theme=Dark] body main .art.bottle.sea{background:linear-gradient(transparent 74%,var(--under,var(--card))),var(--sea,none)}
+.portrait{--under:var(--page)}
 html body main .art.bottle.sea img{opacity:0}
 html[data-theme=Dark] .seaBottle{filter:brightness(.92)}
 /* On a light sky the button is as dark as the words beside it. */

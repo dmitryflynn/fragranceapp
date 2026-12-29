@@ -6,6 +6,13 @@
  try{mode=localStorage.getItem('appearance')||mode}catch{}
  const dark=mode==='Dark'||(mode==='System'&&matchMedia('(prefers-color-scheme: dark)').matches)
  document.documentElement.dataset.theme=dark?'Dark':'Light'
+ // The last sky, so the app opens in its own colors. After two hours only the time counts.
+ try{
+  const last=JSON.parse(localStorage.getItem('kolone.sky')),hour=new Date().getHours(),root=document.documentElement
+  if(last&&Date.now()-last.at<72e5&&last.theme===root.dataset.theme&&/^[a-z]+$/.test(last.kind)){
+   root.dataset.sky=last.sky;root.style.setProperty('--first',last.paint);new Image().src='/sea-'+last.kind+'.webp'
+  }else if(hour<6||hour>=19)root.dataset.sky='night'
+ }catch{}
  document.querySelector('meta[name=theme-color]').content=dark?'#0c1014':'#f6fbff'
  // Lets the background run behind the clock on iPhone. iOS reads this when the icon is
  // added, so an older icon has to be added again. Before iOS 26 it forced a white clock,
@@ -24,9 +31,9 @@ nav{position:fixed;bottom:0;left:0;width:100%;background:#fffe;backdrop-filter:b
 @media(max-width:760px){header{height:68px}header,main{width:90%}.logo{width:128px}.circle{width:38px;height:38px}.hero{display:block;height:auto;border-radius:23px}.photo{position:relative;width:100%;height:min(72vw,345px);background-size:cover;background-position:center;mask-image:linear-gradient(black 76%,transparent)}.copy{padding:0 16px 22px;text-align:center;width:100%;margin-top:-5px}.eyebrow{position:absolute;top:15px;left:14px;background:#fffe;padding:8px 11px;border-radius:20px;font-size:9px;letter-spacing:1.2px}.hero .heart{top:12px;right:12px;width:36px;height:36px}.copy h1{font-size:clamp(24px,7.4vw,36px);margin:7px 0 6px}.copy p{font-size:14px}.copy .pill{margin-top:16px;padding:12px 20px}.section{margin:25px 0 15px}h2{font-size:23px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.rail{display:flex;overflow:auto;scrollbar-width:none;margin-right:-5.5%;padding-right:5%}.rail .card{flex:0 0 45%}.art{aspect-ratio:1;border-radius:16px;margin-bottom:12px}.card h3{font-size:18px}.card .heart{width:31px;height:31px;right:7px;top:7px}.heart svg{width:18px}.card small{font-size:9px}.panel h1{font-size:32px}nav>div{gap:4px}}
 .hero>.eyebrow{position:absolute;top:8%;left:5%}.copy{padding-top:9%}.copy h1{max-width:450px}.photo{background-size:cover;background-position:center}.card img.art{aspect-ratio:1;object-fit:cover}
 @media(max-width:760px){.hero>.eyebrow{top:14px;left:12px}.copy{padding-top:0}.photo{height:min(73vw,430px);background-size:100% 100%}}
-.firstPaint>div,.firstPaint i,.firstPaint b{display:block;background:#eaf2f8;border-radius:24px}.firstPaint>div{height:min(110vw,485px)}.firstPaint i{width:40%;height:24px;margin:36px 0 16px}.firstPaint section{display:flex;gap:12px}.firstPaint b{height:170px;flex:1}
+.firstPaint>div,.firstPaint i,.firstPaint b{display:block;background:#eaf2f8;border-radius:24px}.firstPaint>div{margin-top:55px;height:588px;border-radius:32px;background:var(--first,linear-gradient(#eaf2f8,#eaf2f8)) 0 0/100% clamp(262px,39dvh,350px) no-repeat,#fff}.firstPaint i{width:40%;height:24px;margin:36px 0 16px}.firstPaint section{display:flex;gap:12px}.firstPaint b{height:170px;flex:1}
 html[data-theme=Dark],html[data-theme=Dark] body{color-scheme:dark;background:#0c1014;color:#f3f7fa}
-html[data-theme=Dark] .firstPaint :is(div,i,b){background:#151b22}
+html[data-theme=Dark] .firstPaint :is(i,b){background:#151b22}html[data-theme=Dark] .firstPaint>div{background:linear-gradient(transparent,#151b22) 0 calc(39dvh - 86px)/100% 86px no-repeat,var(--first,none) 0 0/100% clamp(262px,39dvh,350px) no-repeat,#151b22}
 </style><link rel=stylesheet href=mobile.css><link rel=stylesheet href=brand.css><link rel=stylesheet href=collector.css>
 <svg aria-hidden="true" width="0" height="0" style="position:absolute;pointer-events:none"><defs>
 <filter id="clearPaper" color-interpolation-filters="sRGB">
