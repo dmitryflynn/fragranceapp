@@ -1,0 +1,139 @@
+// The scent map's tracker: where the spots are, that a mark stays on its skin while the arm
+// moves, and that the big files are served right and never loaded early. No browser needed.
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import vm from 'node:vm'
+import {readHand,handSpots,poseSpots,place,project,smoother,fusion,schedule,files} from '../public/body.js'
+import {appPolicy,permissions} from '../vercel/policy.mjs'
+const W=720,H=1280,near=(a,b,by=.01,why='')=>assert(Math.abs(a-b)<=by,why+' '+a+' is not '+b)
+// The palm of a right hand held up, 10 pixels to the centimeter: thumb to the right, as the
+// person opposite sees it. Points that aren't used stay at the knuckles.
+const palm=()=>{const p=Array.from({length:21},()=>[0,-85]);p[0]=[0,0];p[5]=[32,-88];p[9]=[10,-90];p[13]=[-12,-85];p[17]=[-32,-75];p[4]=[70,-60];return p}
+const put=(points,{x=360,y=700,turn=0,scale=1,mirror=false}={})=>points.map(([a,b])=>{
+ const c=Math.cos(turn)*scale,s=Math.sin(turn)*scale,m=mirror?-a:a
+ return {x:(x+m*c-b*s)/W,y:(y+m*s+b*c)/H}
+})
+const skin=([a,b],{x=360,y=700,turn=0,scale=1,mirror=false}={})=>{const c=Math.cos(turn)*scale,s=Math.sin(turn)*scale,m=mirror?-a:a;return {x:x+m*c-b*s,y:y+m*s+b*c}}
+const named=(name,score=.98)=>[{categoryName:name,score}]
+const one=(points,name,t=0)=>{const f=fusion();f.hands({landmarks:[points],handedness:[named(name)]},W,H,t);return f.frame(t)}
+
+// Sides. A mirror image of a right palm is a left palm, and a back is the other hand's mirror.
+{
+ let f=one(put(palm()),'Right')
+ assert.deepEqual(Object.keys(f.spots),['wristR']);assert.equal(f.spots.wristR.side,'inner')
+ near(f.spots.wristR.angle,Math.PI/2,.1,'the arm hangs down from a raised hand')
+ near(f.spots.wristR.size,60,6)
+ assert(f.spots.wristR.y>700,'below the crease of the wrist')
+ f=one(put(palm(),{mirror:true}),'Left');assert.equal(f.spots.wristL.side,'inner');assert(!f.spots.wristR)
+ f=one(put(palm(),{mirror:true}),'Right');assert.equal(f.spots.wristR.side,'back');assert.equal(f.spots.handR.side,'back')
+ f=one(put(palm()),'Left');assert.equal(f.spots.wristL.side,'back');assert(f.spots.handL)
+ assert(!one(put(palm(),{y:1275}),'Right').spots.wristR,'a wrist outside the picture is not there')
+}
+// A mark stays on the same skin through moves, turns and distance, on either hand.
+for(const mirror of [false,true]){
+ const name=mirror?'Left':'Right',spot='wrist'+name[0]
+ for(const at of [[0,20],[18,30],[-20,45],[10,80]]){
+  const mark=place(skin(at,{mirror}),one(put(palm(),{mirror}),name))
+  assert.equal(mark.spot,spot);assert.equal(mark.side,'inner')
+  assert(at[0]?Math.sign(mark.v)===Math.sign(at[0]):true,'positive is toward the thumb')
+  for(const pose of [{x:200,y:500},{turn:1.2},{turn:-2.6,scale:.6},{x:450,y:800,turn:2,scale:1.8}]){
+   const f=one(put(palm(),{mirror,...pose}),name),got=project(mark,f),want=skin(at,{mirror,...pose})
+   near(Math.hypot(got.x-want.x,got.y-want.y)/got.size,0,.02,'drift');near(got.size,f.spots[spot].size,.001)
+  }
+  // The other side is out of sight.
+  assert.equal(project(mark,one(put(palm(),{mirror:!mirror}),name)),null)
+ }
+}
+{
+ const f=one(put(palm()),'Right')
+ assert.equal(place({x:20,y:20},f),null);assert.equal(place({x:1,y:1},null),null)
+ assert.equal(project({spot:'chest',u:0,v:0},f),null);assert.equal(project({spot:'constructor',u:0,v:0},f),null);assert.equal(project(null,f),null)
+ assert.deepEqual(JSON.parse(JSON.stringify(place({x:360,y:720},f))),place({x:360,y:720},f),'a mark can be saved')
+}
+
+// A person facing the camera. Their left is on the right of the picture.
+const person=({turn=0,behind=false,x=360,y=600,k=5}={})=>{
+ const at={0:[0,-26],7:[7,-28],8:[-7,-28],11:[17,0],12:[-17,0],13:[22,27],14:[-22,27],15:[24,51],16:[-24,51],23:[11,48],24:[-11,48]}
+ return Array.from({length:33},(_,i)=>{let [a,b]=at[i]||[0,0];if(behind)a=-a;const c=Math.cos(turn)*k,s=Math.sin(turn)*k;return {x:(x+a*c-b*s)/W,y:(y+a*s+b*c)/H,visibility:.98}})
+}
+{
+ const {spots:s}=poseSpots(person(),W,H)
+ assert.deepEqual(Object.keys(s).sort(),['chest','elbowL','elbowR','neckL','neckR','shoulderL','shoulderR','wristL','wristR'])
+ for(const part of ['shoulder','neck','elbow','wrist'])assert(s[part+'L'].x>s[part+'R'].x,part)
+ assert(s.neckL.y<s.shoulderL.y&&s.chest.y>s.shoulderL.y);assert.equal(s.wristL.side,undefined)
+ const from=poseSpots(person({behind:true}),W,H).spots
+ assert(!from.chest&&!from.neckL&&!from.elbowL&&from.shoulderL.x<from.shoulderR.x,'no front from behind')
+ const wrong=edit=>{const p=person();edit(p);return poseSpots(p,W,H)}
+ assert.equal(wrong(p=>p[11].visibility=.3),null,'an arm alone is no body')
+ assert.equal(wrong(p=>p[0].visibility=.1),null)
+ assert.equal(poseSpots(person({turn:3}),W,H),null,'nobody is upside down')
+ assert(!wrong(p=>p[0].x-=7*5/W).spots.neckR,'a turned head hides that side')
+ // Marks on the body move with it, on the same side.
+ const frame=o=>({spots:poseSpots(person(o),W,H).spots,w:W,h:H})
+ for(const name of ['neckL','neckR','chest','elbowL','elbowR','shoulderL','shoulderR']){
+  const a=frame().spots[name],mark=place({x:a.x+a.size*.2,y:a.y+a.size*.1},frame());assert.equal(mark.spot,name)
+  const b=frame({x:300,y:500,k:8,turn:.4}),got=project(mark,b),c=Math.cos(.4),n=Math.sin(.4),o=b.spots[name]
+  near(got.x,o.x+(.2*c-.1*n)*o.size,.5,name);near(got.y,o.y+(.2*n+.1*c)*o.size,.5,name)
+ }
+}
+// Both models together.
+{
+ const f=fusion(),body={landmarks:[person()]}
+ f.pose(body,W,H,0);assert.deepEqual(f.frame(0).spots,{},'a body needs a second look');assert(f.unsure(1))
+ f.pose(body,W,H,33);assert(f.frame(33).spots.chest);assert(!f.unsure(34))
+ // The hand model has a doubtful name, but the hand is at the end of the left arm.
+ const wrist=f.frame(33).spots.wristL,hand=put(palm(),{x:360+24*5,y:600+51*5,turn:Math.PI,scale:.5})
+ f.hands({landmarks:[hand],handedness:[named('Right',.6)]},W,H,66)
+ const s=f.frame(66).spots;assert(s.wristL.side,'the hand model knows which side shows');assert.equal(s.wristR.side,undefined)
+ near(Math.hypot(s.wristL.x-wrist.x,s.wristL.y-wrist.y),0,30)
+ // Kept for a moment when it drops out, then gone.
+ f.pose({landmarks:[]},W,H,150);assert(f.frame(160).spots.chest.score<1);f.pose({landmarks:[]},W,H,300);assert(!f.frame(300).spots.chest)
+ // A body read into a picture of a hand is much smaller than the hand.
+ const g=fusion();g.hands({landmarks:[put(palm(),{scale:2})],handedness:[named('Right')]},W,H,0)
+ for(const t of [33,66,99])g.pose({landmarks:[person({k:3})]},W,H,t)
+ assert.deepEqual(Object.keys(g.frame(99).spots),['wristR'])
+ // One wrong name in a moving picture changes nothing.
+ const h=fusion();for(let i=0;i<10;i++)h.hands({landmarks:[put(palm())],handedness:[named(i===6?'Left':'Right')]},W,H,i*33)
+ assert.deepEqual(Object.keys(h.frame(300).spots),['wristR'])
+ // Two hands with one name can't both be theirs.
+ const d=fusion();d.hands({landmarks:[put(palm(),{x:180}),put(palm(),{x:540,mirror:true})],handedness:[named('Right'),named('Right',.6)]},W,H,0)
+ assert.deepEqual(Object.keys(d.frame(0).spots).sort(),['wristL','wristR'])
+ h.hands({landmarks:[]},H,W,400);assert.deepEqual(h.frame(400).spots,{},'turning the phone starts over')
+}
+// Smooth when still, close behind when moving.
+{
+ let run=smoother(),seed=7,worst=0
+ const noise=()=>((seed=seed*16807%2147483647)/2147483647-.5)*4,s={size:60,angle:3.1,flip:1,score:1,y:0}
+ for(let i=0;i<90;i++){const o=run({...s,x:100+noise(),angle:i%2?3.13:-3.13},i*33);if(i>30)worst=Math.max(worst,Math.abs(o.x-100));near(Math.abs(o.angle)%(2*Math.PI),3.14,.06,'angle across the seam')}
+ assert(worst<1.1,'still '+worst)
+ run=smoother();let lag=0
+ for(let i=0;i<60;i++){const x=i*6,o=run({...s,x},i*33);if(i>10)lag=Math.max(lag,x-o.x)}
+ assert(lag<60*.12,'lag '+lag)
+}
+// Who looks when.
+{
+ const count=seen=>{const pick=schedule(),n={hand:0,pose:0};for(let t=0;t<3000;t+=33)n[pick(seen,t)]++;return n}
+ const close=count({hand:true,body:false});assert(close.hand>close.pose*15&&close.pose>2)
+ const far=count({hand:false,body:true});assert(far.pose>far.hand&&far.hand>20)
+ const both=count({hand:true,body:true});near(both.hand,both.pose,1);assert.equal(schedule()({hand:true,body:false},50,true),'pose')
+}
+// The files: whole, licensed, outside the function, and not loaded until asked for.
+{
+ const read=f=>fs.readFileSync(f,'utf8'),code=read('public/body.js'),base=code.match(/const base='\/(body\/[\d.]+\/)'/)[1]
+ for(const [name,size] of Object.entries(files))assert.equal(fs.statSync(base+name).size,size,name)
+ for(const name of ['vision.js','vision_wasm_internal.js','LICENSE.txt','NOTICE.txt'])assert(fs.statSync(base+name).size>100)
+ assert.deepEqual(fs.readdirSync('body'),[base.split('/')[1]],'one version only')
+ // Releases from 1.0 report usage to Google. Nothing here may call out.
+ for(const name of ['vision.js','vision_wasm_internal.js'])assert(!/odml\.pa|\/v1\/log|play\.google|sendBeacon|gstatic/.test(read(base+name)),name)
+ assert(WebAssembly.validate(fs.readFileSync(base+'vision_wasm_internal.wasm')))
+ const sw=read('public/sw.js');assert(!/shell=\[[^\]]*body/.test(sw));assert(!/body\.js/.test(read('public/index.html')))
+ assert.deepEqual(appPolicy.match(/script-src ([^;]*)/)[1].split(' '),["'self'","'unsafe-inline'","'wasm-unsafe-eval'"]);assert.match(appPolicy,/connect-src 'self';/)
+ assert.match(permissions,/camera=\(self\), microphone=\(\)/)
+ // Kept through releases, replaced by a newer version.
+ const held=new Map([['https://k.app/body/0.1/old.wasm','old']]);let asked=0
+ const self={addEventListener(){}},cache={match:async p=>held.get('https://k.app'+p),put:async(p,v)=>held.set('https://k.app'+p,v),keys:async()=>[...held.keys()].map(url=>({url})),delete:async r=>held.delete(r.url)}
+ vm.runInNewContext(sw,{self,URL,Response,location:{origin:'https://k.app'},caches:{open:async()=>cache},fetch:async()=>{asked++;return new Response('new')}})
+ const get=path=>new Promise(done=>self.onfetch({request:{url:'https://k.app'+path,method:'GET'},respondWith:done}))
+ assert.equal(await (await get('/body/0.2/a.wasm')).text(),'new');await new Promise(r=>setTimeout(r));await get('/body/0.2/a.wasm');assert.equal(asked,1);assert.deepEqual([...held.keys()],['https://k.app/body/0.2/a.wasm'])
+}
+console.log('Body tracker: sides, marks that stay on the skin, smoothing, both models and its files passed')

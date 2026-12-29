@@ -56,7 +56,7 @@ Hosted and offline search score from flat arrays in `public/search.js`. That ari
 
 ## Backend operations
 
-The build writes two workers from the same source. `dist/server` runs on Sites and trusts the gateway identity header. `dist/vercel` ignores that header and accepts only a session that `vercel/session.mjs` has verified. Run `npm run build:vercel` for Vercel. There, one function serves every file, so the catalog is not public.
+The build writes two workers from the same source. `dist/server` runs on Sites and trusts the gateway identity header. `dist/vercel` ignores that header and accepts only a session that `vercel/session.mjs` has verified. Run `npm run build:vercel` for Vercel. There, one function serves every file, so the catalog is not public. The exceptions are the media for the public page and `body/`, the open source camera tracker behind `public/body.js`. Both are plain files. Sites does not serve `body/`, so the scent map cannot start there.
 
 Vercel needs `KOLONE_SECRET`, at least 32 random characters, `KOLONE_ACCOUNTS`, and a connected private Blob store. Create a code with `npm run access-code -- name` and add the printed entry to `KOLONE_ACCOUNTS`, separated by commas. Replacing an entry signs that person out everywhere. Changing the secret signs everyone out. Redeploy after either change. If settings are missing the site returns 503. Check `/api/health`.
 
