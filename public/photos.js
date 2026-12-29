@@ -19,6 +19,7 @@ function retryPhoto(img){
  img.src='https://fimgs.net/mdimg/perfume/'+(tries?'m.':'375x500.')+photoOf(id)+'.jpg'
  return
  }
+ drainSea(img.parentElement)
  img.parentElement.classList.add('missing')
  img.remove()
 }

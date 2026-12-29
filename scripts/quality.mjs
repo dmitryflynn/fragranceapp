@@ -851,6 +851,12 @@ console.log('Every pop-up is a page or a tray')
  for(const name of pictures)assert(fs.existsSync(`public/sea-${name}.webp`),name)
  assert(pictures.reduce((n,x)=>n+fs.statSync(`public/sea-${x}.webp`).size,0)<800000)
  for(const name of ['day','rain','dusk'])assert(src('sw.js').includes(`/sea-${name}.webp`))
+ // A page opens in the colors of its own scene, before any picture has loaded.
+ const paint=(kind,phase,theme)=>run(`(()=>{const root=document.documentElement.dataset,old=root.theme;root.theme='${theme}';const v=seaPaint({kind:'${kind}',phase:'${phase}'});root.theme=old;return v})()`)
+ for(const kind of ['day','clear','clouds','overcast','fog','rain','storm','snow','dawn','dusk','night'])for(const theme of ['Light','Dark']){const v=paint(kind,kind==='night'?'night':'day',theme);assert.equal(v.match(/rgb\(\d+,\d+,\d+\) \d+%/g)?.length,9,kind+theme);assert(!/NaN|undefined/.test(v))}
+ assert.notEqual(paint('rain','night','Light'),paint('rain','day','Light'),'night falls on rain from the first moment')
+ // While today's forecast loads, the picture keeps to yesterday's. The words never do.
+ assert.deepEqual(JSON.parse(run(`(()=>{const old=[weatherNow,weatherComing,weatherPlace];weatherNow={day:'2020-01-01',kind:'Rain',high:50,sky:Array(24).fill(61),sun:[420,1020]};weatherPlace=()=>[1,2];const noon=new Date(2026,5,1,12),out=[];for(const x of [true,false]){weatherComing=x;out.push(seaScene(noon).kind)}out.push(autoWeather());[weatherNow,weatherComing,weatherPlace]=old;return JSON.stringify(out)})()`)),['rain','day',null])
  // A 10 by 10 photo with a bottle in columns 3 to 6 and rows 2 to 7, and one stray speck.
  const px=new Uint8ClampedArray(400);for(let y=2;y<8;y++)for(let x=3;x<7;x++)px[(y*10+x)*4+3]=255
  px[(9*10+9)*4+3]=255;ctx.__px=px

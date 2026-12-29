@@ -38,7 +38,7 @@ main,button,input,select,textarea{touch-action:manipulation}
 @media(prefers-reduced-motion:no-preference){.skeleton{animation:breathe 1s ease-in-out infinite alternate}@keyframes breathe{to{opacity:.38}}}
 html[data-theme=Dark]{--icon:#a7bdce;color-scheme:dark;background:#0c1014;--text:#f3f7fa;--quiet:#b3c2cf;--paper:#151b22;--sky:#293e50;--line:#ffffff1f}
 [data-theme=Dark] body{--tint:#1d2b37;--surface:#151b22;--rule:#ffffff20;background:#0c1014;color:var(--text)}
-[data-theme=Dark] :is(.analysis,.signal,.collector,.insight,:where(#rotation),.shelfSpotlight,dialog,.personal,.sortbar,.firstPaint>div,.firstPaint b,.firstPaint i,.househead,.coverphoto,.compare,.facts,.bar,.pair){background:var(--surface)!important;color:var(--text)!important;border-color:var(--rule)}
+[data-theme=Dark] :is(.analysis,.signal,.collector,.insight,:where(#rotation),.shelfSpotlight,dialog,.personal,.sortbar,.firstPaint b,.firstPaint i,.househead,.coverphoto,.compare,.facts,.bar,.pair){background:var(--surface)!important;color:var(--text)!important;border-color:var(--rule)}
 [data-theme=Dark] :is(h1,h2,h3,button,summary,.brandRef,.refText,.fragrance-name,.ledger,.houseLink,.ingredient,.link,.accordLine,.seasonGrid .ideal,.detailHeading small,.seasonGrid>div,.tier small,.eyebrow,label,.facts strong,.fact){color:var(--text)!important}
 [data-theme=Dark] :is(p,small,.muted,.rowMeta,.personal span,.accordLine svg,.analysis p,.wear,.bar strong){color:var(--quiet)!important}
 [data-theme=Dark] :is(.chip,.circle,.wishAction,.heart,input,textarea,.monogram){background:var(--control)!important;color:var(--text)!important;border-color:#ffffff17!important;box-shadow:none}

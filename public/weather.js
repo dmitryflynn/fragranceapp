@@ -7,7 +7,7 @@
 const weatherKinds=['Warm','Cool','Rain']
 const stored=key=>{try{return JSON.parse(local.get(key))||null}catch{return null}}
 const zone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone
-let weatherNow=stored('weather'),weatherTried=0
+let weatherNow=stored('weather'),weatherTried=0,weatherComing=!!weatherNow
 const canLocate=()=>!!globalThis.navigator?.geolocation
 // A new time zone means someone traveled, so the old place no longer counts.
 function weatherPlace(){
@@ -17,6 +17,9 @@ function weatherPlace(){
 const rememberPlace=place=>local.put('weatherPlace',place?JSON.stringify({place,tz:zone()}):'')
 const hoursOf=list=>Array.isArray(list)&&list.length>=23&&list.every(Number.isFinite)
 const autoWeather=()=>weatherNow?.day===localDay()?weatherNow:null
+// For the picture only: while today's forecast is on its way, yesterday's is a better guess
+// than an empty sky.
+const skyWeather=()=>autoWeather()||(weatherComing&&weatherPlace()?weatherNow:null)
 // What today is like. Picking the blank "Weather" option by hand also counts as a choice.
 function todayContext(){
  const chosen=state.context?.date===localDay()?state.context:{},auto=autoWeather()
@@ -77,6 +80,9 @@ function openWeather(){
 }
 // Runs when the app opens or comes back. One good answer lasts the day.
 async function loadWeather(now=false){
+ try{return await askWeather(now)}finally{if(weatherComing){weatherComing=false;refreshSea()}}
+}
+async function askWeather(now){
  if(autoWeather()||!now&&Date.now()-weatherTried<900000)return !!autoWeather()
  weatherTried=Date.now()
  // Only where the phone already said yes, so this can never bring up a question.
