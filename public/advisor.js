@@ -12,10 +12,10 @@ const aiReady=()=>!!globalThis.koloneSession?.ai&&navigator.onLine!==false
 async function askServer(job,input,signal){
  if(!aiReady())return {answer:null,reason:'off'}
  try{
-  const late=AbortSignal.timeout({scan:33000,letter:28000,chat:input.search?17000:12500}[job]||9500)
+  const late=AbortSignal.timeout({scan:38000,letter:28000,chat:input.search?17000:12500}[job]||9500)
   const r=await fetch('/api/ai',{method:'POST',headers:apiHeaders,body:JSON.stringify({job,input}),cache:'no-store',signal:signal?AbortSignal.any?.([signal,late])??late:late})
   return r.ok?await r.json():{answer:null,reason:'down'}
- }catch{return {answer:null,reason:'down'}}
+ }catch(e){return {answer:null,reason:e?.name==='TimeoutError'?'slow':'down'}}
 }
 const agoWords=days=>days===0?'today':days===1?'yesterday':timeAgo(days)+' ago'
 // What the AI is told about a bottle. Facts only, with a short id in place of the real one.
@@ -161,7 +161,7 @@ async function ownTalk(turns,found){
  if(tone==='small')return reply(/thank|thx|\bty\b/i.test(text)?'Any time.':'I’m here. Ask me what to wear, or for something new to try.')
  if(tone==='unclear'&&!/\?\s*$|^(why|how|who|what|is|are|does|do|can|could|tell|explain|compare)\b/i.test(text))return reply(unsaid(['I’m not sure what you mean by that.','I didn’t follow that one either. A place or a mood helps.','Still not with you. Try one of these.']),[],{say:'Where are you headed?',options:['Work','A date','Seeing friends','Staying in']})
  // Say what was heard before moving on.
- const fresh=readMessage(text).avoid,heard=fresh.length?`No ${listed(fresh)}, then. `:no.now?'Understood, not that one. ':''
+ const fresh=readMessage(text).avoid,neither=listed(fresh).replace(/ and (?=[^,]*$)/,' or '),heard=fresh.length?`No ${neither}, then. `:no.now?'Understood, not that one. ':''
  if(ask.web){
   const id=named[0]||own[0],price=id&&priceOf(id)
   return reply(price?`I can’t check stores right now. A full bottle from ${tidyName(map[id][1])} is usually ${price}.`:'I can’t look that up right now. Try again in a moment.',id?[id]:[])
@@ -182,7 +182,7 @@ async function ownTalk(turns,found){
  const pick=ask.want.length&&fits.find(p=>ask.want.some(w=>map[p.id][7].slice(0,4).includes(w)||notesOf(map[p.id]).includes(w)))||fits[0]
  if(status==='care')return {status,say:'',ids:[]}
  if(pick)return reply(`${heard}I’d wear ${map[pick.id][0]}${!lean&&!next&&planPhrase(found.plan)?` for ${planPhrase(found.plan).replace(/ (now|today)$/,'')}`:''}. ${dayReason(pick.id,ask)?'':`It’s mostly ${listed(map[pick.id][7].slice(0,2))}. `}${pick.why}`,[pick.id],lean||next?null:question)
- return reply(lean?`Nothing ${lean} on your shelf suits this. I’d stay with ${map[than][0]}.`:next||no.now?'That’s everything on your shelf that suits today.':fresh.length?`Everything on your shelf that suits today has ${listed(fresh)} in it.`:nothingFits())
+ return reply(lean?`Nothing ${lean} on your shelf suits this. I’d stay with ${map[than][0]}.`:next||no.now?'That’s everything on your shelf that suits today.':fresh.length?`Everything on your shelf that suits today has ${neither} in it.`:nothingFits())
 }
 // Yes, Sample it first or Skip it, with the one reason that decided it.
 // The rules decide. The AI may only write a better reason, and only when the reason
@@ -229,49 +229,61 @@ async function layerPair(id,signal){
  const {answer}=await askServer('layer',{first:describe(first),then:describe(then)},signal)
  return {first,then,why:answer?.why||own}
 }
-// A photo becomes {found:[{id, sure}], missing:[names]}. The photo is made small first,
-// which also drops its location, and KOLONE never keeps it.
-async function readBottles(photo,signal){
- if(!aiReady()){
-  await new Promise(done=>setTimeout(done,900))
-  return {example:true,missing:[],found:featured.slice(0,3).map((id,i)=>({id,sure:i<2}))}
- }
- const {answer}=await askServer('scan',{photo:await smallPhoto(photo)},signal)
- if(!answer)throw Error('No answer')
- const found=[],missing=[]
- const matches=await Promise.all(answer.found.slice(0,24).map(x=>findLabel(x).catch(()=>null)))
- for(const [i,m] of matches.entries()){
-  if(!m)missing.push([answer.found[i].brand,answer.found[i].name].filter(Boolean).join(' '))
-  else if(!found.some(f=>f.id===m.id))found.push(m)
- }
- return {found,missing}
-}
-async function smallPhoto(photo){
- const image=await createImageBitmap(photo,{imageOrientation:'from-image'}).catch(()=>createImageBitmap(photo))
- try{
-  for(const [side,quality] of [[1400,.72],[1200,.66],[1000,.6],[800,.5],[640,.4]]){
-   const k=Math.min(1,side/Math.max(image.width,image.height)),c=document.createElement('canvas')
-   c.width=Math.max(1,Math.round(image.width*k));c.height=Math.max(1,Math.round(image.height*k))
-   c.getContext('2d').drawImage(image,0,0,c.width,c.height)
-   const url=c.toDataURL('image/jpeg',quality)
-   if(url.length<=230000)return url
-  }
- }finally{image.close?.()}
- throw Error('Photo too large')
-}
-// Finds a printed label in the catalog. Only an exact name from the same house counts
-// as sure. Anything looser is shown unticked, for them to decide.
+// The photo is redrawn first, which also drops its location, and KOLONE never keeps it.
+// Reads one photo. Throws {reason} when it can't, so the screen can say what went wrong.
+// Each bottle keeps what the label said, because a wrong match has to be easy to fix.
 const labelKey=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')
-async function findLabel({brand,name,sure}){
- const short=name.replace(/\b(eau de (parfum|toilette|cologne)|extrait( de parfum)?|parfum spray|natural spray|vaporisateur|edp|edt)\b/gi,' ').replace(/\s+/g,' ').trim()||name
- for(const q of new Set([brand+' '+short,short])){
-  if(labelKey(q).length<3)continue
-  const {out=[]}=await requestCatalog({mode:'search',q,start:0,seq:0,custom:state.custom})
-  const house=labelKey(brand),near=r=>!house||labelKey(r[1]).includes(house)||house.includes(labelKey(r[1]))
-  const rows=out.filter(near),exact=rows.find(r=>labelKey(r[0])===labelKey(short)),row=exact||rows[0]
-  if(row){await loadRow(row[8]);return {id:row[8],sure:sure&&!!exact}}
+// Labels shout. A name added by hand is written like the rest of the shelf.
+const calmName=s=>/\p{Ll}/u.test(s)?s:s.toLowerCase().replace(/(^|[\s-])\p{L}/gu,c=>c.toUpperCase())
+const scanTrouble=reason=>Object.assign(Error('Scan: '+reason),{reason})
+async function readBottles(photo,signal){
+ if(navigator.onLine===false)throw scanTrouble('offline')
+ const {dark,...views}=await scanViews(photo)
+ if(signal?.aborted)throw scanTrouble('stopped')
+ const {answer,reason}=await askServer('scan',views,signal)
+ if(!answer)throw scanTrouble(navigator.onLine===false?'offline':reason||'down')
+ if(!answer.found.length)throw scanTrouble(dark?'dark':'empty')
+ return matchLabels(answer.found)
+}
+// The catalog's closest bottles for each label, best first. `id` is empty when nothing is
+// close. Only a readable label with one clear match counts as sure.
+async function matchLabels(labels){
+ const {out,error}=await requestCatalog({mode:'labels',seq:0,labels:labels.map(({brand,name})=>({brand,name})),custom:state.custom})
+ if(error||!Array.isArray(out))throw scanTrouble('catalog')
+ const seen=new Set(),found=[]
+ for(const [i,{same,rows}] of out.entries()){
+  const {brand,name,sure}=labels[i],id=rows[0]?.[8]||'',key=id&&(same||sure)?id:'label '+[brand,name].join(' ').toLowerCase()
+  if(seen.has(key))continue
+  seen.add(key)
+  const options=(await Promise.all(rows.map(r=>loadRow(r[8]).then(()=>r[8],()=>null)))).filter(Boolean)
+  found.push({brand,name,id:options.includes(id)?id:options[0]||'',sure:same&&sure&&options[0]===id,options})
  }
- return null
+ // The same bottle read twice, once clearly and once not, is one bottle.
+ return found.filter((x,i)=>!x.id||x.sure||!found.some((y,j)=>j!==i&&y.id===x.id&&(y.sure||j<i)))
+}
+// Draws the photo twice, large for small print and small for models with a limit. An <img>
+// opens everything the phone can show, and turns the photo the right way up.
+async function scanViews(photo){
+ const url=URL.createObjectURL(photo),image=new Image()
+ let source=image
+ try{
+  image.src=url
+  try{await image.decode()}catch{source=await createImageBitmap(photo).catch(()=>{throw scanTrouble('photo')})}
+  const w=source.naturalWidth||source.width,h=source.naturalHeight||source.height
+  if(!w||!h)throw scanTrouble('photo')
+  const draw=side=>{
+   const k=Math.min(1,side/Math.max(w,h)),c=document.createElement('canvas'),g=c.getContext('2d')
+   c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k))
+   g.imageSmoothingQuality='high';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(source,0,0,c.width,c.height)
+   return c
+  }
+  const fit=(steps,most)=>{for(const [side,quality] of steps){const c=draw(side),text=c.toDataURL('image/jpeg',quality);c.width=0;if(text.length<=most)return text}}
+  const large=fit([[2048,.82],[2048,.7],[1600,.7],[1200,.66]],1350000),small=fit([[1400,.72],[1200,.66],[1000,.6],[800,.5],[640,.4],[480,.3]],230000)
+  if(!large||!small)throw scanTrouble('photo')
+  const tiny=draw(48),px=tiny.getContext('2d').getImageData(0,0,tiny.width,tiny.height).data
+  let light=0;for(let i=0;i<px.length;i+=4)light+=(px[i]*.3+px[i+1]*.59+px[i+2]*.11)/(px.length/4)
+  return {photo:large,small,dark:light<38}
+ }finally{URL.revokeObjectURL(url);source.close?.()}
 }
 // Last month in a few sentences. Needs five wears, because a thin letter feels fake.
 function monthLetter(now=new Date()){
@@ -315,8 +327,9 @@ const countWord=n=>['','one','two','three','four','five','six','seven','eight','
 
 // ---------- Reading a plan ----------
 const planWords={
- occasion:[['Formal',/wedding|formal|gala|prom\b|church|ceremony|graduation|funeral|interview|suit\b/],['Evening',/date|dinner|tonight|party|club|night|concert|theater/],['Work',/work|office|school|class|meeting|exam|study/],['Casual',/casual|relax|weekend|brunch|lunch|breakfast|errand|walk|gym|beach|travel|trip|home|coffee|friends|stay(ing)? in|movie/]],
- weather:[['Rain',/rain|storm|drizzl/],['Warm',/\bhot\b|warm|heat|summer|beach|humid/],['Cool',/cold|cool|snow|winter|freez|chilly/]]
+ // Whole words, so an update isn't a date, a workout isn't work and the theater isn't heat.
+ occasion:[['Formal',/\b(wedding|formal|gala|prom\b|homecoming|church|ceremony|graduation|funeral|interview|(a|my|in|the) suit\b)/],['Evening',/\b(date|dinner|tonight|party|club(?! de nuit)|night|dance|concert|theat(er|re))/],['Work',/\b(work(ing)?\b(?! ?out)|office|school|class(es|room)?\b|meeting|exams?\b|study)/],['Casual',/\b(casual|relax|weekend|brunch|lunch|breakfast|errand|walk|gym|work(ing)? ?out|training|beach|travel|trip|home|coffee|friends|stay(ing)? in|movie)/]],
+ weather:[['Rain',/\b(rain|storm|thunder|drizzl)/],['Warm',/\b(hot\b|warm|heat|summer|beach|humid)/],['Cool',/\b(cold|cool|snow|winter|freez|chilly)/]]
 }
 function readPlan(text){
  const said=String(text).toLowerCase(),find=k=>planWords[k].find(([,rx])=>rx.test(said))?.[0]
@@ -505,55 +518,166 @@ async function openLayer(id=detail){
 
 // ---------- Bottle scan ----------
 const scanRow=()=>premiumVisible()?`<button type=button class=premiumDoor onclick="openScan()">${premiumMark(14)}<span>Scan your bottles</span></button>`:''
+// What went wrong, and what to do. `again` means the photo was fine, so it is kept and one
+// tap tries it once more.
+const scanWords={
+ offline:['You’re offline','Your photo is kept. Try again when you’re connected.',true],
+ slow:['That took too long','Your photo is kept. Try it again.',true],
+ busy:['Too many scans at once','Your photo is kept. Try again in a minute.',true],
+ catalog:['Couldn’t open the catalog','Your photo is kept. Try it again.',true],
+ down:['The scan isn’t answering','It’s not your photo. Try again in a moment.',true],
+ photo:['That photo won’t open','Take a new one, or choose another.'],
+ dark:['Too dark to read','Turn on a light and face the names to you.'],
+ empty:['No names found','Move closer, and turn the names to face you.']
+}
+// Scanning goes straight to the camera. There is no screen of ours before it, and only a
+// plain tray after it.
 function openScan(){
  if(!mayUse('scan'))return
- const d=premiumRoom('Scan your bottles','',[]),gone=new AbortController();let url=''
- d.classList.add('scan');d.insertAdjacentHTML('beforeend',roomClose())
- d.addEventListener('close',()=>{gone.abort();if(url)URL.revokeObjectURL(url)})
- const start=(title='Stand them together.',line='One photo, good light, names facing you.')=>{
-  d.classList.remove('reviewing')
-  d.words(`<h2>${title}</h2><p class=roomLine>${line}</p><label class=roomMain>Take a photo<input type=file accept="image/*" capture=environment></label><div class="roomFoot one"><label class=roomQuiet>Choose from your photos<input type=file accept="image/*"></label></div>`)
+ if(!globalThis.koloneSession?.ai){
+  const d=sheet('The scan isn’t on yet','<p class=muted>You can still add bottles by name.</p><button type=button class="pill wide" data-search>Search the catalog</button>')
+  d.querySelector('[data-search]').onclick=()=>{d.close();addTo='Shelf';go('Add')}
+  return
  }
- start()
- d.addEventListener('change',async e=>{
-  const photo=e.target.type==='file'&&e.target.files?.[0]
-  if(!photo)return
-  if(url)URL.revokeObjectURL(url)
-  url=URL.createObjectURL(photo)
-  // Their own photo fills the room while it is read.
-  d.querySelector('.scanPhoto')?.remove()
-  d.insertAdjacentHTML('afterbegin','<img class=scanPhoto alt="">');d.querySelector('.scanPhoto').src=url
-  d.words('<p class=askEcho role=status>Reading the labels</p>');d.classList.add('thinking')
-  let result
-  try{result=await readBottles(photo,gone.signal)}catch{result=null;issue('Bottle scan')}
-  d.classList.remove('thinking');d.querySelector('.scanPhoto')?.remove()
-  if(!d.isConnected)return
-  if(!result)return start('That photo didn’t go through.','It wasn’t counted. Try again in a moment.')
-  if(!result.found.length&&!result.missing.length)return start('I couldn’t read those.','Move closer, or turn the names to face you.')
-  countUse('scan');review(result)
- })
- const review=({found,missing,example})=>{
-  // Unsure matches start unticked, so nothing wrong lands on the shelf by itself.
-  const has=id=>state.Shelf.includes(id),fresh=found.filter(x=>!has(x.id)).length
-  d.classList.add('reviewing')
-  d.words(`<h2 class=long>${!found.length?'Not in the catalog yet.':!fresh?'You have all of these.':fresh===1?'One new bottle.':`${countWord(fresh)[0].toUpperCase()+countWord(fresh).slice(1)} new bottles.`}</h2>${example?'<p class=roomLine>These are examples. Your photo isn’t read until the AI is connected.</p>':''}
-  <div class=scanList>${found.map(x=>`<label>${bottleImage(x.id,map[x.id])}<span><strong>${esc(map[x.id][0])}</strong><small>${has(x.id)?'On your shelf':x.sure?esc(map[x.id][1]):'Is this right?'}</small></span>${has(x.id)?'':`<input type=checkbox value="${x.id}" ${x.sure?'checked':''}><i aria-hidden=true></i>`}</label>`).join('')}
-  ${missing.slice(0,6).map(n=>`<button type=button data-missing="${esc(n)}"><span><strong>${esc(n)}</strong><small>Add it by hand</small></span>${icon('right',18)}</button>`).join('')}</div>
-  ${fresh?'<button type=button class=roomMain data-add></button>':''}<div class="roomFoot one"><button type=button data-over>Take another photo</button></div>`)
-  d.scrollTop=0
-  const add=d.querySelector('[data-add]'),chosen=()=>[...d.querySelectorAll('.scanList input:checked')].map(i=>i.value)
-  const count=()=>{if(!add)return;const n=chosen().length;add.disabled=!n;add.textContent=n?`Add ${n===1?'it':n} to your shelf`:'Choose your bottles'}
-  d.querySelector('.scanList').onchange=count;count()
-  d.querySelector('[data-over]').onclick=()=>{if(mayUse('scan'))start()}
-  for(const b of d.querySelectorAll('[data-missing]'))b.onclick=()=>{d.close();addCustom(b.dataset.missing)}
-  if(add)add.onclick=()=>{
-   const ids=chosen().filter(id=>!has(id))
-   if(example)return start('That was a preview.','Nothing was added to your shelf.')
-   d.close()
-   state.Shelf.unshift(...ids);for(const k of ['Samples','Wishlist'])state[k]=state[k].filter(id=>!ids.includes(id))
-   invalidatePicks();save(ids.length===1?'Added to your shelf':`${ids.length} added to your shelf`);go('Shelf')
+ // `list` is every bottle read so far, from all their photos.
+ let d=null,list=[],waiting=[],job=null,url='',slow,counted=false // More photos of the same shelf are one scan.
+ const stop=()=>{job?.abort();job=null;clearTimeout(slow)}
+ const drop=()=>{if(url)URL.revokeObjectURL(url);url=''}
+ const show=(title,html,kind='')=>{
+  if(!d){
+   d=sheet(title,'<div class=scanBody></div>');d.addEventListener('close',()=>{stop();drop()})
   }
+  d.className=d.className.replace(/ ?scan\w*/g,'')+' scan'+(kind?' scan'+kind:'')
+  d.setAttribute('aria-label',title);d.querySelector('.row h2').textContent=title;d.querySelector('.scanBody').innerHTML=html;d.scrollTop=0;placeCuts()
  }
+ // The phone's own camera or photo picker. Tapping away from it is fine.
+ const pick=camera=>{
+  const input=document.createElement('input')
+  input.type='file';input.accept='image/*';input.className='scanInput'
+  camera?input.setAttribute('capture','environment'):input.multiple=true
+  input.onchange=()=>{const files=[...input.files];input.remove();if(!files.length)return;stop();waiting=files.slice(0,6);read()}
+  // Leaving the camera without a photo is how someone asks for the ones they already have.
+  input.oncancel=()=>{input.remove();if(!d)start()}
+  document.querySelector('.scanInput')?.remove();(d||document.body).append(input);input.click()
+ }
+ const start=(title='Scan your bottles',line='',again=false)=>{
+  show(title,`${line?`<p class=muted role=status>${line}</p>`:''}<button type=button class="pill wide" data-main>${again?'Try again':'Take a photo'}</button>
+  <div class=scanFoot><button type=button class=link data-photos>${again?'New photo':'Choose photos'}</button>${list.length?'<button type=button class=link data-back>Back to your bottles</button>':''}</div>`)
+  d.querySelector('[data-main]').onclick=()=>again?read():pick(true)
+  d.querySelector('[data-photos]').onclick=()=>pick(false)
+  const back=d.querySelector('[data-back]')
+  if(back)back.onclick=()=>{waiting=[];review()}
+ }
+ // Reads each photo in turn. What was read before a photo fails is kept.
+ const read=async()=>{
+  const mine=job=new AbortController(),all=waiting.length
+  for(let n=1;waiting.length;n++){
+   drop();url=URL.createObjectURL(waiting[0])
+   show(all>1?`Reading photo ${n} of ${all}`:'Reading labels','<div class=scanPhoto><img alt=""></div><p class="muted scanSlow" role=status hidden>Small print takes a little longer.</p><button type=button class="link wide" data-stop>Cancel</button>','Reading')
+   const seen=d.querySelector('.scanPhoto img');seen.onerror=()=>seen.parentElement.remove();seen.src=url
+   d.querySelector('[data-stop]').onclick=()=>{stop();waiting=[];drop();list.length?review():d.close()}
+   clearTimeout(slow);slow=setTimeout(()=>{const p=d.querySelector('.scanSlow');if(p)p.hidden=false},9000)
+   let result,trouble
+   try{result=await readBottles(waiting[0],mine.signal)}catch(e){trouble=e.reason||'photo';if(!e.reason)issue('Bottle scan')}
+   // They closed it, cancelled or picked another photo in the meantime.
+   if(job!==mine||!d.isConnected)return
+   if(trouble){
+    const [title,line,again]=scanWords[trouble]||scanWords.down
+    stop();drop();if(!again)waiting.shift()
+    return start(title,line,again)
+   }
+   if(!counted)countUse('scan');counted=true;waiting.shift();join(result)
+  }
+  stop();drop();review()
+ }
+ const has=id=>!!id&&state.Shelf.includes(id),label=x=>[x.brand,x.name].filter(Boolean).join(' ')||'this bottle'
+ // Bottles from a second photo join the ones already found.
+ const join=found=>{
+  for(const x of found)if(!list.some(y=>x.id?y.id===x.id:!y.id&&label(y).toLowerCase()===label(x).toLowerCase()))list.push({...x})
+ }
+ // Certain and not owned yet. The button adds exactly these.
+ const wanted=()=>list.filter(x=>x.sure&&!has(x.id))
+ const plus='<svg width=20 height=20 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.7 stroke-linecap=round><path d="M12 5v14M5 12h14"/></svg>'
+ // The bottle on its own, cut out of its photo. 384 because a 128 photo is too small to cut well.
+ const small=id=>`<div class="tileImage scanShot">${bottleImage(id,map[id]).replace(/\/(768|128)\?/,'/384?')}</div>`
+ const chevron=icon('right',18),cross='<svg width=18 height=18 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.7 stroke-linecap=round aria-hidden=true><path d="M6 6l12 12M18 6 6 18"/></svg>'
+ const row=(x,i)=>{
+  const r=map[x.id],name=r&&x.sure?r[0]:calmName(x.name||x.brand),house=r&&x.sure?tidyName(r[1]):calmName(x.name?x.brand:'')
+  return `<div class=scanRow><button type=button class=scanPick data-fix=${i}>${r?small(x.id):`<span class=scanBlank aria-hidden=true>${plus}</span>`}<span><strong>${esc(name)}</strong><small>${x.sure?esc(house)||'Added by name':r?'Tap to check':'Tap to find it'}</small></span>${x.sure?'':chevron}</button>${x.sure?`<button type=button class=scanDrop data-drop=${i} aria-label="Remove ${esc(name)}">${cross}</button>`:''}</div>`
+ }
+ // One list of what will be added. Labels that need an answer wait below it, and bottles
+ // they already own are only named.
+ const review=()=>{
+  if(!list.length)return start()
+  const all=list.map((x,i)=>[x,i]),ready=all.filter(([x])=>x.sure&&!has(x.id)),ask=all.filter(([x])=>!x.sure),owned=all.filter(([x])=>x.sure&&has(x.id)),n=ready.length
+  const rows=set=>`<div class=scanList>${set.map(x=>row(...x)).join('')}</div>`
+  show(!n&&!ask.length?'You have all of these':`Found ${list.length===1?'1 bottle':list.length+' bottles'}`,`${n?rows(ready):''}
+  ${ask.length?`<h3 class=scanAsk>${ask.length===1?'Not sure about this one':`Not sure about these ${ask.length}`}</h3>${rows(ask)}`:''}
+  ${owned.length?`<p class="muted scanOwned">Already on your shelf: ${owned.map(([x])=>esc(map[x.id][0])).join(', ')}</p>`:''}
+  <div class=scanBar>${n?`<button type=button class="pill wide" data-add>Add ${n===1?'1 bottle':n+' bottles'} to your shelf</button>`:''}<div class=scanFoot>${n||owned.length?`<button type=button class=link data-try>${n?'Just trying them':'Put them on the map'}</button>`:''}<button type=button class=link data-more>Add another photo</button></div></div>`,'Has')
+  for(const b of d.querySelectorAll('[data-fix]'))b.onclick=()=>choose(Number(b.dataset.fix))
+  for(const b of d.querySelectorAll('[data-drop]'))b.onclick=()=>{const at=d.scrollTop;list.splice(Number(b.dataset.drop),1);review();d.scrollTop=at}
+  d.querySelector('[data-more]').onclick=()=>pick(false)
+  const add=d.querySelector('[data-add]');if(add)add.onclick=()=>finish()
+  const trying=d.querySelector('[data-try]');if(trying)trying.onclick=()=>finish(true)
+ }
+ // The right bottle for one label. The closest ones are there at once, and typing searches
+ // the whole catalog without leaving the scan.
+ const choose=i=>{
+  const x=list[i],at=d.scrollTop
+  show('Which one is it?',`<p class=muted>The label says ${esc(label(x))}.</p><input type=search class=logSearch placeholder="Search the catalog" aria-label="Search the catalog" autocomplete=off enterkeyhint=search>
+  <div class="scanList scanOptions" role=group aria-label="Matching bottles" aria-live=polite></div>
+  <div class="scanBar scanFoot"><button type=button class=link data-back>Back</button><button type=button class=link data-none>Leave it out</button></div>`,'Has')
+  const box=d.querySelector('.scanOptions'),field=d.querySelector('.scanBody input')
+  const done=()=>{review();d.scrollTop=at}
+  const offer=(ids,typed='')=>{
+   const name=typed||calmName(x.name||x.brand)
+   box.innerHTML=ids.map(id=>`<button type=button class=scanRow data-id="${id}" ${id===x.id?'aria-current=true':''}>${small(id)}<span><strong>${esc(map[id][0])}</strong><small>${esc(tidyName(map[id][1]))}${[{men:'for men',women:'for women'}[map[id][9]],map[id][2]].filter(Boolean).map(v=>' · '+esc(v)).join('')}</small></span></button>`).join('')
+    +(name?`<button type=button class=scanRow data-own><span class=scanBlank aria-hidden=true>${plus}</span><span><strong>${esc(name)}</strong><small>None of these. Add by name</small></span></button>`:'')
+   placeCuts()
+   for(const b of box.querySelectorAll('[data-id]'))b.onclick=()=>{
+    const id=b.dataset.id,twin=list.some((y,j)=>j!==i&&y.id===id)
+    if(twin){list.splice(i,1);list.find(y=>y.id===id).sure=true}
+    else Object.assign(x,{id,sure:true})
+    done()
+   }
+   const own=box.querySelector('[data-own]')
+   if(own)own.onclick=()=>{Object.assign(x,{id:'',name,sure:true});done()}
+  }
+  offer(x.options)
+  let turn=0,timer
+  field.oninput=()=>{
+   clearTimeout(timer);const mine=++turn,q=field.value.trim()
+   if(q.length<2)return offer(x.options)
+   timer=setTimeout(async()=>{
+    const [hit,like]=await Promise.all([requestCatalog({mode:'search',q,start:0,seq:0,custom:state.custom}),requestCatalog({mode:'labels',seq:0,labels:[{brand:'',name:q},{brand:x.brand,name:q}],custom:state.custom})]).catch(()=>[])
+    // Exact words first. Then what sounds like it, so a typo still finds the bottle.
+    const ids=[...new Set([...(hit?.out||[]),...(like?.out||[]).flatMap(l=>l.rows)].map(r=>r[8]))].slice(0,12)
+    const ready=(await Promise.all(ids.map(id=>loadRow(id).then(()=>id,()=>null)))).filter(Boolean)
+    if(mine===turn&&field.isConnected)offer(ready,q)
+   },180)
+  }
+  field.onkeydown=e=>{if(e.key==='Enter')field.blur()}
+  d.querySelector('[data-back]').onclick=done
+  d.querySelector('[data-none]').onclick=()=>{list.splice(i,1);list.length?done():d.close()}
+ }
+ // `trying` keeps them as samples and goes on to where each one is sprayed.
+ const finish=trying=>{
+  const mapped=trying===true?list.filter(x=>x.sure&&has(x.id)).map(x=>x.id):[]
+  const chosen=wanted();if(!chosen.length&&!mapped.length)return
+  const ids=chosen.map((x,n)=>{
+   if(x.id)return x.id
+   // Not in the catalog. It gets a name and a house now, and notes whenever they like.
+   const r=[calmName(x.name||x.brand).slice(0,140),calmName(x.name?x.brand:'').slice(0,140)||'Unknown house','','','','','',[],String(Date.now()+n),'']
+   register(r);state.custom.unshift(r);return r[8]
+  })
+  d.close()
+  if(trying===true){trySample(ids);save('');return openScentMap([...ids,...mapped])}
+  state.Shelf.unshift(...ids);for(const k of ['Samples','Wishlist'])state[k]=state[k].filter(id=>!ids.includes(id))
+  for(const id of ids)if(state.trials?.[id])state.trials[id].stage='Purchased'
+  invalidatePicks();save(ids.length===1?'Added to your shelf':`${ids.length} added to your shelf`);go('Shelf')
+ }
+ pick(true)
 }
 
 // ---------- The monthly letter ----------

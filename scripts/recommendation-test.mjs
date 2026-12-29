@@ -22,6 +22,26 @@ const drift=vm.runInContext(`(()=>{const p=makeProfile(taste),fast=fastFit(p);le
  return {worst,n}})()`,c)
 assert(drift.n>40000&&drift.worst<.001,JSON.stringify(drift))
 
+// People leave out the house, and write numbers and joined letters their own way.
+{
+ const first=async q=>{const [r]=await ask({mode:'search',q,start:0});return r&&r[1]+' '+r[0]}
+ for(const [q,want] of [['bloom','Gucci Gucci Bloom'],['No 5','Chanel Chanel No 5 Parfum'],['n° 5','Chanel Chanel No 5 Parfum'],['nº5','Chanel Chanel No 5 Parfum'],['coeur fou','Givenchy Cœur Fou'],['no 17 taurus','Scent of Stars Nº 17 Taurus Gold'],['212','Carolina Herrera 212'],['sauvage','Dior Sauvage']])assert.equal(await first(q),want)
+ // "No citrus" holds further down the list too.
+ for(const want of [[],['woody']])for(const x of await ask({mode:'find',want,also:[],avoid:['citrus'],taste:{}}))assert(!x.r[7].slice(0,5).includes('citrus'),x.r[0])
+ // Two spellings of one note are one note, so avoiding it works on both.
+ assert(vm.runInContext("hasNote(['oak moss'],['oakmoss'])&&hasNote(['black currant'],['blackcurrant'])&&hasNote(['ylang ylang'],['ylang-ylang'])",c))
+}
+// Printed labels find their bottle, however the photo was read. [brand, name, bottle]
+{
+ const labels=[['CREED','AVENTUS EAU DE PARFUM','Aventus'],['Creed','Aventus Cologne','Aventus Cologne'],['Christian Dior','Sauvage Eau de Parfum','Sauvage Eau De Parfum'],['DIOR','SAUVAGE EDT','Sauvage'],['Dior','Sauvage Elixir','Sauvage Elixir'],['YSL','Y Eau de Parfum','Y Eau De Parfum'],['MFK','Baccarat Rouge 540','Baccarat Rouge 540'],['Maison Margiela Paris','Replica Jazz Club','Jazz Club'],['Hugo Boss','Bottled','Boss Bottled'],['Dolce & Gabbana','K','K By Dolce Gabbana'],['Rabanne','One Million','1 Million'],['Sauvage','Dior','Sauvage'],['','Creed Aventus','Aventus'],['Nautica','Voyage 100 ml 3.4 fl oz','Nautica Voyage'],['Lancôme','La Vie Est Belle','La Vie Est Belle']]
+ const out=await ask({mode:'labels',labels:labels.map(([brand,name])=>({brand,name}))})
+ labels.forEach(([brand,name,want],i)=>{assert.equal(out[i].rows[0]?.[0],want,brand+' '+name);assert(out[i].same,name+' is clear')})
+ // These have more than one answer, or none. They are offered, never assumed.
+ const unsure=[['Armani','Acqua di Gio','Acqua Di Gio'],['Dior','Sauvagc','Sauvage'],['Viktor & Rolf','Spicebomb Extreme','Spicebomb'],['Sol de Janeiro','Cheirosa 62','Cheirosa 67'],['Paco Rabanne','1 Million Parfum','1 Million'],['Kirkland','Laundry Soap'],['Creed','Zzyzx Moon'],['','Perfume'],['','']]
+ const asked=await ask({mode:'labels',labels:unsure.map(([brand,name])=>({brand,name}))})
+ unsure.forEach(([,name,want],i)=>{assert(!asked[i].same,name);assert.equal(asked[i].rows[0]?.[0],want,name)})
+}
+
 // Exclusions follow note families. Accords count by how much they lead.
 const picks=await ask({mode:'taste',taste})
 assert.equal(picks.length,6)

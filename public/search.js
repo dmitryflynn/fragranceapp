@@ -1,9 +1,13 @@
 importScripts('frequency.js','model.js','stock.js')
-const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')
+// Letters that no accent can be taken off, and the many ways to write "No 5".
+const plainLetters={'œ':'oe','æ':'ae','ø':'o','ß':'ss','ł':'l','đ':'d','ı':'i'}
+const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[œæøßłđı]/g,c=>plainLetters[c]).replace(/\bn[°º]/g,'no').replace(/[^\p{L}\p{N}]/gu,'')
 let rows,ready
 function entry(r,notes=notesOf(r),perfumer=r[6]){
- const name=clean(r[0]),title=name+clean(r[1])
- return {r,perfumer:perfumer||'',notes,name,title,key:title+clean(notes.join(' ')+perfumer+r[7].join(' '))}
+ const name=clean(r[0]),house=clean(r[1]),title=name+house
+ // "Bloom" is what people call Gucci Bloom, so the house in front doesn't count.
+ const short=house&&name.length>house.length&&name.startsWith(house)?name.slice(house.length):name
+ return {r,perfumer:perfumer||'',notes,name,short,title,key:title+clean(notes.join(' ')+perfumer+r[7].join(' '))}
 }
 async function init(){
  const res=await fetch('data/index.json')
@@ -248,7 +252,8 @@ function findScents(m){
  const profile=makeProfile(m.taste||{}),known=profile.stages.size||profile.pairs.size||profile.neighbors.length||profile.loves.size||profile.evidence.size,fit=known?fastFit(profile):null
  const want=m.want||[],also=m.also||[],skip=new Set(m.exclude),hidden=new Set(m.hidden),owned=[],list=[]
  for(const x of rows)if(skip.has(x.r[8]))owned.push(lineOf(x.r,x.notes))
- const avoid=new Set([...(m.avoid||[]),...avoidedAccords(profile)].filter(w=>!want.includes(w))),avoidNotes=[...(m.avoid||[]),...avoidedNotes(profile)].filter(w=>!want.includes(w))
+ // What they turned down in words counts further down the list, as in hasScent.
+ const refused=(m.avoid||[]).filter(w=>!want.includes(w)),avoid=new Set([...refused,...avoidedAccords(profile)].filter(w=>!want.includes(w))),avoidNotes=[...(m.avoid||[]),...avoidedNotes(profile)].filter(w=>!want.includes(w))
  const listsNote=(x,w)=>x.notes.some(n=>canonicalNote(n)===canonicalNote(w)||n.endsWith(' '+w))
  for(let i=0;i<rows.length;i++){
   const x=rows[i],r=x.r,id=r[8]
@@ -256,7 +261,7 @@ function findScents(m){
   if(m.gender&&r[9]!==m.gender&&r[9]!=='unisex')continue
   const level=priceLevel(r)
   if(m.max&&level>m.max)continue
-  if(r[7].slice(0,3).some(a=>avoid.has(a))||avoidNotes.length&&hasNote(x.notes,avoidNotes))continue
+  if(r[7].slice(0,3).some(a=>avoid.has(a))||refused.length&&r[7].slice(0,5).some(a=>refused.includes(a))||avoidNotes.length&&hasNote(x.notes,avoidNotes))continue
   let quality=0,missing=0
   for(const w of want){
    const place=r[7].indexOf(w),listed=listsNote(x,w)
@@ -331,6 +336,118 @@ async function namesIn(m){
  }
  return {seq:m.seq,out}
 }
+// ---------- Printed labels ----------
+// Finds the bottle a label belongs to, for the bottle scan. Labels are read by a machine
+// from a photo, so brands are shortened (YSL), letters are wrong (Sauvagc) and words like
+// "natural spray" are mixed in. Each label gets its closest bottles, best first, and
+// `same` is true only when the name and the house both agree and nothing else fits as well.
+const houseNames={ysl:'yvessaintlaurent',saintlaurent:'yvessaintlaurent',mfk:'maisonfranciskurkdjian',franciskurkdjian:'maisonfranciskurkdjian',jpg:'jeanpaulgaultier',gaultier:'jeanpaulgaultier',dg:'dolcegabbana',dolceandgabbana:'dolcegabbana',ck:'calvinklein',pdm:'parfumsdemarly',marly:'parfumsdemarly',margiela:'maisonmartinmargiela',maisonmargiela:'maisonmartinmargiela',replica:'maisonmartinmargiela',maisonmargielareplica:'maisonmartinmargiela',christiandior:'dior',rabanne:'pacorabanne',armani:'giorgioarmani',emporioarmani:'giorgioarmani',kilian:'bykilian',kilianparis:'bykilian',boss:'hugoboss',hugo:'hugoboss',jomalone:'jomalonelondon',lv:'louisvuitton',adp:'acquadiparma',thierrymugler:'mugler',ch:'carolinaherrera',viktorandrolf:'viktorrolf',vr:'viktorrolf',cdg:'commedesgarcons',tf:'tomford',narciso:'narcisorodriguez',ferragamo:'salvatoreferragamo',lauder:'esteelauder'}
+const strengths=[['edp',/\b(l )?eau de parfum\b|\bedp\b/g],['edt',/\b(l )?eau de toilette\b|\bedt\b/g],['edc',/\beau de cologne\b|\bedc\b/g],['extrait',/\bextrait( de parfum)?\b/g],['parfum',/\b(le )?parfum\b/g]]
+const labelNoise=/\b(natural spray|vaporisateur( natural spray)?|spray|atomi[sz]eur|new york|made in \w+|\d+([ .]\d+)? ?(ml|fl ?oz|oz|floz)|e? ?\d+([ .]\d+)? fl oz)\b/g
+const simple=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\bn[°º]\s*/g,'no ').replace(/[‘’'`´]/g,' ').replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\bone\b/g,'1')
+const pressed=s=>s.replaceAll(' ','')
+// How alike two words are, from 0 to 1, by the letters that would have to change.
+function alike(a,b){
+ if(a===b)return 1
+ const n=a.length,m=b.length,most=Math.max(n,m)
+ if(!n||!m||Math.abs(n-m)>most*.4)return 0
+ let row=Array.from({length:m+1},(_,i)=>i)
+ for(let i=1;i<=n;i++){
+  const next=[i]
+  for(let j=1;j<=m;j++)next[j]=Math.min(next[j-1]+1,row[j]+1,row[j-1]+(a[i-1]!==b[j-1]))
+  row=next
+ }
+ return 1-row[m]/most
+}
+// "Sauvage Eau de Parfum" becomes its name and its strength, because the strength decides
+// between two real bottles and says nothing about the name.
+function labelParts(text,house=''){
+ let s=' '+simple(text).replace(labelNoise,' ').replace(/\s+/g,' ')+' ',strength=''
+ for(const [kind,rx] of strengths){const cut=s.replace(rx,' ');if(cut!==s){strength||=kind;if(cut.trim())s=cut}}
+ s=s.replace(/\s+/g,' ').trim()
+ // The house inside the name, like "Creed Aventus" or "Boss Bottled", counts for neither.
+ // So do a line's name and the year of a reissue, which bottles rarely print.
+ let year=/ (19|20)\d\d$/.exec(s)?.[0]||'',bare=year?s.slice(0,-5):s
+ const drop=rx=>{const cut=bare.replace(rx,' ').replace(/\s+/g,' ').trim();if(cut)bare=cut}
+ if(house){
+  drop(new RegExp('\\b'+house+'\\b','g'))
+  const own=house.split(' ').filter(w=>w.length>3&&!/^(maison|parfums?|acqua|perfumes|jean|paul)$/.test(w));if(own.length)drop(new RegExp('\\b('+own.join('|')+')\\b','g'))
+  drop(/\b(emporio|xj 1861|blue? mediterraneo)\b/g);drop(/ (by|de|d)$/)
+  if(/margiela/.test(house))drop(/\breplica\b/)
+  if(/jo malone/.test(house))drop(/ cologne( intense)?$/)
+ }
+ return {core:pressed(bare),words:bare.split(' '),strength,year}
+}
+let labelTable
+function labelRows(){
+ if(labelTable?.rows===rows)return labelTable
+ const houses=new Map()
+ for(const x of rows){
+  const key=pressed(simple(x.r[1]));if(!key)continue
+  if(!houses.has(key))houses.set(key,{key,plain:simple(x.r[1]),list:[]})
+  houses.get(key).list.push(x)
+ }
+ return labelTable={rows,houses:[...houses.values()]}
+}
+const partsOf=(x,house)=>x.label??=labelParts(x.r[0],house)
+const houseKey=text=>{const k=pressed(simple(text).replace(/\b(parfums?|paris|london|new york|fragrances?|perfumes?|beauty|milano|and)\b/g,' '))||pressed(simple(text));return houseNames[k]||houseNames[pressed(simple(text))]||k}
+function houseFit(key,house){
+ if(!key)return 0
+ if(key===house.key)return 1
+ const own=house.short??=houseKey(house.plain)
+ if(key===own)return 1
+ if(Math.min(key.length,own.length)>=4&&(key.includes(own)||own.includes(key)))return .94
+ const near=alike(key,own);return near>=.74?near:0
+}
+function nameFit(a,b){
+ if(a.core===b.core)return 1
+ const whole=alike(a.core,b.core)
+ // Words can be missing or in another order. The word that carries the name has to be there,
+ // so Spicebomb Extreme is closer to Spicebomb than to Flowerbomb Extreme. A word only one side has counts against it.
+ const best=(w,list)=>Math.max(...list.map(v=>{const n=alike(w,v);return n>=.7?n:0})),weight=w=>Math.max(1,Math.min(w.length,7))
+ let hit=0,all=0
+ for(const [x,y] of [[a,b],[b,a]])for(const w of x.words){const n=best(w,y.words),k=weight(w)*(x===b&&!n?1.5:1);hit+=k*n;all+=k}
+ const main=w=>w.length>2&&!/^(extreme|intense|intensely|elixir|absolu|absolute|night|homme|pour|femme|men|women|man|woman|for|her|him|the|noir|black|sport|eau|cologne|le|la|de|du)$/.test(w)
+ const shared=a.words.some(w=>main(w)&&b.words.some(v=>alike(w,v)>=.7&&w[0]===v[0]))
+ return Math.min(shared||whole>=.85?.97:.6,Math.max(whole>=.8?whole:whole*.85,hit/all*.96))
+}
+function matchLabel({brand='',name=''},extra){
+ const {houses}=labelRows(),pools=[...houses]
+ for(const x of extra)pools.push({key:pressed(simple(x.r[1])),plain:simple(x.r[1]),list:[x]})
+ const said=simple(brand+' '+name),key=houseKey(brand),swapped=houseKey(name),inside=' '+said+' '
+ const found=[]
+ for(const house of pools){
+  // The house may be printed in the name, or the two may have been read the wrong way round.
+  let fit=Math.max(houseFit(key,house),name&&brand?houseFit(swapped,house)*.98:0)
+  if(!fit&&house.plain.length>3&&inside.includes(' '+house.plain+' '))fit=.96
+  if(!fit&&key.length>3)continue
+  const texts=[name,...(houseFit(swapped,house)>houseFit(key,house)?[brand]:[]),...(fit&&!name?[brand]:[])].filter(Boolean)
+  for(const text of texts){
+   const label=labelParts(text,house.plain)
+   if(!label.core||!fit&&(label.core.length<4||/^(perfume|parfum|cologne|eau|fragrance|intense|homme|femme|pourhomme|pourfemme|men|women)$/.test(label.core)))continue
+   for(const x of house.list){
+    const parts=partsOf(x,house.plain),n=nameFit(label,parts)
+    if(n<(fit?.5:.9))continue
+    // The strength read off the bottle picks between siblings. One that isn't printed in
+    // the catalog's name is not a mistake, as most names leave it out.
+    const strength=label.strength===parts.strength?0:!label.strength?-.03:!parts.strength?-.02:-.09
+    const reissue=parts.year&&parts.year!==label.year?-.012:0
+    const quirk=/\b(limited|edition|collector|flacon|summer|mist|oil|deodorant|gel|lotion)\b/.test(simple(x.r[0]))&&n<1?-.03:0
+    found.push({x,n,fit,strength:label.strength,core:label.core,score:n*.8+(fit||.55)*.2+strength+reissue+quirk+(x.ease??=shopEase(x.r))*.004})
+   }
+  }
+ }
+ found.sort((a,b)=>b.score-a.score||a.x.name.length-b.x.name.length||Number(b.x.r[2])-Number(a.x.r[2]))
+ const seen=new Set(),out=found.filter(f=>f.score>=.56&&!seen.has(f.x.r[8])&&seen.add(f.x.r[8])).slice(0,6),[top,next]=out
+ // A twin has the same name, like the women's and men's bottle. Only they can say which.
+ const twin=top&&out.some(f=>f!==top&&f.x.name===top.x.name&&f.x.r[9]!==top.x.r[9])
+ // One says parfum and the other doesn't, so it may be a version the catalog lacks. The same
+ // goes for a number that differs, like Cheirosa 62 and 67.
+ const strong=s=>/^(parfum|extrait)$/.test(s),digits=s=>s.replace(/\D/g,''),part=top&&partsOf(top.x)
+ const stronger=top&&(strong(top.strength)!==strong(part.strength)||digits(top.core)!==digits(part.core))
+ const same=!!top&&top.n>=.9&&top.fit>=.74&&!twin&&!stronger&&(top.n===1||!next||next.x.name===top.x.name||top.score-next.score>.04)
+ return {same,rows:out.map(f=>f.x.r)}
+}
 async function queryCatalog(m){
  try{
  await (ready??=init())
@@ -338,6 +455,7 @@ async function queryCatalog(m){
  if(['daily','drop','similar','taste'].includes(m.mode))return recommendations(m)
  if(m.mode==='find')return findScents(m)
  if(m.mode==='named')return namesIn(m)
+ if(m.mode==='labels')return {seq:m.seq,out:m.labels.map(l=>matchLabel(l,extra))}
  if(m.mode==='trends')return {seq:m.seq,out:risingNotes()}
  if(m.mode==='brands'){
  const counts=new Map()
@@ -364,7 +482,7 @@ async function queryCatalog(m){
  if(m.exactNote&&!x.notes.some(n=>canonicalNote(n)===canonicalNote(m.exactNote)))continue
  if(m.gender&&r[9]!==m.gender||m.family&&!r[7].includes(m.family)||!m.exactNote&&!terms.every(t=>x.key.includes(t)))continue
  if(m.season&&!(x.seasons??=seasonOf([...r.slice(0,3),x.notes.join(', '),...r.slice(4)])).includes(m.season))continue
- let k=!key||x.name===key?0:x.name.startsWith(key)?1:terms.every(t=>x.title.includes(t))?2:3
+ let k=!key||x.name===key||x.short===key?0:x.name.startsWith(key)||x.short.startsWith(key)?1:terms.every(t=>x.title.includes(t))?2:3
  count++;if(buckets[k].length<m.start+30)buckets[k].push(r)
  }
  return ({seq:m.seq,count,out:buckets.flat().slice(m.start,m.start+30)})

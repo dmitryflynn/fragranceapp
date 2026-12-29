@@ -13,6 +13,8 @@ for(let [id,name,b,y,g,a,n,p] of items){
  assert.deepStrictEqual(r[7],a.map(i=>words[i]))
  assert.deepStrictEqual(Array.from(ctx.notesOf(r)),n.map(i=>words[i]))
  assert(ctx.seasonOf(r).length<=2)
+ assert(!r[2]||/^(1[7-9]|20)\d\d$/.test(r[2]),r[2])
+ assert(!/\p{L}\?\p{L}/u.test(r[6])||r[6].includes('(Pr?Se)'),'A letter was lost from '+r[6])
 }
 console.log('Validated records:',items.length)
 async function ask(m){await ctx.onmessage({data:{mode:'search',custom:[],q:'',start:0,...m}});assert(!response.error);return response}

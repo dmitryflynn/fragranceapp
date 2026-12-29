@@ -189,7 +189,7 @@ assert.equal((await visit('/api/vault',{headers:{...staleHeaders,'x-kolone-accou
   let asked=0;const key='nvapi-test-only',smart=createApp({worker,bucket,secret,accounts,ai:{key,send:async()=>{asked++;return Response.json({choices:[{message:{content:'{"why":"It suits you."}'}}]})}}})
   const send=(headers,body=JSON.stringify({job:'layer',input:{first:{name:'A'},then:{name:'B'}}}),method='POST')=>visit('/api/ai',{method,headers,...(method==='POST'?{body}:{})},smart)
   for(const [headers,want] of [[{origin:O},401],[{cookie:sam,origin:O},404],[{cookie:bobCookie,origin:O},404],[{cookie,origin:'https://evil.test'},403],[{cookie},403]])assert.equal((await send(headers)).status,want)
-  assert.equal((await send(owner,undefined,'GET')).status,403);assert.equal((await send(owner,'x'.repeat(250000))).status,413);assert.equal((await send(owner,'nope')).status,400);assert.equal(asked,0)
+  assert.equal((await send(owner,undefined,'GET')).status,403);assert.equal((await send(owner,'x'.repeat(1700000))).status,413);assert.equal((await send(owner,'nope')).status,400);assert.equal(asked,0)
   const r=await send(owner),text=await r.text();assert.equal(JSON.parse(text).answer.why,'It suits you.');assert(!text.includes(key)&&asked===1);assert.match(r.headers.get('cache-control'),/no-store/)
   const mine=await (await visit('/client-session.js',{headers:{cookie}},smart)).text(),hers=await (await visit('/client-session.js',{headers:{cookie:sam}},smart)).text()
   assert(mine.includes('"ai":true')&&hers.includes('"ai":false')&&!mine.includes(key));assert.match(await (await visit('/client-session.js',{headers:{cookie}})).text(),/"ai":false/)
@@ -230,6 +230,7 @@ assert.equal((await visit('/api/vault',{headers:{cookie:'__Host-kolone='+swapped
 const changed=createApp({worker,bucket,secret,accounts:'ann:'+hashCode('ann',newCode())})
 assert.equal((await visit('/api/vault',{headers:{cookie}},changed)).status,401,'new code ends old sessions')
 assert.match((await visit('/',{headers:{cookie}})).headers.get('content-security-policy'),/connect-src 'self'/)
+assert.match((await visit('/',{headers:{cookie}})).headers.get('permissions-policy'),/camera=\(self\), microphone=\(\)/)
 // Signing out ends the session itself, along with renewed copies of it.
 const enter=async()=>(await login(code)).headers.get('set-cookie').split(';')[0]
 const reach=async(c,path='/api/vault',target=app)=>(await visit(path,{headers:{cookie:c}},target)).status

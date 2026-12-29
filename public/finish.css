@@ -471,7 +471,7 @@ html{-webkit-tap-highlight-color:transparent}
 .knownScent .bottle{width:100%;height:112px;border-radius:15px;margin:0 0 9px;overflow:hidden}
 .knownScent .bottle img{width:100%;height:100%;object-fit:contain}
 html body .knownScent strong{font-size:.95rem;text-transform:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.knownScent small{opacity:.72;margin:3px 0 8px;font-size:.78rem}
+.knownScent small{letter-spacing:normal;opacity:.72;margin:3px 0 8px;font-size:.78rem}
 .knownScent .noteVotes{margin:auto 0 0;width:100%;grid-template-columns:1fr 1fr}
 .knownScent .noteVotes button:last-child{grid-column:1/-1}
 .joinBody .knownCount{margin:12px 2px}
@@ -485,7 +485,7 @@ html body .detail .portrait+.houseLink{margin-top:20px}
 /* ---------- Habits, recap and friends ---------- */
 .sheet>.row{margin:0 0 8px}.sheet h2{margin:0}
 .sheet .wide{margin-top:12px}.sheet h3{margin:18px 0 4px}.sheet p{margin:6px 0 12px;line-height:1.5}
-.sheet input[readonly]{width:100%;box-sizing:border-box;font-size:15px}
+.sheet input[readonly]{width:100%;box-sizing:border-box;font-size:16px}
 .sheetScent .bottle{height:210px;border-radius:20px;margin-bottom:14px}
 .checkin{display:block}
 .checkinScent{display:flex;align-items:center;gap:14px;width:100%;text-align:left}
@@ -511,7 +511,7 @@ html body .detail .portrait+.houseLink{margin-top:20px}
 
 :is(.checkin,.wearAsk) .responses button{background:var(--control);border:1px solid var(--control-line);text-align:center}
 .sheet .chip,.friendsPage .chip{text-transform:none}
-.friendRow small{text-transform:none;letter-spacing:normal;font-size:.9rem}
+.friendRow small{text-transform:none;letter-spacing:normal;font-size:.9rem;font-weight:450}
 .gapLink{display:flex;align-items:center;justify-content:space-between;width:100%;gap:12px}
 
 /* --safe (mobile.css) is the space kept clear of the iPhone home bar. The dock
@@ -646,7 +646,7 @@ html[data-theme=Dark] .logGrid button[aria-pressed=true]:before{box-shadow:inset
 .logGrid button:active .art.bottle{opacity:.75}
 .logGrid .muted{grid-column:1/-1}
 .logger>.chip.wide{flex:none;margin-top:14px}
-@media(max-height:640px){html body .logger h2{font-size:20px}.logger .profileTabs,.logger .logSearch{margin-bottom:8px}.logger .profileTabs button,html body .logger .logSearch{min-height:40px;height:40px}.logger>.chip.wide{margin-top:8px}}
+@media(max-height:640px){html body .logger h2{font-size:20px}.logger .profileTabs,.logger .logSearch{margin-bottom:8px}.logger .profileTabs button,html body .logger .logSearch{min-height:44px;height:44px}.logger>.chip.wide{margin-top:8px}}
 .anotherPick{display:inline-flex;align-items:center;gap:6px}
 .wearAsk{margin-top:18px}
 html body .wearAsk>p{margin:0;font-weight:570}

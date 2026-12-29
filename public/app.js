@@ -12,7 +12,9 @@ const $=s=>document.querySelector(s),main=$('main'),icons={
 const boldIcons=new Set(['right','back','close','again','up','compose'])
 const icon=(k,w=23,f=false)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="${boldIcons.has(k)?Math.max(2.2,Math.min(3,46/w)).toFixed(2):1.65}" stroke-linecap="round" stroke-linejoin="round" fill="${f?'currentColor':'none'}" aria-hidden=true><path d="${icons[k]}"/></svg>`
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-const norm=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')
+// Letters of every alphabet count, the same as in search.js. Otherwise a word in Cyrillic or
+// Japanese came out empty and matched everything.
+const norm=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')
 let state=initialCollection(),db=[],map={},page='Home',detail='',q='',family='',limit=30,timer,offset=0
 state.Samples??=[];state.inventory??={};state.wears??=[]
 const beforeCleanup=[state.Shelf.length,state.Samples.length,state.Wishlist.length].join()
@@ -21,9 +23,9 @@ if(beforeCleanup!==[state.Shelf.length,state.Samples.length,state.Wishlist.lengt
  if(!checkpoint())message('Storage full. Cleanup is temporary.')
 }
 const featured=['472','6458','3865','33519'],families=['woody','citrus','floral','sweet','fresh','amber','aromatic','green','vanilla','leather','musky','fruity','powdery','aquatic','oud']
-function save(msg){dailySet=availablePicks(dailySet);state.saved=Object.fromEntries([...state.Shelf,...state.Wishlist,...state.Samples,...ratedIds(),...state.wears.map(w=>w.id),...Object.keys(state.trials||{}),...Object.keys(state.feedback||{})].filter(id=>map[id]).map(id=>[id,map[id]]));if(!checkpoint())return staleTab()?staleWarning():message("Storage full. Export before closing.");message(msg)}
+function save(msg){dailySet=availablePicks(dailySet);state.saved=Object.fromEntries([...state.Shelf,...state.Wishlist,...state.Samples,...ratedIds(),...state.wears.map(w=>w.id),...Object.keys(state.trials||{}),...Object.keys(state.feedback||{})].filter(id=>map[id]).map(id=>[id,map[id]]));if(!checkpoint())return staleTab()?staleWarning():message("Storage full. Export before closing.");habitsChanged();message(msg)}
 // Saved copies can hold an older spelling. Names people typed themselves (13 digit ids) stay as typed.
-function register(r){if(r[8].length<13)r[0]=tidyName(r[0]);map[r[8]]=r}
+function register(r){if(r[8].length<13){r[0]=tidyName(r[0]);r[6]=tidyNose(r[6]||'')}map[r[8]]=r}
 let serial=0,pending=0,gender='',season='',trail=[],searchTimer
 const shards=new Map()
 async function loadRow(id){
@@ -43,7 +45,12 @@ async function ask(args,done){
  const response=await requestCatalog({...args,seq,custom})
  if(seq===serial)done(response)
 }
-function message(s){$('#toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('#toast').textContent='',2300)}
+function message(s){
+ const toast=$('#toast');toast.textContent=s
+ // An open page or tray covers everything, this message too, unless it goes on top of it.
+ if(toast.showPopover&&document.querySelector('dialog[open]')){toast.removeAttribute('popover');toast.setAttribute('popover','manual');toast.showPopover()}
+ clearTimeout(timer);timer=setTimeout(()=>{toast.textContent='';toast.removeAttribute?.('popover')},2300)
+}
 let returnPosition=0
 function openSettings(){
  returnPosition=scrollY
@@ -57,6 +64,7 @@ function returnProfile(){
 // Adding can start from any of the three lists, and Back returns to where it started.
 let addTo='Shelf',addFrom='Home'
 function go(p,list='Shelf'){if(p==='Add'){addTo=list;if(!['Add','Custom'].includes(page))addFrom=page}
+ if(p==='Friends'&&page!=='Friends')returnPosition=page==='Profile'?scrollY:0
  if(p==='Profile'&&page!=='Settings')profileSection='Taste'
  if(p==='Custom'){if(page!=='Custom')customFrom=page}else{customName='';customSearch=null}
   browseAll=false;rotationIndex=0;offset=0;storeQuery='';storeSort='Recent';compareId="";deck=null;slide=0;exactNote="";pending++;trail=[];page=p;detail=q=family=gender=season='';limit=30;render();scrollTo(0,0);enter()}
@@ -294,7 +302,7 @@ function details(){
  </details></section>
  <section data-scent-panel="My log" ${detailSection==='My log'?'':'hidden'}>
  ${owned?'':`<button class="chip wide" aria-pressed="${state.wears.some(w=>w.id===detail&&w.day===localDay())}" onclick="logWear();render()">${state.wears.some(w=>w.id===detail&&w.day===localDay())?'Worn today ✓':'Wear today'}</button>`}${inventoryControls()}${testPanel(detail)}
- <section class=impressionCard><h2>My impressions</h2><div class="personal" role=group aria-label="My rating">${[1,2,3,4,5].map(v=>`<button aria-label="${v} ${v===1?'star':'stars'}" aria-pressed="${(state['rating'+detail]||0)===v}" class="${state['rating'+detail]>=v?'lit':''}" onclick="rate(${v})">★</button>`).join('')}<span class=muted>${state['rating'+detail]?state['rating'+detail]+' / 5':'Rate this scent'}</span></div><textarea aria-label="My impressions" placeholder="How did it wear on your skin?" rows=3 onchange="state['note'+detail]=this.value;save('Notes saved')">${esc(state['note'+detail]||'')}</textarea></section><div id=tuneRating>${feedbackPanel(detail)}</div>
+ <section class=impressionCard><h2>My impressions</h2><div class="personal" role=group aria-label="My rating">${[1,2,3,4,5].map(v=>`<button aria-label="${v} ${v===1?'star':'stars'}" aria-pressed="${(state['rating'+detail]||0)===v}" class="${state['rating'+detail]>=v?'lit':''}" onclick="rate(${v})">★</button>`).join('')}<span class=muted>${state['rating'+detail]?state['rating'+detail]+' / 5':'Rate this scent'}</span></div><textarea aria-label="My impressions" placeholder="How did it wear on your skin?" rows=3 data-note="${detail}" onchange="keepNote(this)">${esc(state['note'+detail]||'')}</textarea></section><div id=tuneRating>${feedbackPanel(detail)}</div>
  </section>
  <section data-scent-panel="Explore" ${detailSection==='Explore'?'':'hidden'}>
  ${shelfSpotlight(r)}
@@ -414,13 +422,35 @@ function create(e){
  const r=[v('title'),v('house'),v('year'),v('top'),v('heart'),v('base'),v('perfumer'),v('accords').toLowerCase().split(',').map(x=>x.trim()).filter(Boolean),String(Date.now()),v('audience')]
  register(r);state.custom.unshift(r);state.Shelf.unshift(r[8]);customName='';save('');go('Shelf');wearMoment(r[8],true)
 }
-function render(){serial++;clearTimeout(searchTimer);
+// Tapping a button on a phone doesn't take the cursor out of a text box, so what someone
+// just wrote is kept before the page changes. It always goes to the scent it was written for.
+function keepNote(field=$('[data-note]')){
+ if(!field)return
+ const key='note'+field.dataset.note
+ // Only what they typed counts. A note that another device just changed isn't put back.
+ if(field.value===(field.defaultValue??(state[key]||'')))return
+ state[key]=field.defaultValue=field.value;save('Notes saved')
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)keepNote()})
+// The same for a wear test, which has its own Save button. What was typed waits until that
+// scent is open again, and is only part of the shelf once it is saved.
+let testDraft=null
+function keepTest(form=$('[data-test]')){
+ if(form?.dataset.edited)testDraft={id:form.dataset.test,values:Object.fromEntries(new FormData(form))}
+}
+function returnTest(form=$('[data-test]')){
+ if(!form||form.dataset.test!==testDraft?.id)return
+ for(const [k,v] of Object.entries(testDraft.values))if(form.elements[k])form.elements[k].value=v
+ form.dataset.edited='true';form.closest('details').open=true
+}
+function render(){keepNote();keepTest();serial++;clearTimeout(searchTimer);
 $('#tools').innerHTML=!detail&&page==='Profile'?`<button class="circle find" id=profileSettings aria-label="Settings" onclick="openSettings()"><svg width=23 height=23 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden=true><path d="M10 2h4l.6 2.5 2 .9L19 4l2.5 3.8-1.9 1.9.3 2.4 2.1 1.5-1.6 4.1-2.7-.3-1.7 1.5-.2 2.6h-7.6L8 19l-1.7-1.6-2.7.3L2 13.6l2.1-1.5.3-2.4-1.9-1.9L5 4l2.4 1.4 2-.9Z"/><circle cx=12 cy=12 r=3.6 /></svg></button>`:!detail&&['Settings','Friends','Custom','Add'].includes(page)?`<button class="circle return" aria-label="${['Custom','Add'].includes(page)?'Back':'Back to profile'}" onclick="back()">${icon('back')}</button>`:(detail?`<button class="circle return" aria-label="Back" onclick="back()">${icon('back')}</button>`:'')+(detail||!['Discover','Add'].includes(page)?`<button class="circle find" aria-label="Search fragrances" onclick="go('Discover');document.querySelector('.finder input').focus()">${icon('search')}</button>`:'')
 window.dock(page==="Settings"||page==="Friends"?"Profile":page==="Samples"?"Shelf":page,icon,go,openLogger);document.querySelector("body > .save")?.remove()
 document.body.dataset.page=detail?'detail':page;let shelf=page==='Shelf'
 if(detail.startsWith('house:')){showHouse(detail.slice(6));return}
 main.innerHTML=detail?details():page==='Home'?home():page==='Profile'?profile():page==='Settings'?settingsPage():page==='Friends'?friendsPage():page==='Custom'?custom():shelf||page==='Wishlist'||page==='Samples'?collection():browse()
 if($("#results"))results()
+returnTest()
  if(detail&&detailSection==='Explore')related()
 setAir();wakeSea();overSky();placeCuts();decorateAccords();tuneRail();ratingRows();if(!detail&&page==='Settings'){checkOffline();checkReminders()}if(!detail&&page==='Friends')loadFriends(true)
  if(!detail&&page==='Home')planDaily().catch(()=>{issue('Daily picks');picksUnavailable()})

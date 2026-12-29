@@ -16,6 +16,10 @@ run("state.Shelf=['472'];state.inventory[472]={size:100,left:40,cost:125};detail
 assert.match(run('details()'),/>100<small>wears left/)
 assert.match(run('home()'),/What to wear/)
 assert(run('validState(state)'))
+// Scent map marks are checked like the rest of a saved shelf, and two phones' marks join.
+assert(run("validState({...state,spots:[{id:'1',day:'2026-12-29',at:1,spot:'wristL',u:.1,v:0}]})"))
+assert(!run("validState({...state,spots:[{id:'1',day:'2026-12-29',at:1,spot:'wristL',u:null,v:0}]})"))
+assert(run("combineCollections({...state,spots:[{id:'1',day:'d',spot:'wristL'}]},{...state,spots:[{id:'1',day:'d',spot:'chest'},{id:'2',day:'d',spot:'neckL'}]}).spots.map(s=>s.id+s.spot).join()")==='1wristL,2neckL')
 assert(!run("validState({...state,Shelf:['invalid']})"))
 assert(run("fit(map['6458'])?.score>50"))
 console.log('Rendered Home, Profile and details for new and returning users')
@@ -167,11 +171,13 @@ console.log('Self-exclusion, fit parity, contrasting ratings, avoided notes and 
 // check for a newer copy first.
 {
  const asked=[],rows=new Map([['/data/5.json','saved'],['/app.js','old'],['/data/index.json','old']]),self={addEventListener(){}}
- vm.runInNewContext(src('sw.js'),{self,URL,Response,location:{origin:'https://k.app'},caches:{open:async()=>({match:async p=>rows.get(p),put:async()=>{}})},fetch:async r=>{asked.push(r.url);return {status:200,ok:false}}})
+ vm.runInNewContext(src('sw.js'),{self,URL,Response,location:{origin:'https://k.app'},caches:{open:async()=>({match:async p=>rows.get(p),put:async()=>{}})},fetch:async(r,o)=>{asked.push({url:r.url,...o});return {status:200,ok:false}}})
  const get=path=>new Promise(done=>self.onfetch({request:{url:'https://k.app'+path,method:'GET'},respondWith:done}))
  assert.equal(await get('/data/5.json'),'saved');assert.equal(asked.length,0)
  for(const path of ['/app.js','/data/index.json','/data/6.json'])await get(path)
  assert.equal(asked.length,3)
+ // A copy the browser kept from the last release must be checked before this one stores it.
+ assert.equal(asked.find(x=>x.url.endsWith('/data/6.json')).cache,'no-cache')
 }
 // Drawing the water never asks the page for sizes or goes through a style that has to look
 // inside everything. Both made the whole app wait, on every frame or for every photo.
@@ -224,6 +230,9 @@ assert.match(run("feedbackPanel('1')"),/What didn’t work/)
 run("changeRating('1',5)")
 assert(run("!state.feedback[1].reasons&&state.feedback[1].seasons.Winter===1"))
 run("changeRating('1',5)")
+// Clearing the stars takes the reasons for them away. Seasons are their own answer.
+assert(run("!state.rating1&&!state.feedback[1].reasons&&state.feedback[1].seasons.Winter===1"));assert.match(run("feedbackPanel('1')"),/by season/)
+run("state.feedback={1:{reasons:['Blend']}};state.rating1=5;changeRating('1',5)")
 assert(run("!state.feedback[1]"))
 console.log("Contrasts, repeated blends, prominence, intensity, seasonal reversals and feedback persistence passed")
 run("state.Shelf=[];state.trials={};state.rating9828=5;state.rating27352=5;state.feedback={9828:{loud:['pineapple'],seasons:{Summer:1}}}")
@@ -383,6 +392,69 @@ await run('syncVault()')
 assert.equal(run("local.get('cloud')"),'off')
 assert(!run("local.get('revision')"))
 console.log('Shelf exclusions, incomplete feedback, stale daily response and backup deletion passed')
+{
+ // A phone that misses the answer to a save must know its own copy. Someone in the middle of
+ // something is asked later, and backup carries on.
+ const kept=run('JSON.stringify(state)'),realDocument=ctx.document
+ let saved=null,rev=0,busy=false,lose=false,open
+ ctx.fetch=async(url,o={})=>{
+  if(o.method!=='POST')return Response.json({record:saved&&JSON.parse(saved),revision:rev?'r'+rev:''})
+  const body=JSON.parse(o.body);assert.equal(body.revision||'',rev?'r'+rev:'','saved over a newer copy')
+  saved=JSON.stringify(body.record);rev++
+  if(lose){lose=false;throw Error('offline')}
+  return Response.json({revision:'r'+rev})
+ }
+ const look=realDocument.querySelector
+ realDocument.querySelector=s=>/dialog\[open\]/.test(s)?(busy?{}:null):look?.call(realDocument,s)
+ run("globalThis.__v=askVersion;globalThis.__asked=0;askVersion=()=>{__asked++};globalThis.__t=setTimeout;local.put('cloud','on');local.put('revision','');local.put('sent','');cloudCopy=null;state={...state,name:'One'};checkpoint()")
+ await run('syncVault()');assert.equal(rev,1)
+ lose=true;run("state.name='Two';checkpoint()");await run('syncVault()');assert.equal(rev,2);assert.equal(run("local.get('revision')"),'r1')
+ run("state.name='Three';checkpoint()");await run('syncVault()')
+ assert.equal(run('__asked'),0,'asked about its own copy');assert.equal(JSON.parse(saved).name,'Three')
+ saved=JSON.stringify({...JSON.parse(saved),name:'Other phone'});rev++;run("state.name='Four';checkpoint()")
+ busy=true;await run('syncVault()');assert(run('!cloudCopy&&__asked===0'),'a question nobody could see stops backup')
+ busy=false;await run('syncVault()');assert(run('!!cloudCopy&&__asked===1'))
+ run("clearTimeout(syncDelay);askVersion=__v;cloudCopy=null;for(const k of ['revision','sent','dirty'])local.put(k,'');local.put('cloud','off')")
+ realDocument.querySelector=look;ctx.__kept=kept;run('state=JSON.parse(__kept)')
+ console.log('Lost save answers and busy screens passed')
+}
+
+{
+ // A damaged save costs one entry, not the shelf, and never replaces the online copy.
+ const kept=run('JSON.stringify(state)'),raw=memory.get('kolone.test.accord1'),older=memory.get('kolone.test.previous'),put=v=>memory.set('kolone.test.accord1',v)
+ const whole={Shelf:['472','6458'],Wishlist:[],Samples:[],custom:[],prefs:[],name:'T',inventory:{472:{size:50}},wears:[{id:'472',day:'2026-12-01',name:'a',brand:'b'}],rating472:5,note472:'Mine'}
+ memory.set('kolone.test.previous','');memory.set('kolone.test.revision','r1');memory.set('kolone.test.sent','s')
+ put(JSON.stringify(whole));assert.equal(run("initialCollection().note472+local.get('revision')"),'Miner1')
+ put(JSON.stringify({...whole,wears:[...whole.wears,{id:'472',day:'2026-12-02',name:'a',brand:'b',feel:9}],inventory:{...whole.inventory,6458:{size:'big'}},rating6458:7}))
+ const mended=JSON.parse(run('JSON.stringify(initialCollection())'));assert.deepEqual(mended,whole)
+ assert(run("!local.get('revision')&&!local.get('sent')"),'the online copy is joined, not replaced')
+ put('{"Shelf":["47');memory.set('kolone.test.previous',JSON.stringify(whole));assert.equal(run('initialCollection().Shelf.length'),2);assert.equal(run('lastLocal=local.get("accord1");staleTab()'),false)
+ // The page takes a moment to reload. A tap in that time belongs to the new copy.
+ ctx.__new={...whole,note472:'From the other phone'};run("state=JSON.parse(JSON.stringify(__new));state.note472='Old';applyRecord(__new,'r2');state.rating6458=4;checkpoint()")
+ assert.equal(JSON.parse(memory.get('kolone.test.accord1')).note472,'From the other phone')
+ run("keepNote({dataset:{note:'472'},value:'Old',defaultValue:'Old'})");assert.equal(run('state.note472'),'From the other phone','a note nobody touched is not put back')
+ // Any alphabet can be searched. A word used to come out empty and match everything.
+ assert(run("norm('Красная Москва').includes(norm('москва'))&&!norm('Dior Sauvage').includes(norm('москва'))&&norm('J’Adore')===norm('j adore')"))
+ // A wear test that was typed but not saved waits for its scent.
+ ctx.__f=ctx.FormData;ctx.FormData=class{constructor(f){return Object.entries(f.elements).map(([k,x])=>[k,x.value])}}
+ const form=(id,opening,edited)=>({dataset:{test:id,...(edited?{edited}:{})},elements:{opening:{value:opening}},closest:()=>({})})
+ ctx.__one=form('472','Smoky','true');ctx.__two=form('6458','');ctx.__three=form('472','')
+ run('keepTest(__one);keepTest(__two);returnTest(__two);returnTest(__three)');assert.deepEqual([ctx.__two,ctx.__three].map(x=>x.elements.opening.value),['','Smoky']);run('testDraft=null');ctx.FormData=ctx.__f
+ run("state.trials={472:{stage:'Testing',opening:'a',dry:'',projection:'',later:1}};commitTrial('472',{stage:'Testing',opening:'b',dry:'',projection:''})");assert.equal(run("state.trials[472].later+state.trials[472].opening"),'1b')
+ // Leap days, and a flight that makes the last wear tomorrow's.
+ run("state.wears=[{id:'472',day:'2028-02-29',name:'a',brand:'b',memo:'Leap'}]");assert.deepEqual(['2029-02-28','2032-02-28','2032-02-29'].map(d=>run("memoryToday('"+d+"')?.memo")),['Leap',undefined,'Leap'])
+ run("state.feedback={};state.avoid=[];state.avoidedNotes=[];state.Shelf=['472'];state.wears=[{id:'472',day:'2027-01-01',name:'a',brand:'b'}]");assert.match(run("rotationOptions('2026-12-31')[0].reason"),/Worn yesterday/)
+ // The logger was opened before midnight. "Today" is the day of the tap.
+ const part=x=>({setAttribute(){},querySelectorAll:()=>[],...x}),seen=[],grid=part(),panel={classList:{add(){}},addEventListener(){},close(){},querySelector:q=>q==='.logGrid'?grid:q==='.logSearch'?null:part(),querySelectorAll:()=>[]}
+ ctx.__panel=panel;ctx.__logged=seen;run("globalThis.__k=[sheet,logWear,localDay,render];sheet=()=>__panel;render=()=>{};logWear=(id,day)=>__logged.push(day||localDay());state.wears=[];openLogger();localDay=()=>'2031-01-01'")
+ grid.onclick({target:{closest:()=>part({dataset:{id:'472'}})}});assert.deepEqual(seen,['2031-01-01']);run('[sheet,logWear,localDay,render]=__k')
+ // A cancelled form starts over, a late search can't replace the add form, and someone's own
+ // photo replaces the one the browser kept.
+ assert.match(src('surface.js'),/addEventListener\('close',[^\n]*form\.reset\(\);delete form\.dataset\.edited/);assert.match(src('experience.js'),/addMissing=q=>\{\s*clearTimeout\(timer\);asked\+\+/);assert.match(src('photos.js'),/\?v=0',\{cache:'reload'\}/)
+ for(const k of ['revision','sent','notice','dirty'])memory.set('kolone.test.'+k,'')
+ memory.set('kolone.test.previous',older||'');put(raw);ctx.__kept=kept;run("clearTimeout(syncDelay);lastLocal=local.get('accord1');state=JSON.parse(__kept)")
+ console.log('Damaged saves, late taps, unsaved words, alphabets and odd days passed')
+}
 
 // White studio borders, black caps and chrome highlights must not win a hue vote.
 const swatch=(...colors)=>ctx.bottleTone(colors.flatMap(rgb=>[...rgb,255]),colors.length)
@@ -584,6 +656,16 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  assert.equal(both.wears.length,2);assert.equal(both.wears.find(x=>x.id==='1').feel,1)
  assert.deepEqual([both.rating1,both.rating2,both.name,both.note1],[5,4,'Dima','mine']);assert.deepEqual([...both.avoidedNotes],['rose']);assert.deepEqual([...both.avoid],[])
  assert(run('validState(combineCollections(__a,__b))'))
+ // Whatever one side leaves blank comes from the other, and words from both are kept.
+ ctx.__a={...ctx.__a,note1:'mine',rating9:0,inventory:{1:{size:50,left:null,cost:null}},trials:{1:{stage:'Testing',opening:'',dry:'Soft',projection:'',hours:null}},feedback:{1:{seasons:{Winter:1}}},wears:[{id:'1',day:'2026-12-01',name:'a',brand:'b',memo:'x'.repeat(200)}]}
+ ctx.__b={...ctx.__b,note1:'theirs',inventory:{1:{size:40,left:30,asOf:'2026-12-01',wore:true,cost:80}},trials:{1:{stage:'Sampled',opening:'Bright',dry:'Woody',projection:'Strong',hours:4}},feedback:{1:{stages:{0:1},seasons:{Summer:-1}}},wears:[{id:'1',day:'2026-12-01',name:'a',brand:'b',weather:'Cool',memo:'y'.repeat(200)}]}
+ const all=JSON.parse(run('JSON.stringify(combineCollections(__a,__b))'));ctx.__c=all
+ assert(run('validState(__c)'),'a cleared rating must not stop two copies from joining');assert.equal(all.rating9,0)
+ assert.deepEqual(all.inventory[1],{size:50,cost:80,left:30,asOf:'2026-12-01',wore:true})
+ assert.deepEqual(all.trials[1],{stage:'Testing',opening:'Bright',dry:'Soft\nWoody',projection:'Strong',hours:4})
+ assert.deepEqual(all.feedback[1],{seasons:{Summer:-1,Winter:1},stages:{0:1}})
+ assert.equal(all.wears[0].weather,'Cool');for(const words of ['mine','theirs','y'.repeat(200)])assert(all.note1.includes(words));assert.equal(all.wears[0].memo,'x'.repeat(200))
+ assert.deepEqual(JSON.parse(run('JSON.stringify(combineCollections(__c,__b))')),all,'joining again changes nothing')
  ctx.__saved=kept;run('state=JSON.parse(__saved)')
  console.log('Own ratings, scent names, note families and combined shelves passed')
 }
@@ -726,6 +808,32 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  assert(run('state.wears[0].at>0&&state.wears[1].at===undefined&&validState(state)'));assert.equal(run('JSON.stringify(__seen)'),'["472"]')
  run("logWear('430',dayBefore(localDay()))");assert.equal(run('state.wears.length'),3,'a second tap takes it off')
  console.log('Quick logging order, missed days and undo passed')
+ // An app left open overnight starts the new day by itself, but never under someone's hands.
+ run("globalThis.__r2=render;globalThis.__h2=habitsChanged;globalThis.__drawn=0;globalThis.__told=0;render=()=>{__drawn++};habitsChanged=()=>{__told++};globalThis.scrollY=0;globalThis.scrollTo=()=>{};page='Home';detail='';dayShown='2000-01-01'")
+ const looking=ctx.document.querySelector
+ ctx.document.querySelector=()=>({});run('newDay()');assert.equal(run('__drawn'),0)
+ ctx.document.querySelector=()=>null;run('newDay();newDay()');assert.equal(run('__drawn'),1)
+ // Every save updates the reminder lists, so a removed bottle isn't suggested.
+ run("__told=0;save('')");assert.equal(run('__told'),1)
+ // A note belongs to the scent it was written for, even if another page has opened.
+ run("detail='6458';keepNote({dataset:{note:'472'},value:'Lovely'})");assert.equal(run('state.note472'),'Lovely');assert.equal(run('state.note6458'),undefined)
+ run("delete state.note472;render=__r2;habitsChanged=__h2;detail=null;page='Shelf'");ctx.document.querySelector=looking
+ // Turning reminders off without a connection still stops them on this phone.
+ let ended=0;const kept={}
+ await vm.runInNewContext('let reminderState;'+src('habits.js').match(/async function stopReminders\(\)\{[^]*?\n\}/)[0]+';stopReminders()',{local:{put:(k,v)=>kept[k]=v},thisDevice:async()=>({unsubscribe:async()=>{ended++;return true}}),callReminders:async()=>{throw Error('offline')}})
+ assert.equal(ended,1);assert.equal(kept.reminders,'off')
+ // A switch tapped before the server has answered keeps the hours they chose earlier.
+ let saved;const slow={$:()=>({}),local:{get:()=>'on'},message(){},reminderTitle:()=>'',reminderBody:()=>'',defaultReminders:()=>({morning:8,evening:21,drop:true,tz:'UTC',unit:'F'}),callReminders:async()=>({on:true,settings:{morning:6,evening:null,drop:true}}),saveReminders:async x=>saved=x}
+ await vm.runInNewContext('let reminderState=null;'+src('habits.js').match(/async function changeReminders\([^]*?\n\}/)[0]+';changeReminders({},{drop:false})',slow)
+ assert.equal(saved.morning,6);assert.equal(saved.evening,null);assert.equal(saved.drop,false)
+ console.log('New day, saved notes and reminders off passed')
+ // Their own words are never dropped without asking, and a brand page doesn't break logging.
+ run("globalThis.__ask=globalThis.confirm;globalThis.__yes=false;confirm=()=>__yes;state.wears[0].memo='The beach'")
+ const memoId=run('state.wears[0].id'),memoDay=run('state.wears[0].day')
+ run(`logWear('${memoId}','${memoDay}')`);assert.equal(run('state.wears.length'),3,'a memory is kept unless they agree')
+ run(`__yes=true;logWear('${memoId}','${memoDay}')`);assert.equal(run('state.wears.length'),2)
+ run("__seen.length=0;state.wears=[];detail='house:Creed'");assert.doesNotThrow(()=>run("logWear('472')"));assert.equal(run('__seen.length+state.wears.length'),2)
+ run("confirm=__ask;detail=null")
 }
 // Premium: only the owner sees it, counts are fair, and every reason comes from real data.
 {
@@ -744,6 +852,11 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  run("local.put('premiumUse',JSON.stringify({month:'2020-01',buy:['1','2']}))");assert.equal(run("usesLeft('buy')"),1)
  // Plans are read from plain words, and asking never changes Home's own suggestion.
  const plan=t=>{ctx.__t=t;return run('JSON.stringify(readPlan(__t))')}
+ // Part of a word is not the word.
+ for(const [t,want] of [['a workout','Casual'],['a classic scent',undefined],['what suits me',undefined],['an update',undefined],['the theater','Evening'],['a school dance','Evening'],['homecoming','Formal'],['club de nuit',undefined],['work','Work']])assert.equal(JSON.parse(plan(t)).occasion,want,t)
+ const weather=JSON.parse(plan('')).weather;for(const t of ['the theater','training'])assert.equal(JSON.parse(plan(t)).weather,weather,t)
+ for(const [t,want,avoid] of [['something without oud or vanilla','','oud,vanilla'],['no vanilla, oud, or rose','','vanilla,oud,rose'],['no vanilla, something woody','woody','vanilla'],['i hate vanilla and love oud','oud','vanilla'],['not too sweet and woody','woody','sweet']]){ctx.__t=t;const r=JSON.parse(run('JSON.stringify(readScents(__t))'));assert.equal(r.want.join()+'|'+r.avoid.join(),want+'|'+avoid,t)}
+ ctx.__t='cheaper than aventus';assert.equal(run('readMessage(__t).kind'),'buy')
  assert.match(plan('A wedding on Saturday, it will be hot'),/Formal.*Warm/);assert.match(plan('something I forgot I own'),/"forgotten":true/);assert.match(plan('dinner in the rain'),/Evening.*Rain/)
  const picks=JSON.parse(await run("askKolone('dinner tonight').then(x=>JSON.stringify(x.picks))"));assert.equal(picks.length,3);assert.equal(run('plannedDay'),null)
  assert(picks.every(p=>run('state.Shelf').includes(p.id)&&p.why&&!/undefined|NaN|null/.test(p.why)))
@@ -912,4 +1025,23 @@ console.log('Every pop-up is a page or a tray')
  ctx.__block=block;run('smoothEdge(__block,20,20)');assert.deepEqual([block[(10*20+10)*4+3],block[(2*20+2)*4+3]],[255,0]);assert(block[(5*20+5)*4+3]<60,'corner softened')
  ctx.__px=new Uint8ClampedArray(400);assert.equal(run('bottleBounds(__px,10,10)'),null)
  console.log('Sky by weather, hour and plan, and where a bottle meets the water, passed')
+}
+{
+ // Found by the interface sweep. Each of these once made a page jump, a tray vanish or a rule count twice.
+ const css=fs.readdirSync('public').filter(x=>x.endsWith('.css'))
+ for(const file of css)assert(!src(file).includes('box-reflect'),file+': WebKit draws box-reflect as a hard copy. Use mirrorOf()')
+ const long=src('calm.css').split('\n').filter(x=>x.length>60&&x.includes('{')&&x.endsWith('}')&&!x.startsWith('@')),twice=long.filter((x,i)=>long.indexOf(x)!==i)
+ assert.deepEqual(twice,[],'the same rule twice in calm.css')
+ const swipes=src('experience.js').match(/\['Settings'[^\]]*\]/g);assert(swipes.length>1&&swipes.every(x=>x.includes("'Add'")),'a page with a back button also goes back from the edge')
+ // "Not for me" shows the next pick at once.
+ const left=JSON.parse(run(`(()=>{const old=[availablePicks,render,message,invalidatePicks,local.put,dailySet];let seen;availablePicks=x=>x.filter(r=>r[8]!=='1');render=()=>seen=dailySet;message=()=>{};invalidatePicks=()=>dailySet=null;local.put=()=>true;dailySet=[Object.assign([],{8:'1'}),Object.assign([],{8:'2'})];try{hidePick('1');return JSON.stringify(seen?.map(r=>r[8])||null)}finally{[availablePicks,render,message,invalidatePicks,local.put,dailySet]=old}})()`))
+ assert.deepEqual(left,['2'])
+ // The second half of a double tap never presses something new. A slow tap and the same button do.
+ const at=src('surface.js'),tap=at.slice(at.indexOf('let lastTap=null'),at.indexOf('// The usual way to build one.'))
+ let hear;vm.runInNewContext(tap,{Math,document:{addEventListener:(_,f)=>hear=f}})
+ const button=name=>({tagName:'BUTTON',getAttribute:()=>name}),press=(el,timeStamp,clientX=50)=>{let stopped=false;hear({isTrusted:true,detail:1,timeStamp,clientX,clientY:50,target:{closest:()=>el},preventDefault(){},stopImmediatePropagation(){stopped=true}});return stopped}
+ const open=button('open'),close=button('close')
+ assert.deepEqual([press(open,1000),press(close,1200),press(close,1500),press(close,1600),press(open,1700,200)],[false,true,false,false,false])
+ const folded=src('dock.js');assert(folded.indexOf("classList.contains('tucked'))return tuck(false)")<folded.indexOf('if(!name)return'),'a tap on the rim of the folded tabs unfolds them too')
+ console.log('What the interface sweep fixed stays fixed')
 }

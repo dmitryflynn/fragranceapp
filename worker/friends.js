@@ -85,6 +85,9 @@ async function friends(req,env){
   if(body.action==='accept'){
    const card=cleanCard(body.card),{hash,who:other,owner}=await linkOwner(bucket,body.code)
    if(other===who)return fail(409)
+   const full=me=>!!me&&me.list.filter(x=>x.who!==other).length>=MAX_FRIENDS
+   // Someone with a full list can't use the link, so it stays good for later.
+   if(full(await person(bucket,who)))return fail(409)
    // Claim the link first, so two people racing cannot both use it.
    await updateJson(bucket,friendKey(other),them=>{
     if(them?.link?.hash!==hash)throw new Refused(404)
@@ -95,7 +98,7 @@ async function friends(req,env){
    let mine
    await updateJson(bucket,friendKey(who),me=>{
     me||=newPerson()
-    if(me.list.length>=MAX_FRIENDS)throw new Refused(409)
+    if(full(me))throw new Refused(409)
     mine=me.id
     return {...me,card,list:[{who:other,id:owner.id},...me.list.filter(x=>x.who!==other)]}
    })
