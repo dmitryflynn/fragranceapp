@@ -383,6 +383,32 @@ await run('syncVault()')
 assert.equal(run("local.get('cloud')"),'off')
 assert(!run("local.get('revision')"))
 console.log('Shelf exclusions, incomplete feedback, stale daily response and backup deletion passed')
+{
+ // A phone that misses the answer to a save must know its own copy. Someone in the middle of
+ // something is asked later, and backup carries on.
+ const kept=run('JSON.stringify(state)'),realDocument=ctx.document
+ let saved=null,rev=0,busy=false,lose=false,open
+ ctx.fetch=async(url,o={})=>{
+  if(o.method!=='POST')return Response.json({record:saved&&JSON.parse(saved),revision:rev?'r'+rev:''})
+  const body=JSON.parse(o.body);assert.equal(body.revision||'',rev?'r'+rev:'','saved over a newer copy')
+  saved=JSON.stringify(body.record);rev++
+  if(lose){lose=false;throw Error('offline')}
+  return Response.json({revision:'r'+rev})
+ }
+ const look=realDocument.querySelector
+ realDocument.querySelector=s=>/dialog\[open\]/.test(s)?(busy?{}:null):look?.call(realDocument,s)
+ run("globalThis.__v=askVersion;globalThis.__asked=0;askVersion=()=>{__asked++};globalThis.__t=setTimeout;local.put('cloud','on');local.put('revision','');local.put('sent','');cloudCopy=null;state={...state,name:'One'};checkpoint()")
+ await run('syncVault()');assert.equal(rev,1)
+ lose=true;run("state.name='Two';checkpoint()");await run('syncVault()');assert.equal(rev,2);assert.equal(run("local.get('revision')"),'r1')
+ run("state.name='Three';checkpoint()");await run('syncVault()')
+ assert.equal(run('__asked'),0,'asked about its own copy');assert.equal(JSON.parse(saved).name,'Three')
+ saved=JSON.stringify({...JSON.parse(saved),name:'Other phone'});rev++;run("state.name='Four';checkpoint()")
+ busy=true;await run('syncVault()');assert(run('!cloudCopy&&__asked===0'),'a question nobody could see stops backup')
+ busy=false;await run('syncVault()');assert(run('!!cloudCopy&&__asked===1'))
+ run("clearTimeout(syncDelay);askVersion=__v;cloudCopy=null;for(const k of ['revision','sent','dirty'])local.put(k,'');local.put('cloud','off')")
+ realDocument.querySelector=look;ctx.__kept=kept;run('state=JSON.parse(__kept)')
+ console.log('Lost save answers and busy screens passed')
+}
 
 // White studio borders, black caps and chrome highlights must not win a hue vote.
 const swatch=(...colors)=>ctx.bottleTone(colors.flatMap(rgb=>[...rgb,255]),colors.length)
