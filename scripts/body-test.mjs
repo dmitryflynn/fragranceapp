@@ -40,6 +40,8 @@ for(const mirror of [false,true]){
    const f=one(put(palm(),{mirror,...pose}),name),got=project(mark,f),want=skin(at,{mirror,...pose})
    near(Math.hypot(got.x-want.x,got.y-want.y)/got.size,0,.02,'drift');near(got.size,f.spots[spot].size,.001)
   }
+  // Placed when only the body model saw the arm, the edge is a guess, so it stays in the middle.
+  if(at[0]){const {side,...bare}=mark,back=one(put(palm(),{mirror:!mirror}),name),got=project(bare,back),mid=project({...bare,v:0},back);assert.deepEqual(got,mid)}
   // The other side is out of sight.
   assert.equal(project(mark,one(put(palm(),{mirror:!mirror}),name)),null)
  }
@@ -135,5 +137,7 @@ const person=({turn=0,behind=false,x=360,y=600,k=5}={})=>{
  vm.runInNewContext(sw,{self,URL,Response,location:{origin:'https://k.app'},caches:{open:async()=>cache},fetch:async()=>{asked++;return new Response('new')}})
  const get=path=>new Promise(done=>self.onfetch({request:{url:'https://k.app'+path,method:'GET'},respondWith:done}))
  assert.equal(await (await get('/body/0.2/a.wasm')).text(),'new');await new Promise(r=>setTimeout(r));await get('/body/0.2/a.wasm');assert.equal(asked,1);assert.deepEqual([...held.keys()],['https://k.app/body/0.2/a.wasm'])
+ // Its code is kept after the first use, so the scent map also opens without a connection.
+ assert.equal(await (await get('/body.js')).text(),'new')
 }
 console.log('Body tracker: sides, marks that stay on the skin, smoothing, both models and its files passed')

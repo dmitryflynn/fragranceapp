@@ -32,8 +32,10 @@ function openScentMap(fresh=[]){
  d.classList.add('scentMap')
  const view=d.querySelector('.mapView'),video=d.querySelector('video'),layer=d.querySelector('.mapMarks'),hint=d.querySelector('.mapHint p'),side=d.querySelector('.mapHint .link'),list=d.querySelector('.mapList')
  const stop=new AbortController()
- let ids=[...new Set([...fresh,...todaySpots().map(s=>s.id),...state.wears.filter(w=>w.day===localDay()).map(w=>w.id),...likelyWears()])].filter(id=>map[id]).slice(0,14)
- let chosen=fresh.find(id=>map[id]&&!spotOf(id))||'',front=false,stream=null,tracker=null,frame=null,mode='start',loaded=0,seenAt=performance.now(),run=0,asked=0,note='',noteTo=0
+ // Everything scanned or placed is in the row, however many. The rest is only a suggestion.
+ const must=[...fresh,...todaySpots().map(s=>s.id)]
+ let ids=[...new Set([...must,...state.wears.filter(w=>w.day===localDay()).map(w=>w.id),...likelyWears()])].filter((id,i)=>map[id]&&(i<14||must.includes(id)))
+ let chosen=fresh.find(id=>map[id]&&!spotOf(id))||'',front=false,stream=null,tracker=null,frame=null,mode='start',loaded=0,seenAt=performance.now(),run=0,asked=0,note='',noteTo=0,placedAt=-1e9,finding=null
 
  // ----- Words -----
  const say=()=>{
@@ -64,6 +66,9 @@ function openScentMap(fresh=[]){
   const at=list.scrollLeft;chosen=chosen===b.dataset.id?'':b.dataset.id;note='';draw();list.scrollLeft=at
  }
  const placed=mark=>{
+  // The second half of a double tap would put the next scent on the same place.
+  if(performance.now()-placedAt<400)return
+  placedAt=performance.now()
   const id=chosen,last=fresh.find(x=>x!==id&&map[x]&&!spotOf(x))||''
   setSpot(id,mark);chosen=last
   const at=list.scrollLeft;draw();list.scrollLeft=at
@@ -112,6 +117,8 @@ function openScentMap(fresh=[]){
   if(!d.isConnected||!stream)return
   asked=requestAnimationFrame(loop)
   if(!tracker||mode!=='live'||video.readyState<2)return say()
+  // Nobody watches the camera while they search, and the phone can rest.
+  if(finding?.open){seenAt=now;return}
   if(tracker.failed)return fallBack('The camera view stopped working.')
   frame=tracker.read(video,now)
   // The back camera looks at an arm. Up close the body model can mistake a hand for a
@@ -126,15 +133,17 @@ function openScentMap(fresh=[]){
   const box=view.getBoundingClientRect(),mark=tracker.place(fit().from({x:e.clientX-box.left,y:e.clientY-box.top}),frame)
   mark&&!/^shoulder/.test(mark.spot)?placed(mark):tell(front?'Tap your neck, chest or wrist':'Tap your wrist or hand')
  }
- const shut=()=>{cancelAnimationFrame(asked);for(const t of stream?.getTracks()||[])t.stop();stream=null;video.srcObject=null}
+ const shut=()=>{cancelAnimationFrame(asked);for(const t of stream?.getTracks()||[])t.stop();stream=null;frame=null;video.srcObject=null}
  let opening=0
  const camera=async()=>{
   shut();const mine=++opening
   let got
   try{got=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:front?'user':'environment'},width:{ideal:1280},height:{ideal:720}}})}
-  catch(e){if(mine===opening&&d.isConnected)fallBack(e?.name==='NotAllowedError'?'The camera is off for KOLONE. You can still pick the place.':'The camera won’t open. You can still pick the place.');return}
+  catch(e){if(mine===opening&&d.isConnected){stop.abort();fallBack(e?.name==='NotAllowedError'?'The camera is off for KOLONE. You can still pick the place.':'The camera won’t open. You can still pick the place.')}return}
   if(mine!==opening||!d.isConnected||document.hidden){for(const t of got.getTracks())t.stop();return}
-  stream=got;frame=null;seenAt=performance.now();video.srcObject=got;view.classList.toggle('mirror',front)
+  stream=got;seenAt=performance.now();video.srcObject=got;view.classList.toggle('mirror',front)
+  // A call or another app can take the camera for good. Ask for it again.
+  got.getVideoTracks()[0].onended=()=>{if(stream===got&&!document.hidden)camera()}
   video.play().catch(()=>{});asked=requestAnimationFrame(loop)
  }
  d.querySelector('.mapFlip').onclick=()=>{front=!front;layer.replaceChildren();camera()}
@@ -153,7 +162,7 @@ function openScentMap(fresh=[]){
  // ----- Any other scent -----
  const findOne=()=>{
   const t=sheet('Which scent?','<input type=search class=logSearch placeholder="Search the catalog" aria-label="Search the catalog" autocomplete=off enterkeyhint=search><div class="scanList scanOptions" role=group aria-label="Scents" aria-live=polite></div>')
-  t.classList.add('scan')
+  t.classList.add('scan');finding=t
   const field=t.querySelector('input'),box=t.querySelector('.scanOptions'),own=[...new Set([...state.Samples,...state.Shelf,...state.Wishlist])].filter(id=>map[id])
   const offer=found=>{
    box.innerHTML=found.slice(0,40).map(id=>`<button type=button class=scanRow data-id="${id}"><div class="tileImage scanShot">${bottleImage(id,map[id]).replace(/\/(768|128)\?/,'/384?')}</div><span><strong>${esc(map[id][0])}</strong><small>${esc(tidyName(map[id][1]))}</small></span></button>`).join('')||'<p class=muted>No matches.</p>'

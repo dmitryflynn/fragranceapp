@@ -93,8 +93,9 @@ export function project(mark,frame){
  const s=mark&&Object.hasOwn(frame?.spots||{},mark.spot)?frame.spots[mark.spot]:null
  // The inside of a wrist is out of sight while its back faces the camera.
  if(!s||mark.side&&s.side&&mark.side!==s.side)return null
- // Without knowing which side faces us, keep to the middle of the arm rather than guess an edge.
- const v=mark.side&&!s.side?0:mark.v*s.flip,c=Math.cos(s.angle),n=Math.sin(s.angle)
+ // Without knowing which side faces us, or faced us then, keep to the middle of the arm rather
+ // than guess an edge. The body model always takes it for the inside.
+ const v=mark.side&&!s.side||!mark.side&&s.side==='back'?0:mark.v*s.flip,c=Math.cos(s.angle),n=Math.sin(s.angle)
  return {x:s.x+(mark.u*c-v*n)*s.size,y:s.y+(mark.u*n+v*c)*s.size,size:s.size,score:s.score}
 }
 
@@ -260,6 +261,10 @@ async function download(onProgress,signal){
    }
    if(at!==out.length)throw Error(name+' is cut short')
    return out
+  }catch(e){
+   // A damaged copy may be the one sw.js kept, and it would fail every time.
+   if(/too long|cut short/.test(e?.message))await globalThis.caches?.open('body-tracker').then(c=>c.delete(base+name)).catch(()=>{})
+   throw e
   }finally{clearTimeout(clock);signal?.removeEventListener('abort',end)}
  }))
 }
@@ -323,7 +328,7 @@ export async function openTracker({onProgress,signal,delegate}={}){
   if(!best)throw failed('load',last)
   return best
  }
- let models=await build(delegate?[delegate]:['GPU','CPU']),closed=false,mending=false,mends=0
+ let models=await build(delegate?[delegate]:['GPU','CPU']),closed=false,mending=false,mends=0,mended=0
  let fused=fusion(),pick=schedule(),frame=null,shown=-1,free=0
  const cost={hand:0,pose:0}
  // iPhone takes the graphics away from a page in the background. Start again, and on the
@@ -331,13 +336,15 @@ export async function openTracker({onProgress,signal,delegate}={}){
  async function mend(){
   if(closed||mending)return
   mending=true
+  // Only trouble that keeps coming back counts, not every trip to another app.
+  if(performance.now()-mended>30000)mends=0
   models?.hand.close();models?.pose.close();models=null
   try{
    if(++mends>4)throw Error('Keeps failing')
    const fresh=await build(mends>2?['CPU']:['GPU','CPU'])
    if(closed){fresh.hand.close();fresh.pose.close()}else{models=fresh;watch()}
   }catch(e){tracker.failed=true;console.warn(e?.message)}
-  mending=false
+  mended=performance.now();mending=false
  }
  const watch=()=>{const mine=models;for(const m of [mine.hand,mine.pose])m.canvas.addEventListener('webglcontextlost',()=>{if(models===mine)mend()})}
  watch()
