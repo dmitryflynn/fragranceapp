@@ -15,18 +15,20 @@ import {createCipheriv,createDecipheriv,createHash,createHmac,randomBytes} from 
 import ICAL from 'ical.js'
 
 // ---------- Words into plans ----------
-const secretPlans=/\b(therap\w*|counsel\w*|psych\w*|doctor|dr\.?|dentist|orthodont\w*|hospital|clinic|surgery|scan|mri|blood|(test|lab) results|check ?-?up|physical|appointment|chemo\w*|oncolog\w*|dermatolog\w*|ultrasound|vaccin\w*|support group|hearing|obgyn|prenatal|court|lawyer|attorney|legal|rehab|recovery(?! (run|day|ride))|aa(?! flight)|na|al-?anon|divorce|custody|bank|loan|tax(es)?|parole|probation|visa|immigration|confession|vet|meds?|medication|pharmacy|std|sti)\b/i
+const secretPlans=/\b(therap\w*|counsel\w*|psych\w*|doctor|dr\.?|dentist|orthodont\w*|hospital|clinic|surgery|scan|mri|blood|(test|lab) results|check ?-?up|physical|appointment|chemo\w*|oncolog\w*|dermatolog\w*|ultrasound|vaccin\w*|support group|hearing|obgyn|prenatal|court|lawyer|attorney|legal|rehab|recovery(?! (run|day|ride))|aa(?! flight)|na|al-?anon|divorce|custody|bank|loan|tax(es)?|parole|probation|visa|immigration|confession|vet|meds?|medication|pharmacy|std|sti|pediatric\w*|biopsy|colonoscopy|\w+ologist|ivf|fertility|abortion|planned parenthood|hiv|gyno?|dialysis|physio\w*|cancer|hospice|grief|suicide|mental health|mortgage|bankrupt\w*)\b/i
+// Named only to say it isn't happening.
+const dayOff=/\b(no|off) (school|work|class(es)?|practice|meetings?)\b|\b(school|office|work)('s)? (is )?(off|closed)\b|\b(days?|time|week) off\b|\bout of (the )?office\b/i
 // First match wins, so the dressier reading comes first. A blank word means KOLONE dresses
 // for it without saying what it is.
 const planKinds=[
- ['Formal','',/\b(funeral|memorial service|interview|church|mass|worship|mosque|temple|synagogue|bar mitzvah|bat mitzvah|baptism|quincea\w+)\b/i],
- ['Formal','wedding',/\bwedding\b/i],['Formal','prom',/\b(prom|homecoming)\b/i],['Formal','graduation',/\b(graduation|commencement)\b/i],
- ['Formal','formal event',/\b(formal|gala|black tie|banquet|ceremony|award\w*|recital|opera|ballet|symphony)\b/i],
+ ['Formal','',/\b(funeral|memorial service|interview|church|mass|worship|mosque|temple|synagogue|bar mitzvah|bat mitzvah|baptism|quinceanera)\b/i],
+ ['Formal','wedding',/\bwedding\b(?! (plan|dress|registry|invit|shop))/i],['Formal','prom',/\b(prom|homecoming)\b(?! (dress|suit|shop))/i],['Formal','graduation',/\b(graduation|commencement)\b/i],
+ ['Formal','formal event',/\b(formal|gala|black tie|banquet|ceremony|award\w*|recital|opera|ballet|symphony)\b(?! (class|practice|lesson|rehearsal))/i],
  ['Casual','brunch',/\bbrunch\b/i],['Casual','lunch',/\blunch\b/i],
- ['Evening','date',/\b(date night|(first|second|third|dinner) date|date (with|w|at)|anniversary)\b|^\W*date\W*$|\bdate @/i],
+ ['Evening','date',/\b(date night|(first|second|third|dinner) date|date (with|w|at)|(?<!work )anniversary)\b|^\W*date\W*$|\bdate @/i],
  ['Evening','dinner',/\b(dinner|supper|thanksgiving|reservation)\b/i],['Evening','concert',/\b(concert|gig|live music)\b/i],
- ['Evening','party',/\b(party|birthday|bday|dance|kickback|celebration|christmas eve|new year'?s eve|nye)\b/i],['Evening','show',/\b(theat(er|re)|musical|comedy show|show|play at)\b/i],
- ['Casual','workout',/\b(gym|work ?out|lift(ing)?|run|yoga|pilates|swim\w*|practice|training|tryouts?|hike|climbing)\b/i],['Casual','game',/\b(game|match|tournament)\b/i],
+ ['Evening','party',/\b(party|birthday|bday|dance(?! (class|practice|lesson|rehearsal))|kickback|celebration|christmas eve|new year'?s eve|nye)\b/i],['Evening','show',/\b(theat(er|re)|musical|comedy show|show|play at)\b/i],
+ ['Casual','workout',/\b(gym|work ?out|lift(ing)?|run(?! errands)|(dance|ballet) (class|lessons?|rehearsal)|yoga|pilates|swim\w*|practice|training|tryouts?|hike|climbing)\b/i],['Casual','game',/\b(game|match|tournament)\b/i],
  ['Casual','coffee',/\bcoffee\b/i],['Casual','movie',/\b(movies?|cinema)\b/i],
  ['Work','school',/\b(school|class|lecture|exam|midterm|finals|quiz|sat (prep|exam|test)|study|lab|seminar|tutoring|orientation)\b/i],
  ['Work','meeting',/\b(meeting|mtg|squadron|sync|stand ?up|1:1|one on one|presentation|conference|workshop|zoom|demo)\b/i],['Work','work',/\b(work|shift|office|internship|on ?site)\b/i],
@@ -34,8 +36,9 @@ const planKinds=[
 ]
 export const planWord=/^(wedding|prom|graduation|formal event|date|dinner|concert|party|show|workout|game|brunch|lunch|coffee|movie|school|meeting|work|trip|time with friends)$/
 export function readPlanName(title){
- const s=String(title||'').slice(0,200)
- if(!s.trim()||secretPlans.test(s)||/\b(cancell?ed|due|deadline|reminder)\b/i.test(s))return null
+ // Phones type curly apostrophes, and accents are optional.
+ const s=String(title||'').slice(0,200).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/’/g,"'")
+ if(!s.trim()||secretPlans.test(s)||dayOff.test(s)||/\b(cancell?ed|due|deadline|reminder)\b/i.test(s))return null
  const hit=planKinds.find(([,,rx])=>rx.test(s))
  return hit?{kind:hit[0],what:hit[1]}:null
 }
@@ -87,13 +90,17 @@ export function readFeed(text,tz,now=Date.now()){
  const zonesText=(flat.match(/BEGIN:VTIMEZONE[\s\S]*?END:VTIMEZONE/g)||[]).join('\r\n'),kept=[],moved=new Map()
  for(const block of flat.match(/BEGIN:VEVENT[\s\S]*?END:VEVENT/g)||[]){
   const start=/^DTSTART[^:\r\n]*:(\d{8})/m.exec(block)?.[1],was=/^RECURRENCE-ID[^:\r\n]*:(\d{8})/m.exec(block)?.[1],repeats=/^R(RULE|DATE)/m.test(block)
-  if(!start||!(near.has(start)||near.has(was)||repeats&&start<=[...near].at(-1)))continue
+  // A wedding can take a whole weekend. Those say when they end.
+  const days=/^DTSTART[^:\r\n]*:\d{8}\s*$/m.test(block)&&/^DTEND[^:\r\n]*:(\d{8})\s*$/m.exec(block)?.[1]
+  if(!start||!(near.has(start)||near.has(was)||repeats&&start<=[...near].at(-1)||days&&start<[...near][0]&&days>[...near][0]))continue
   const until=/^RRULE.*UNTIL=(\d{8})/m.exec(block)?.[1]
   if(until&&until<[...near][0])continue
   kept.push(block)
  }
- let root
- try{root=new ICAL.Component(ICAL.parse('BEGIN:VCALENDAR\r\n'+zonesText+'\r\n'+kept.slice(0,3000).join('\r\n')+'\r\nEND:VCALENDAR'))}catch{return null}
+ const parse=blocks=>{try{return new ICAL.Component(ICAL.parse('BEGIN:VCALENDAR\r\n'+zonesText+'\r\n'+blocks.join('\r\n')+'\r\nEND:VCALENDAR'))}catch{return null}}
+ // The reader gives up on the whole file at one bad line, so then only good events are kept.
+ const found=kept.slice(0,3000),root=parse(found)||parse(found.filter(block=>parse([block])))
+ if(!root)return null
  // A calendar's own zone names are used where the phone knows them. Outlook makes up its
  // own, and then the file explains them.
  const real=(t,prop)=>{
@@ -111,8 +118,9 @@ export function readFeed(text,tz,now=Date.now()){
    if(String(v.getFirstPropertyValue('status')).toUpperCase()==='CANCELLED')continue
    const e=new ICAL.Event(v),prop=v.getFirstProperty('dtstart'),title=e.summary||'',length=e.duration.toSeconds()*1000,again=!v.hasProperty('recurrence-id')&&e.isRecurring()
    const add=t=>{
+    if(again&&moved.has(e.uid+real(t,prop)))return
     if(t.isDate){if(t.toString()<=span.day&&Date.parse(t.toString())+length>Date.parse(span.day))events.push({title,allDay:true});return}
-    const start=real(t,prop);if(!again||!moved.has(e.uid+start))events.push({title,start,end:start+length})
+    const start=real(t,prop);events.push({title,start,end:start+length})
    }
    if(!again){add(e.startDate);continue}
    if(!readPlanName(title))continue

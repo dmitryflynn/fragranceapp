@@ -26,6 +26,8 @@ function present(d,kind='tray'){
    }else button.classList.add('trayClose')
   }
   d.addEventListener('close',markPaged)
+  // Leaving without saving means the next opening starts from what is saved.
+  d.addEventListener('close',()=>{for(const form of d.querySelectorAll('form')){form.reset();delete form.dataset.edited}})
   d.addEventListener('cancel',e=>{if(e.target===d){e.preventDefault();dismiss(d)}})
   if(kind==='tray')d.addEventListener('click',e=>{if(e.target===d&&e.clientY<d.getBoundingClientRect().top)dismiss(d)})
   followFinger(d,kind==='tray')
@@ -79,6 +81,16 @@ function followFinger(d,tray){
  }
  d.addEventListener('touchend',end);d.addEventListener('touchcancel',end)
 }
+// The second tap of a quick double tap can land on something that has just appeared under the
+// finger, and close it or press it. It only counts when it lands on the same thing again.
+let lastTap=null
+document.addEventListener('click',e=>{
+ if(!e.isTrusted||!e.detail)return
+ const el=e.target.closest('button,a,summary,label')||e.target,name=[el.tagName,el.getAttribute('onclick'),el.getAttribute('aria-label')].join()
+ const was=lastTap,quick=was&&e.timeStamp-was.at<350&&Math.hypot(e.clientX-was.x,e.clientY-was.y)<14
+ if(quick&&el!==was.el&&name!==was.name){e.preventDefault();e.stopImmediatePropagation();return}
+ lastTap={el,name,at:e.timeStamp,x:e.clientX,y:e.clientY}
+},true)
 // The usual way to build one. `body` is HTML, so anything typed by a person must go
 // through esc() first.
 function sheet(title,body,kind='tray'){

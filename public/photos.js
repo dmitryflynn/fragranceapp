@@ -63,6 +63,9 @@ async function preparePhoto(file){
  if([401,403].includes(r.status)){button.textContent='Reopen KOLONE to verify your account';return}
  if(!r.ok||!(await r.json()).saved)throw Error()
  revisions[id]=Date.now();dialog.close()
+ // The browser keeps the catalog's picture for up to a day. Replace it now, or that one would
+ // be back the next time the app opens.
+ for(const width of [128,384,768,1536])fetch('/bottle/'+id+'/'+width+'?v=0',{cache:'reload'}).catch(()=>{})
  if(detail===id)render()
  message('Photo saved')
  }catch{button.textContent='Could not save · Retry';button.disabled=false}
@@ -202,14 +205,26 @@ const tileCuts=new Map()
 // Marked on the tile and its card too, because a style rule that has to look inside every
 // card is slow on a full shelf.
 function standUp(art){for(const el of [art,art.closest('.tileImage'),art.closest('.card')])el?.classList.add(el===art?'cut':'onFloor')}
+// The bottle's faint reflection on the paper. It is drawn, because Safari's own reflection
+// can ignore the fade and show a second bottle upside down.
+function mirrorOf(canvas){
+ const m=document.createElement('canvas'),w=m.width=canvas.width,h=m.height=Math.max(1,Math.round(canvas.height*.2)),g=m.getContext('2d'),fade=g.createLinearGradient(0,0,0,h)
+ fade.addColorStop(0,'#00000038');fade.addColorStop(1,'#0000')
+ g.setTransform(1,0,0,-1,0,canvas.height);g.drawImage(canvas,0,0)
+ g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='destination-in';g.fillStyle=fade;g.fillRect(0,0,w,h)
+ m.className='mirror';m.setAttribute('aria-hidden','true')
+ return m
+}
 function placeCut(art,key){
  const canvas=tileCuts.get(key)
  if(!canvas)return false
- let mine=canvas
- // The same bottle twice on one page needs a second copy.
- if(canvas.isConnected&&canvas.parentElement!==art){mine=document.createElement('canvas');mine.width=canvas.width;mine.height=canvas.height;mine.getContext('2d').drawImage(canvas,0,0);mine.setAttribute('aria-hidden','true')}
+ // Always a fresh copy. Safari can show nothing at all for a canvas that was taken off one
+ // page and put back on another, and the same bottle can be on a page twice.
+ const mine=document.createElement('canvas')
+ mine.width=canvas.width;mine.height=canvas.height;mine.getContext('2d').drawImage(canvas,0,0);mine.setAttribute('aria-hidden','true')
  tileCuts.delete(key);tileCuts.set(key,canvas)
- if(mine.parentElement!==art){art.querySelector('canvas')?.remove();art.append(mine)}
+ for(const old of art.querySelectorAll('canvas'))old.remove()
+ art.append(mine,mirrorOf(canvas))
  standUp(art)
  return true
 }
@@ -237,8 +252,9 @@ async function cutBottle(img,art){
    canvas.width=cw;canvas.height=ch;g.drawImage(result,-x,-y)
   }
   canvas.setAttribute('aria-hidden','true')
-  art.querySelector('canvas')?.remove()
-  art.append(canvas);standUp(art)
+  for(const old of art.querySelectorAll('canvas'))old.remove()
+  art.append(canvas);if(tile)art.append(mirrorOf(canvas))
+  standUp(art)
   if(tile){if(tileCuts.size>=60)tileCuts.delete(tileCuts.keys().next().value);tileCuts.set(key,canvas)}
  }finally{result.close()}
 }

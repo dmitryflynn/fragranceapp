@@ -24,7 +24,7 @@ function personalPage(){
  <section class=analysis id=rated><h2>My ratings</h2><div id=ratingRows>${rated.length?'Loading…':'<p>Rate a fragrance to see it here.</p><button class=link onclick="go(\'Discover\')">Explore fragrances '+icon('right',18)+'</button>'}</div></section>
  </div>${friendsLink()}<dialog id=settings aria-labelledby=profileTitle><form onsubmit="saveCollector(event)"><div class=row><h2 id=profileTitle>Edit profile</h2><button type=button class=close onclick="this.closest('dialog').close()">Cancel</button></div><label>Display name<input name=display maxlength=40 placeholder="Your name" value="${esc(state.name)}"></label>
  <h3>Favorite accords</h3><div class=familyGrid>${families.map(f=>familyTile(f,state.prefs.includes(f))).join('')}</div>
- <label>Accords to avoid, separated by commas<input name=avoid maxlength=250 value="${esc((state.avoid||[]).join(', '))}"></label><button class="pill wide">Save changes</button></form></dialog>`
+ <label>Accords to avoid, separated by commas<input name=avoid maxlength=250 value="${esc((state.avoid||[]).join(', '))}"></label><div class=saveFoot><button class="pill wide">Save changes</button></div></form></dialog>`
 }
 function editCollector(){
  const d=$('#settings')
@@ -46,7 +46,10 @@ let ratingLimit=6
 async function ratingRows(){
  const el=$('#ratingRows'),ids=ratedIds()
  if(!el||!ids.length||profileSection!=='Activity')return
- const rows=await Promise.all(ids.slice(0,ratingLimit).map(id=>loadRow(id).catch(()=>null)))
- if(!el.isConnected)return
- el.innerHTML=rows.map(r=>r?preview(r,'★ '+state['rating'+r[8]]+' / 5'):'<p>Could not load this fragrance.</p>').join('')+(ids.length>ratingLimit?'<button class="chip wide" onclick="ratingLimit+=6;ratingRows()">Show more</button>':'')
+ const draw=rows=>{el.innerHTML=rows.map(r=>r?preview(r,'★ '+state['rating'+r[8]]+' / 5'):'<p>Could not load this fragrance.</p>').join('')+(ids.length>ratingLimit?'<button class="chip wide" onclick="ratingLimit+=6;ratingRows()">Show more</button>':'')}
+ const shown=ids.slice(0,ratingLimit)
+ // Drawn at once when they are all here, so coming back lands on the same row.
+ if(shown.every(id=>map[id]))return draw(shown.map(id=>map[id]))
+ const rows=await Promise.all(shown.map(id=>loadRow(id).catch(()=>null)))
+ if(el.isConnected)draw(rows)
 }

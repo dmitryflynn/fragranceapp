@@ -161,7 +161,7 @@ async function ownTalk(turns,found){
  if(tone==='small')return reply(/thank|thx|\bty\b/i.test(text)?'Any time.':'I’m here. Ask me what to wear, or for something new to try.')
  if(tone==='unclear'&&!/\?\s*$|^(why|how|who|what|is|are|does|do|can|could|tell|explain|compare)\b/i.test(text))return reply(unsaid(['I’m not sure what you mean by that.','I didn’t follow that one either. A place or a mood helps.','Still not with you. Try one of these.']),[],{say:'Where are you headed?',options:['Work','A date','Seeing friends','Staying in']})
  // Say what was heard before moving on.
- const fresh=readMessage(text).avoid,heard=fresh.length?`No ${listed(fresh)}, then. `:no.now?'Understood, not that one. ':''
+ const fresh=readMessage(text).avoid,neither=listed(fresh).replace(/ and (?=[^,]*$)/,' or '),heard=fresh.length?`No ${neither}, then. `:no.now?'Understood, not that one. ':''
  if(ask.web){
   const id=named[0]||own[0],price=id&&priceOf(id)
   return reply(price?`I can’t check stores right now. A full bottle from ${tidyName(map[id][1])} is usually ${price}.`:'I can’t look that up right now. Try again in a moment.',id?[id]:[])
@@ -182,7 +182,7 @@ async function ownTalk(turns,found){
  const pick=ask.want.length&&fits.find(p=>ask.want.some(w=>map[p.id][7].slice(0,4).includes(w)||notesOf(map[p.id]).includes(w)))||fits[0]
  if(status==='care')return {status,say:'',ids:[]}
  if(pick)return reply(`${heard}I’d wear ${map[pick.id][0]}${!lean&&!next&&planPhrase(found.plan)?` for ${planPhrase(found.plan).replace(/ (now|today)$/,'')}`:''}. ${dayReason(pick.id,ask)?'':`It’s mostly ${listed(map[pick.id][7].slice(0,2))}. `}${pick.why}`,[pick.id],lean||next?null:question)
- return reply(lean?`Nothing ${lean} on your shelf suits this. I’d stay with ${map[than][0]}.`:next||no.now?'That’s everything on your shelf that suits today.':fresh.length?`Everything on your shelf that suits today has ${listed(fresh)} in it.`:nothingFits())
+ return reply(lean?`Nothing ${lean} on your shelf suits this. I’d stay with ${map[than][0]}.`:next||no.now?'That’s everything on your shelf that suits today.':fresh.length?`Everything on your shelf that suits today has ${neither} in it.`:nothingFits())
 }
 // Yes, Sample it first or Skip it, with the one reason that decided it.
 // The rules decide. The AI may only write a better reason, and only when the reason
@@ -327,8 +327,9 @@ const countWord=n=>['','one','two','three','four','five','six','seven','eight','
 
 // ---------- Reading a plan ----------
 const planWords={
- occasion:[['Formal',/wedding|formal|gala|prom\b|church|ceremony|graduation|funeral|interview|suit\b/],['Evening',/date|dinner|tonight|party|club|night|concert|theater/],['Work',/work|office|school|class|meeting|exam|study/],['Casual',/casual|relax|weekend|brunch|lunch|breakfast|errand|walk|gym|beach|travel|trip|home|coffee|friends|stay(ing)? in|movie/]],
- weather:[['Rain',/rain|storm|drizzl/],['Warm',/\bhot\b|warm|heat|summer|beach|humid/],['Cool',/cold|cool|snow|winter|freez|chilly/]]
+ // Whole words, so an update isn't a date, a workout isn't work and the theater isn't heat.
+ occasion:[['Formal',/\b(wedding|formal|gala|prom\b|homecoming|church|ceremony|graduation|funeral|interview|(a|my|in|the) suit\b)/],['Evening',/\b(date|dinner|tonight|party|club(?! de nuit)|night|dance|concert|theat(er|re))/],['Work',/\b(work(ing)?\b(?! ?out)|office|school|class(es|room)?\b|meeting|exams?\b|study)/],['Casual',/\b(casual|relax|weekend|brunch|lunch|breakfast|errand|walk|gym|work(ing)? ?out|training|beach|travel|trip|home|coffee|friends|stay(ing)? in|movie)/]],
+ weather:[['Rain',/\b(rain|storm|thunder|drizzl)/],['Warm',/\b(hot\b|warm|heat|summer|beach|humid)/],['Cool',/\b(cold|cool|snow|winter|freez|chilly)/]]
 }
 function readPlan(text){
  const said=String(text).toLowerCase(),find=k=>planWords[k].find(([,rx])=>rx.test(said))?.[0]
@@ -613,11 +614,12 @@ function openScan(){
   show(!n&&!ask.length?'You have all of these':`Found ${list.length===1?'1 bottle':list.length+' bottles'}`,`${n?rows(ready):''}
   ${ask.length?`<h3 class=scanAsk>${ask.length===1?'Not sure about this one':`Not sure about these ${ask.length}`}</h3>${rows(ask)}`:''}
   ${owned.length?`<p class="muted scanOwned">Already on your shelf: ${owned.map(([x])=>esc(map[x.id][0])).join(', ')}</p>`:''}
-  <div class=scanBar>${n?`<button type=button class="pill wide" data-add>Add ${n===1?'1 bottle':n+' bottles'} to your shelf</button>`:''}<button type=button class="link wide" data-more>Add another photo</button></div>`,'Has')
+  <div class=scanBar>${n?`<button type=button class="pill wide" data-add>Add ${n===1?'1 bottle':n+' bottles'} to your shelf</button>`:''}<div class=scanFoot>${n||owned.length?`<button type=button class=link data-try>${n?'Just trying them':'Put them on the map'}</button>`:''}<button type=button class=link data-more>Add another photo</button></div></div>`,'Has')
   for(const b of d.querySelectorAll('[data-fix]'))b.onclick=()=>choose(Number(b.dataset.fix))
   for(const b of d.querySelectorAll('[data-drop]'))b.onclick=()=>{const at=d.scrollTop;list.splice(Number(b.dataset.drop),1);review();d.scrollTop=at}
   d.querySelector('[data-more]').onclick=()=>pick(false)
-  const add=d.querySelector('[data-add]');if(add)add.onclick=finish
+  const add=d.querySelector('[data-add]');if(add)add.onclick=()=>finish()
+  const trying=d.querySelector('[data-try]');if(trying)trying.onclick=()=>finish(true)
  }
  // The right bottle for one label. The closest ones are there at once, and typing searches
  // the whole catalog without leaving the scan.
@@ -659,8 +661,10 @@ function openScan(){
   d.querySelector('[data-back]').onclick=done
   d.querySelector('[data-none]').onclick=()=>{list.splice(i,1);list.length?done():d.close()}
  }
- const finish=()=>{
-  const chosen=wanted();if(!chosen.length)return
+ // `trying` keeps them as samples and goes on to where each one is sprayed.
+ const finish=trying=>{
+  const mapped=trying===true?list.filter(x=>x.sure&&has(x.id)).map(x=>x.id):[]
+  const chosen=wanted();if(!chosen.length&&!mapped.length)return
   const ids=chosen.map((x,n)=>{
    if(x.id)return x.id
    // Not in the catalog. It gets a name and a house now, and notes whenever they like.
@@ -668,6 +672,7 @@ function openScan(){
    register(r);state.custom.unshift(r);return r[8]
   })
   d.close()
+  if(trying===true){trySample(ids);save('');return openScentMap([...ids,...mapped])}
   state.Shelf.unshift(...ids);for(const k of ['Samples','Wishlist'])state[k]=state[k].filter(id=>!ids.includes(id))
   for(const id of ids)if(state.trials?.[id])state.trials[id].stage='Purchased'
   invalidatePicks();save(ids.length===1?'Added to your shelf':`${ids.length} added to your shelf`);go('Shelf')

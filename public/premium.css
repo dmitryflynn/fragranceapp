@@ -122,6 +122,9 @@ html[data-theme] body .scanShot .art.bottle:before,html[data-theme] body .scanSh
 html[data-theme] body .scanShot .art.bottle img{transition:none!important}
 html[data-theme] body .scanShot .art.bottle.cut img{opacity:0!important}
 html[data-theme=Light] body .scanShot .art.bottle img{mix-blend-mode:multiply}
+/* Nothing to cut off once the bottle stands alone. Clipping here turned the corners of the
+   whole tray black in Chrome. */
+html[data-theme] body :is(.scanShot.onFloor,.scanShot .art.bottle.cut){overflow:visible}
 html[data-theme] body .scanShot canvas{display:block;position:absolute;inset:2px 0;width:100%;height:calc(100% - 4px);object-fit:contain}
 .scanRow .scanBlank{display:grid;place-items:center;background:var(--fill);color:var(--quiet)}
 .scanRow span:not(.scanBlank){flex:1;min-width:0}
@@ -184,7 +187,7 @@ html body .addOne[aria-pressed=true]{background:#12191e;color:#fff!important;bor
 html[data-theme=Dark] body .addOne[aria-pressed=true]{background:var(--selected);color:var(--selected-ink)!important}
 .addOne:disabled{opacity:.5}
 .addOwn{display:block;min-height:44px;margin:2px auto 6px}
-.diarySearch,html body .logger .logDate{width:100%;box-sizing:border-box;font-size:16px;margin:4px 0 12px}
+.diarySearch,html body .logger .logDate{width:100%;min-height:48px;box-sizing:border-box;font-size:16px;margin:4px 0 12px}
 .logger .logDate[hidden]{display:none}
 .detail .saveBar .chip{flex:none;min-height:50px;padding-inline:16px}
 .collection .discoverTitle .chip{display:inline-flex;align-items:center;gap:6px;min-height:44px}
@@ -192,3 +195,42 @@ html[data-theme=Dark] body .addOne[aria-pressed=true]{background:var(--selected)
 html[data-theme=Dark] body #toast{background:var(--selected);color:var(--selected-ink);border-color:transparent}
 .detail .saveBar .pill{white-space:nowrap}
 @media(max-width:360px){.detail .saveBar :is(.pill,.chip){padding-inline:12px;font-size:15px}}
+
+/* Scent map. The camera fills the screen, with one plain tray of scents under it. */
+html[data-theme] body dialog.scentMap.page{padding:0!important;overflow:hidden;background:#0b0f14;display:none}
+html[data-theme] body dialog.scentMap.page[open]{display:flex;flex-direction:column}
+dialog.scentMap>.row{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+html[data-theme] body dialog.scentMap>:is(.surfaceBack,.mapFlip){position:absolute;z-index:3;top:calc(12px + env(safe-area-inset-top));width:44px;height:44px;min-height:0;margin:0;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:#0b0f1499!important;color:#fff!important;box-shadow:none}
+html[data-theme] body dialog.scentMap>.surfaceBack{left:16px;right:auto}
+html[data-theme] body dialog.scentMap>.mapFlip{right:16px;left:auto}
+dialog.scentMap.noCamera>.mapFlip{display:none!important}
+.mapView{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:manipulation}
+.mapView video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mapView.mirror video{transform:scaleX(-1)}
+.mapMarks{position:absolute;inset:0;pointer-events:none}
+.mapMarks>*{position:absolute;left:0;top:0;box-sizing:border-box}
+.mapDot{border-radius:50%;background:radial-gradient(#fff9,#fff3 60%,#fff0);border:2px solid #fff}
+.mapSpot{border-radius:50%;border:1.5px dashed #fffc}
+.mapTag{max-width:190px;padding:8px 12px;border-radius:14px;background:#0b0f14cc;color:#fff}
+.mapTag strong{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:570 15px/1.2 DM,system-ui,sans-serif;letter-spacing:-.02em}
+.mapTag small{display:block;letter-spacing:-.01em;text-transform:none;font:450 13px/1.3 DM,system-ui,sans-serif;color:#ffffffc7}
+.mapTray{position:relative;z-index:2;flex:none;margin-top:-26px;padding:16px 0 max(14px,env(safe-area-inset-bottom));border-radius:28px 28px 0 0;background:var(--card);color:var(--text)}
+.mapHint{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:44px;padding:0 20px 6px}
+html[data-theme] body .mapHint p{flex:1;margin:0;font:570 17px/1.25 DM,system-ui,sans-serif;letter-spacing:-.022em;color:var(--text)}
+html[data-theme] body .mapHint .link{flex:none;width:auto;min-height:44px;margin:0;padding:0 2px;font:500 15px DM,system-ui,sans-serif;color:var(--quiet)!important;text-decoration:none}
+.mapHint .link[hidden]{display:none}
+.mapList{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 14px 4px;scrollbar-width:none}
+.mapList::-webkit-scrollbar{display:none}
+html[data-theme] body .mapList button{flex:none;width:92px;min-width:0;height:auto;margin:0;padding:8px 6px;border:0;border-radius:18px;background:none;box-shadow:none;text-align:center;color:var(--text)}
+html[data-theme] body .mapList button[aria-pressed=true]{background:var(--fill);box-shadow:inset 0 0 0 2px var(--selected)}
+html body .mapList :is(.scanShot,.scanBlank){position:relative;display:grid;place-items:center;width:56px;height:64px;min-height:0;margin:0 auto 6px;border-radius:14px}
+.mapList .scanBlank{background:var(--fill);color:var(--quiet)}
+html[data-theme] body .mapList strong{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:530 13px/1.3 DM,system-ui,sans-serif;letter-spacing:-.02em;color:var(--text)}
+html[data-theme] body .mapList small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:450 12px/1.3 DM,system-ui,sans-serif;letter-spacing:-.01em;text-transform:none;color:var(--quiet)}
+html[data-theme] body dialog.scentMap.page.noCamera{background:var(--page)}
+.noCamera .mapMarks{pointer-events:auto;display:flex;flex-direction:column;gap:18px;padding:calc(76px + env(safe-area-inset-top)) 20px 44px;overflow:auto}
+.noCamera .mapMarks:before,.noCamera .mapMarks:after{content:'';flex:1 0 0}
+.noCamera .mapMarks>*{position:static}
+.noCamera .mapView video{display:none}
+.mapPlaces{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+html[data-theme] body .mapPlaces .chip{width:100%;min-height:50px;margin:0}

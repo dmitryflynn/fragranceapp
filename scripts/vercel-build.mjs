@@ -1,9 +1,11 @@
 // Writes Vercel Build Output. The app goes through one function, so no catalog file is
 // reachable without signing in. Only the pictures and film for the public page, in
-// site/media, are plain files that anyone can open.
+// site/media, and the open source camera tracker, in body, are plain files that anyone can
+// open. The tracker is 25 MB, far too much to carry inside the function.
 import './build.mjs'
 import fs from 'node:fs'
 import {build} from 'esbuild'
+import {bodyHeaders} from '../vercel/policy.mjs'
 import {jobs} from '../vercel/push.mjs'
 import {blobBucket,checkBucket} from '../vercel/storage.mjs'
 const out='.vercel/output',fn=out+'/functions/index.func'
@@ -15,8 +17,11 @@ fs.copyFileSync('dist/vercel/worker.mjs',fn+'/worker.mjs')
 fs.writeFileSync(fn+'/package.json','{"type":"module"}')
 fs.writeFileSync(fn+'/.vc-config.json',JSON.stringify({runtime:'nodejs24.x',handler:'index.mjs',launcherType:'Nodejs',shouldAddHelpers:false,supportsResponseStreaming:true,maxDuration:60}))
 fs.cpSync('site/media',out+'/static/site/media',{recursive:true})
+fs.cpSync('body',out+'/static/body',{recursive:true})
 fs.writeFileSync(out+'/config.json',JSON.stringify({version:3,routes:[
  {src:'^/site/media/[\\w.-]+$',headers:{'Cache-Control':'public, max-age=86400, stale-while-revalidate=604800','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex'},continue:true},
+ {src:'^/body/[\\w./-]+$',headers:bodyHeaders,continue:true},
+ {src:'^/body/[\\w./-]+\\.task$',headers:{'Content-Type':'application/octet-stream'},continue:true},
  {handle:'filesystem'},{src:'/.*',dest:'/index'}],
  // One reminder job per hour of the day. Previews never run them. Without the secret
  // there is no safe address to call, so none are registered.

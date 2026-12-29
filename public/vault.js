@@ -20,19 +20,33 @@ function validState(s){try{
  obj(s.feedback||{})&&Object.entries(s.feedback||{}).every(([k,f])=>id(k)&&obj(f)&&obj(f.stages??{})&&Object.entries(f.stages??{}).every(([j,v])=>['0','1','2'].includes(j)&&[1,-1].includes(v))&&(f.projection===undefined||['','Intimate','Moderate','Strong'].includes(f.projection))&&list(f.notes||[])&&list(f.loud||[])&&list(f.reasons||[])&&(f.reasons||[]).every(x=>['Blend','Sweetness','Intensity'].includes(x))&&obj(f.seasons||{})&&Object.entries(f.seasons||{}).every(([season,v])=>seasons.includes(season)&&[-1,0,1].includes(v)))&&
  obj(s.inventory)&&Object.entries(s.inventory).every(([k,b])=>id(k)&&obj(b)&&[b.size,b.cost,b.left,b.sprays].every(numeric)&&[undefined,true,false].includes(b.wore)&&(b.asOf===undefined||typeof b.asOf==='string'))&&numeric(s.sprays)&&
  obj(s.trials||{})&&Object.entries(s.trials||{}).every(([k,b])=>id(k)&&obj(b)&&numeric(b.hours)&&list([b.stage,b.opening,b.dry,b.projection]))&&
+ Array.isArray(s.spots||[])&&(s.spots||[]).every(x=>obj(x)&&id(x.id)&&list([x.day,x.spot])&&[x.u,x.v,x.at].every(Number.isFinite))&&
  Object.entries(s).every(([k,v])=>!k.startsWith('rating')||Number.isInteger(v)&&v>=0&&v<=5)
 }catch{return false}}
 let lastLocal=local.get('accord1'),unsaved=false
 function staleTab(){return lastLocal!==local.get('accord1')}
 function initialCollection(){
  const empty={Shelf:[],Wishlist:[],Samples:[],custom:[],prefs:[],name:'',inventory:{},wears:[]}
- for(let key of ['accord1','previous']){
-  try{const raw=local.get(key);if(!raw)continue
-   const value={...empty,...JSON.parse(raw)}
-   if(validState(value))return value
-  }catch{}
+ const read=key=>{try{const v=JSON.parse(local.get(key));return v&&typeof v==='object'&&!Array.isArray(v)?{...empty,...v}:null}catch{return null}}
+ const last=read('accord1'),kept=last||read('previous')
+ if(last&&validState(last))return last
+ // The last save is missing or can't be read, so this copy is no longer the one the server
+ // knows. The next backup joins the two instead of sending this one over the top.
+ for(const k of ['revision','sent'])if(local.get(k))local.put(k,'')
+ if(!kept)return empty
+ if(local.get('accord1'))local.put('notice',last?'Part of your shelf couldn’t be read. The rest is here.':'Your last save couldn’t be read. This is the one before it.')
+ return validState(kept)?kept:mend(kept,empty)
+}
+// One entry that can't be read must not cost someone the rest of their shelf.
+function mend(value,empty){
+ const out={...empty}
+ for(const [k,v] of Object.entries(value)){
+  const reads=x=>validState({...empty,[k]:x})
+  if(reads(v))out[k]=v
+  else if(Array.isArray(v))out[k]=v.filter(x=>reads([x]))
+  else if(v&&typeof v==='object')out[k]=Object.fromEntries(Object.entries(v).filter(([i,x])=>reads({[i]:x})))
  }
- return empty
+ return out
 }
 const apiHeaders={...scopeHeaders,'Content-Type':'application/json','X-Kolone':'1'}
 // Backup is on unless someone turned it off. A phone's browser storage can vanish,
@@ -40,6 +54,10 @@ const apiHeaders={...scopeHeaders,'Content-Type':'application/json','X-Kolone':'
 // The older hosted preview keeps its opt-in, because its saves were never tied to an account.
 const backupOn=()=>local.get('cloud')==='on'||!!sessionId&&local.get('cloud')===null&&!globalThis.koloneSession?.gateway
 let syncEpoch=0,syncBusy=false,cloudCopy,cloudStatus=backupOn()?'Checking backup':'Off',syncDelay
+// Theirs fills in whatever ours leaves blank.
+const blend=(a,b)=>({...a,...b,...Object.fromEntries(Object.entries(a).filter(([,v])=>v!=null&&v!==''))})
+// When someone wrote different things on two devices, both are kept.
+const bothWords=(a,b,gap)=>!b||a?.includes(b)?a:!a||b.includes(a)?b:a+gap+b
 // Join two copies without losing anything. Used when a device meets the online copy
 // for the first time, or when someone picks "Combine both". This device wins ties.
 // A bottle removed on only one side comes back, which beats losing one.
@@ -49,12 +67,39 @@ function combineCollections(mine,theirs){
  out.lovedNotes=out.lovedNotes.filter(n=>!mine.avoidedNotes?.includes(n))
  out.avoidedNotes=out.avoidedNotes.filter(n=>!out.lovedNotes.includes(n))
  out.avoid=out.avoid.filter(a=>!out.prefs.includes(a))
- const keep=(a,b,key)=>{const seen=new Map();for(const x of [...a||[],...b||[]]){const k=key(x),old=seen.get(k);if(!old)seen.set(k,x);else if(old.feel===undefined&&x.feel!==undefined||!old.memo&&x.memo)seen.set(k,{...old,...(old.feel===undefined&&x.feel!==undefined?{feel:x.feel}:{}),...(!old.memo&&x.memo?{memo:x.memo}:{})})}return [...seen.values()]}
+ const keep=(a,b,key)=>{const seen=new Map();for(const x of [...a||[],...b||[]])if(!seen.has(key(x)))seen.set(key(x),x);return [...seen.values()]}
  out.custom=keep(mine.custom,theirs.custom,r=>r[8])
  out.presets=keep(mine.presets,theirs.presets,x=>JSON.stringify(x))
- out.wears=keep(mine.wears,theirs.wears,w=>w.id+w.day).sort((a,b)=>b.day.localeCompare(a.day))
- for(const k of ['inventory','trials','feedback','saved'])out[k]={...theirs[k],...mine[k]}
- for(const k of Object.keys(out))if(/^(rating|note)\d+$/.test(k))out[k]=mine[k]||theirs[k]
+ out.spots=keep(mine.spots,theirs.spots,s=>s.id+s.day)
+ out.saved={...theirs.saved,...mine.saved}
+ for(const k of Object.keys(out))if(/^(rating|note)\d+$/.test(k))out[k]=k[0]==='n'?bothWords(mine[k],theirs[k],'\n\n')||'':mine[k]||theirs[k]||0 // A cleared rating is 0.
+ // Records about the same thing are joined field by field.
+ const each=(k,join)=>{out[k]=Object.fromEntries([...new Set([...Object.keys(theirs[k]||{}),...Object.keys(mine[k]||{})])].map(id=>{const a=mine[k]?.[id],b=theirs[k]?.[id];return [id,a&&b?join(a,b,id):a||b]}))}
+ each('trials',(a,b)=>({...blend(a,b),opening:bothWords(a.opening,b.opening,'\n'),dry:bothWords(a.dry,b.dry,'\n')}))
+ each('inventory',(a,b)=>{
+  // How much is left only means something with the day it was measured.
+  const {left,asOf,wore,...rest}=blend(a,b),level=a.left==null?b:a
+  return {...rest,...Object.fromEntries(['left','asOf','wore'].filter(k=>level[k]!==undefined).map(k=>[k,level[k]]))}
+ })
+ each('feedback',(a,b,id)=>{
+  const why=['notes','reasons'],next=blend(a,b),list=x=>x?.length?x:undefined
+  for(const k of ['notes','reasons','loud']){const v=list(a[k])||list(b[k]);if(v)next[k]=v}
+  // Reasons given for a good rating say nothing about a bad one.
+  if(mine['rating'+id]&&theirs['rating'+id]&&Math.sign(mine['rating'+id]-3)!==Math.sign(theirs['rating'+id]-3))for(const k of why)a[k]?next[k]=a[k]:delete next[k]
+  for(const k of ['stages','seasons'])if(a[k]||b[k])next[k]={...b[k],...a[k]}
+  return next
+ })
+ const wears=new Map()
+ for(const w of [...mine.wears,...theirs.wears]){
+  const k=w.id+w.day,old=wears.get(k)
+  if(!old){wears.set(k,w);continue}
+  const next=blend(old,w),memo=bothWords(old.memo,w.memo,' ')
+  if(memo?.length<=240)next.memo=memo
+  // A wear holds one short memory. When both don't fit, the other goes to that scent's notes.
+  else if(memo)out['note'+w.id]=bothWords(out['note'+w.id],w.day+': '+w.memo,'\n\n')
+  wears.set(k,next)
+ }
+ out.wears=[...wears.values()].sort((a,b)=>b.day.localeCompare(a.day)||(b.at||0)-(a.at||0))
  out.name=mine.name||theirs.name
  out.lean=mine.lean?.length?mine.lean:theirs.lean||[]
  normalizeCollection(out)
@@ -86,6 +131,13 @@ function statusLabel(v){
   if(cloudCopy)conflict.querySelector('p').innerHTML=versionSummary()
  }
 }
+// A short mark for one exact copy of the shelf. A phone that sleeps mid-save never hears
+// that it worked, and this is how it knows the online copy is its own.
+function copyMark(text){
+ let a=0x811c9dc5,b=0x1b873593
+ for(let i=0;i<text.length;i++){const c=text.charCodeAt(i);a=Math.imul(a^c,0x01000193);b=Math.imul(b^c,0x5bd1e995)^b>>>13}
+ return [text.length,a>>>0,b>>>0].join('.')
+}
 function stopDeletedSync(){
  syncEpoch++;cloudCopy=null
  local.put('cloud','off');local.put('revision','')
@@ -106,18 +158,23 @@ async function syncVault(){
  if(!read.ok)throw Error()
  const remote=await read.json()
  if(!backupOn()||epoch!==syncEpoch||staleTab()||unsaved)return
- const rev=local.get('revision')||''
+ let rev=local.get('revision')||''
+ if(remote.record&&remote.revision!==rev&&local.get('sent')===copyMark(JSON.stringify(remote.record)))local.put('revision',rev=remote.revision)
  if(remote.record&&remote.revision!==rev){
   if(!validState(remote.record))throw Error()
+  // Never swap the shelf or ask a question while they are in the middle of something.
+  const wait=text=>{clearTimeout(syncDelay);syncDelay=setTimeout(syncVault,8000);statusLabel(text)}
+  const midway=document.querySelector('dialog[open],form[data-edited],textarea:focus,input:focus,select:focus')
   // This device has never met the online copy. Join them, so nothing has to be chosen.
   if(!rev){
-   if(document.querySelector('dialog[open],form[data-edited],textarea:focus,input:focus,select:focus')){setTimeout(syncVault,8000);return statusLabel('Waiting to restore your shelf')}
+   if(midway)return wait('Waiting to restore your shelf')
    const joined=lastLocal?combineCollections(state,remote.record):remote.record
    if(!validState(joined))throw Error()
    local.put('cloud','on');local.put('notice',lastLocal?'Combined with your online shelf':'Your shelf is back')
    return applyRecord(joined,remote.revision,!!lastLocal)
   }
-  if(local.get('dirty')==='1'||document.querySelector('dialog[open],form[data-edited],textarea:focus,input:focus,select:focus')){
+  if(midway)return wait('Waiting to update your shelf')
+  if(local.get('dirty')==='1'){
    cloudCopy=remote;statusLabel('Choose which copy to keep');return askVersion()
   }
   applyRecord(remote.record,remote.revision)
@@ -135,6 +192,7 @@ async function syncVault(){
  if(!remote.record||local.get('dirty')==='1'){
   if(!validState(state))throw Error()
   let snapshot=JSON.stringify(state)
+  local.put('sent',copyMark(snapshot))
   const post=await fetch(endpoint,{method:'POST',headers:apiHeaders,body:JSON.stringify({revision:remote.revision,record:state}),signal:AbortSignal.timeout(15000)})
   if(epoch!==syncEpoch||staleTab()||unsaved)return
   if(post.status===410)return stopDeletedSync()
@@ -166,7 +224,8 @@ function applyRecord(record,rev,unsent=false){
  const previous=JSON.stringify(state)
  if(!local.put('previous',previous))return message('Could not save a recovery copy. Export first.')
  if(!local.put('accord1',JSON.stringify(record)))return message('Insufficient device storage')
- lastLocal=JSON.stringify(record)
+ // The page takes a moment to reload. Anything tapped until then belongs to the new copy.
+ state=record;lastLocal=JSON.stringify(record)
  local.put('daily','null')
  local.put('dirty',rev&&!unsent?'0':'1')
  if(rev)local.put('revision',rev)

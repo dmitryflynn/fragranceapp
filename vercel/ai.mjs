@@ -26,7 +26,8 @@ const room={ask:700,chat:600,buy:300,layer:300,letter:900,scan:1200}
 // ---------- What may be sent ----------
 // The browser's message is never passed on as it is. Only these fields are copied, and
 // each has a length limit.
-const words=(v,most)=>typeof v==='string'?v.replace(/\s+/g,' ').trim().slice(0,most):''
+// Cutting an emoji in half leaves something the model's server can refuse to read.
+const words=(v,most)=>typeof v==='string'?v.replace(/\s+/g,' ').trim().slice(0,most).replace(/[\ud800-\udbff]$/,''):''
 const list=(v,most,each)=>Array.isArray(v)?v.slice(0,most).map(each).filter(Boolean):[]
 const tidy=o=>Object.fromEntries(Object.entries(o).filter(([,v])=>v!==undefined&&v!==''&&!(Array.isArray(v)&&!v.length)))
 const count=v=>Number.isInteger(v)&&v>=0&&v<100000?v:undefined
@@ -93,8 +94,10 @@ async function one(model,job,input,key,signal,send){
  let r=await first()
  // Perhaps the photo was too large for it.
  if(job==='scan'&&input.small&&!nearsighted.has(model)&&([400,413,422].includes(r.status)||r.status>=500)){
+  // A model that was only down for a moment still gets the sharp photo next time.
+  const refused=r.status<500
   body.messages[1].content=see(input.small);r=await first()
-  if(r.ok)nearsighted.add(model)
+  if(r.ok&&refused)nearsighted.add(model)
  }
  if([400,422].includes(r.status)&&!simple.has(model)){simple.add(model);r=await post({...body,max_tokens:body.max_tokens+1200})}
  if(!r.ok)throw new Trouble(reasons[r.status]||'down')

@@ -41,7 +41,9 @@ function watchPick(id,lead){
 function hidePick(id){
  const ids=[id,...historyList('hiddenPicks').filter(v=>v!==id)].slice(0,300)
  if(!local.put('hiddenPicks',JSON.stringify(ids)))return message('Device storage unavailable')
- deck=null;slide=0;invalidatePicks();render()
+ // The next pick is already here, so the card never shrinks to its loading state.
+ const rest=availablePicks(dailySet)
+ deck=null;slide=0;invalidatePicks();dailySet=rest;render()
  message('We won’t suggest it again. Undo in Settings.')
 }
 function resetHidden(){
@@ -469,7 +471,7 @@ function testPanel(id){
  // A bottle they bought no longer needs testing, unless there are notes to keep.
  if(owned?!(t.opening||t.dry||t.hours):!state.Samples.includes(id)&&!t.stage)return ''
  return `<details class=signal><summary>Wear test · ${owned?'Purchased':esc(t.stage||'Sampled')}</summary>
- <form onsubmit="recordTrial(event)">
+ <form data-test="${id}" onsubmit="recordTrial(event)">
  ${owned?'':`<label>Decision<select name=stage>${[...(t.stage==='Archived'?['Archived']:[]),'Sampled','Testing','Purchased','Passed'].map(v=>`<option ${v===t.stage?'selected':''}>${v}</option>`).join('')}</select></label>`}
  <label>Opening<textarea name=opening maxlength=600 rows=2>${esc(t.opening||'')}</textarea></label>
  <label>Dry-down<textarea name=dry maxlength=600 rows=2>${esc(t.dry||'')}</textarea></label>
@@ -482,12 +484,13 @@ function recordTrial(e){
  const d=Object.fromEntries(new FormData(e.target))
  d.hours=d.hours?Number(d.hours):null;d.stage||='Purchased'
  commitTrial(detail,d)
+ testDraft=null;delete e.target.dataset.edited
  save('Wear test saved');render()
 }
 function commitTrial(detail,d){
  invalidatePicks()
- if(state.trials?.[detail]?.stage==='Passed'&&d.stage!=='Passed'&&!state['rating'+detail])delete state.feedback?.[detail]
- ;(state.trials??={})[detail]=d
+ if(state.trials?.[detail]?.stage==='Passed'&&d.stage!=='Passed'&&!state['rating'+detail])dropReasons(detail)
+ ;(state.trials??={})[detail]={...state.trials?.[detail],...d}
  if(state.feedback?.[detail]&&d.projection)delete state.feedback[detail].projection
  if(d.stage==='Purchased'&&!state.Shelf.includes(detail))setCollection(state,'Shelf',detail)
  if(d.stage==='Passed'){state.Samples=state.Samples.filter(x=>x!==detail);state.Wishlist=state.Wishlist.filter(x=>x!==detail)}
@@ -542,8 +545,10 @@ function dna(){
 // These observations describe one bottle. They never change global exclusions.
 function feedbackPanel(id,expand=false){
  const stars=state['rating'+id],passed=state.trials?.[id]?.stage==='Passed'
- if(!stars&&!passed&&!state.Samples.includes(id))return ''
- const f=state.feedback?.[id]||{},notes=notesOf(map[id])
+ const f=state.feedback?.[id]||{}
+ // Answers they already gave can always be seen and changed.
+ if(!stars&&!passed&&!state.Samples.includes(id)&&!f.stages&&!f.seasons)return ''
+ const notes=notesOf(map[id])
  const disliked=stars?stars<3:passed
  const chips=(key,items)=>items.map((n,i)=>`<button type=button aria-pressed="${!!f[key]?.includes(n)}" onclick="toggleSignal(this,'${key}',${i})">${key==='reasons'?'':noteArt(n,17)}${esc(n)}</button>`).join('')
  return `<details class="signal impressions" ${expand?'open':''}><summary>Refine my recommendations</summary>
@@ -596,14 +601,18 @@ function clearSignals(){
  $('#tuneRating').innerHTML=feedbackPanel(detail,true)
  saveSignal()
 }
+// Why they liked or didn't like a scent only makes sense next to that rating. How it wears
+// through the day and the seasons was answered separately, so it stays.
+function dropReasons(id){
+ const f=state.feedback?.[id]
+ if(!f)return
+ delete f.notes;delete f.reasons
+ if(!Object.values(f).some(v=>v&&Object.keys(v).length))delete state.feedback[id]
+}
 function changeRating(id,n){
  const key='rating'+id,prev=state[key]
  state[key]=prev===n?0:n
- if(!state[key])delete state.feedback?.[id]
- else if(state.feedback?.[id]&&Math.sign((prev||1)-3)!==Math.sign(state[key]-3)){
-  delete state.feedback[id].notes
-  delete state.feedback[id].reasons
- }
+ if(!state[key]||Math.sign((prev||1)-3)!==Math.sign(state[key]-3))dropReasons(id)
  invalidatePicks()
 }
 function setLean(button,value){
