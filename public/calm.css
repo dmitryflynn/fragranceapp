@@ -283,6 +283,11 @@ html[data-theme] body dialog .trayClose:not(:focus-visible){position:absolute;wi
 @keyframes trayIn{from{transform:translateY(100%)}}
 @keyframes dimIn{from{opacity:0}}
 /* The ones with their own layout */
+/* Save stays in reach at the bottom, and what scrolls under it fades out first. */
+.saveFoot{position:sticky;z-index:2;bottom:calc(-32px - env(safe-area-inset-bottom));margin:0 -5.6% calc(-32px - env(safe-area-inset-bottom));padding:30px 5.6% calc(20px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--page) 26px)}
+html[data-theme] body dialog .saveFoot .wide{margin:0}
+/* Waiting shapes have to show on the page and inside a card. */
+html[data-theme=Light] .skeleton{background:#e1e9f1}html[data-theme=Dark] .skeleton{background:var(--fill)}
 html[data-theme] body dialog.logger[open]{flex-direction:column;overflow:hidden}
 html[data-theme] body dialog.compare .pair{padding:14px 0;border-color:var(--hair)!important;background:none!important}
 html[data-theme] body dialog.compare small{font:450 14px/1.35 DM,system-ui,sans-serif;letter-spacing:-.01em;color:var(--quiet)}
