@@ -27,3 +27,11 @@ To add a new kind of card, add its class to the first list in `calm.css`.
    The first frame already has the scene's colors (`seaPaint`), then the water, then the bottle. Nothing else may show in between. A new forecast fades in and never redraws the card.
 20. **The scene is the plan.** When the calendar or a choice by hand says where someone is going, the water shows it, at the hour of the plan and in that hour's weather. `planScenes` in `public/sea.js` decides, `public/sea-scenes.js` draws. Dinner has candles, a date adds petals, a party has fireworks, a concert, show or film has stage lights, a wedding has petals, a prom or graduation has lanterns, work and school have the skyline, a game has the stadium, a workout has mountains, a trip has islands, and brunch, lunch, coffee and friends have sails. A plan KOLONE keeps nameless, like a funeral, changes nothing. Discover and Profile only show the sky.
 21. **Bottles stand on one line.** On Discover and the shelf each bottle is cut out, trimmed and set on a photographer's paper sweep: neutral, one soft light, no floor line, only a breath of the bottle's own color. Never a pastel tile. A photo that can't be cut out keeps the studio light.
+
+## Keeping it smooth
+
+- A frame of the water never measures the page and never repaints what stands still. `seaPlate` paints the sky and the light once per size and theme.
+- Photos are cut out in `public/cutout.js`, off the main thread, and the shelf keeps its cut-outs for the next visit.
+- Page changes use `element.animate`, so they keep moving while a page loads.
+- No `:has()` on `html`, or on `body` with everything under it. One of those restyled the whole app each time a photo arrived. `quality.mjs` checks this.
+- No blur behind something solid.

@@ -64,8 +64,11 @@ function go(p,list='Shelf'){if(p==='Add'){addTo=list;if(!['Add','Custom'].includ
 // out. The new photo starts exactly where the old one stood and moves home, so there is
 // only ever one bottle on screen. The rest of the page fades in around it. Browser view
 // transitions would be shorter, but Safari's engine drops the new picture part-way.
-let pressed=null
-document.addEventListener('pointerdown',e=>{pressed={el:e.target.closest?.('button'),at:Date.now()}},{passive:true,capture:true})
+let pressed=null,arriving=null
+document.addEventListener('pointerdown',e=>{pressed={el:e.target.closest?.('button'),at:Date.now()}
+ // Fetch the scent while the finger is still down, so its page is ready when it lifts.
+ const id=/^openItem\('(\d+)'\)/.exec(pressed.el?.getAttribute('onclick')||'')?.[1]
+ if(id&&!map[id])loadRow(id).catch(()=>{})},{passive:true,capture:true})
 const onScreen=el=>{const r=el?.getBoundingClientRect();return !!r&&r.width>0&&r.bottom>60&&r.top<innerHeight-40}
 function pressedPhoto(){
  const el=pressed&&Date.now()-pressed.at<2500&&pressed.el?.isConnected&&pressed.el.querySelector('.art.bottle')
@@ -106,7 +109,7 @@ function grow(from,to,change){
   if(el.scrollWidth>el.clientWidth+1)return enter()
   holders.push(el)
  }
- gsap.killTweensOf(main);gsap.set(main,{clearProps:'transform,opacity'})
+ arriving?.cancel()
  const scale=old.img.height/now.img.height,middle=r=>[r.left+r.width/2,r.top+r.height/2],[ox,oy]=middle(old.img),[nx,ny]=middle(now.img),[bx,by]=middle(now.box)
  // Scaling happens around the middle of the photo's box, which is not the middle of the bottle.
  const x=ox-bx-(nx-bx)*scale,y=oy-by-(ny-by)*scale
@@ -419,7 +422,7 @@ if(detail.startsWith('house:')){showHouse(detail.slice(6));return}
 main.innerHTML=detail?details():page==='Home'?home():page==='Profile'?profile():page==='Settings'?settingsPage():page==='Friends'?friendsPage():page==='Custom'?custom():shelf||page==='Wishlist'||page==='Samples'?collection():browse()
 if($("#results"))results()
  if(detail&&detailSection==='Explore')related()
-setAir();wakeSea();decorateAccords();tuneRail();ratingRows();if(!detail&&page==='Settings'){checkOffline();checkReminders()}if(!detail&&page==='Friends')loadFriends(true)
+setAir();wakeSea();overSky();placeCuts();decorateAccords();tuneRail();ratingRows();if(!detail&&page==='Settings'){checkOffline();checkReminders()}if(!detail&&page==='Friends')loadFriends(true)
  if(!detail&&page==='Home')planDaily().catch(()=>{issue('Daily picks');picksUnavailable()})
 }
 async function start(){
@@ -453,8 +456,9 @@ async function start(){
 start()
 function enter(){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
- gsap.fromTo(main,{opacity:.5,y:detail?18:9},{opacity:1,y:0,duration:.32,ease:'power3.out',overwrite:true,clearProps:'transform,opacity'})
- const items=main.querySelectorAll('.rail .card,.grid:not(.rail) .card:nth-child(-n+4),.panel>h1,.copy h1,.copy p')
- if(items.length)gsap.from(items,{opacity:0,y:10,duration:.42,stagger:.045,ease:'power2.out',clearProps:'transform,opacity'})
+ // The browser runs these by itself, so they stay smooth while a new page is still loading.
+ arriving?.cancel()
+ arriving=main.animate?.([{opacity:.5,transform:`translateY(${detail?18:9}px)`},{opacity:1,transform:'none'}],{duration:320,easing:'cubic-bezier(.165,.84,.44,1)'})
+ main.querySelectorAll('.rail .card,.grid:not(.rail) .card:nth-child(-n+4),.panel>h1,.copy h1,.copy p').forEach((el,i)=>el.animate?.([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:420,delay:i*45,easing:'cubic-bezier(.215,.61,.355,1)',fill:'backwards'}))
 }
 

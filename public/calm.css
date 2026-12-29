@@ -710,7 +710,8 @@ html[data-theme] body main .conditions button:last-child>span{overflow:hidden;te
 
 /* Full pages carry their own color past the bottom edge, for when iPhone slides them up. */
 html[data-theme] body dialog.page{box-shadow:0 100vh 0 0 var(--page)!important}
-html.keyboard body:has(dialog.page[open])>:not(dialog){visibility:hidden}
+/* A class, not :has(). With :has() here, every photo that arrived restyled the whole app. */
+html.keyboard.paged body>:not(dialog){visibility:hidden}
 /* The space for the home bar isn't needed while the keyboard covers it. */
 html.keyboard[data-theme] body dialog.chat{padding-bottom:calc(var(--keys,0px) + 10px)!important}
 
@@ -730,7 +731,6 @@ html[data-theme] body main .detail .portrait .art.bottle img{height:calc(100% - 
 /* The picture ends in a clean edge, like a print. Fading a dark sea into a white card only
    makes gray. In dark mode the water does run into the card. */
 html[data-theme=Light] body main :is(.wearPhoto,.leadPick) .art.bottle.sea{margin-bottom:18px}
-html[data-theme=Dark] .seaWater{-webkit-mask-image:linear-gradient(#000 74%,transparent);mask-image:linear-gradient(#000 74%,transparent)}
 html[data-theme=Light] body main .portrait .art.bottle.sea{border-radius:0 0 32px 32px;overflow:hidden}
 .seaBottle{will-change:transform}
 /* --sea holds the scene's own colors, set before its picture has loaded. */
@@ -738,7 +738,6 @@ html[data-theme] body main .art.bottle.sea{background:var(--sea,var(--card))}
 html[data-theme=Dark] body main .art.bottle.sea{background:linear-gradient(transparent 74%,var(--under,var(--card))),var(--sea,none)}
 .portrait{--under:var(--page)}
 html body main .art.bottle.sea img{opacity:0}
-html[data-theme=Dark] .seaBottle{filter:brightness(.92)}
 /* On a light sky the button is as dark as the words beside it. */
 html[data-theme=Light] body main .wearTop .bell{color:var(--text)!important}
 /* Words over a night or storm sky. They sit on the picture, so the theme doesn't decide. */
@@ -766,9 +765,9 @@ html[data-theme] body main .tileImage .art.bottle.cut{--paper:color-mix(in srgb,
 html[data-theme=Dark] body main .tileImage .art.bottle.cut{--paper:color-mix(in srgb,var(--ink-wash,#1b2026) 30%,#181c21);background:radial-gradient(ellipse 32% 3.4% at 50% 83.4%,#000000a6,transparent),radial-gradient(ellipse 72% 52% at 50% 44%,color-mix(in srgb,var(--halo,#9aa5b0) 14%,#7d868f59),transparent),linear-gradient(var(--paper) 50%,#111519 100%)}
 html[data-theme] body main .tileImage .art.bottle.cut img{opacity:0}
 html[data-theme] body main .tileImage .art.bottle canvas{display:block;position:absolute;left:15%;top:20%;width:70%;height:63%;object-fit:contain;object-position:50% 100%;-webkit-box-reflect:below 0 linear-gradient(transparent 80%,#00000038)}
-html[data-theme=Dark] body main .tileImage:has(.cut) .cardMark img{filter:url(#clearPaper) brightness(0) invert(1);mix-blend-mode:normal}
-html[data-theme=Dark] body main .tileImage:has(.cut) .cardMark .markFallback{color:#fff!important}
-html[data-theme=Dark] body main .tileImage:has(.cut)~.wishAction,html[data-theme=Dark] body main .card:has(.cut)>.wishAction{color:#fff!important}
+html[data-theme=Dark] body main .tileImage.onFloor .cardMark img{filter:url(#clearPaper) brightness(0) invert(1);mix-blend-mode:normal}
+html[data-theme=Dark] body main .tileImage.onFloor .cardMark .markFallback{color:#fff!important}
+html[data-theme=Dark] body main .onFloor~.wishAction,html[data-theme=Dark] body main .card.onFloor>.wishAction{color:#fff!important}
 html[data-theme] body main .tileCopy{padding:12px 4px 0}
 html[data-theme] body main .grid.bottles{gap:26px 14px}
 
@@ -785,8 +784,8 @@ html[data-theme] body main .tasteLead.onWater .tasteArt button{width:64px;height
 html[data-theme] body main .tasteLead.onWater .chip{background:var(--fill)!important;box-shadow:none}
 html[data-theme] body main .leadLabel{position:absolute;z-index:2;top:20px;left:20px;margin:0;font:570 15px/1.2 DM,system-ui,sans-serif;letter-spacing:-.02em}
 /* A fragrance page runs up behind the logo, so the logo follows its sky as well. */
-html[data-theme=Light]:has(.portrait[data-night=true]) body>header :is(button,.logo){color:#fff!important}
-html[data-theme=Light]:has(.portrait[data-night=true]) body>header .circle{background:#ffffff24!important}
+html[data-theme=Light][data-over=night] body>header :is(button,.logo){color:#fff!important}
+html[data-theme=Light][data-over=night] body>header .circle{background:#ffffff24!important}
 
 /* Behind the clock. An icon added with the tag in index.html runs the page to the top of
    the phone. An older one has a flat strip there in the page color, so the page fades out
@@ -795,3 +794,7 @@ html[data-clock=over] body{min-height:100vh}
 html[data-clock=strip][data-theme=Light] body,html[data-clock=strip][data-theme=Light] body dialog.page{background-image:linear-gradient(var(--page),transparent 120px),radial-gradient(ellipse 90% 36vh at 0 0,#d9ecfd,transparent)!important}
 html[data-clock=strip][data-theme=Dark] body,html[data-clock=strip][data-theme=Dark] body dialog.page{background-image:linear-gradient(var(--page),transparent 120px),radial-gradient(ellipse 90% 34vh at 0 0,#16222d,transparent)!important}
 html[data-clock=strip][data-theme=Dark] body main .detail .portrait{-webkit-mask-image:linear-gradient(transparent,#000 90px);mask-image:linear-gradient(transparent,#000 90px)}
+
+/* A blur behind something solid can't be seen, but the phone still works it out while
+   scrolling. Dark buttons are solid, and so is the page behind the light ones. */
+html[data-theme=Dark] body :is(header,main) .circle,html[data-theme=Light] body:not([data-page=detail]) :is(header,main) .circle{-webkit-backdrop-filter:none;backdrop-filter:none}

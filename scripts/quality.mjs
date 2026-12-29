@@ -163,6 +163,24 @@ console.log('Self-exclusion, fit parity, contrasting ratings, avoided notes and 
  console.log('Offline catalog survives successive releases')
 }
 
+// A saved catalog page opens without the network. Scripts, styles and the search index still
+// check for a newer copy first.
+{
+ const asked=[],rows=new Map([['/data/5.json','saved'],['/app.js','old'],['/data/index.json','old']]),self={addEventListener(){}}
+ vm.runInNewContext(src('sw.js'),{self,URL,Response,location:{origin:'https://k.app'},caches:{open:async()=>({match:async p=>rows.get(p),put:async()=>{}})},fetch:async r=>{asked.push(r.url);return {status:200,ok:false}}})
+ const get=path=>new Promise(done=>self.onfetch({request:{url:'https://k.app'+path,method:'GET'},respondWith:done}))
+ assert.equal(await get('/data/5.json'),'saved');assert.equal(asked.length,0)
+ for(const path of ['/app.js','/data/index.json','/data/6.json'])await get(path)
+ assert.equal(asked.length,3)
+}
+// Drawing the water never asks the page for sizes or goes through a style that has to look
+// inside everything. Both made the whole app wait, on every frame or for every photo.
+{
+ const draw=src('sea.js').split('function drawSea(')[1]
+ assert(!/clientWidth|offset(Top|Left|Width|Height)|getBoundingClientRect|getComputedStyle/.test(draw),'drawSea measures the page')
+ for(const file of fs.readdirSync('public').filter(f=>f.endsWith('.css')))assert(!/(^|[},\s])(html|body)[^{},]*:has\([^{]*\)\s*>\s*:not|html[^{}, ]*:has\(/m.test(fs.readFileSync('public/'+file,'utf8')),file+' has a :has() that covers the whole app')
+}
+
 // Isolate notes from the rest of the catalog and score only unseen IDs.
 run(`
 state={Shelf:[],Wishlist:[],Samples:[],custom:[],prefs:[],inventory:{},wears:[],rating1:1,rating2:5,name:''}
@@ -387,8 +405,8 @@ assert.equal(ctx.bottleTone([255,0,0,0],1),null)
   OffscreenCanvas:class{getContext(){return surface}transferToImageBitmap(){return pixels}},
   postMessage:output=>{reply=output}})
  vm.runInContext(src('cutout.js'),sandbox)
- sandbox.self.onmessage({data:{width:w,height:h,close(){closed=true}}})
- assert(closed&&reply===pixels)
+ sandbox.self.onmessage({data:{bitmap:{width:w,height:h,close(){closed=true}}}})
+ assert(closed&&reply.bitmap===pixels);assert.deepEqual({...reply.box},{top:10/h,bottom:70/h,left:15/w,right:45/w},'the worker says where the bottle stands')
  assert.equal(ctx.clearBackdrop(px,w,h),true)
  assert.deepEqual(pixels,px)
  const alpha=(x,y)=>px[(y*w+x)*4+3]

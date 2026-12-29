@@ -9,6 +9,8 @@
 //
 // It draws about 30 times a second, only while it can be seen. It stops behind a full
 // page, when the app is in the background, and for anyone who asked for less motion.
+// Each frame has to stay cheap, or scrolling and tapping wait for it. So everything that
+// doesn't move is painted once (see seaPlate), and a frame never asks the page for sizes.
 const seaHeroes='.wearPhoto .art.bottle,.portrait .art.bottle'
 const seaSkies={},seaCuts=new Map(),seaLive=new Map()
 const seaShut=new Set(['rain','storm','snow','fog','overcast'])
@@ -58,31 +60,12 @@ function seaSky(kind){
   img.src='/sea-'+kind+'.webp'
  })
 }
-// Where the bottle ends inside its photo, as parts of the whole. Faint specks don't count.
-function bottleBounds(pixels,width,height){
- const rows=new Uint16Array(height),columns=new Uint16Array(width)
- for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(pixels[(y*width+x)*4+3]>90){rows[y]++;columns[x]++}
- const few=Math.max(2,width*.02),top=rows.findIndex(n=>n>few),left=columns.findIndex(n=>n>few)
- if(top<0||left<0)return null
- return {top:top/height,bottom:(rows.findLastIndex(n=>n>few)+1)/height,left:left/width,right:(columns.findLastIndex(n=>n>few)+1)/width}
-}
-// Photo grain leaves the cut a little ragged, with traces of white paper that would glow
-// against a dark sky. Each edge follows the average of its surroundings instead.
-function smoothEdge(pixels,width,height,reach=3){
- const size=width*height,span=reach*2+1,across=new Float32Array(size),soft=new Float32Array(size)
- for(let y=0;y<height;y++){let sum=0;for(let x=-reach;x<width;x++){if(x+reach<width)sum+=pixels[(y*width+x+reach)*4+3];if(x-reach-1>=0)sum-=pixels[(y*width+x-reach-1)*4+3];if(x>=0)across[y*width+x]=sum/span}}
- for(let x=0;x<width;x++){let sum=0;for(let y=-reach;y<height;y++){if(y+reach<height)sum+=across[(y+reach)*width+x];if(y-reach-1>=0)sum-=across[(y-reach-1)*width+x];if(y>=0)soft[y*width+x]=sum/span}}
- for(let i=0;i<size;i++){const k=Math.max(0,Math.min(1,(soft[i]/255-.52)/.3));pixels[i*4+3]=Math.min(pixels[i*4+3],Math.round(255*k*k*(3-2*k)))}
-}
 async function seaCut(img,key){
  if(seaCuts.has(key))return seaCuts.get(key)
- const bitmap=await cutOut(img,()=>img.isConnected,900)
+ const bitmap=await cutOut(img,()=>img.isConnected,900,true)
  if(!bitmap)return null
  const photo=document.createElement('canvas');photo.width=bitmap.width;photo.height=bitmap.height
- const g=photo.getContext('2d',{willReadFrequently:true});g.drawImage(bitmap,0,0);bitmap.close()
- const picture=g.getImageData(0,0,photo.width,photo.height)
- smoothEdge(picture.data,photo.width,photo.height);g.putImageData(picture,0,0)
- const box=bottleBounds(picture.data,photo.width,photo.height)
+ const box=bitmap.box;photo.getContext('2d').drawImage(bitmap,0,0);bitmap.close()
  // The mirror image is seen through moving water, so a small soft copy is enough.
  const mirror=document.createElement('canvas');mirror.width=Math.round(photo.width/2.5);mirror.height=Math.round(photo.height/2.5)
  mirror.getContext('2d').drawImage(photo,0,0,mirror.width,mirror.height)
@@ -122,8 +105,9 @@ let plainKnown
 const plainPhotos=()=>plainKnown??=new Set(stored('plainPhotos')||[])
 function drainSea(art){
  for(const layer of seaLive.get(art)?.layers||[])layer.remove()
- seaLive.delete(art);art.classList.remove('sea');art.style.removeProperty('--sea')
+ seaRest(seaLive.get(art));seaLive.delete(art);art.classList.remove('sea');art.style.removeProperty('--sea')
  const frame=seaFrame(art);if(frame)delete frame.dataset.night
+ overSky()
 }
 // The water is there from the first moment. The bottle joins it once its photo is ready.
 function pourSea(art,id){
@@ -154,12 +138,18 @@ function wakeSea(arrive=false){
   else if(!plainPhotos().has(toneKey(id)))pourSea(art,id)
  }
 }
+// The logo sits on the picture of a fragrance page, so it has to know when that is dark.
+function overSky(){
+ const root=document.documentElement,dark=!!document.querySelector('.portrait[data-night=true]')
+ if(dark!==(root.dataset.over==='night'))dark?root.dataset.over='night':delete root.dataset.over
+}
 const seaFrame=art=>art.closest('#rotation,.portrait,.leadPick,.tasteLead')
 // Words over a dark sky turn white, also in light mode. Not over the plain day sky that
 // stands in for one that couldn't load.
 function seaWords(art,{kind,phase},sky){
  const frame=seaFrame(art)
  if(frame)frame.dataset.night=seaShut.has(kind)&&phase==='night'||['night','storm','rain','dusk'].includes(kind)&&(!sky||sky.src.includes(kind))
+ overSky()
 }
 // A bottle photographed on white paper is too bright for a dark place. It takes on the light
 // around it, most at the foot, and keeps its shine in the middle where the light stands.
@@ -173,6 +163,14 @@ function standIn(b,{width,height},{kind,phase}){
  const g=c.getContext('2d');g.drawImage(b.canvas,0,0);g.globalCompositeOperation='multiply';g.fillStyle=light;g.fillRect(0,0,width,height)
  b.drawImage(c,0,0);b.globalCompositeOperation='source-over'
 }
+// The page says when a size changes or a picture leaves the screen. Asking on every frame
+// made the phone lay the whole page out again, 30 times a second.
+function seaMind(s){
+ s.seen=true
+ if(globalThis.ResizeObserver){s.sized=new ResizeObserver(()=>{s.space=null});s.sized.observe(s.art);const img=s.art.querySelector('img');if(img)s.sized.observe(img)}
+ if(globalThis.IntersectionObserver){s.watched=new IntersectionObserver(rows=>{s.seen=rows.at(-1).isIntersecting});s.watched.observe(s.art)}
+}
+function seaRest(s){s?.sized?.disconnect();s?.watched?.disconnect()}
 async function startSea(art,id,cut,fresh,arrive=fresh){
  const set=seaScene(new Date(),plainSea(art)),{kind}=set,known=seaSkies[kind+'!'],ready=seaPropsNow(set)
  const sky=known||await seaSky(kind),props=ready||await seaProps(set)
@@ -187,7 +185,7 @@ async function startSea(art,id,cut,fresh,arrive=fresh){
  for(const c of layers)c.setAttribute('aria-hidden','true')
  art.append(...layers)
  const scene={...set,art,id,props,sky,cut:null,water,near,layers,born:0,landed:0}
- seaLive.set(art,scene)
+ seaLive.set(art,scene);seaMind(scene)
  art.classList.add('sea');art.style.setProperty('--sea',seaPaint(set));seaWords(art,set,sky)
  if(cut)landBottle(scene,cut,arrive,!fresh)
  drawSea(scene,performance.now())
@@ -199,11 +197,9 @@ function landBottle(s,cut,arrive,already=false){
  const bottle=document.createElement('canvas'),now=performance.now()
  bottle.className='seaBottle';bottle.setAttribute('aria-hidden','true')
  bottle.width=cut.photo.width;bottle.height=cut.photo.height
- const b=bottle.getContext('2d');b.drawImage(cut.photo,0,0)
- standIn(b,bottle,s)
  s.near?s.near.before(bottle):s.water.after(bottle)
  s.layers.push(bottle)
- Object.assign(s,{cut,bottle,look:'',born:now,landed:already||calmMotion()?-1e6:now,arrive:arrive&&!calmMotion()})
+ Object.assign(s,{cut,bottle,look:'',space:null,plate:null,painted:null,born:now,landed:already||calmMotion()?-1e6:now,arrive:arrive&&!calmMotion()})
  drawSea(s,now)
  if(!already&&!calmMotion())bottle.animate([{opacity:0},{opacity:1}],{duration:300,easing:'ease-out'})
 }
@@ -218,7 +214,7 @@ function refreshSea(){
   Promise.all([seaSky(next.kind),seaProps(next)]).then(([sky])=>{
    seaSkies[next.kind+'!']=sky
    if(!art.isConnected||seaLive.get(art)!==s)return
-   seaLive.delete(art)
+   seaRest(s);seaLive.delete(art)
    startSea(art,s.id,s.cut,false,false).then(()=>{
     const fresh=seaLive.get(art);if(!fresh||calmMotion())return s.layers.forEach(c=>c.remove())
     for(const c of fresh.layers)c.animate([{opacity:0},{opacity:1}],{duration:900,easing:'ease-in-out'})
@@ -230,7 +226,7 @@ function refreshSea(){
 let seaTimer=0,seaLast=0,seaChecked=0
 function seaTick(now){
  seaTimer=0
- for(const [art] of seaLive)if(!art.isConnected)seaLive.delete(art)
+ for(const [art,s] of seaLive)if(!art.isConnected){seaRest(s);seaLive.delete(art)}
  if(!seaLive.size)return
  seaTimer=requestAnimationFrame(seaTick)
  if(now-seaLast<30)return
@@ -238,50 +234,40 @@ function seaTick(now){
  const covered=document.hidden||document.querySelector('dialog.page[open]')
  if(!covered&&now-seaChecked>20000){seaChecked=now;refreshSea()}
  for(const s of seaLive.values()){
-  const r=s.art.getBoundingClientRect(),width=s.art.clientWidth
-  if(covered||r.bottom<0||r.top>innerHeight)continue
+  if(covered||!s.seen)continue
   // Less motion still needs a new picture when the phone turns or the theme changes.
-  const look=width+'.'+document.documentElement.dataset.theme
+  const look=seaSpace(s)?.W+'.'+document.documentElement.dataset.theme
   if(calmMotion()&&s.look===look)continue
   s.look=look;drawSea(s,now)
  }
 }
 const seaGrade=(kind,phase,dark)=>seaShut.has(kind)&&phase!=='day'?phase==='night'?kind==='snow'?['#33415a','#8191ad']:['#263145','#56657d']:['#6d7289','#a99fae']:dark?{day:['#4a5b6e','#8294a6'],clear:['#5d6f84','#93a4b4'],clouds:['#5b6b7e','#8f9dac'],fog:['#4d5864','#7f8a95'],snow:['#4c5a6a','#8794a3'],overcast:['#4c5764','#828d99'],rain:['#5a6675','#8d99a6'],storm:['#7d8792','#a3abb4'],dusk:['#7d7a90','#c9b9bf'],dawn:['#7c7c8c','#bdb0ab'],night:['#c3cbd6','#dfe4ea']}[kind]:null
-function drawSea(s,now){
- const {art,water,bottle,cut,sky,kind,phase,wind}=s,W=art.clientWidth,H=art.clientHeight
- if(!W||!H)return
- const dark=document.documentElement.dataset.theme==='Dark',still=calmMotion(),t=still?0:now/1000
- const scale=Math.min(2,devicePixelRatio||1),pw=Math.round(W*scale),ph=Math.round(H*scale)
- if(water.width!==pw||water.height!==ph){water.width=pw;water.height=ph}
- const g=water.getContext('2d');g.setTransform(scale,0,0,scale,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over'
+// Where everything stands, measured once and kept until a size changes.
+function seaSpace(s){
+ if(s.space)return s.space
+ const {art,cut,sky,bottle}=s,W=art.clientWidth,H=art.clientHeight,img=art.querySelector('img')
+ if(!W||!H||!img)return null
  // The bottle sits exactly where its photo would, so growing into a page still lines up.
- const img=art.querySelector('img');if(!img)return
  const box=cut?.box||{top:0,bottom:.97,left:.2,right:.8},ratio=cut?cut.photo.width/cut.photo.height:.8,bh=Math.min(img.offsetHeight,img.offsetWidth/ratio),bw=bh*ratio
  const bx=img.offsetLeft+(img.offsetWidth-bw)/2,by=img.offsetTop+(img.offsetHeight-bh)/2,foot=by+bh*box.bottom
- // It comes down onto the water once, then barely moves.
- const age=(now-s.born)/1000,lift=still?0:(s.arrive?26*Math.exp(-5.2*age)*Math.cos(3.4*age):0)+.7*(1+Math.sin(t*.9))
- if(cut)Object.assign(bottle.style,{left:bx+'px',top:by+'px',width:bw+'px',height:bh+'px',transform:`translate3d(0,${-lift.toFixed(2)}px,0)`})
  // The horizon stays behind the lower half of the bottle. It belongs to the picture, not the
  // bottle, so it doesn't move when the bottle arrives.
- const here=cut?Math.min(1,(now-s.landed)/300):0,horizon=Math.min(img.offsetTop+img.offsetHeight*.97-H*.2,foot-H*.07),rough=wind||kind==='storm'?2:1,half=sky.height/2,down=Math.max((H-horizon)/half,horizon/half,(W+16)/sky.width),wide=sky.width*down,left=(W-wide)/2
- g.drawImage(sky,0,half-horizon/down,sky.width,horizon/down,left,0,wide,horizon)
- const at={g,s,W,H,horizon,foot,scale,t,still,dark,now,sway:(d,k)=>still?Math.sin(d*.5)*d*.02:(Math.sin(d*.42-t*2.3)+.55*Math.sin(d*.19+t*1.5))*Math.min(k,.25+d*.05)}
- // Water in thin strips. Each slides sideways a little, more the closer it is.
- for(let y=horizon;y<H;){
-  const near=(y-horizon)/(H-horizon),step=1.5+near*2.5,sway=still?0:(Math.sin(y*.55-t*1.7*rough)+.6*Math.sin(y*.23+t*1.1*rough))*near*2.2*rough
-  g.drawImage(sky,0,half+(y-horizon)/down,sky.width,step/down,left+sway,y,wide,step+.6)
-  y+=step
- }
- if(kind==='fog')mistOver(at,.5)
- seaShore(at,false)
- const tone=here&&tones.get(toneKey(s.id))
+ const horizon=Math.min(img.offsetTop+img.offsetHeight*.97-H*.2,foot-H*.07),half=sky.height/2,down=Math.max((H-horizon)/half,horizon/half,(W+16)/sky.width),wide=sky.width*down
+ if(bottle)Object.assign(bottle.style,{left:bx+'px',top:by+'px',width:bw+'px',height:bh+'px'})
+ s.plate=null
+ return s.space={W,H,box,bh,bw,bx,by,foot,horizon,half,down,wide}
+}
+// Things on the horizon that the colored light falls on, or that drift by themselves.
+const seaBusy=s=>s.kind==='fog'||s.extras.includes('plane')||Object.keys(s.props).some(n=>shoreLook[n]&&!shoreLook[n].lit)
+// The bottle's own color as light in the air, then the dark of a closed sky or dark mode.
+function seaLight(g,s,dark,here){
+ const {W,H,by,bh,horizon}=s.space,{kind,phase}=s,tone=here&&tones.get(toneKey(s.id))
  if(tone){
-  // The bottle's own color, as light in the air around it.
   const glow=g.createRadialGradient(W/2,by+bh*.55,0,W/2,by+bh*.55,Math.max(W,H)*.62)
   // A real sky has colors of its own, so there it stays a hint.
   const hint=kind==='day'?1:s.night?.3:.42
   glow.addColorStop(0,`hsla(${tone.hue},${tone.saturation}%,${dark?62:80}%,${(dark?.34:.42)*hint*here})`);glow.addColorStop(1,`hsla(${tone.hue},${tone.saturation}%,70%,0)`)
-  g.fillStyle=glow;g.fillRect(0,0,W,H)
+  g.fillStyle=glow;g.fillRect(-seaSpare,0,W+seaSpare*2,H)
  }
  // Night falls on closed skies too, and dark mode turns every picture down.
  const grade=seaGrade(kind,phase,dark)
@@ -289,11 +275,64 @@ function drawSea(s,now){
   g.globalCompositeOperation='multiply'
   const night=g.createLinearGradient(0,0,0,H),[a,b]=grade
   night.addColorStop(0,a);night.addColorStop(Math.min(.95,horizon/H),b);night.addColorStop(1,a)
-  g.fillStyle=night;g.fillRect(0,0,W,H);g.globalCompositeOperation='source-over'
+  g.fillStyle=night;g.fillRect(-seaSpare,0,W+seaSpare*2,H);g.globalCompositeOperation='source-over'
  }
+}
+// The sky and the water at the size they are shown, painted once. A frame only moves strips
+// of it. The spare edge on both sides is for the sway.
+const seaSpare=8
+function seaPlate(s,scale,dark,here){
+ const lit=here===1&&!seaBusy(s),key=[scale,dark,lit,!!tones.get(toneKey(s.id))].join()
+ if(s.plate&&s.plateKey===key)return s.plate
+ const {W,H,horizon,half,down,wide}=s.space,{sky}=s,c=s.plate||document.createElement('canvas'),w=Math.round((W+seaSpare*2)*scale),h=Math.round(H*scale)
+ if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+ const g=c.getContext('2d');g.setTransform(scale,0,0,scale,seaSpare*scale,0);g.imageSmoothingQuality='high'
+ g.drawImage(sky,0,half-horizon/down,sky.width,horizon/down,(W-wide)/2,0,wide,horizon)
+ g.drawImage(sky,0,half,sky.width,(H-horizon)/down,(W-wide)/2,horizon,wide,H-horizon)
+ if(lit)seaLight(g,s,dark,1)
+ s.plateKey=key;s.plateLit=lit
+ return s.plate=c
+}
+// In dark mode the water runs into the card. Done here because a CSS mask over a moving
+// picture is worked out again on every frame.
+function seaFade(g,W,H,dark){
+ if(!dark)return
+ const fade=g.createLinearGradient(0,H*.74,0,H);fade.addColorStop(0,'rgba(0,0,0,0)');fade.addColorStop(1,'#000')
+ g.globalCompositeOperation='destination-out';g.fillStyle=fade;g.fillRect(0,H*.74,W,H*.26+1);g.globalCompositeOperation='source-over'
+}
+function paintBottle(s,dark){
+ const {bottle,cut}=s,b=bottle.getContext('2d')
+ s.painted=dark
+ b.clearRect(0,0,bottle.width,bottle.height);b.drawImage(cut.photo,0,0);standIn(b,bottle,s)
+ // Dark mode turns the glass down a little, like the picture around it.
+ if(dark){b.globalCompositeOperation='source-atop';b.fillStyle='rgba(0,0,0,.08)';b.fillRect(0,0,bottle.width,bottle.height);b.globalCompositeOperation='source-over'}
+}
+function drawSea(s,now){
+ const space=seaSpace(s)
+ if(!space)return
+ const {water,bottle,cut,kind,wind}=s,{W,H,box,bh,bw,bx,foot,horizon}=space
+ const dark=document.documentElement.dataset.theme==='Dark',still=calmMotion(),t=still?0:now/1000
+ const scale=Math.min(2,devicePixelRatio||1),pw=Math.round(W*scale),ph=Math.round(H*scale)
+ if(water.width!==pw||water.height!==ph){water.width=pw;water.height=ph}
+ const g=water.getContext('2d');g.setTransform(scale,0,0,scale,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over'
+ // It comes down onto the water once, then barely moves.
+ const age=(now-s.born)/1000,lift=still?0:(s.arrive?26*Math.exp(-5.2*age)*Math.cos(3.4*age):0)+.7*(1+Math.sin(t*.9))
+ if(cut){if(s.painted!==dark)paintBottle(s,dark);bottle.style.transform=`translate3d(0,${-lift.toFixed(2)}px,0)`}
+ const here=cut?Math.min(1,(now-s.landed)/300):0,rough=wind||kind==='storm'?2:1,plate=seaPlate(s,scale,dark,here),full=W+seaSpare*2
+ g.drawImage(plate,0,0,plate.width,horizon*scale,-seaSpare,0,full,horizon)
+ const at={g,s,W,H,horizon,foot,scale,t,still,dark,now,sway:(d,k)=>still?Math.sin(d*.5)*d*.02:(Math.sin(d*.42-t*2.3)+.55*Math.sin(d*.19+t*1.5))*Math.min(k,.25+d*.05)}
+ // Water in thin strips. Each slides sideways a little, more the closer it is.
+ for(let y=horizon;y<H;){
+  const near=(y-horizon)/(H-horizon),step=1.5+near*2.5,sway=still?0:(Math.sin(y*.55-t*1.7*rough)+.6*Math.sin(y*.23+t*1.1*rough))*near*2.2*rough
+  g.drawImage(plate,0,y*scale,plate.width,Math.min(step,H-y)*scale,sway-seaSpare,y,full,step+.6)
+  y+=step
+ }
+ if(kind==='fog')mistOver(at,.5)
+ seaShore(at,false)
+ if(!s.plateLit)seaLight(g,s,dark,here)
  // Lights are lit after dark falls, so nothing dims them.
  seaShore(at,true)
- if(!cut){seaFront(at);if(kind==='storm')lightning(at);if(s.near)weatherOver(at);return}
+ if(!cut){seaFront(at);if(kind==='storm')lightning(at);if(s.near)weatherOver(at);return seaFade(g,W,H,dark)}
  // The shadow where glass meets water, then the bottle upside down, broken up by the ripples.
  const cx=bx+bw*(box.left+box.right)/2,rw=bw*(box.right-box.left)/2
  g.save();g.translate(cx,foot);g.scale(1,.1);const shade=g.createRadialGradient(0,0,rw*.3,0,0,rw*1.25)
@@ -302,9 +341,10 @@ function drawSea(s,now){
  // It is put together on its own layer first, so strips that touch never show a seam.
  const m=cut.mirror,room=H-foot,tall=Math.min(room,bh*(box.bottom-box.top)+lift),layer=s.layer??=document.createElement('canvas')
  if(tall>2){
-  const lw=Math.ceil(bw+16),lh=Math.ceil(tall)
-  layer.width=lw*scale;layer.height=lh*scale
-  const l=layer.getContext('2d');l.scale(scale,scale)
+  // A little taller than it needs to be, so it keeps its size while the bottle bobs.
+  const lw=Math.ceil(bw+16),lh=Math.ceil(Math.min(room,bh*(box.bottom-box.top)+30)),l=layer.getContext('2d')
+  if(layer.width!==lw*scale||layer.height!==lh*scale){layer.width=lw*scale;layer.height=lh*scale}
+  l.setTransform(scale,0,0,scale,0,0);l.globalCompositeOperation='source-over';l.clearRect(0,0,lw,lh)
   for(let d=lift;d<tall;){
    const step=Math.max(1/scale,1+Math.floor(d/40)),from=box.bottom*m.height-(d-lift+step)/bh*m.height
    if(from<0)break
@@ -316,9 +356,11 @@ function drawSea(s,now){
   const fade=l.createLinearGradient(0,0,0,room)
   for(let k=0;k<=10;k++)fade.addColorStop(k/10,`rgba(0,0,0,${((dark?.6:.55)*Math.pow(1-k/10,1.15)).toFixed(3)})`)
   l.globalCompositeOperation='destination-in';l.fillStyle=fade;l.fillRect(0,0,lw,lh)
+  l.clearRect(0,Math.ceil(tall),lw,lh)
   g.globalAlpha=here;g.drawImage(layer,bx-8,foot,lw,lh);g.globalAlpha=1
  }
  seaFront(at)
  if(kind==='storm')lightning(at)
  if(s.near)weatherOver(at)
+ seaFade(g,W,H,dark)
 }
