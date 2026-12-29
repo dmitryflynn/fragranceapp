@@ -8,14 +8,15 @@
 4. **Big numbers, small units.** Use `bigNumber`, with the unit in `<small>`.
 5. **Color means something.** It belongs to photos and accord bars (`accordShade` in `public/detail.js`). Buttons are never blue. The main one is near black in light mode and soft white in dark (`--selected`). A choice already made, like Sample ✓, stays gray beside it.
 6. **Quiet buttons** (`chip`) are white on the page and gray inside a card, so they always show.
-7. **Motion is small.** Bars fill once. A new pick settles onto the water once. Cards give slightly under a finger. All of it stops when the phone asks for less motion.
+7. **Controls answer a finger.** They go down at once and come back with a little spring (`--spring`). Scrolling down folds the tabs into one button and brings in Ask KOLONE. Scrolling up unfolds them. The highlight slides, on the tabs and on every switch. The header stays, blurs what passes under it, and takes the page's title once that has scrolled away. Glass is only for what floats, never for cards.
+   **Motion is otherwise small.** Bars fill once. A new pick settles onto the water once. Cards give slightly under a finger. All of it stops when the phone asks for less motion.
 8. **The background runs to the very top of the phone**, behind the clock. iPhone decides this when the icon is added, from a tag set in `public/index.html` and `vercel/install.mjs`. The tag has to be in the page as it is served. An icon added without it shows a flat strip there, so `html[data-clock=strip]` fades the page out of the strip's color. Anything pinned to the top needs `env(safe-area-inset-top)`.
 9. **Premium stays quiet** until it is opened. See `PREMIUM.md`.
 10. **Someone's own words are never small.** A memory sits on the page in large type, with no box.
 11. **A fragrance page opens on its photo**, edge to edge and behind the clock, in that bottle's own color.
 12. **Features live where they are used.** Weather and reminders sit on What to Wear. Nothing useful gets a card with an X.
 13. **Lists stay clean.** Editing and removing happen in a sheet, not with buttons on every row.
-14. **Nothing floats.** A feature opens as a full page with a back arrow. A quick choice is a tray on the bottom edge, swiped away. Never a card in the middle with an X. Use `present()` or `sheet()` in `public/surface.js`.
+14. **Nothing floats, except the dock.** The tab bar, Ask KOLONE, the plus and its menu are glass over the page (`.glass` in `calm.css`, `public/dock.js`). Everything else keeps to this: A feature opens as a full page with a back arrow. A quick choice is a tray on the bottom edge, swiped away. Never a card in the middle with an X. Use `present()` or `sheet()` in `public/surface.js`.
 15. **One hero per page.** Home opens on today's bottle, a fragrance page on its photo, Profile on the taste line. One bright button on screen at a time. The rest are gray or plain words.
 16. **The bottle carries you.** Tapping a photo grows it into its page and Back returns it (`grow` in `public/app.js`). Never add a second animation on top.
 17. **Say a number once.** If the month poster has it, no tile repeats it.
