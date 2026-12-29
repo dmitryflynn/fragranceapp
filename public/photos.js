@@ -149,11 +149,29 @@ function clearBackdrop(pixels,width,height){
  for(let n=0;n<end;n++)pixels[queue[n]*4+3]=0
  return true
 }
+// Where the bottle ends inside its photo, as parts of the whole. Faint specks don't count.
+function bottleBounds(pixels,width,height){
+ const rows=new Uint16Array(height),columns=new Uint16Array(width)
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(pixels[(y*width+x)*4+3]>90){rows[y]++;columns[x]++}
+ const few=Math.max(2,width*.02),top=rows.findIndex(n=>n>few),left=columns.findIndex(n=>n>few)
+ if(top<0||left<0)return null
+ return {top:top/height,bottom:(rows.findLastIndex(n=>n>few)+1)/height,left:left/width,right:(columns.findLastIndex(n=>n>few)+1)/width}
+}
+// Photo grain leaves the cut a little ragged, with traces of white paper that would glow
+// against a dark sky. Each edge follows the average of its surroundings instead.
+function smoothEdge(pixels,width,height,reach=3){
+ const size=width*height,span=reach*2+1,across=new Float32Array(size),soft=new Float32Array(size)
+ for(let y=0;y<height;y++){let sum=0;for(let x=-reach;x<width;x++){if(x+reach<width)sum+=pixels[(y*width+x+reach)*4+3];if(x-reach-1>=0)sum-=pixels[(y*width+x-reach-1)*4+3];if(x>=0)across[y*width+x]=sum/span}}
+ for(let x=0;x<width;x++){let sum=0;for(let y=-reach;y<height;y++){if(y+reach<height)sum+=across[(y+reach)*width+x];if(y-reach-1>=0)sum-=across[(y-reach-1)*width+x];if(y>=0)soft[y*width+x]=sum/span}}
+ for(let i=0;i<size;i++){const k=Math.max(0,Math.min(1,(soft[i]/255-.52)/.3));pixels[i*4+3]=Math.min(pixels[i*4+3],Math.round(255*k*k*(3-2*k)))}
+}
 // One bitmap in flight keeps memory bounded on long brand pages.
 let cutWorker,cutQueue=Promise.resolve(),cutUnavailable=false
 // The bottle without its backdrop, as an image, or null when it can't be cut out.
-// One at a time. `current` says whether anyone still wants the answer.
-function cutOut(img,current=()=>true,most=512){
+// One at a time. `current` says whether anyone still wants the answer. It comes with a `box`
+// that says where the bottle stands. `soft` smooths its edge, for a dark background. All of
+// it is worked out in public/cutout.js, so scrolling never waits for a photo.
+function cutOut(img,current=()=>true,most=512,soft=false){
  if(!globalThis.Worker||!globalThis.OffscreenCanvas||!globalThis.createImageBitmap)return Promise.resolve(null)
  const job=cutQueue.then(async()=>{
   if(cutUnavailable||!current())return null
@@ -170,15 +188,37 @@ function cutOut(img,current=()=>true,most=512){
      worker.terminate()
      finish(null)
     }
-    worker.onmessage=e=>finish(e.data)
-    try{worker.postMessage(bitmap,[bitmap])}catch(error){clearTimeout(timer);reject(error)}
+    worker.onmessage=e=>{const {bitmap:cut,box}=e.data||{};if(cut)cut.box=box;finish(cut||null)}
+    try{worker.postMessage({bitmap,soft},[bitmap])}catch(error){clearTimeout(timer);reject(error)}
    })
   }finally{bitmap.close()}
  }).catch(()=>null) // Cross-origin or unsupported images keep their photo.
  cutQueue=job
  return job
 }
+// Bottles already cut out for the shelf and Discover. Going back to a page shows them at
+// once, instead of cutting every photo again while the page is trying to open.
+const tileCuts=new Map()
+// Marked on the tile and its card too, because a style rule that has to look inside every
+// card is slow on a full shelf.
+function standUp(art){for(const el of [art,art.closest('.tileImage'),art.closest('.card')])el?.classList.add(el===art?'cut':'onFloor')}
+function placeCut(art,key){
+ const canvas=tileCuts.get(key)
+ if(!canvas)return false
+ let mine=canvas
+ // The same bottle twice on one page needs a second copy.
+ if(canvas.isConnected&&canvas.parentElement!==art){mine=document.createElement('canvas');mine.width=canvas.width;mine.height=canvas.height;mine.getContext('2d').drawImage(canvas,0,0);mine.setAttribute('aria-hidden','true')}
+ tileCuts.delete(key);tileCuts.set(key,canvas)
+ if(mine.parentElement!==art){art.querySelector('canvas')?.remove();art.append(mine)}
+ standUp(art)
+ return true
+}
+function placeCuts(){
+ for(const img of document.querySelectorAll('.tileImage .art.bottle:not(.cut)>img'))placeCut(img.parentElement,toneKey(img.dataset.id))
+}
 async function cutBottle(img,art){
+ const key=toneKey(img.dataset.id)
+ if(img.closest('.tileImage')&&(art.classList.contains('cut')||placeCut(art,key)))return
  const src=img.currentSrc
  const current=()=>img.isConnected&&img.parentElement===art&&img.currentSrc===src
  const tile=!!img.closest('.tileImage'),result=await cutOut(img,current,tile?420:512)
@@ -187,17 +227,19 @@ async function cutBottle(img,art){
   if(!current())return
   const canvas=document.createElement('canvas')
   canvas.width=result.width;canvas.height=result.height
-  const g=canvas.getContext('2d',{willReadFrequently:true});g.drawImage(result,0,0)
-  if(tile){
+  const g=canvas.getContext('2d')
+  if(!tile)g.drawImage(result,0,0)
+  else{
    // Trimmed to the bottle itself, so every bottle on a page stands on the same line.
-   const {width:w,height:h}=canvas,box=bottleBounds(g.getImageData(0,0,w,h).data,w,h)
+   const {width:w,height:h}=canvas,{box}=result
    if(!box)return
    const x=Math.floor(box.left*w),y=Math.floor(box.top*h),cw=Math.ceil(box.right*w)-x,ch=Math.ceil(box.bottom*h)-y
    canvas.width=cw;canvas.height=ch;g.drawImage(result,-x,-y)
   }
   canvas.setAttribute('aria-hidden','true')
   art.querySelector('canvas')?.remove()
-  art.append(canvas);art.classList.add('cut')
+  art.append(canvas);standUp(art)
+  if(tile){if(tileCuts.size>=60)tileCuts.delete(tileCuts.keys().next().value);tileCuts.set(key,canvas)}
  }finally{result.close()}
 }
 function revealBottle(img){

@@ -10,6 +10,8 @@
 // showModal() itself, apart from the full-screen film rooms in moment.js and premium.js.
 const calmMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 const surfaceClose='.row>[aria-label^="Close"],.row>[aria-label="Cancel"],.row>.close,.row>[data-close],.lensHead>[aria-label="Close"],.viewerInfo>[aria-label^="Close"]'
+// Whether a full page is open, for the rule in calm.css that hides what's behind it.
+const markPaged=()=>document.documentElement.classList.toggle('paged',!!document.querySelector('dialog.page[open]'))
 function present(d,kind='tray'){
  if(!d||d.open)return d
  if(!d.dataset.surface){
@@ -23,13 +25,14 @@ function present(d,kind='tray'){
     d.prepend(button)
    }else button.classList.add('trayClose')
   }
+  d.addEventListener('close',markPaged)
   d.addEventListener('cancel',e=>{if(e.target===d){e.preventDefault();dismiss(d)}})
   if(kind==='tray')d.addEventListener('click',e=>{if(e.target===d&&e.clientY<d.getBoundingClientRect().top)dismiss(d)})
   followFinger(d,kind==='tray')
   d.tabIndex=-1
  }
  d.style.translate='';d.classList.remove('leaving')
- d.showModal();d.scrollTop=0
+ d.showModal();d.scrollTop=0;markPaged()
  // Focus lands on the page itself, so no button opens with an outline around it.
  d.focus({preventScroll:true})
  return d
@@ -94,7 +97,7 @@ function sheet(title,body,kind='tray'){
 {
  const view=globalThis.visualViewport,root=document.documentElement
  const typing=()=>/^(input|textarea)$/i.test(document.activeElement?.tagName||'')
- const look=()=>root.classList.toggle('keyboard',innerHeight-view.height>80||view.offsetTop>20)
+ const look=()=>{markPaged();root.classList.toggle('keyboard',innerHeight-view.height>80||view.offsetTop>20)}
  if(view){
   view.addEventListener('resize',look);view.addEventListener('scroll',look)
   addEventListener('focusout',()=>{for(const wait of [80,400])setTimeout(()=>{if(!typing()&&view.offsetTop>1)scrollTo(scrollX,scrollY);look()},wait)})

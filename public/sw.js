@@ -43,6 +43,9 @@ self.onfetch=e=>{
  const hit=await cache.match(path)
  // Revalidate scripts and styles together with the authenticated document.
  if(hit&&(shell.includes(path)||path.startsWith('/sea-'))&&!/[.](js|css)$/.test(path))return hit
+ // Each release has its own cache, named after everything in it, so a saved catalog page can't
+ // be out of date. Opening a scent then doesn't wait for the network.
+ if(hit&&path!==indexPath&&path.startsWith('/data/'))return hit
  if(path===indexPath&&e.request.cache==='reload')return fetch(e.request)
  try{
  const r=await fetch(e.request)

@@ -227,4 +227,5 @@ function weatherOver({g,s,W,H,scale,t,dark}){
   const y=t*fall,lean=snow?(hard?.8:0)*fall*t+t*drift+Math.sin(t*.5+fall)*sway:-y*(hard?.2:.035),to=front?n:g
   to.globalAlpha=strength*(dim?snow?.8:.7:1);fallOver(to,fallLayer(name,300,draw),W,H,lean,y);to.globalAlpha=1
  }
+ seaFade(n,W,H,dark)
 }
