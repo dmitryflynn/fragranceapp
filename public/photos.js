@@ -205,11 +205,12 @@ function standUp(art){for(const el of [art,art.closest('.tileImage'),art.closest
 function placeCut(art,key){
  const canvas=tileCuts.get(key)
  if(!canvas)return false
- let mine=canvas
- // The same bottle twice on one page needs a second copy.
- if(canvas.isConnected&&canvas.parentElement!==art){mine=document.createElement('canvas');mine.width=canvas.width;mine.height=canvas.height;mine.getContext('2d').drawImage(canvas,0,0);mine.setAttribute('aria-hidden','true')}
+ // Always a fresh copy. Safari can show nothing at all for a canvas that was taken off one
+ // page and put back on another, and the same bottle can be on a page twice.
+ const mine=document.createElement('canvas')
+ mine.width=canvas.width;mine.height=canvas.height;mine.getContext('2d').drawImage(canvas,0,0);mine.setAttribute('aria-hidden','true')
  tileCuts.delete(key);tileCuts.set(key,canvas)
- if(mine.parentElement!==art){art.querySelector('canvas')?.remove();art.append(mine)}
+ art.querySelector('canvas')?.remove();art.append(mine)
  standUp(art)
  return true
 }
