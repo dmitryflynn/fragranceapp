@@ -53,6 +53,21 @@ function updateRotation(){
  // The same bottle stays where it stands. Only the picture behind it may change.
  const next=$('#rotation .wearPhoto');if(next&&src(next)&&src(next)===src(photo))next.replaceWith(photo)
  refreshSea();wakeSea(true)
+ if(photo&&!photo.isConnected&&next)passOver(photo,next)
+}
+// A different bottle, often with a different sky. The old picture stays on top until the new
+// one is ready, then fades, so the card never blinks or shows an empty sea.
+function passOver(old,next){
+ if(calmMotion()||!old.animate||!old.querySelector('.art'))return
+ const art=next.querySelector('.art'),since=performance.now()
+ old.classList.add('passing');old.inert=true;next.after(old)
+ const ready=()=>{
+  if(!old.isConnected)return
+  if(!seaLive.get(art)?.cut&&performance.now()-since<700)return requestAnimationFrame(ready)
+  const gone=()=>old.remove()
+  old.animate([{opacity:1},{opacity:0}],{duration:450,easing:'ease-in-out',fill:'forwards'}).finished.then(gone,gone);setTimeout(gone,700)
+ }
+ ready()
 }
 // ---------- How much is left ----------
 // `left` is what someone last typed, and `asOf` is the day they typed it. Wears after

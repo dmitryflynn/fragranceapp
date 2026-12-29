@@ -131,7 +131,7 @@ async function floatBottle(img){
 function wakeSea(arrive=false){
  for(const art of document.querySelectorAll(seaHeroes)){
   const id=art.querySelector('img')?.dataset.id,live=seaLive.get(art)
-  if(!id)continue
+  if(!id||seaPassing(art))continue
   if(live){seaWords(art,live,live.sky);continue}
   const cut=seaCuts.get(toneKey(id))
   if(cut){const set=seaScene(new Date(),plainSea(art));art.classList.add('sea');art.style.setProperty('--sea',seaPaint(set));seaWords(art,set);startSea(art,id,cut,false,arrive).catch(()=>drainSea(art))}
@@ -143,7 +143,9 @@ function overSky(){
  const root=document.documentElement,dark=!!document.querySelector('.portrait[data-night=true]')
  if(dark!==(root.dataset.over==='night'))dark?root.dataset.over='night':delete root.dataset.over
 }
-const seaFrame=art=>art.closest('#rotation,.portrait,.leadPick,.tasteLead')
+// The picture a new pick is fading over. It is on its way out, so nothing else counts it.
+const seaPassing=art=>!!art.closest('.passing')
+const seaFrame=art=>seaPassing(art)?null:art.closest('#rotation,.portrait,.leadPick,.tasteLead')
 // Words over a dark sky turn white, also in light mode. Not over the plain day sky that
 // stands in for one that couldn't load.
 function seaWords(art,{kind,phase},sky){
@@ -192,6 +194,8 @@ async function startSea(art,id,cut,fresh,arrive=fresh){
  // The first picture comes up out of its own colors, so nothing seems to change.
  if(fresh&&!known&&!calmMotion())for(const c of layers)c.animate([{opacity:0},{opacity:1}],{duration:260,easing:'ease-out'})
  if(!seaTimer)seaTimer=requestAnimationFrame(seaTick)
+ // The weather can be changed again while this sky was still loading.
+ if(!seaPassing(art)&&seaLook(seaScene(new Date(),plainSea(art)))!==seaLook(set))setTimeout(refreshSea)
 }
 function landBottle(s,cut,arrive,already=false){
  const bottle=document.createElement('canvas'),now=performance.now()
@@ -205,11 +209,12 @@ function landBottle(s,cut,arrive,already=false){
 }
 // The weather turns, evening comes, plans end and a forecast arrives while the app is open.
 // The new picture fades in over the old one, and the bottle stays where it is.
+const seaLook=x=>[x.kind,x.phase,x.wind,...x.extras].join()
 function refreshSea(){
  setAir()
  for(const [art,s] of [...seaLive]){
-  const next=seaScene(new Date(),plainSea(art)),key=x=>[x.kind,x.phase,x.wind,...x.extras].join()
-  if(key(next)===key(s)||s.leaving)continue
+  const next=seaScene(new Date(),plainSea(art))
+  if(seaLook(next)===seaLook(s)||s.leaving||seaPassing(art))continue
   s.leaving=true
   Promise.all([seaSky(next.kind),seaProps(next)]).then(([sky])=>{
    seaSkies[next.kind+'!']=sky

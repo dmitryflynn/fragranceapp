@@ -16,15 +16,24 @@ function weatherPlace(){
 }
 const rememberPlace=place=>local.put('weatherPlace',place?JSON.stringify({place,tz:zone()}):'')
 const hoursOf=list=>Array.isArray(list)&&list.length>=23&&list.every(Number.isFinite)
-const autoWeather=()=>weatherNow?.day===localDay()?weatherNow:null
+// Each forecast brings tomorrow's with it, so the first opening of a day starts with the right
+// weather, instead of changing the pick and the picture a moment later.
+const autoWeather=()=>[weatherNow,weatherNow?.next].find(w=>w?.day===localDay())||null
+// Rain that has passed for the day no longer counts, so the pick and the sky agree.
+function dayKind(w,now=new Date()){
+ if(w?.kind!=='Rain'||!w.sky)return w?.kind
+ const last=w.sky.findLastIndex(isWet)
+ return last<0||last>=now.getHours()?'Rain':w.high>=70?'Warm':w.high<=55?'Cool':'Any'
+}
+const isWet=code=>['rain','storm'].includes(skyOf(code))
 // For the picture only: while today's forecast is on its way, yesterday's is a better guess
 // than an empty sky.
 const skyWeather=()=>autoWeather()||(weatherComing&&weatherPlace()?weatherNow:null)
 // What today is like. Picking the blank "Weather" option by hand also counts as a choice.
 function todayContext(){
- const chosen=state.context?.date===localDay()?state.context:{},auto=autoWeather()
+ const chosen=state.context?.date===localDay()?state.context:{},kind=dayKind(autoWeather())
  const plan='occasion' in chosen?null:planAhead()
- return {...(!('weather' in chosen)&&weatherKinds.includes(auto?.kind)?{weather:auto.kind}:{}),...(plan?{occasion:plan.kind}:{}),...chosen}
+ return {...(!('weather' in chosen)&&weatherKinds.includes(kind)?{weather:kind}:{}),...(plan?{occasion:plan.kind}:{}),...chosen}
 }
 const degrees=high=>(defaultReminders().unit==='C'?Math.round((high-32)/1.8):Math.round(high))+'°'
 const byHand=()=>state.context?.date===localDay()&&'weather' in state.context
@@ -39,10 +48,10 @@ const skyIcon=(name,size=18)=>`<svg width=${size} height=${size} viewBox="0 0 24
 // The two buttons above a pick. The weather one always says the most it knows.
 function contextPicker(){
  const ctx=todayContext(),auto=autoWeather(),chosen=weatherKinds.includes(ctx.weather)?ctx.weather:''
- const mild=!byHand()&&auto?.kind==='Any',local=!byHand()&&auto
- // Snow, fog and storms say so. They change the picture behind the bottle too.
- const now=local?.sky&&{snow:'Snow',fog:'Fog',storm:'Storm'}[skyOf(local.sky[new Date().getHours()])]
- const look=now?[now==='Snow'?'Cool':now==='Storm'?'Rain':'Any',degrees(auto.high)+' '+now]:chosen?[chosen,(local?degrees(auto.high)+' ':'')+chosen]:mild?['Any',degrees(auto.high)+' Mild']:canLocate()&&!weatherPlace()?['place','Local weather']:['Any','Weather']
+ const local=!byHand()&&auto,mild=local&&dayKind(auto)==='Any'
+ // What is falling right now comes first, because the picture behind the bottle shows it too.
+ const now=local?.sky&&{snow:'Snow',fog:'Fog',storm:'Storm',rain:'Rain'}[skyOf(local.sky[new Date().getHours()])]
+ const look=now?[now==='Snow'?'Cool':now==='Storm'||now==='Rain'?'Rain':'Any',degrees(auto.high)+' '+now]:chosen?[chosen,(local?degrees(auto.high)+' ':'')+chosen+(local?.sky&&chosen==='Rain'?local.sky.some(isWet)?' later':' likely':'')]:mild?['Any',degrees(auto.high)+' Mild']:canLocate()&&!weatherPlace()?['place','Local weather']:['Any','Weather']
  // A plan from their calendar says what it is, like "Dinner at 7 PM".
  const plan=occasionByHand()?null:planAhead(),occasion=plan?planLabel(plan):occasionFit[ctx.occasion]?ctx.occasion:''
  return `<div class="duo conditions"><button type=button data-set="${!!(chosen||mild)}" aria-label="Weather, ${look[1]}" onclick="openWeather()">${skyIcon(look[0])}<span>${look[1]}</span></button><button type=button data-set="${!!occasion}" aria-label="Occasion, ${occasion||'not set'}" onclick="openOccasion()"><span>${occasion||'Occasion'}</span></button></div>`
@@ -63,11 +72,15 @@ function openOccasion(){
 function openWeather(){
  if(document.querySelector('dialog[open]'))return
  const on=todayContext().weather,auto=autoWeather(),place=weatherPlace()
- const top=auto&&!byHand()?`<p class=skyNow>${skyIcon(auto.kind,34)}<strong>${degrees(auto.high)}</strong><span>${auto.kind==='Any'?'Mild':auto.kind} where you are</span></p>`
+ const top=auto&&!byHand()?`<p class=skyNow>${skyIcon(dayKind(auto),34)}<strong>${degrees(auto.high)}</strong><span>${dayKind(auto)==='Any'?'Mild':dayKind(auto)} where you are</span></p>`
   :canLocate()?`<button type=button class="pill wide" data-local>${skyIcon('place')}${place?'Use my local weather':'Use my location'}</button><p class=skyNote role=status>${place?'':'KOLONE only sees your general area.'}</p>`:''
  const d=sheet('Today’s weather',top+choices(weatherKinds,byHand()||!auto?on:'',k=>skyIcon(k,26)))
  d.classList.add('skySheet')
- d.querySelector('.dayChoices').onclick=e=>{const k=e.target.closest('button')?.dataset.pick;if(k){d.close();setContext('weather',k===on&&byHand()?'Weather':k)}}
+ d.querySelector('.dayChoices').onclick=e=>{const k=e.target.closest('button')?.dataset.pick;if(!k)return;d.close()
+  // Letting go of a choice goes back to the real weather, when there is any.
+  if(k!==on||!byHand())return setContext('weather',k)
+  if(!autoWeather())return setContext('weather','Weather')
+  dropWeather();save('Today’s pick updated');rotationIndex=0;updateRotation();planPicks()}
  const local=d.querySelector('[data-local]')
  if(local)local.onclick=async()=>{
   local.disabled=true;local.lastChild.textContent='Finding your weather'
@@ -78,12 +91,14 @@ function openWeather(){
   d.querySelector('.skyNote').textContent=result==='place'?'Location is off for KOLONE. Allow it in your phone settings, or pick one below.':'The weather isn’t loading. Pick one below for now.'
  }
 }
+const dropWeather=()=>{const {weather,...rest}=state.context;state.context=rest}
+const planPicks=()=>{if(!detail&&page==='Home')planDaily().catch(()=>issue('Daily picks'))}
 // Runs when the app opens or comes back. One good answer lasts the day.
 async function loadWeather(now=false){
  try{return await askWeather(now)}finally{if(weatherComing){weatherComing=false;refreshSea()}}
 }
 async function askWeather(now){
- if(autoWeather()||!now&&Date.now()-weatherTried<900000)return !!autoWeather()
+ if(weatherNow?.day===localDay()||!now&&Date.now()-weatherTried<900000)return !!autoWeather()
  weatherTried=Date.now()
  // Only where the phone already said yes, so this can never bring up a question.
  if(!now&&stored('weatherPlace')){
@@ -95,20 +110,24 @@ async function askWeather(now){
  try{
   const r=await fetch('/api/weather',{method:'POST',headers:apiHeaders,body:JSON.stringify({place}),signal:AbortSignal.timeout(8000)})
   if(!r.ok)throw Error()
-  const {kind,high,sky,wind,sun}=await r.json()
+  const d=await r.json()
   // Turned off while it was loading.
-  if(!weatherPlace()||!Number.isFinite(high))return false
-  weatherNow={day,kind,high,...(hoursOf(sky)?{sky}:{}),...(hoursOf(wind)?{wind}:{}),...(Array.isArray(sun)&&sun.length===2&&sun.every(Number.isFinite)?{sun}:{})};local.put('weather',JSON.stringify(weatherNow))
+  if(!weatherPlace()||!Number.isFinite(d.high))return false
+  const read=({kind,high,sky,wind,sun},day)=>({day,kind,high,...(hoursOf(sky)?{sky}:{}),...(hoursOf(wind)?{wind}:{}),...(Array.isArray(sun)&&sun.length===2&&sun.every(Number.isFinite)?{sun}:{})})
+  const {next}=d
+  // Just after midnight the answer can still be yesterday's. Its tomorrow is today.
+  weatherNow={...read(d,[d.date,next?.date].includes(day)?d.date:day),...(next?.date&&Number.isFinite(next.high)?{next:read(next,next.date)}:{})};local.put('weather',JSON.stringify(weatherNow))
  }catch{return false}
  // Leave the card alone if someone is already browsing other picks.
  if(!rotationIndex&&!document.querySelector('dialog[open]:not(.skySheet)'))updateRotation()
+ planPicks()
  return true
 }
 // Returns 'ok', 'place' when the phone says no, or 'offline'.
 async function useLocalWeather(){
  if(!weatherPlace())try{rememberPlace(await roughPlace())}catch{return 'place'}
  // Asking for it replaces whatever was picked by hand earlier today.
- if(state.context&&'weather' in state.context){const {weather,...rest}=state.context;state.context=rest;save('')}
+ if(state.context&&'weather' in state.context){dropWeather();save('')}
  rotationIndex=0
  const found=await loadWeather(true)
  updateRotation()

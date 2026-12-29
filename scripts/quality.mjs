@@ -514,6 +514,12 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  for(const v of ['Rain','Weather']){run(`state.context={date:localDay(),weather:'${v}'}`);assert.equal(run('todayContext().weather'),v)}
  assert.equal(run('wearConditions().weather'),undefined)
  run("state.context=null;weatherNow={day:localDay(),kind:'Any',high:64}");assert.equal(run('todayContext().weather'),undefined);assert.match(run('contextPicker()'),/\d+° Mild/)
+ // Yesterday's answer already knew today. Rain that has passed no longer picks the bottle, and
+ // the button names what is falling now.
+ run("weatherNow={day:'2020-01-01',kind:'Warm',high:90,next:{day:localDay(),kind:'Cool',high:40}}");assert.equal(run('todayContext().weather'),'Cool')
+ const wet=from=>`{kind:'Rain',high:60,sky:Array(24).fill(0).fill(61,${from},${from}+2)}`
+ assert.deepEqual(JSON.parse(run(`JSON.stringify([dayKind(${wet(5)},new Date(2026,5,1,12)),dayKind(${wet(12)},new Date(2026,5,1,12)),dayKind(${wet(18)},new Date(2026,5,1,12))])`)),['Any','Rain','Rain'])
+ run("weatherNow={day:localDay(),kind:'Warm',high:80,sky:Array(24).fill(61)}");assert.match(run('contextPicker()'),/\d+° Rain</)
  run("weatherNow={day:'2020-01-01',kind:'Warm',high:90}");assert.equal(run('todayContext().weather'),undefined,'yesterday is over');run('weatherNow=null')
  // The calendar sets the occasion, only for the next few hours, and a choice by hand wins.
  {
