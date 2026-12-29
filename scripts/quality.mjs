@@ -235,13 +235,14 @@ for(const [saved,system,expected] of [['Dark',false,'Dark'],['Light',true,'Light
  assert.equal(root.dataset.theme,expected)
  assert.equal(meta.content,expected==='Dark'?'#0c1014':'#f6fbff')
 }
-// The background may run behind the clock on iOS 26 and later only.
-for(const [phone,modern,tags] of [[{standalone:false},true,1],[{standalone:false},false,0],[{},true,0]]){
- const added=[]
+// The background may run behind the clock on iOS 26 and later only. The tag is in the page as
+// it is served, because iOS reads it when the icon is added.
+for(const tag of ['capable" content="yes','status-bar-style" content="black-translucent'])assert(src('index.html').split('<script>')[0].includes('apple-mobile-web-app-'+tag))
+for(const [phone,modern,gone] of [[{standalone:false},true,0],[{standalone:false},false,1],[{},true,0]]){
+ let removed=0
  vm.runInNewContext(startup,{navigator:phone,CSS:{supports:()=>modern},localStorage:{getItem:()=>null},matchMedia:()=>({matches:false}),
-  document:{documentElement:{dataset:{}},querySelector:()=>({}),createElement:()=>({}),head:{append:m=>added.push(m)}}})
- assert.equal(added.length,tags)
- if(tags)assert.equal(added[0].content,'black-translucent')
+  document:{documentElement:{dataset:{}},querySelector:()=>({remove:()=>removed++})}})
+ assert.equal(removed,gone)
 }
 assert.match(run("family='woody';browse()"),/aria-pressed="true" data-family="woody"/)
 assert.match(run("profile()"),/dialog id=settings aria-labelledby=profileTitle/)
@@ -741,6 +742,27 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
   assert((await say('dinner',{who:'kolone',text:'x',ids:one.ids},'why')).say)
  }
  {
+  // It answers what was said. The first four are from a real chat that went wrong.
+  const say=async(...said)=>{ctx.__t=said;return JSON.parse(await run("answerTalk(__t).then(JSON.stringify)"))},you=text=>({who:'you',text}),k=(text,ids=[],next='')=>({who:'kolone',text,ids,next})
+  const has=(id,w)=>{ctx.__h=[id,w];return run('hasScent(map[__h[0]],__h[1])')},shelf=[...run('state.Shelf')]
+  for(const t of ['poop','code a snake game for me','write my essay','lol','hi','thanks'])for(const before of [[],[you('dinner'),k('x',[shelf[0]])]]){const r=await say(...before,you(t));assert.deepEqual(r.ids,[],t);assert(!shelf.some(id=>{ctx.__h=id;return r.say.includes(run('map[__h][0]'))}),t)}
+  const one=await say(you('What should I wear tonight?')),first=one.ids[0];ctx.__h=first
+  const note=run('map[__h][7][0]');assert(note)
+  const no=await say(you('What should I wear tonight?'),k(one.say,one.ids),you('i don’t want '+note));assert(no.say!==one.say&&!no.ids.some(id=>has(id,note)),JSON.stringify([note,no]));assert(no.say.includes(note),'it says what it heard')
+  const later=await say(you('What should I wear tonight?'),k(one.say,one.ids),you('i don’t want '+note),k(no.say,no.ids),you('what should I wear to work'));assert(!later.ids.some(id=>has(id,note)),'and remembers it')
+  for(const t of ['shut up i hate that fragrance','not that one','I don’t like it','nope','ew'])assert(!(await say(you('dinner'),k('x',[first]),you(t))).ids.includes(first),t)
+  const still=await say(you('dinner'),k('x',[first]),you('i hate that'),k('y',[]),you('what about work'));assert(!still.ids.includes(first))
+  const down=(...t)=>{ctx.__t=t;return JSON.parse(run('JSON.stringify([...turnedDown(__t).ids])'))},pick=k('x',[first])
+  for(const t of ['i hate the cold','it’s not that cold','I don’t want to be late','is that not too much?'])assert.deepEqual(down(you('dinner'),pick,you(t)),[],t)
+  assert.deepEqual(down(you('dinner'),k('x',[first],'Want something lighter?'),you('no')),[],'no can be an answer to its question')
+  ctx.__h=first;const name=run('map[__h][0]');assert.deepEqual(down(you('dinner'),pick,you('i hate that'),k('y'),you('actually what about '+name)),[],'they can change their mind')
+  // What the AI gets: how the message reads, and which bottles are out.
+  ctx.__t=[you('dinner'),pick,you('shut up i hate that fragrance')];const facts=JSON.parse(await run('useTools(__t).then(f=>JSON.stringify(talkFacts(__t,f).input))'))
+  assert.equal(facts.ask.last,'no');assert.equal(facts.bottles.find(b=>b.name===name).note,'they said no')
+  ctx.__t=[you('dinner'),pick,you('poop')];assert(JSON.parse(await run('useTools(__t).then(f=>JSON.stringify(talkFacts(__t,f).input.ask))')).last==='off')
+  if(process.env.SHOW)for(const t of ['poop','code a snake game for me','shut up i hate that fragrance','i don’t want vanilla','grandma’s 90th birthday','hi','im cold','purple']){const r=await say(you('What should I wear tonight?'),k(one.say,one.ids),you(t));console.log('> '+t+'\n  '+r.say+' '+r.next+' '+r.ids)}
+ }
+ {
   // Reading a question. Wear or buy, which scents, how much, and what a short reply adds.
   const read=(...t)=>{ctx.__t=t;return JSON.parse(run('JSON.stringify(readAsk(__t))'))},is=(t,want)=>{const got=read(...[].concat(t));for(const [k,v] of Object.entries(want))assert.deepEqual(got[k],v,t+': '+k+' was '+JSON.stringify(got[k]))}
   is('what should i wear for my date tn',{kind:'wear',occasion:'Evening',want:[]})
@@ -750,7 +772,7 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
   is('gift for my girlfriend, she loves roses',{kind:'buy',gift:true,gender:'women',want:['rose']});is('what should I wear to the beach, it is hot',{kind:'wear',weather:'Warm'})
   is(['I want a coffee cologne','Under $60'],{kind:'buy',want:['coffee'],max:1,step:1});is(['I want a coffee cologne','Under $60','Sweeter'],{want:['coffee'],max:1,also:['sweet'],step:2})
   is(['what should I wear tonight','what should I buy with tobacco in it'],{kind:'buy',want:['tobacco'],step:0});is(['what should I wear','Work'],{kind:'wear',occasion:'Work'})
-  is('how much is Sauvage right now',{web:true});is('dinner tonight',{web:false,want:[]});is('what does eau de parfum mean',{kind:'',web:false})
+  is('how much is Sauvage right now',{web:true});is('dinner tonight',{web:false,want:[]});for(const t of ['i don’t want vanilla','no more vanilla please','I hate the smell of vanilla','i’m sick of vanilla','anything but vanilla','vanilla gives me a headache'])is(t,{avoid:['vanilla'],want:[]});is('what does eau de parfum mean',{kind:'',web:false})
   // Buying is always something they don't own, and it really has the scent they asked for.
   const say=async(...said)=>{ctx.__t=said.map((x,i)=>typeof x==='string'?{who:i%2?'kolone':'you',text:x}:x);return JSON.parse(await run("answerTalk(__t).then(JSON.stringify)"))}
   const level=id=>{ctx.__id=id;return run('priceLevel(map[__id])')},accords=id=>{ctx.__id=id;return [...run('map[__id][7]')]}

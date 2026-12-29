@@ -1,4 +1,4 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-title" content="KOLONE"><title>KOLONE</title><link rel=icon href=icon.svg><link rel=apple-touch-icon href=icon.png><link rel=manifest href=app.webmanifest>
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-title" content="KOLONE"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>KOLONE</title><link rel=icon href=icon.svg><link rel=apple-touch-icon href=icon.png><link rel=manifest href=app.webmanifest>
 <meta name=theme-color content="#f6fbff">
 <script>
 (function(){
@@ -14,14 +14,18 @@
   }else if(hour<6||hour>=19)root.dataset.sky='night'
  }catch{}
  document.querySelector('meta[name=theme-color]').content=dark?'#0c1014':'#f6fbff'
- // Lets the background run behind the clock on iPhone. iOS reads this when the icon is
- // added, so an older icon has to be added again. Before iOS 26 it forced a white clock,
- // which is unreadable in light mode, so those phones keep the plain strip.
- // vercel/install.mjs does the same on the sign-in page.
- if('standalone' in navigator&&CSS.supports('anchor-name','--a')){
-  const meta=document.createElement('meta')
-  meta.name='apple-mobile-web-app-status-bar-style';meta.content='black-translucent'
-  document.head.append(meta)
+ // The two tags at the top let the background run behind the clock on iPhone. iOS reads
+ // them when the icon is added, so an older icon has to be added again. Before iOS 26 they
+ // forced a white clock, which is unreadable in light mode, so those phones lose the tag
+ // and keep the plain strip. vercel/install.mjs does the same on the sign-in page.
+ if('standalone' in navigator&&!CSS.supports('anchor-name','--a'))document.querySelector('meta[name$=status-bar-style]')?.remove()
+ // Which of the two this icon has. With the plain strip, the page fades out of the strip's
+ // color instead of starting on a hard line.
+ if(navigator.standalone===true){
+  const root=document.documentElement,probe=document.createElement('i')
+  probe.style.cssText='position:fixed;top:0;visibility:hidden;pointer-events:none;height:env(safe-area-inset-top)'
+  const look=()=>{root.append(probe);root.dataset.clock=probe.offsetHeight?'over':'strip';probe.remove()}
+  look();addEventListener('resize',look);addEventListener('load',look)
  }
 })()
 </script>

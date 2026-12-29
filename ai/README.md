@@ -44,6 +44,10 @@ The AI may answer `look` once, with plain scent words or a web search, and is th
 
 **The calendar** adds the next plan as a plain word and a time, like "dinner at 7 PM". The word has to be on the list in `vercel/calendar.mjs`, so an event's name can't get through. See `CALENDAR.md`.
 
+## Listening
+
+`readTone` and `refuses` in `public/tools.js` read how the last message sounds before the AI is asked. A pick or a note they turned down stays out for the whole conversation, for the AI and for `ownTalk`. A message that has nothing to do with fragrance never gets a bottle. `check.mjs` throws away an answer that repeats an earlier one, chooses something they said no to, or names a bottle when nobody asked. Nothing they turn down is saved as a rating.
+
 ## Testing
 
 `npm test` checks the guard rails without a model. `npm run ai:test -- --nim` asks the real model every question, using `NVIDIA_API_KEY` from your own terminal. Without `--nim` it uses the Claude plan signed in on that computer, and `--key` uses `ANTHROPIC_API_KEY`. Add a word like `funeral` to run one case.

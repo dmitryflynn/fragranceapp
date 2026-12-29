@@ -27,8 +27,8 @@ function readScents(text){
   const word=knownScentWord(tokens.slice(i,i+size).join(' '))||(size===1&&tokens[i].includes('-')?knownScentWord(tokens[i].split('-')[0]):'')
   if(!word)continue
   // "no vanilla", "not too sweet", "without the oud", "less sweet"
-  const before=tokens.slice(Math.max(0,i-3),i).join(' ')
-  ;(/\b(no|not|without|hate|isnt|less|avoid|dont (like|want)|nothing)( (too|the|any|that|so|as))?$/.test(before)?avoid:want).push(word)
+  const before=tokens.slice(Math.max(0,i-6),i).join(' '),after=tokens.slice(i+size,i+size+4).join(' ')
+  ;(/\b(no|not|without|hates?|isnt|less|avoid|(dont|doesnt|do not|didnt) (like|want|love|need|feel like)|not feeling|nothing|cant stand|dislikes?|(sick|tired) of|not a fan of|anything but|no more|enough)( (to )?(wear|wearing|smell like|smelling like))?( (too|the|any|that|this|so|as|more|anything|something|a|all|much|with|smell|scent|of|my)){0,3}$/.test(before)||/^(is |are |smells? )?(too much|gross|nasty|disgusting|awful|sucks?|gives me)\b/.test(after)?avoid:want).push(word)
   i+=size-1;break
  }
  return {want:[...new Set(want)].filter(w=>!avoid.includes(w)).slice(0,4),avoid:[...new Set(avoid)].slice(0,4)}
@@ -71,6 +71,34 @@ function readAsk(texts){
  if(ask&&!ask.kind&&(ask.want.length||ask.max)&&/\b(cologne|perfume|fragrance|scent|something|one)\b/i.test(texts.at(-1)))ask.kind='buy'
  return ask
 }
+// ---------- What they turned down, and what isn't about fragrance ----------
+const unmarked=text=>text.toLowerCase().replace(/[’']/g,'')
+const dislikes=/\b(hates?|hated|cant stand|dislike|(dont|do not|didnt) (like|want|love)|not feeling|(sick|tired|bored) of|anything but|no more|not wearing|wont wear)\b/
+// "I hate that fragrance", "not that one", "something else". Weather and places don't count,
+// so "I hate the cold" keeps the pick.
+const turnsDown=/\b(hate|cant stand|dislike|(dont|do not|didnt) (like|want|love)|not feeling|(sick|tired|bored) of|not wearing|wont wear)( to)?( wear| wearing)?( (it|this|them|these|those|(that|this|the|your|either)( (one|fragrance|scent|cologne|perfume|bottle|pick|smell|suggestion))?))( (one|at all|anymore|again|today|tonight|either))?\s*([.!?,]|$|\b(and|but|so|its|it|give|pick|show)\b)|\bnot (that|this|it)( one| again)?\s*([.!?,]|$)|\bno more of (that|this|it)\b|\b(something|anything|someone) else\b|\b(another|different|other) (one|option|bottle|scent|fragrance|cologne|perfume|pick)\b|\bsomething different\b|\bwhat else\b|\b(yuck|ew+|gross|nasty|disgusting|terrible|awful|shut up|it sucks|that sucks|this sucks)\b/
+const plainNo=/^\s*(no|nah|nope|no thanks|no thank you|hell no|next)\s*[.!]*\s*$/
+// True when a message turns down what KOLONE last showed. A plain "no" may only be the
+// answer to its question.
+const refuses=(text,asked)=>{const said=unmarked(text);return turnsDown.test(said)&&!/\bif i (dont|do not)\b|\bwhat if\b/.test(said)||plainNo.test(said)&&!asked}
+const fragranceTalk=/\b(smell\w*|scents?|fragrances?|colognes?|perfumes?|spray\w*|wear\w*|bottles?|shelf|collection|taste|notes?|accords?|layer\w*|sample\w*|oils?|edp|edt|parfum)\b/
+const elsewhere=/((?<!dress )\bcod(e|ing)\b|\b(program|python|javascript|html|css|homework|essay|poem|joke|riddle|math|equation|algebra|translate|president|election|politics|bitcoin|crypto|stock market|recipe|video ?game|snake game|minecraft|fortnite|roblox|chatgpt|meaning of life)\b)/
+const noise=/^\W*(po+p\w*|pee+|fart\w*|butt\w*|lo+l|lmao+|ha(ha)+|bruh|test(ing)?|asdf\w*|qwerty|blah( blah)*|idk|meh|whatever|f+u+c*k+( you| off)?|shit|damn|stupid|dumb|idiot|you suck|6 ?7|skibidi)\W*$/
+const smallTalk=/^\W*(hi+|hey+|hello|yo|sup|whats up|good (morning|evening|afternoon|night)|thanks?|thank you|thx|ty|ok(ay)?|cool|nice|great)( kolone| so much)?\W*$/
+// How the last message reads: 'off' has nothing to do with fragrance, 'small' is a hello or a
+// thank you, 'unclear' has nothing the rules know, 'no' turns the last pick down.
+function readTone(text,{refused=false,named=false}={}){
+ const said=unmarked(text),m=readMessage(text)
+ if(noise.test(said))return 'off'
+ if(smallTalk.test(said))return 'small'
+ const about=named||m.kind||m.want.length||m.avoid.length||m.occasion||m.gift||fragranceTalk.test(said)
+ if(elsewhere.test(said)&&!about)return 'off'
+ if(refused||m.avoid.length)return 'no'
+ return about||m.also.length||m.max!==null||m.gender||m.season||m.weather||m.like||m.web||m.one||plainNo.test(said)||/\b(pick|choose|recommend|suggest|surprise|something|anything|lighter|softer|quieter|subtle|bolder|stronger|heavier|louder|warmer|yes|yeah|sure|why|which|that|it|one|forg[oe]t)\b/.test(said)?'':'unclear'
+}
+// Whether a scent has a note or a leading accord they said no to.
+const hasScent=(r,word)=>r[7].slice(0,5).includes(word)||notesOf(r).some(n=>canonicalNote(n)===canonicalNote(word)||n===word||n.endsWith(' '+word))
+
 // Scents they don't own, best first. `named` is a scent to stay close to.
 async function findToBuy(ask,named=[],skip=[]){
  // A gift is judged by what they asked for, not by the giver's own taste.
