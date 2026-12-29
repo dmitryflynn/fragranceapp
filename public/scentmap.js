@@ -116,6 +116,8 @@ function openScentMap(fresh=[]){
  const loop=now=>{
   if(!d.isConnected||!stream)return
   asked=requestAnimationFrame(loop)
+  // iPhone can also hand over a camera that never shows a picture.
+  if(video.readyState<2&&now-openedAt>10000)return blind()
   if(!tracker||mode!=='live'||video.readyState<2)return say()
   // Nobody watches the camera while they search, and the phone can rest.
   if(finding?.open){seenAt=now;return}
@@ -134,16 +136,24 @@ function openScentMap(fresh=[]){
   mark&&!/^shoulder/.test(mark.spot)?placed(mark):tell(front?'Tap your neck, chest or wrist':'Tap your wrist or hand')
  }
  const shut=()=>{cancelAnimationFrame(asked);for(const t of stream?.getTracks()||[])t.stop();stream=null;frame=null;video.srcObject=null}
- let opening=0
+ // No camera, so nothing to follow either, and the rest of the download can stop.
+ const blind=(text='The camera won’t open.')=>{stop.abort();fallBack(text+' You can still pick the place.')}
+ let opening=0,openedAt=0,lostAt=-1e9
  const camera=async()=>{
   shut();const mine=++opening
   let got
   try{got=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:front?'user':'environment'},width:{ideal:1280},height:{ideal:720}}})}
-  catch(e){if(mine===opening&&d.isConnected){stop.abort();fallBack(e?.name==='NotAllowedError'?'The camera is off for KOLONE. You can still pick the place.':'The camera won’t open. You can still pick the place.')}return}
+  catch(e){if(mine===opening&&d.isConnected)blind(e?.name==='NotAllowedError'?'The camera is off for KOLONE.':undefined);return}
   if(mine!==opening||!d.isConnected||document.hidden){for(const t of got.getTracks())t.stop();return}
   stream=got;seenAt=performance.now();video.srcObject=got;view.classList.toggle('mirror',front)
-  // A call or another app can take the camera for good. Ask for it again.
-  got.getVideoTracks()[0].onended=()=>{if(stream===got&&!document.hidden)camera()}
+  openedAt=performance.now()
+  // A call or another app can take the camera for good. Ask for it again, but only once in a
+  // while, because iPhone sometimes takes it back each time.
+  got.getVideoTracks()[0].onended=()=>{
+   if(stream!==got||document.hidden)return
+   const again=performance.now()-lostAt<20000;lostAt=performance.now()
+   again?blind():camera()
+  }
   video.play().catch(()=>{});asked=requestAnimationFrame(loop)
  }
  flip.onclick=()=>{front=!front;layer.replaceChildren();camera()}

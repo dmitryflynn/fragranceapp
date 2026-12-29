@@ -61,6 +61,11 @@ assert(!cases.some(c=>/commission|affiliate|"store/i.test(JSON.stringify(c.input
   const picky=async(u,o)=>{const url=JSON.parse(o.body).messages[1].content[1].image_url.url;seen.push(url.length);return url===photo?says('',413):says(bottle)}
   assert.equal((await run(picky,'scan',{photo,small})).answer.found[0].name,'Aventus');assert.equal((await run(picky,'scan',{photo,small})).answer.found.length,1)
   assert.deepEqual(seen,[photo.length,small.length,small.length],'it remembers which size works')
+  // Down for a moment is not the same as refusing the photo.
+  const sizes=[];let down=true
+  const shaky=async(_,o)=>{sizes.push(JSON.parse(o.body).messages[1].content[1].image_url.url.length);if(down){down=false;return says('',503)}return says(bottle)}
+  for(let i=0;i<2;i++)await askModels('scan',{photo,small},{key:'k',env:{NVIDIA_VISION_MODEL:'shaky/one'},send:shaky})
+  assert.deepEqual(sizes,[photo.length,small.length,photo.length])
   // Seeing nothing gets a second look, and nothing twice is still an answer.
   const [eye,other]=lineup('scan')
   assert.equal((await run(async(u,o)=>says(await by(u,o)===eye?nothing:bottle),'scan',{photo})).model,other)

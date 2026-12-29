@@ -93,8 +93,10 @@ async function one(model,job,input,key,signal,send){
  let r=await first()
  // Perhaps the photo was too large for it.
  if(job==='scan'&&input.small&&!nearsighted.has(model)&&([400,413,422].includes(r.status)||r.status>=500)){
+  // A model that was only down for a moment still gets the sharp photo next time.
+  const refused=r.status<500
   body.messages[1].content=see(input.small);r=await first()
-  if(r.ok)nearsighted.add(model)
+  if(r.ok&&refused)nearsighted.add(model)
  }
  if([400,422].includes(r.status)&&!simple.has(model)){simple.add(model);r=await post({...body,max_tokens:body.max_tokens+1200})}
  if(!r.ok)throw new Trouble(reasons[r.status]||'down')
