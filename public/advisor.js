@@ -161,7 +161,7 @@ async function ownTalk(turns,found){
  if(tone==='small')return reply(/thank|thx|\bty\b/i.test(text)?'Any time.':'I’m here. Ask me what to wear, or for something new to try.')
  if(tone==='unclear'&&!/\?\s*$|^(why|how|who|what|is|are|does|do|can|could|tell|explain|compare)\b/i.test(text))return reply(unsaid(['I’m not sure what you mean by that.','I didn’t follow that one either. A place or a mood helps.','Still not with you. Try one of these.']),[],{say:'Where are you headed?',options:['Work','A date','Seeing friends','Staying in']})
  // Say what was heard before moving on.
- const fresh=readMessage(text).avoid,heard=fresh.length?`No ${listed(fresh)}, then. `:no.now?'Understood, not that one. ':''
+ const fresh=readMessage(text).avoid,neither=listed(fresh).replace(/ and (?=[^,]*$)/,' or '),heard=fresh.length?`No ${neither}, then. `:no.now?'Understood, not that one. ':''
  if(ask.web){
   const id=named[0]||own[0],price=id&&priceOf(id)
   return reply(price?`I can’t check stores right now. A full bottle from ${tidyName(map[id][1])} is usually ${price}.`:'I can’t look that up right now. Try again in a moment.',id?[id]:[])
@@ -182,7 +182,7 @@ async function ownTalk(turns,found){
  const pick=ask.want.length&&fits.find(p=>ask.want.some(w=>map[p.id][7].slice(0,4).includes(w)||notesOf(map[p.id]).includes(w)))||fits[0]
  if(status==='care')return {status,say:'',ids:[]}
  if(pick)return reply(`${heard}I’d wear ${map[pick.id][0]}${!lean&&!next&&planPhrase(found.plan)?` for ${planPhrase(found.plan).replace(/ (now|today)$/,'')}`:''}. ${dayReason(pick.id,ask)?'':`It’s mostly ${listed(map[pick.id][7].slice(0,2))}. `}${pick.why}`,[pick.id],lean||next?null:question)
- return reply(lean?`Nothing ${lean} on your shelf suits this. I’d stay with ${map[than][0]}.`:next||no.now?'That’s everything on your shelf that suits today.':fresh.length?`Everything on your shelf that suits today has ${listed(fresh)} in it.`:nothingFits())
+ return reply(lean?`Nothing ${lean} on your shelf suits this. I’d stay with ${map[than][0]}.`:next||no.now?'That’s everything on your shelf that suits today.':fresh.length?`Everything on your shelf that suits today has ${neither} in it.`:nothingFits())
 }
 // Yes, Sample it first or Skip it, with the one reason that decided it.
 // The rules decide. The AI may only write a better reason, and only when the reason
@@ -327,8 +327,9 @@ const countWord=n=>['','one','two','three','four','five','six','seven','eight','
 
 // ---------- Reading a plan ----------
 const planWords={
- occasion:[['Formal',/wedding|formal|gala|prom\b|church|ceremony|graduation|funeral|interview|suit\b/],['Evening',/date|dinner|tonight|party|club|night|concert|theater/],['Work',/work|office|school|class|meeting|exam|study/],['Casual',/casual|relax|weekend|brunch|lunch|breakfast|errand|walk|gym|beach|travel|trip|home|coffee|friends|stay(ing)? in|movie/]],
- weather:[['Rain',/rain|storm|drizzl/],['Warm',/\bhot\b|warm|heat|summer|beach|humid/],['Cool',/cold|cool|snow|winter|freez|chilly/]]
+ // Whole words, so an update isn't a date, a workout isn't work and the theater isn't heat.
+ occasion:[['Formal',/\b(wedding|formal|gala|prom\b|homecoming|church|ceremony|graduation|funeral|interview|(a|my|in|the) suit\b)/],['Evening',/\b(date|dinner|tonight|party|club(?! de nuit)|night|dance|concert|theat(er|re))/],['Work',/\b(work(ing)?\b(?! ?out)|office|school|class(es|room)?\b|meeting|exams?\b|study)/],['Casual',/\b(casual|relax|weekend|brunch|lunch|breakfast|errand|walk|gym|work(ing)? ?out|training|beach|travel|trip|home|coffee|friends|stay(ing)? in|movie)/]],
+ weather:[['Rain',/\b(rain|storm|thunder|drizzl)/],['Warm',/\b(hot\b|warm|heat|summer|beach|humid)/],['Cool',/\b(cold|cool|snow|winter|freez|chilly)/]]
 }
 function readPlan(text){
  const said=String(text).toLowerCase(),find=k=>planWords[k].find(([,rx])=>rx.test(said))?.[0]

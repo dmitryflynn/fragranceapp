@@ -252,7 +252,8 @@ function findScents(m){
  const profile=makeProfile(m.taste||{}),known=profile.stages.size||profile.pairs.size||profile.neighbors.length||profile.loves.size||profile.evidence.size,fit=known?fastFit(profile):null
  const want=m.want||[],also=m.also||[],skip=new Set(m.exclude),hidden=new Set(m.hidden),owned=[],list=[]
  for(const x of rows)if(skip.has(x.r[8]))owned.push(lineOf(x.r,x.notes))
- const avoid=new Set([...(m.avoid||[]),...avoidedAccords(profile)].filter(w=>!want.includes(w))),avoidNotes=[...(m.avoid||[]),...avoidedNotes(profile)].filter(w=>!want.includes(w))
+ // What they turned down in words counts further down the list, as in hasScent.
+ const refused=(m.avoid||[]).filter(w=>!want.includes(w)),avoid=new Set([...refused,...avoidedAccords(profile)].filter(w=>!want.includes(w))),avoidNotes=[...(m.avoid||[]),...avoidedNotes(profile)].filter(w=>!want.includes(w))
  const listsNote=(x,w)=>x.notes.some(n=>canonicalNote(n)===canonicalNote(w)||n.endsWith(' '+w))
  for(let i=0;i<rows.length;i++){
   const x=rows[i],r=x.r,id=r[8]
@@ -260,7 +261,7 @@ function findScents(m){
   if(m.gender&&r[9]!==m.gender&&r[9]!=='unisex')continue
   const level=priceLevel(r)
   if(m.max&&level>m.max)continue
-  if(r[7].slice(0,3).some(a=>avoid.has(a))||avoidNotes.length&&hasNote(x.notes,avoidNotes))continue
+  if(r[7].slice(0,3).some(a=>avoid.has(a))||refused.length&&r[7].slice(0,5).some(a=>refused.includes(a))||avoidNotes.length&&hasNote(x.notes,avoidNotes))continue
   let quality=0,missing=0
   for(const w of want){
    const place=r[7].indexOf(w),listed=listsNote(x,w)
