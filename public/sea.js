@@ -103,6 +103,18 @@ function wakeSea(arrive=false){
   if(cut&&!seaLive.has(art))startSea(art,id,cut,false,arrive).catch(()=>{})
  }
 }
+// A bottle photographed on white paper is too bright for a dark place. It takes on the light
+// around it, most at the foot, and keeps its shine in the middle where the light stands.
+function standIn(b,{width,height},{kind,phase}){
+ const deep=phase==='night'||kind==='night',shade=deep?['#d3dbe8','#8c99af']:kind==='storm'?['#d9dfe4','#9aa5af']:kind==='dusk'?['#f4e6e4','#c9b0ba']:kind==='rain'?['#e6eaed','#b9c1c8']:null
+ if(!shade)return
+ const light=b.createRadialGradient(width/2,height*.42,0,width/2,height*.42,height*.62)
+ light.addColorStop(0,'#fff');light.addColorStop(.55,shade[0]);light.addColorStop(1,shade[1])
+ b.globalCompositeOperation='source-atop'
+ const c=document.createElement('canvas');c.width=width;c.height=height
+ const g=c.getContext('2d');g.drawImage(b.canvas,0,0);g.globalCompositeOperation='multiply';g.fillStyle=light;g.fillRect(0,0,width,height)
+ b.drawImage(c,0,0);b.globalCompositeOperation='source-over'
+}
 async function startSea(art,id,cut,fresh,arrive=fresh){
  const set=seaScene(new Date(),plainSea(art)),{kind}=set,known=seaSkies[kind+'!'],ready=seaPropsNow(set)
  const sky=known||await seaSky(kind),props=ready||await seaProps(set)
@@ -112,7 +124,8 @@ async function startSea(art,id,cut,fresh,arrive=fresh){
  water.className='seaWater';bottle.className='seaBottle';if(near)near.className='seaWater'
  const layers=[water,bottle,near].filter(Boolean)
  bottle.width=cut.photo.width;bottle.height=cut.photo.height
- bottle.getContext('2d').drawImage(cut.photo,0,0)
+ const b=bottle.getContext('2d');b.drawImage(cut.photo,0,0)
+ standIn(b,bottle,set)
  for(const c of layers)c.setAttribute('aria-hidden','true')
  art.append(...layers)
  const scene={...set,art,id,props,sky,cut,water,bottle,near,layers,born:performance.now(),arrive:arrive&&!calmMotion()}
@@ -121,7 +134,7 @@ async function startSea(art,id,cut,fresh,arrive=fresh){
  art.classList.add('sea')
  // Words over a dark sky turn white, also in light mode. Not over the plain day sky that
  // stands in for one that couldn't load.
- const dark=seaShut.has(kind)&&set.phase==='night'||(kind==='night'||kind==='storm')&&sky.src.includes(kind)
+ const dark=seaShut.has(kind)&&set.phase==='night'||['night','storm','rain','dusk'].includes(kind)&&sky.src.includes(kind)
  const frame=art.closest('#rotation,.portrait,.leadPick,.tasteLead');if(frame)frame.dataset.night=dark
  if(fresh&&!calmMotion())for(const c of layers)c.animate([{opacity:0},{opacity:1}],{duration:c===bottle?260:700,easing:'ease-out'})
  if(!seaTimer)seaTimer=requestAnimationFrame(seaTick)

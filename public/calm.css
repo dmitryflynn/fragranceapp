@@ -726,16 +726,24 @@ html[data-theme] body main .wearPhoto .art.bottle img{inset:28px 8% auto;width:8
 html[data-theme] body main .detail .portrait .art.bottle{height:calc(var(--rise) + clamp(290px,44dvh,390px))}
 html[data-theme] body main .detail .portrait .art.bottle img{height:calc(100% - var(--rise) - 19%)}
 .seaWater,.seaBottle{position:absolute;pointer-events:none}
-.seaWater{inset:0;width:100%;height:100%;-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
+.seaWater{inset:0;width:100%;height:100%}
+/* The picture ends in a clean edge, like a print. Fading a dark sea into a white card only
+   makes gray. In dark mode the water does run into the card. */
+html[data-theme=Light] body main :is(.wearPhoto,.leadPick) .art.bottle.sea{margin-bottom:18px}
+html[data-theme=Dark] .seaWater{-webkit-mask-image:linear-gradient(#000 74%,transparent);mask-image:linear-gradient(#000 74%,transparent)}
+html[data-theme=Light] body main .portrait .art.bottle.sea{border-radius:0 0 32px 32px;overflow:hidden}
 .seaBottle{will-change:transform}
 html[data-theme] body main .art.bottle.sea{background:var(--card)}
 html[data-theme] body main .portrait .art.bottle.sea{background:none}
 html body main .art.bottle.sea img{opacity:0}
 html[data-theme=Dark] .seaBottle{filter:brightness(.92)}
+/* On a light sky the button is as dark as the words beside it. */
+html[data-theme=Light] body main .wearTop .bell{color:var(--text)!important}
 /* Words over a night or storm sky. They sit on the picture, so the theme doesn't decide. */
 .wearTop :is(h2,button),.leadLabel{transition:color .5s}
 html[data-theme] body main [data-night=true] :is(.wearTop h2,.leadLabel){color:#fff!important;text-shadow:0 1px 14px #0009}
 html[data-theme] body main [data-night=true] :is(.wearTop .bell,.wishAction){color:#fff!important}
+html[data-theme=Light] body main [data-night=true]>.wishAction{background:#ffffff24!important}
 
 /* The page takes a little color from today's sky. */
 html{--air:#d9ecfd}
@@ -750,10 +758,12 @@ html[data-theme] body{background-image:linear-gradient(var(--air),transparent mi
 /* Cut out of their photos and trimmed, so they all stand on one line, on a polished floor.
    A photo that can't be cut out keeps its studio light. */
 html[data-theme] body main .tileImage .art.bottle{border:0;border-radius:26px;aspect-ratio:1/1.16;overflow:hidden}
-html[data-theme=Light] body main .tileImage .art.bottle.cut{background:linear-gradient(transparent 76%,#ffffffb8 100%),radial-gradient(ellipse 80% 58% at 50% 46%,#fff,transparent),linear-gradient(var(--wash,#e6eef5),color-mix(in srgb,var(--wash,#e6eef5) 62%,#fff) 78%,color-mix(in srgb,var(--halo,#cfdce7) 52%,#fff) 78.4%,#fff)}
-html[data-theme=Dark] body main .tileImage .art.bottle.cut{background:radial-gradient(ellipse 78% 50% at 50% 48%,color-mix(in srgb,var(--halo,#9fb2c4) 34%,transparent),transparent),linear-gradient(var(--ink-wash,#1b242d),color-mix(in srgb,var(--ink-wash,#1b242d) 70%,#000) 78%,color-mix(in srgb,var(--ink-wash,#1b242d) 88%,#fff) 78.4%,#0d1217)}
+/* A photographer's paper sweep: wall and floor are one sheet, with no line between them, and
+   one soft light from above. Neutral, with only a breath of the bottle's own color. */
+html[data-theme] body main .tileImage .art.bottle.cut{--paper:color-mix(in srgb,var(--wash,#e4e8ec) 16%,#e3e6e9);background:radial-gradient(ellipse 30% 3.2% at 50% 83.4%,#1b242e4d,transparent),radial-gradient(ellipse 78% 58% at 50% 36%,#fcfcfc,#fcfcfc00),linear-gradient(var(--paper) 60%,color-mix(in srgb,var(--paper) 88%,#8b96a1) 100%)}
+html[data-theme=Dark] body main .tileImage .art.bottle.cut{--paper:color-mix(in srgb,var(--ink-wash,#1b2026) 30%,#181c21);background:radial-gradient(ellipse 32% 3.4% at 50% 83.4%,#000000a6,transparent),radial-gradient(ellipse 72% 52% at 50% 44%,color-mix(in srgb,var(--halo,#9aa5b0) 14%,#7d868f59),transparent),linear-gradient(var(--paper) 50%,#111519 100%)}
 html[data-theme] body main .tileImage .art.bottle.cut img{opacity:0}
-html[data-theme] body main .tileImage .art.bottle canvas{display:block;position:absolute;left:15%;top:20%;width:70%;height:63%;object-fit:contain;object-position:50% 100%;-webkit-box-reflect:below 0 linear-gradient(transparent 72%,#0000004d)}
+html[data-theme] body main .tileImage .art.bottle canvas{display:block;position:absolute;left:15%;top:20%;width:70%;height:63%;object-fit:contain;object-position:50% 100%;-webkit-box-reflect:below 0 linear-gradient(transparent 80%,#00000038)}
 html[data-theme=Dark] body main .tileImage:has(.cut) .cardMark img{filter:url(#clearPaper) brightness(0) invert(1);mix-blend-mode:normal}
 html[data-theme=Dark] body main .tileImage:has(.cut) .cardMark .markFallback{color:#fff!important}
 html[data-theme=Dark] body main .tileImage:has(.cut)~.wishAction,html[data-theme=Dark] body main .card:has(.cut)>.wishAction{color:#fff!important}
