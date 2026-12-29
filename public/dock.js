@@ -65,8 +65,10 @@ function followTabs(go){
  addEventListener('pointercancel',()=>{if(from<0)return;drop();const i=dockTabs.indexOf(dockTab);pointThumb(i);lit(i)})
  dockBar.addEventListener('click',e=>{
   const name=dockTabs[dockButtons.indexOf(e.target.closest('button'))],nav=document.querySelector('nav')
-  if(!name||e.timeStamp-slid<400)return
+  if(e.timeStamp-slid<400)return
+  // Folded, all of it is one button, its rim too.
   if(nav.classList.contains('tucked')){closeQuick();return tuck(false)}
+  if(!name)return
   closeQuick()
   // The tab someone is already on takes them back to the top first.
   if(name===page&&!detail&&scrollY>40)return scrollTo({top:0,behavior:still()?'auto':'smooth'})

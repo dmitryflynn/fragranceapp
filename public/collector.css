@@ -31,7 +31,6 @@
 #settings .row{margin-bottom:13px}
 #settings h3{font:550 21px DM,system-ui,sans-serif;margin:15px 0 3px}
 #settings label{font-size:14px}
-#settings .wide{position:sticky;bottom:0}
 #rated{scroll-margin-top:20px}
 @media(max-width:350px){.ingredient{font-size:12px}.coverphoto h1{font-size:29px}.coverphoto{padding-left:16px}.bar{gap:8px}}
 #settings .row{justify-content:space-between}.personalpage .analysis h2{overflow-wrap:anywhere}

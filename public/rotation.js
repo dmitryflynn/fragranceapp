@@ -39,7 +39,7 @@ function rotationCard(){
  if(!items.length)return ''
  const done=items.filter(x=>x.days===0)
  const {id,days,reason}=items[rotationIndex%items.length],r=map[id]
- return `<section id=rotation>${wearPhoto(id)}<div class=wearTop><h2>What to wear</h2><span>${reminderBell()}${items.length>1?`<button type=button class=bell aria-label="Another pick" onclick="rotationIndex++;updateRotation()">${icon('again',19)}</button>`:''}</span></div>
+ return `<section id=rotation>${wearPhoto(id)}<div class=wearTop><h2>What to wear</h2><span>${reminderBell()}${items.length>1?`<button type=button class=bell aria-label="Another pick" onclick="rotationIndex++;updateRotation();$('#rotation [aria-label=&quot;Another pick&quot;]')?.focus({preventScroll:true})">${icon('again',19)}</button>`:''}</span></div>
  <div class=wearBody><button class=wearName onclick="openItem('${id}')">${brandRef(r[1])}${scentTitle(r[0],r[1])}<p>${esc(reason)}</p></button>
  ${contextPicker()}<button class="pill wide" onclick="logWear('${id}')">${days===0?'Worn today · Undo':'Wear today'}</button>
  ${done.length&&days!==0?`<button class=logged onclick="go('Profile')">Worn today · ${done.map(x=>inlineScent(map[x.id])).join(', ')} ${icon('right',18)}</button>`:''}${askLine()}</div></section>`
@@ -144,7 +144,7 @@ function storeGrid(){
  // A search bar over six bottles only gets in the way.
  return `${ids.length>6?`<div class=sortbar><input type=search aria-label="Search collection" placeholder="Search ${page.toLowerCase()}" value="${esc(storeQuery)}" oninput="storeQuery=this.value;refreshGrid()"><select aria-label="Sort collection" onchange="storeSort=this.value;refreshGrid()">${['Recent','Most worn','Least worn','Top rated','A–Z'].map(v=>`<option ${storeSort===v?'selected':''}>${v}</option>`).join('')}</select></div>`:''}<div class="grid bottles" id=storeItems>${storeItems()}</div>${summary}`
 }
-function refreshGrid(){$('#storeItems').innerHTML=storeItems()}
+function refreshGrid(){$('#storeItems').innerHTML=storeItems();placeCuts()}
 function storeItems(){
  const counts=new Map(ranking(state.wears.map(x=>x.id)))
  const ids=state[page].filter(id=>map[id]&&storeQuery.trim().split(/\s+/).every(key=>norm([...map[id].slice(0,6),...map[id][7]].join(' ')).includes(norm(key))))

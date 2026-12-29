@@ -62,13 +62,13 @@ document.addEventListener('click',e=>{
 let gesture
 document.addEventListener('touchstart',e=>{
  gesture=null
- if(e.touches.length!==1||(!detail&&!['Settings','Friends','Custom'].includes(page))||e.target.closest('dialog,textarea,input,select,.chips,nav'))return
+ if(e.touches.length!==1||(!detail&&!['Settings','Friends','Custom','Add'].includes(page))||e.target.closest('dialog,textarea,input,select,.chips,nav'))return
  const {clientX:x,clientY:y}=e.touches[0]
  if(x<45)gesture={x,y}
 },{passive:true})
 document.addEventListener('touchend',e=>{
  const t=e.changedTouches[0]
- if(!document.querySelector('dialog[open]')&&gesture&&(detail||['Settings','Friends','Custom'].includes(page))&&t.clientX-gesture.x>90&&Math.abs(t.clientY-gesture.y)<45)back()
+ if(!document.querySelector('dialog[open]')&&gesture&&(detail||['Settings','Friends','Custom','Add'].includes(page))&&t.clientX-gesture.x>90&&Math.abs(t.clientY-gesture.y)<45)back()
  gesture=null
 },{passive:true})
 document.addEventListener('touchcancel',()=>gesture=null)

@@ -41,7 +41,9 @@ function watchPick(id,lead){
 function hidePick(id){
  const ids=[id,...historyList('hiddenPicks').filter(v=>v!==id)].slice(0,300)
  if(!local.put('hiddenPicks',JSON.stringify(ids)))return message('Device storage unavailable')
- deck=null;slide=0;invalidatePicks();render()
+ // The next pick is already here, so the card never shrinks to its loading state.
+ const rest=availablePicks(dailySet)
+ deck=null;slide=0;invalidatePicks();dailySet=rest;render()
  message('We won’t suggest it again. Undo in Settings.')
 }
 function resetHidden(){
