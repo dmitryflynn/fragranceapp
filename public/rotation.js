@@ -23,7 +23,9 @@ function rotationOptions(today=localDay()){
  const moods=wearMoods((plannedDay||todayContext()).weather)
  return state.Shelf.filter(id=>map[id]&&!excludedByTaste(map[id],state)&&state.inventory[id]?.left!==0&&vote(id)!==-1&&(vote(id)===1||(state['rating'+id]||3)>=3))
  .map(id=>{
- const date=last.get(id),days=date?Math.round((Date.parse(today)-Date.parse(date))/86400000):null
+ const date=last.get(id),apart=date?Math.round((Date.parse(today)-Date.parse(date))/86400000):null
+ // Flying west can make the last wear tomorrow's. It was less than a day ago.
+ const days=apart<0?1:apart
  const match=map[id][7].filter(v=>state.prefs.includes(v))
  const ctx=typeof contextBonus==="function"?contextBonus(map[id],intensity):{boost:0,explanation:""}
  const reason=days===0?'Worn today':days===null?'Not worn yet':days===1?'Worn yesterday':`Last worn ${days} days ago`
@@ -131,7 +133,7 @@ function saveBottle(e){
  const level=bottleLevel(detail),typed=value('left'),sprays=value('sprays')
  // Saving only a price must not round away part of the level.
  const left=level!=null&&typed===Math.round(level)?Math.round(level*100)/100:typed
- state.inventory[detail]={size:value('sizeMl'),left,cost:value('cost'),...(sprays?{sprays}:{}),...(left!=null?{asOf:localDay(),wore:wornOn(detail,localDay())}:{})}
+ state.inventory[detail]={...state.inventory[detail],asOf:undefined,wore:undefined,size:value('sizeMl'),left,cost:value('cost'),...(sprays?{sprays}:{}),...(left!=null?{asOf:localDay(),wore:wornOn(detail,localDay())}:{})}
  // The next bottle starts with the same number.
  if(sprays)state.sprays=sprays
  save('Bottle saved');$('#bottleForm').close();$('#inventory').outerHTML=inventoryControls()

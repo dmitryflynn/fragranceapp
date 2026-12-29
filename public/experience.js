@@ -173,6 +173,7 @@ function knownPicker(host,votes,lean=state.lean){
  }
  // Our catalog will never have everything, so a favorite can be added by name.
  const addMissing=q=>{
+  clearTimeout(timer);asked++ // A search still on its way must not replace what they type here.
   grid.innerHTML=`<div class=knownForm><label>Name<input name=missingName maxlength=140 autocomplete=off value="${esc(q)}"></label><label>Brand<input name=missingBrand maxlength=140 autocomplete=off></label><button type=button class="pill wide">Add fragrance</button></div>`
   const [name,brand]=grid.querySelectorAll('input'),button=grid.querySelector('.pill')
   const finish=()=>{
