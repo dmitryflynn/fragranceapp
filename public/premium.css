@@ -110,7 +110,14 @@ html[data-theme] body dialog.scan.scanHas{padding-bottom:0}
 html[data-theme] body .scanList .scanRow{display:flex;align-items:center;gap:12px;width:100%;min-height:70px;margin:0;padding:7px 0;border:0;border-radius:0;background:none!important;box-shadow:none;text-align:left;color:var(--text)!important}
 html[data-theme] body .scanList .scanRow+.scanRow{border-top:1px solid var(--hair)!important}
 html[data-theme] body .scanRow label{position:relative;flex:1;min-width:0;display:flex;align-items:center;gap:12px;margin:0}
-html body .scanRow :is(.bottle,.scanBlank){flex:none;width:48px;height:56px;min-height:0;margin:0;border-radius:12px;overflow:hidden}
+html body .scanRow :is(.scanShot,.scanBlank){flex:none;position:relative;width:48px;height:56px;min-height:0;margin:0;border-radius:12px;overflow:hidden}
+/* Only the bottle, with nothing behind it. A photo that can't be cut out keeps its own. */
+html[data-theme] body .scanShot .art.bottle{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;border:0;border-radius:12px;aspect-ratio:auto;background:none!important;box-shadow:none}
+html[data-theme] body .scanShot .art.bottle:before,html[data-theme] body .scanShot .art.bottle:after{content:none}
+html[data-theme] body .scanShot .art.bottle img{transition:none!important}
+html[data-theme] body .scanShot .art.bottle.cut img{opacity:0!important}
+html[data-theme=Light] body .scanShot .art.bottle img{mix-blend-mode:multiply}
+html[data-theme] body .scanShot canvas{display:block;position:absolute;inset:2px 0;width:100%;height:calc(100% - 4px);object-fit:contain}
 .scanRow .scanBlank{display:grid;place-items:center;background:var(--fill);color:var(--quiet)}
 .scanRow span:not(.scanBlank){flex:1;min-width:0}
 html[data-theme] body .scanRow strong{display:block;font:570 16px/1.2 DM,system-ui,sans-serif;letter-spacing:-.02em;overflow-wrap:anywhere;color:var(--text)!important}

@@ -547,7 +547,7 @@ function openScan(){
    d=sheet(title,'<div class=scanBody></div>');d.addEventListener('close',()=>{stop();drop()})
   }
   d.className=d.className.replace(/ ?scan\w*/g,'')+' scan'+(kind?' scan'+kind:'')
-  d.setAttribute('aria-label',title);d.querySelector('.row h2').textContent=title;d.querySelector('.scanBody').innerHTML=html;d.scrollTop=0
+  d.setAttribute('aria-label',title);d.querySelector('.row h2').textContent=title;d.querySelector('.scanBody').innerHTML=html;d.scrollTop=0;placeCuts()
  }
  // The phone's own camera or photo picker. Tapping away from it is fine.
  const pick=camera=>{
@@ -599,7 +599,8 @@ function openScan(){
  }
  const wanted=()=>list.filter(x=>x.on&&!has(x.id))
  const plus='<svg width=20 height=20 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.7 stroke-linecap=round><path d="M12 5v14M5 12h14"/></svg>'
- const small=id=>bottleImage(id,map[id]).replace(/\/(768|384)\?/,'/128?')
+ // The bottle on its own, cut out of its photo. 384 because a 128 photo is too small to cut well.
+ const small=id=>`<div class="tileImage scanShot">${bottleImage(id,map[id]).replace(/\/(768|128)\?/,'/384?')}</div>`
  const row=(x,i)=>{
   const r=map[x.id],owned=has(x.id),name=r?r[0]:calmName(x.name||x.brand)
   // The label's own words only help when they differ from the guess.
@@ -633,6 +634,7 @@ function openScan(){
    const name=typed||calmName(x.name||x.brand)
    box.innerHTML=ids.map(id=>`<button type=button class=scanRow data-id="${id}" ${id===x.id?'aria-current=true':''}>${small(id)}<span><strong>${esc(map[id][0])}</strong><small>${esc(tidyName(map[id][1]))}${[{men:'for men',women:'for women'}[map[id][9]],map[id][2]].filter(Boolean).map(v=>' · '+esc(v)).join('')}</small></span></button>`).join('')
     +(name?`<button type=button class=scanRow data-own><span class=scanBlank aria-hidden=true>${plus}</span><span><strong>${esc(name)}</strong><small>None of these. Add by name</small></span></button>`:'')
+   placeCuts()
    for(const b of box.querySelectorAll('[data-id]'))b.onclick=()=>{
     const id=b.dataset.id,twin=list.some((y,j)=>j!==i&&y.id===id)
     if(twin){list.splice(i,1);list.find(y=>y.id===id).on=!has(id)}
