@@ -101,7 +101,7 @@ function openScentMap(fresh=[]){
   now.sort((a,b)=>a.at.y-b.at.y)
   let below=flip.offsetTop+58,above=H-34 // the tray's round corners cover the last bit
   const tags=now.map(({s,at,r})=>{
-   const el=tag('tag'+s.id,`<strong>${esc(map[s.id][0])}</strong><small>${spotNames[s.spot]}</small>`,'mapTag'),wide=el.offsetWidth,tall=el.offsetHeight
+   const el=tag('tag'+s.id,`<strong>${esc(map[s.id][0])}</strong><small>${spotNames[s.spot]}</small>`,'mapTag'),wide=el.wide??=el.offsetWidth,tall=el.tall??=el.offsetHeight
    const x=at.x+r/2+10+wide<W-8?at.x+r/2+10:Math.max(8,at.x-r/2-10-wide),y=Math.max(below,at.y-tall/2)
    below=y+tall+6;return {el,x,y,tall}
   })
