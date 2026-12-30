@@ -22,7 +22,7 @@ html[data-theme] body .premiumRoom .roomMain.roomMain{display:block;width:100%;m
 .roomFoot{display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:48px;margin-top:8px}
 .roomFoot.one{justify-content:center}
 html[data-theme] body .roomFoot p{font-size:13px;line-height:1.35;margin:0}
-html[data-theme] body .roomFoot button{flex:none;min-height:46px;padding:0 2px;background:none!important;border:0;box-shadow:none;font:450 15px DM,system-ui,sans-serif;letter-spacing:-.01em;color:var(--ivory)!important}
+html[data-theme] body .roomFoot button{flex:none;min-width:44px;min-height:46px;padding:0 2px;background:none!important;border:0;box-shadow:none;font:450 15px DM,system-ui,sans-serif;letter-spacing:-.01em;color:var(--ivory)!important}
 .premiumRoom button:focus-visible{outline:1.5px solid var(--gold);outline-offset:4px}
 
 /* Plans are two lines of type. The chosen one is lit, the other steps back. */
@@ -219,6 +219,12 @@ dialog.scentMap.noCamera>.mapFlip{display:none!important}
 html[data-theme] body .mapHint p{flex:1;margin:0;font:570 17px/1.25 DM,system-ui,sans-serif;letter-spacing:-.022em;color:var(--text)}
 html[data-theme] body .mapHint .link{flex:none;width:auto;min-height:44px;margin:0;padding:0 2px;font:500 15px DM,system-ui,sans-serif;color:var(--quiet)!important;text-decoration:none}
 .mapHint .link[hidden]{display:none}
+.mapPut{display:flex;gap:8px;overflow-x:auto;padding:2px 20px 12px;scrollbar-width:none}
+.mapPut::-webkit-scrollbar{display:none}
+.mapPut[hidden]{display:none}
+html[data-theme] body .mapPut>*{flex:none;width:auto;min-height:52px;margin:0;padding:0 20px;white-space:nowrap}
+html[data-theme] body .mapPut>:only-child{flex:1}
+html[data-theme] body .mapPut p{display:grid;place-items:center;border-radius:26px;background:var(--fill);color:var(--quiet);font:500 16px/1.2 DM,system-ui,sans-serif;letter-spacing:-.02em;white-space:normal;text-align:center}
 .mapList{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 14px 4px;scrollbar-width:none}
 .mapList::-webkit-scrollbar{display:none}
 html[data-theme] body .mapList button{flex:none;width:92px;min-width:0;height:auto;margin:0;padding:8px 6px;border:0;border-radius:18px;background:none;box-shadow:none;text-align:center;color:var(--text)}

@@ -1,6 +1,7 @@
 // ---------- Scent map ----------
-// Which scent is where on the skin, shown live on the camera. Pick a scent, tap the place it
-// was sprayed, and its name stays on that place as the arm moves. public/body.js finds the
+// Which scent is where on the skin, shown live on the camera. A scent is picked, one button
+// puts it on the wrist in view, and its name stays on that place as the arm moves. A tap on
+// the skin puts it exactly there. public/body.js finds the
 // wrists and the rest on the phone itself. No picture is kept or sent.
 //
 // A mark is {id,day,at,spot,u,v,side?}. `spot` is one of the names below, and u and v say
@@ -28,30 +29,47 @@ function openScentMap(fresh=[]){
  if(document.querySelector('dialog.scentMap'))return
  const d=sheet('Scent map',`<div class=mapView><video playsinline muted autoplay></video><div class=mapMarks></div></div>
  <button type=button class="circle mapFlip" aria-label="Switch camera"><svg width=22 height=22 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.7 stroke-linecap=round stroke-linejoin=round aria-hidden=true><path d="M4 11a8 8 0 0 1 14-4.6L20 8.500M20 4v4.500h-4.500M20 13a8 8 0 0 1-14 4.600L4 15.500M4 20v-4.500h4.500"/></svg></button>
- <div class=mapTray><div class=mapHint><p role=status></p><button type=button class=link hidden></button></div><div class=mapList role=group aria-label="Your scents"></div></div>`,'page')
+ <div class=mapTray><div class=mapHint><p role=status></p><button type=button class=link hidden></button></div><div class=mapPut hidden></div><div class=mapList role=group aria-label="Your scents"></div></div>`,'page')
  d.classList.add('scentMap')
- const view=d.querySelector('.mapView'),video=d.querySelector('video'),layer=d.querySelector('.mapMarks'),hint=d.querySelector('.mapHint p'),side=d.querySelector('.mapHint .link'),list=d.querySelector('.mapList'),flip=d.querySelector('.mapFlip')
+ const view=d.querySelector('.mapView'),video=d.querySelector('video'),layer=d.querySelector('.mapMarks'),hint=d.querySelector('.mapHint p'),side=d.querySelector('.mapHint .link'),put=d.querySelector('.mapPut'),list=d.querySelector('.mapList'),flip=d.querySelector('.mapFlip')
  const stop=new AbortController()
  // Everything scanned or placed is in the row, however many. The rest is only a suggestion.
  const had=state.Samples.join(),must=[...fresh,...todaySpots().map(s=>s.id)]
  let ids=[...new Set([...must,...state.wears.filter(w=>w.day===localDay()).map(w=>w.id),...likelyWears()])].filter((id,i)=>map[id]&&(i<14||must.includes(id)))
- let chosen=fresh.find(id=>map[id]&&!spotOf(id))||'',front=false,stream=null,tracker=null,frame=null,mode='start',loaded=0,seenAt=performance.now(),run=0,asked=0,note='',noteTo=0,placedAt=-1e9,finding=null
+ // With nothing placed yet there is only one thing to do here, so it is ready to be done.
+ let chosen=fresh.find(id=>map[id]&&!spotOf(id))||(todaySpots().length?'':ids[0]||''),front=false,stream=null,tracker=null,frame=null,mode='start',loaded=0,seenAt=performance.now(),run=0,asked=0,note='',noteTo=0,placedAt=-1e9,finding=null
+ const near=new Map()
 
  // ----- Words -----
  const say=()=>{
   if(!d.isConnected)return
   const mark=chosen&&spotOf(chosen),name=chosen&&map[chosen][0],lost=performance.now()-seenAt>1500
+  const wait=mode==='start'?loaded&&loaded<1?`Getting ready, ${Math.round(loaded*100)}%`:'Getting ready'
+   :lost?frame?.light!=null&&frame.light<25?'It’s too dark here. Find some light.':front?'Move back until your face shows':'Point the camera at your wrist':''
   let text,act='',on=null
-  if(mode==='byName'){text=chosen?`Where is ${name}?`:'Pick a scent, then its place.'}
+  if(mode==='byName')text=chosen?`Where is ${name}?`:'Pick a scent, then its place.'
   else if(note&&performance.now()<noteTo)text=note
-  else if(mode==='start')text=loaded&&loaded<1?`Getting ready, ${Math.round(loaded*100)}%`:'Getting ready'
-  else if(lost)text=frame?.light!=null&&frame.light<25?'It’s too dark here. Find some light.':front?'Move back until your face and shoulders show':'Show your whole hand and wrist'
-  else if(chosen)text=`Tap where ${mark?'it is now':'you sprayed '+name}`
-  else text=todaySpots().length?'Move the camera to see what’s where':'Pick a scent below'
+  else if(chosen)text=mark?`Move ${name} to`:`Where did you spray ${name}?`
+  else text=wait||(todaySpots().length?'Pick another scent, or look around':'Pick a scent below')
+  places(wait)
   if(mark){act='Remove';on=()=>{setSpot(chosen,null);chosen='';draw()}}
   if(hint.textContent!==text)hint.textContent=text
   side.hidden=!act;if(act){side.textContent=act;side.onclick=on}
  }
+ // The places in view, as buttons in reach of the thumb: the other hand is in the picture. One
+ // stays for a moment after it is out of view, so it doesn't leave from under the thumb.
+ const order=['wristL','wristR','handL','handR','neckL','neckR','chest','elbowL','elbowR']
+ const places=wait=>{
+  put.hidden=mode==='byName'||!chosen
+  if(put.hidden){put.dataset.now='';return}
+  const t=performance.now()
+  if(mode==='live')for(const [k,s] of Object.entries(frame?.spots||{}))near.set(k,{t,side:s.side})
+  const seen=order.filter(k=>t-(near.get(k)?.t??-1e9)<1200),now=seen.join()||wait||'Point the camera at your wrist'
+  if(put.dataset.now===now)return
+  put.dataset.now=now
+  put.innerHTML=seen.map((k,i)=>`<button type=button class="${i?'chip':'pill'}" data-spot=${k}>${seen.length>1?spotNames[k]:'Put it on your '+spotNames[k].toLowerCase()}</button>`).join('')||`<p>${now}</p>`
+ }
+ put.onclick=e=>{const k=e.target.closest('[data-spot]')?.dataset.spot,side=near.get(k)?.side;if(k&&chosen)placed({spot:k,u:0,v:0,...(side?{side}:{})})}
  const tell=text=>{note=text;noteTo=performance.now()+2600;say()}
  const draw=()=>{
   list.innerHTML=ids.map(id=>{const s=spotOf(id);return `<button type=button data-id="${id}" aria-pressed="${id===chosen}"><div class="tileImage scanShot">${bottleImage(id,map[id]).replace(/\/(768|128)\?/,'/384?')}</div><strong>${esc(map[id][0])}</strong><small>${s?spotNames[s.spot]:'Not placed'}</small></button>`}).join('')+`<button type=button data-more><span class=scanBlank aria-hidden=true>${icon('search',20)}</span><strong>Another</strong><small>Find it</small></button>`
@@ -63,7 +81,7 @@ function openScentMap(fresh=[]){
  list.onclick=e=>{
   const b=e.target.closest('button');if(!b)return
   if('more' in b.dataset)return findOne()
-  const at=list.scrollLeft;chosen=chosen===b.dataset.id?'':b.dataset.id;note='';draw();list.scrollLeft=at
+  const at=list.scrollLeft;chosen=b.dataset.id;note='';draw();list.scrollLeft=at
  }
  const placed=mark=>{
   // The second half of a double tap would put the next scent on the same place.
@@ -156,7 +174,7 @@ function openScentMap(fresh=[]){
   }
   video.play().catch(()=>{});asked=requestAnimationFrame(loop)
  }
- flip.onclick=()=>{front=!front;layer.replaceChildren();camera()}
+ flip.onclick=()=>{front=!front;near.clear();tracker?.reset();layer.replaceChildren();camera()}
  // Without a camera, or on a phone that can't follow a body, places are picked by name.
  let why=''
  const fallBack=text=>{if(mode==='byName'||!d.isConnected)return;shut();tracker?.close();tracker=null;mode='byName';why=text;d.classList.add('noCamera');draw()}

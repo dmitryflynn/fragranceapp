@@ -148,7 +148,7 @@ html[data-theme] body .detail .portrait .phototools svg{stroke:var(--text)!impor
 html[data-theme] body main .detail .portrait>.onShelf{left:4.9%;bottom:18px;background:color-mix(in srgb,var(--card) 74%,transparent)!important;color:var(--text)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 html[data-theme] body .detail .portrait+.houseLink{position:relative;margin-top:8px}
 html[data-theme] body main .detail .ownerActions{grid-template-columns:1fr 1fr}
-.scentMeta button{min-height:44px;margin-block:-12px;padding:0 6px 0 0;border:0;background:none;color:inherit;font:inherit;font-weight:600}
+.scentMeta button{min-width:44px;min-height:44px;text-align:left;margin-block:-12px;padding:0 6px 0 0;border:0;background:none;color:inherit;font:inherit;font-weight:600}
 html[data-theme=Light] body main .scentMeta button{color:#8a6100}
 html[data-theme] body main .accordChart .detailHeading{margin:0 0 8px}
 html[data-theme] body main .accordChart .detailHeading h2{font-size:20px}

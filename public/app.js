@@ -63,7 +63,7 @@ function returnProfile(){
 }
 // Adding can start from any of the three lists, and Back returns to where it started.
 let addTo='Shelf',addFrom='Home'
-function go(p,list='Shelf'){if(p==='Add'){addTo=list;if(!['Add','Custom'].includes(page))addFrom=page}
+function go(p,list='Shelf'){if(p==='Add'){if(['Shelf','Samples','Wishlist'].includes(list))addTo=list;if(!['Add','Custom'].includes(page))addFrom=page}
  if(p==='Friends'&&page!=='Friends')returnPosition=page==='Profile'?scrollY:0
  if(p==='Profile'&&page!=='Settings')profileSection='Taste'
  if(p==='Custom'){if(page!=='Custom')customFrom=page}else{customName='';customSearch=null}
@@ -289,7 +289,7 @@ function details(){
  let facts=[['Gender',r[9]||'Unlisted'],['Released',r[2]||'Unlisted'],['Rating',Number(r[10])?Number(r[10]).toFixed(2)+' / 5':'Unrated']]
  return `<div class="panel detail">
  <div class="portrait" style="position:relative">${art(detail)}${owned?onShelf():''}${photoControls()}</div>
- <button class=houseLink data-house="${esc(r[1])}" onclick="visitHouse(map[detail][1])">${brandRef(r[1],'display')}${icon("right",15)}</button>${scentTitle(r[0],r[1],'h1')}
+ <button class=houseLink data-house="${esc(r[1])}" onclick="visitHouse(this.dataset.house)">${brandRef(r[1],'display')}${icon("right",15)}</button>${scentTitle(r[0],r[1],'h1')}
  ${scentMeta(r)}
  ${studio(r)}${advisorRow(r)}
  <div class="profileTabs fragranceTabs" role=group aria-label="Fragrance sections">${['Scent','My log','Explore'].map(t=>`<button aria-pressed="${detailSection===t}" onclick="switchDetail(this)">${t}</button>`).join('')}</div>

@@ -169,6 +169,20 @@ assert.equal(gain(120),1);assert(gain(40)>2&&gain(40)*40<=110&&gain(0)===6)
  const far=count({hand:false,body:true});assert(far.pose>far.hand&&far.hand>20)
  const both=count({hand:true,body:true});near(both.hand,both.pose,1);assert.equal(schedule()({hand:true,body:false},50,true),'pose')
 }
+// The worker: an answer that comes too late isn't taken for the next one, and a dead one is noticed.
+{
+ const code=fs.readFileSync('public/body.js','utf8'),part=code.slice(code.indexOf('function openWorker('),code.indexOf('export async function openTracker'))
+ const clocks=new Map();let made,n=0
+ const world={console,Math,Promise,Map,sheet:()=>null,failed:reason=>Object.assign(Error(reason),{reason}),timed:w=>w,createImageBitmap:async()=>({close(){}}),setTimeout:(f,ms)=>{clocks.set(++n,[f,ms]);return n},clearTimeout:i=>clocks.delete(i),
+  Worker:class{constructor(){made=this;this.sent=[]}postMessage(m){this.sent.push(m)}terminate(){this.over=true}}}
+ const open=vm.runInNewContext(part+';openWorker',world)(),tick=()=>new Promise(r=>setImmediate(r)),say=data=>made.onmessage({data}),late=()=>{const [i,[f]]=[...clocks].at(-1);clocks.delete(i);f()}
+ say({hello:true});say({ready:true,delegate:'GPU'});const engine=await open
+ let a=engine.run('hand',{},720,1280,1);await tick();const first=made.sent.at(-1).id;late();assert.equal(await a,null)
+ let b=engine.run('pose',{},720,1280,2);await tick();say({id:first,seen:'hand',failed:false});let done=false;b.then(()=>done=true);await tick();assert(!done,'an old answer')
+ say({id:made.sent.at(-1).id,seen:'pose',failed:false});assert.equal(await b,'pose')
+ for(let i=0;i<3;i++){assert(!engine.failed);const c=engine.run('hand',{},720,1280,3+i);await tick();late();assert.equal(await c,null)}
+ assert(engine.failed&&made.over,'gone without a word')
+}
 // The files: whole, licensed, outside the function, and not loaded until asked for.
 {
  const read=f=>fs.readFileSync(f,'utf8'),code=read('public/body.js'),base=code.match(/const base='\/(body\/[\d.]+\/)'/)[1]

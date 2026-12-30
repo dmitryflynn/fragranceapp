@@ -1,6 +1,8 @@
 
 let compareId='',houseView
 function visitHouse(name){
+ // The second half of a double tap would need Back twice.
+ if(detail==='house:'+name)return
  pending++;trail.push([detail,scrollY,detailSection]);detail='house:'+name;render();scrollTo(0,0);enter()
 }
 function followHouse(){
