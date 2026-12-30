@@ -276,7 +276,7 @@ for(const [saved,system,expected] of [['Dark',false,'Dark'],['Light',true,'Light
 for(const tag of ['capable" content="yes','status-bar-style" content="black-translucent'])assert(src('index.html').split('<script>')[0].includes('apple-mobile-web-app-'+tag))
 for(const [phone,modern,gone] of [[{standalone:false},true,0],[{standalone:false},false,1],[{},true,0]]){
  let removed=0
- vm.runInNewContext(startup,{navigator:phone,CSS:{supports:()=>modern},localStorage:{getItem:()=>null},matchMedia:()=>({matches:false}),
+ vm.runInNewContext(startup,{addEventListener(){},navigator:phone,CSS:{supports:()=>modern},localStorage:{getItem:()=>null},matchMedia:()=>({matches:false}),
   document:{documentElement:{dataset:{}},querySelector:()=>({remove:()=>removed++})}})
  assert.equal(removed,gone)
 }
