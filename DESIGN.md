@@ -35,6 +35,7 @@ To add a new kind of card, add its class to the first list in `calm.css`.
 
 - A frame of the water never measures the page and never repaints what stands still. `seaPlate` paints the sky and the light once per size and theme.
 - Photos are cut out in `public/cutout.js`, off the main thread, and the shelf keeps its cut-outs for the next visit.
+- The scent map's models run in a worker (`public/body-worker.js`), because one look takes longer than a frame. Marks glide between looks. Only a phone that can't do that runs them on the page, with fewer looks.
 - Page changes use `element.animate`, so they keep moving while a page loads.
 - No `:has()` on `html`, or on `body` with everything under it. One of those restyled the whole app each time a photo arrived. `quality.mjs` checks this.
 - No blur behind something solid.

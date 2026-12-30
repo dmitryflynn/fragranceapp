@@ -53,7 +53,7 @@ self.onfetch=e=>{
  if(url.origin!==location.origin||e.request.method!=='GET')return
  const path=url.pathname
  if(path.startsWith('/body/'))return e.respondWith(tracker(e.request,path))
- if(!shell.includes(path)&&!/^\/((data|marks|botanicals)\/|sea-|body\.js$)/.test(path))return
+ if(!shell.includes(path)&&!/^\/((data|marks|botanicals)\/|sea-|body(-worker)?\.js$)/.test(path))return
  e.respondWith((async()=>{
  const cache=await caches.open(path===indexPath?offlineName:version)
  const hit=await cache.match(path)

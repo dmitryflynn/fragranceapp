@@ -153,6 +153,15 @@ assert.equal(gain(120),1);assert(gain(40)>2&&gain(40)*40<=110&&gain(0)===6)
  for(let i=0;i<60;i++){const x=i*6,o=run({...s,x},i*33);if(i>10)lag=Math.max(lag,x-o.x)}
  assert(lag<60*.12,'lag '+lag)
 }
+// Between two looks a mark goes on with a moving arm, not past it, and rests on a still one.
+{
+ const at=(f,x,t)=>{f.hands({landmarks:[put(palm(),{x})],handedness:[named('Right')]},W,H,t);return f.frame(t).spots.wristR.x}
+ const go=fusion();let x;for(let i=0;i<15;i++)x=at(go,100+i*20,i*66)
+ const later=go.frame(14*66+60).spots.wristR.x,most=go.frame(14*66+200).spots.wristR.x
+ assert(later>x+5&&later<x+20,'glides '+(later-x));assert(most-x<45)
+ const rest=fusion();for(let i=0;i<15;i++)x=at(rest,300+(i%2),i*66)
+ assert.equal(rest.frame(14*66+60).spots.wristR.x,rest.frame(14*66).spots.wristR.x)
+}
 // Who looks when.
 {
  const count=seen=>{const pick=schedule(),n={hand:0,pose:0};for(let t=0;t<3000;t+=33)n[pick(seen,t)]++;return n}
@@ -169,6 +178,8 @@ assert.equal(gain(120),1);assert(gain(40)>2&&gain(40)*40<=110&&gain(0)===6)
  // Releases from 1.0 report usage to Google. Nothing here may call out.
  for(const name of ['vision.js','vision_wasm_internal.js'])assert(!/odml\.pa|\/v1\/log|play\.google|sendBeacon|gstatic/.test(read(base+name)),name)
  assert(WebAssembly.validate(fs.readFileSync(base+'vision_wasm_internal.wasm')))
+ // The page doesn't wait for the models: they run in a worker, which this site's policy and sw.js allow.
+ assert.match(read('public/body-worker.js'),/import\('\/body\.js'\)/);assert.match(appPolicy,/worker-src 'self'/)
  const sw=read('public/sw.js');assert(!/shell=\[[^\]]*body/.test(sw));assert(!/body\.js/.test(read('public/index.html')))
  assert.deepEqual(appPolicy.match(/script-src ([^;]*)/)[1].split(' '),["'self'","'unsafe-inline'","'wasm-unsafe-eval'"]);assert.match(appPolicy,/connect-src 'self';/)
  assert.match(permissions,/camera=\(self\), microphone=\(\)/)
@@ -179,6 +190,6 @@ assert.equal(gain(120),1);assert(gain(40)>2&&gain(40)*40<=110&&gain(0)===6)
  const get=path=>new Promise(done=>self.onfetch({request:{url:'https://k.app'+path,method:'GET'},respondWith:done}))
  assert.equal(await (await get('/body/0.2/a.wasm')).text(),'new');await new Promise(r=>setTimeout(r));await get('/body/0.2/a.wasm');assert.equal(asked,1);assert.deepEqual([...held.keys()],['https://k.app/body/0.2/a.wasm'])
  // Its code is kept after the first use, so the scent map also opens without a connection.
- assert.equal(await (await get('/body.js')).text(),'new')
+ assert.equal(await (await get('/body.js')).text(),'new');assert.equal(await (await get('/body-worker.js')).text(),'new')
 }
 console.log('Body tracker: sides, marks that stay on the skin, smoothing, both models and its files passed')

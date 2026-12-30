@@ -109,7 +109,7 @@ export function project(mark,frame){
 export function smoother({still=1.5,quick=3}={}){
  let last=null,t0=0,speed={x:0,y:0,a:0,z:0}
  const ease=(cut,dt)=>1/(1+1/(2*Math.PI*cut*dt))
- return (s,t)=>{
+ const run=(s,t)=>{
   if(!last||t-t0>600){last={...s};t0=t;speed={x:0,y:0,a:0,z:0};return last}
   const dt=clamp((t-t0)/1000,.001,.5);t0=t
   const turn=Math.atan2(Math.sin(s.angle-last.angle),Math.cos(s.angle-last.angle))
@@ -119,6 +119,7 @@ export function smoother({still=1.5,quick=3}={}){
   last={...s,x:last.x+step.x*s.size*k,y:last.y+step.y*s.size*k,angle:last.angle+step.a*ka,size:last.size*Math.exp(step.z*kz)}
   return last
  }
+ return Object.assign(run,{speed:()=>speed})
 }
 
 // Puts both models' answers together over time. `hands` and `pose` take their raw results.
@@ -208,7 +209,9 @@ export function fusion(){
     if(!f)smooth.set(k,f={run:smoother(),at:-1})
     // Only a new measurement moves a spot. A repeated one would look like standing still.
     if(f.at!==s.at){f.at=s.at;f.out=f.run(s,s.at)}
-    const {at,...now}={...f.out,score:clamp(s.score,0,1)}
+    // Between two looks a moving arm goes on moving. A still one stays put.
+    const v=f.run.speed(),pace=Math.hypot(v.x,v.y),on=clamp((pace-.4)/1.2,0,1)*clamp(t-s.at,0,130)*.0008
+    const {at,...now}={...f.out,x:f.out.x+v.x*on*f.out.size,y:f.out.y+v.y*on*f.out.size,score:clamp(s.score,0,1)}
     spots[k]=now
    }
    return {spots,w,h,t,seen:this.seen(t)}
@@ -248,10 +251,11 @@ const timed=(work,ms,late)=>new Promise((done,fail)=>{
 })
 // The smallest module that uses SIMD. iPhones have it since iOS 16.4.
 const simd=new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11])
+const sheet=(w=300,h=150)=>{if(!globalThis.document)return new OffscreenCanvas(w,h);const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 function supported(){
  try{
   if(!WebAssembly.validate(simd))return false
-  const gl=document.createElement('canvas').getContext('webgl2')
+  const gl=sheet().getContext('webgl2')
   gl?.getExtension('WEBGL_lose_context')?.loseContext()
   return !!gl
  }catch{return false}
@@ -294,10 +298,8 @@ const inLine=work=>{const next=line.then(work,work);line=next.catch(()=>{});retu
 
 // Measures the light twice a second and hands the models a brighter copy when it is dark.
 function lamp(){
- const canvas=()=>document.createElement('canvas')
- const small=canvas(),big=canvas(),eye=small.getContext('2d',{willReadFrequently:true}),pen=big.getContext('2d')
+ const small=sheet(16,16),big=sheet(),eye=small.getContext('2d',{willReadFrequently:true}),pen=big.getContext('2d')
  let light=null,at=-1e9
- small.width=small.height=16
  return {
   get light(){return light},
   look(source,w,h,t){
@@ -321,7 +323,8 @@ function lamp(){
  }
 }
 
-export async function openTracker({onProgress,signal,delegate}={}){
+// The two models, wherever they run: run(use,picture,w,h,t) answers with what one of them saw.
+async function openEngine({onProgress,signal,delegate}={}){
  if(!supported())throw failed('unsupported')
  const canceled=()=>{if(signal?.aborted)throw failed('closed')}
  let vision,wasm,handModel,poseModel
@@ -332,13 +335,12 @@ export async function openTracker({onProgress,signal,delegate}={}){
  }catch(e){canceled();throw failed('load',e)}
  canceled()
  const start=(Task,model,how)=>inLine(()=>{
-  const canvas=document.createElement('canvas')
+  const canvas=sheet()
   let broken
   const wrong=new Promise((_,fail)=>broken=fail)
   // Both models share one compiled copy of the library.
   self.Module={print(){},printErr(){},instantiateWasm(imports,done){WebAssembly.instantiate(wasm,imports).then(x=>done(x,wasm),broken);return {}}}
   const count=Task===vision.HandLandmarker?{numHands:2}:{numPoses:1}
-  // An own canvas on the page's side: OffscreenCanvas with WebGL is the shaky path on iPhone.
   const made=Task.createFromOptions({wasmLoaderPath:base+'vision_wasm_internal.js',wasmBinaryPath:base+'vision_wasm_internal.wasm'},{baseOptions:{modelAssetBuffer:model.slice(),delegate:how},canvas,runningMode:'VIDEO',...count})
   const free=task=>{try{task.close()}catch{}canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext()}
   return timed(Promise.race([made,wrong]),25000,free).then(task=>{
@@ -346,7 +348,7 @@ export async function openTracker({onProgress,signal,delegate}={}){
    return {canvas,close:()=>free(task),run(source,t){clock=Math.max(clock+1,Math.round(t));return task.detectForVideo(source,clock)}}
   }).finally(()=>{self.Module=self.ModuleFactory=undefined})
  })
- const blank=document.createElement('canvas');blank.width=blank.height=256;blank.getContext('2d').fillRect(0,0,256,256)
+ const blank=sheet(256,256);blank.getContext('2d').fillRect(0,0,256,256)
  async function both(how){
   const made={}
   try{
@@ -378,8 +380,7 @@ export async function openTracker({onProgress,signal,delegate}={}){
   return best
  }
  let models=await build(delegate?[delegate]:['GPU','CPU']),closed=false,mending=false,mends=0,mended=0
- let fused=fusion(),pick=schedule(),frame=null,shown=-1,free=0
- const cost={hand:0,pose:0},lit=lamp()
+ const lit=lamp()
  // iPhone takes the graphics away from a page in the background. Start again, and on the
  // processor if that keeps happening.
  async function mend(){
@@ -392,40 +393,132 @@ export async function openTracker({onProgress,signal,delegate}={}){
    if(++mends>4)throw Error('Keeps failing')
    const fresh=await build(mends>2?['CPU']:['GPU','CPU'])
    if(closed){fresh.hand.close();fresh.pose.close()}else{models=fresh;watch()}
-  }catch(e){tracker.failed=true;console.warn(e?.message)}
+  }catch(e){engine.failed=true;console.warn(e?.message)}
   mended=performance.now();mending=false
  }
  const watch=()=>{const mine=models;for(const m of [mine.hand,mine.pose])m.canvas.addEventListener('webglcontextlost',()=>{if(models===mine)mend()})}
  watch()
- const tracker={
-  failed:false,cost,
+ const engine={
+  failed:false,
   get delegate(){return models?.how||null},
-  read(video,now=performance.now()){
-   const w=video.videoWidth||video.naturalWidth||video.width||0,h=video.videoHeight||video.naturalHeight||video.height||0
-   const ready=!closed&&models&&w&&h&&!(video.readyState<2),at=video.currentTime
-   // One picture is looked at once, and a slow phone gets time between looks to draw.
-   if(ready&&!(at!==undefined&&at===shown)&&now>=free){
-    const use=pick(fused.seen(now),now,fused.unsure(now)),began=performance.now()
-    shown=at
-    try{
-     const result=models[use].run(lit.look(video,w,h,now),now)
-     fused[use==='hand'?'hands':'pose'](result,w,h,now)
-     if(use==='pose'&&fused.stuck())models.pose.run(blank,now)
-    }catch(e){console.warn('Body tracking stopped',e?.message);mend()}
-    const spent=performance.now()-began
-    cost[use]=cost[use]?cost[use]*.9+spent*.1:spent
-    free=spent>25?now+spent*1.4:0
-   }
-   return frame={...fused.frame(now,w||frame?.w,h||frame?.h),light:lit.light}
+  // Nothing while it starts again.
+  run(use,picture,w,h,t){
+   if(closed||!models)return null
+   const began=performance.now()
+   try{
+    const {landmarks,handedness}=models[use].run(lit.look(picture,w,h,t),t)
+    return {landmarks,handedness,light:lit.light,spent:performance.now()-began}
+   }catch(e){console.warn('Body tracking stopped',e?.message);mend();return null}
   },
-  place,project,
+  // Shows the body model an empty picture, so that it lets go of what it holds.
+  forget(t){try{models?.pose.run(blank,t)}catch{}},
   close(){
    if(closed)return
    closed=true
    models?.hand.close();models?.pose.close()
    models=vision=wasm=handModel=poseModel=null
-   fused=fusion()
   }
  }
- return tracker
+ return engine
+}
+
+// Looking at one picture takes a phone many times longer than a frame lasts. On the page that
+// would hold up the camera and every touch, so it happens in a worker, body-worker.js.
+export function serve(port){
+ let engine=null
+ port.onmessage=async({data:m})=>{
+  if(m.open)return openEngine({delegate:m.delegate,onProgress:n=>port.postMessage({progress:n})}).then(e=>{engine=e;port.postMessage({ready:true,delegate:e.delegate})},e=>port.postMessage({error:e.reason||'load'}))
+  if(m.forget)return engine?.forget(m.t)
+  if(!m.picture)return
+  let seen=null
+  try{seen=engine.run(m.use,m.picture,m.w,m.h,m.t)}finally{m.picture.close()}
+  port.postMessage({seen,failed:engine.failed,delegate:engine.delegate})
+ }
+ port.postMessage({hello:true})
+}
+function openWorker({onProgress,signal,delegate}={}){
+ return new Promise((done,fail)=>{
+  const worker=new Worker('/body-worker.js'),engine={failed:false,delegate:null}
+  let answer=null,late,clock=setTimeout(()=>quit('worker'),8000),spare=null
+  const quit=reason=>{clearTimeout(clock);worker.terminate();signal?.removeEventListener('abort',end);engine.failed=true;answer?.(null);fail(failed(reason))},end=()=>quit('closed')
+  signal?.addEventListener('abort',end)
+  worker.onerror=e=>{e.preventDefault?.();quit('worker')}
+  worker.onmessage=({data:m})=>{
+   if(m.hello){clearTimeout(clock);worker.postMessage({open:true,delegate})}
+   else if('progress' in m)onProgress?.(m.progress)
+   else if(m.error)quit(m.error)
+   else if(m.ready){signal?.removeEventListener('abort',end);engine.delegate=m.delegate;done(engine)}
+   else{clearTimeout(late);engine.failed=m.failed;engine.delegate=m.delegate;answer?.(m.seen);answer=null}
+  }
+  // The models look at a small part of the picture at a time, so a smaller one does.
+  const snap=async(video,w,h)=>{
+   const k=Math.min(1,640/Math.max(w,h)),a=Math.round(w*k),b=Math.round(h*k)
+   try{return await createImageBitmap(video,{resizeWidth:a,resizeHeight:b})}
+   catch{
+    spare??=sheet();if(spare.width!==a||spare.height!==b){spare.width=a;spare.height=b}
+    spare.getContext('2d').drawImage(video,0,0,a,b);return createImageBitmap(spare)
+   }
+  }
+  engine.run=async(use,video,w,h,t)=>{
+   const picture=await timed(snap(video,w,h),4000,p=>p.close())
+   if(engine.failed){picture.close();return null}
+   return new Promise(ok=>{
+    answer=ok
+    // It may have been asleep with the phone. A missing answer isn't waited for forever.
+    late=setTimeout(()=>{answer=null;ok(null)},4000)
+    worker.postMessage({picture,use,w,h,t},[picture])
+   })
+  }
+  engine.forget=t=>worker.postMessage({forget:true,t})
+  engine.close=()=>{clearTimeout(late);engine.failed=true;worker.terminate();answer?.(null);answer=null}
+ })
+}
+
+export async function openTracker(options={}){
+ const {signal}=options
+ if(signal?.aborted)throw failed('closed')
+ let engine=null,apart=true
+ try{
+  if(!globalThis.Worker||!globalThis.OffscreenCanvas||!globalThis.createImageBitmap||options.worker===false)throw failed('worker')
+  engine=await openWorker(options)
+ }catch(e){
+  if(signal?.aborted)throw failed('closed')
+  // A phone that can't do this in a worker may still do it on the page.
+  console.warn(e?.message);apart=false;engine=await openEngine(options)
+ }
+ let fused=fusion(),pick=schedule(),frame=null,shown=-1,free=0,busy=false,closed=false,light=null
+ const cost={hand:0,pose:0}
+ const take=(use,seen,w,h,t)=>{
+  if(closed||!seen)return
+  light=seen.light
+  fused[use==='hand'?'hands':'pose'](seen,w,h,t)
+  if(use==='pose'&&fused.stuck())engine.forget(t)
+  cost[use]=cost[use]?cost[use]*.9+seen.spent*.1:seen.spent
+ }
+ return {
+  cost,place,project,
+  get failed(){return engine.failed},
+  get delegate(){return engine.delegate},
+  get apart(){return apart},
+  read(video,now=performance.now()){
+   const w=video.videoWidth||video.naturalWidth||video.width||0,h=video.videoHeight||video.naturalHeight||video.height||0
+   const ready=!closed&&!busy&&!engine.failed&&w&&h&&!(video.readyState<2),at=video.currentTime
+   // One picture is looked at once, and the phone gets time between looks to draw and to cool.
+   if(ready&&!(at!==undefined&&at===shown)&&now>=free){
+    const use=pick(fused.seen(now),now,fused.unsure(now))
+    shown=at
+    if(apart){
+     busy=true;free=now+30
+     engine.run(use,video,w,h,now).then(seen=>{take(use,seen,w,h,now)},()=>{}).finally(()=>busy=false)
+    }else{
+     const seen=engine.run(use,video,w,h,now)
+     take(use,seen,w,h,now);
+     // Each look holds up the page, so there are fewer. Marks glide on in between.
+     free=now+Math.max(seen?.spent>8?80:0,(seen?.spent||0)*3.5)
+    }
+   }
+   return frame={...fused.frame(now,w||frame?.w,h||frame?.h),light}
+  },
+  close(){if(closed)return;closed=true;engine.close();fused=fusion()}
+ }
 }
