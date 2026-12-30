@@ -15,13 +15,25 @@ function wearMoods(weather=''){
  }
  return out
 }
-function rotationOptions(today=localDay()){
+// Which bottle led What to Wear on each of the last days, on this phone only. Without it a
+// favorite that nobody logs would lead every single day.
+const wearLeads=()=>{try{return JSON.parse(local.get('wearLeads'))||{}}catch{return {}}}
+function keepLead(id){
+ const all=wearLeads(),day=localDay()
+ if(all[day]===id)return
+ all[day]=id
+ local.put('wearLeads',JSON.stringify(Object.fromEntries(Object.entries(all).sort().slice(-14))))
+}
+// The morning reminder rotates its own list, so it asks for the plain order (`fresh` off).
+function rotationOptions(today=localDay(),fresh=true){
  const intensity=typeof projectionTaste==='function'?projectionTaste():new Map()
  const vote=id=>state.feedback?.[id]?.seasons?.[currentSeason()]
  const last=new Map()
  for(const x of state.wears)if(!last.has(x.id)||last.get(x.id)<x.day)last.set(x.id,x.day)
  const moods=wearMoods((plannedDay||todayContext()).weather)
- return state.Shelf.filter(id=>map[id]&&!excludedByTaste(map[id],state)&&state.inventory[id]?.left!==0&&vote(id)!==-1&&(vote(id)===1||(state['rating'+id]||3)>=3))
+ const leads=fresh?Object.entries(wearLeads()).filter(([day])=>day<today).sort():[]
+ const led=id=>leads.reduce((n,[day,x])=>x===id?n+26*Math.pow(.6,(Date.parse(today)-Date.parse(day))/86400000-1):n,0)
+ const list=state.Shelf.filter(id=>map[id]&&!excludedByTaste(map[id],state)&&state.inventory[id]?.left!==0&&vote(id)!==-1&&(vote(id)===1||(state['rating'+id]||3)>=3))
  .map(id=>{
  const date=last.get(id),apart=date?Math.round((Date.parse(today)-Date.parse(date))/86400000):null
  // Flying west can make the last wear tomorrow's. It was less than a day ago.
@@ -29,19 +41,26 @@ function rotationOptions(today=localDay()){
  const match=map[id][7].filter(v=>state.prefs.includes(v))
  const ctx=typeof contextBonus==="function"?contextBonus(map[id],intensity):{boost:0,explanation:""}
  const reason=days===0?'Worn today':days===null?'Not worn yet':days===1?'Worn yesterday':`Last worn ${days} days ago`
- return {id,reason:[...new Set([...(ctx.explanation?ctx.explanation.split(' · '):[]),reason,...match])].slice(0,2).join(' · '),days,points:ctx.boost+Math.max(-12,Math.min(8,4*(moods.get(id)||0)))+(days===null?10:10*(1-Math.exp(-days/10)))+Math.min(2,match.length)*2+4*((state['rating'+id]||3)-3)}
+ return {id,reason:[...new Set([...(ctx.explanation?ctx.explanation.split(' · '):[]),reason,...match])].slice(0,2).join(' · '),days,points:ctx.boost+Math.max(-12,Math.min(8,4*(moods.get(id)||0)))+(days===null?10:10*(1-Math.exp(-days/10)))+Math.min(2,match.length)*2+4*((state['rating'+id]||3)-3)-led(id)}
  }).sort((a,b)=>Number(a.days===0)-Number(b.days===0)||b.points-a.points)
+ // Never the same one twice in a row, unless nothing else comes close to suiting the day.
+ const [one,two]=list
+ if(two&&two.days!==0&&one.id===leads.at(-1)?.[1]&&one.points-two.points<30)list.splice(0,2,two,one)
+ return list
 }
 function rotationCard(){
  const wearing=wearingCard()
  if(wearing)return wearing
+ // The first time, whatever would have led has been leading for days already.
+ if(!Object.keys(wearLeads()).length){const was=rotationOptions()[0];if(was&&state.wears.length)local.put('wearLeads',JSON.stringify({[dayBefore(localDay())]:was.id}))}
  const items=rotationOptions()
  if(!items.length)return ''
+ if(!rotationIndex&&items[0].days!==0)keepLead(items[0].id)
  const done=items.filter(x=>x.days===0)
  const {id,days,reason}=items[rotationIndex%items.length],r=map[id]
  return `<section id=rotation>${wearPhoto(id)}<div class=wearTop><h2>What to wear</h2><span>${reminderBell()}${items.length>1?`<button type=button class=bell aria-label="Another pick" onclick="rotationIndex++;updateRotation();$('#rotation [aria-label=&quot;Another pick&quot;]')?.focus({preventScroll:true})">${icon('again',19)}</button>`:''}</span></div>
  <div class=wearBody><button class=wearName onclick="openItem('${id}')">${brandRef(r[1])}${scentTitle(r[0],r[1])}<p>${esc(reason)}</p></button>
- ${contextPicker()}<button class="pill wide" onclick="logWear('${id}')">${days===0?'Worn today · Undo':'Wear today'}</button>
+ ${dayLine()}<button class="pill wide" onclick="logWear('${id}')">${days===0?'Worn today · Undo':'Wear today'}</button>
  ${done.length&&days!==0?`<button class=logged onclick="go('Profile')">Worn today · ${done.map(x=>inlineScent(map[x.id])).join(', ')} ${icon('right',18)}</button>`:''}${askLine()}</div></section>`
 }
 // The bottle of the day fills the top of the card. The name under it says the same thing

@@ -82,9 +82,7 @@ function followTabs(go){
 const quickIcons={
  bottle:'M9.5 2.8H14.5V6.2H9.5ZM11 6.2V9M13 6.2V9M7.5 9H16.5A2.2 2.2 0 0 1 18.7 11.2V18.8A2.2 2.2 0 0 1 16.5 21H7.5A2.2 2.2 0 0 1 5.3 18.8V11.2A2.2 2.2 0 0 1 7.5 9M9.3 13H14.7V17H9.3Z',
  scan:'M4 8V6A2 2 0 0 1 6 4H8M16 4H18A2 2 0 0 1 20 6V8M20 16V18A2 2 0 0 1 18 20H16M8 20H6A2 2 0 0 1 4 18V16M12 8.5A3.5 3.5 0 1 0 12 15.5A3.5 3.5 0 1 0 12 8.5',
- plan:'M5 5.5H19A1.5 1.5 0 0 1 20.5 7V19A1.5 1.5 0 0 1 19 20.5H5A1.5 1.5 0 0 1 3.5 19V7A1.5 1.5 0 0 1 5 5.5M3.5 10H20.5M8 3V6.5M16 3V6.5',
- map:'M12 21C8 17.200 5.500 13.800 5.500 10A6.500 6.500 0 0 1 18.500 10C18.500 13.800 16 17.200 12 21ZM12 7.500A2.500 2.500 0 1 0 12 12.500A2.500 2.500 0 1 0 12 7.500',
- sky:'M7 18.5A4.2 4.2 0 0 1 6.6 10.1A5.6 5.6 0 0 1 17.4 9.6A4.5 4.5 0 0 1 17 18.5Z'}
+ map:'M12 21C8 17.200 5.500 13.800 5.500 10A6.500 6.500 0 0 1 18.500 10C18.500 13.800 16 17.200 12 21ZM12 7.500A2.500 2.500 0 1 0 12 12.500A2.500 2.500 0 1 0 12 7.500'}
 const quickIcon=k=>`<svg width=25 height=25 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.7 stroke-linecap=round stroke-linejoin=round aria-hidden=true><path d="${quickIcons[k]}"/></svg>`
 function openQuick(openAdd){
  const ids=likelyWears().slice(0,4),nav=document.querySelector('nav')
@@ -92,11 +90,8 @@ function openQuick(openAdd){
  if(!ids.length)return go('Add')
  if(document.querySelector('dialog[open]'))return
  const worn=id=>state.wears.some(w=>w.id===id&&w.day===localDay())
- // These two change What to Wear, so Home comes up behind them.
- const atHome=open=>()=>{if(page!=='Home'||detail)go('Home');open()}
  const acts=[['Log a wear',quickIcon('bottle'),openAdd],['Add a scent',icon('Add',25),()=>go('Add')],
-  ...premiumVisible()?[['Scan bottles',quickIcon('scan'),openScan]]:[],['Scent map',quickIcon('map'),()=>openScentMap()],
-  ['Occasion',quickIcon('plan'),atHome(openOccasion)],['Weather',quickIcon('sky'),atHome(openWeather)]]
+  ...premiumVisible()?[['Scan bottles',quickIcon('scan'),openScan]]:[],['Scent map',quickIcon('map'),()=>openScentMap()]]
  const box=document.createElement('section')
  box.className='quickLayer'
  box.innerHTML=`<div class=quickDim></div><div class="quick glass" role=dialog aria-label="Quick actions" tabindex=-1>

@@ -328,7 +328,7 @@ assert(fs.existsSync('public/botanicals/oud.webp')&&fs.existsSync('public/botani
 {
  // Weather and occasion move What to Wear in the direction people expect.
  const kept=run('JSON.stringify(state)')
- const lead=(ctxValue)=>{ctx.__day=ctxValue;return run("(()=>{state.context={date:localDay(),...__day};const f=a=>dayFit(['x','y',2020,'','','','',a,'1']).points;return f(['citrus','aquatic','fresh'])-f(['amber','vanilla','warm spicy'])})()")}
+ const lead=(ctxValue)=>{ctx.__day=ctxValue;return run("(()=>{plannedDay=__day;const f=a=>dayFit(['x','y',2020,'','','','',a,'1']).points,n=f(['citrus','aquatic','fresh'])-f(['amber','vanilla','warm spicy']);plannedDay=null;return n})()")}
  assert(lead({weather:'Warm'})>20&&lead({weather:'Cool'})<-20)
  assert(lead({occasion:'Work'})>10&&lead({occasion:'Evening'})<-10)
  ctx.__saved=kept;run('state=JSON.parse(__saved)')
@@ -588,25 +588,22 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  say(1,-1,{weather:'Warm'});assert.match(run("learnedCard('472')"),/more on cool days|less on warm days/)
  run('state.wears=[]');say(4,1,{});assert.equal(run("learned('472')"),null);say(3,1,{});assert.match(run("learnedCard('472')"),/almost every time/)
  run('state.wears=[];state.inventory={}')
- // Weather fills in by itself, but a choice made by hand wins, even a blank one.
- run("state.context=null;weatherNow={day:localDay(),kind:'Cool',high:48}")
- assert.equal(run('todayContext().weather'),'Cool');assert.match(run('contextPicker()'),/data-set="true"[^>]*>.*\d+° Cool/);assert.equal(run('wearConditions().weather'),'Cool')
- run("state.context={date:localDay(),occasion:'Work'}");assert.equal(run('todayContext().weather+todayContext().occasion'),'CoolWork')
- for(const v of ['Rain','Weather']){run(`state.context={date:localDay(),weather:'${v}'}`);assert.equal(run('todayContext().weather'),v)}
- assert.equal(run('wearConditions().weather'),undefined)
- run("state.context=null;weatherNow={day:localDay(),kind:'Any',high:64}");assert.equal(run('todayContext().weather'),undefined);assert.match(run('contextPicker()'),/\d+° Mild/)
+ // Weather fills in by itself. Nothing can be set by hand, and an old choice no longer counts.
+ run("state.context={date:localDay(),weather:'Rain',occasion:'Work'};weatherNow={day:localDay(),kind:'Cool',high:48}")
+ assert.equal(run('todayContext().weather'),'Cool');assert.equal(run('todayContext().occasion'),undefined);assert.match(run('dayLine()'),/\d+° Cool/);assert.equal(run('wearConditions().weather'),'Cool')
+ run("state.context=null;weatherNow={day:localDay(),kind:'Any',high:64}");assert.equal(run('todayContext().weather'),undefined);assert.equal(run('wearConditions().weather'),undefined);assert.match(run('dayLine()'),/\d+° Mild/)
  // Yesterday's answer already knew today. Rain that has passed no longer picks the bottle, and
  // the button names what is falling now.
  run("weatherNow={day:'2020-01-01',kind:'Warm',high:90,next:{day:localDay(),kind:'Cool',high:40}}");assert.equal(run('todayContext().weather'),'Cool')
  const wet=from=>`{kind:'Rain',high:60,sky:Array(24).fill(0).fill(61,${from},${from}+2)}`
  assert.deepEqual(JSON.parse(run(`JSON.stringify([dayKind(${wet(5)},new Date(2026,5,1,12)),dayKind(${wet(12)},new Date(2026,5,1,12)),dayKind(${wet(18)},new Date(2026,5,1,12))])`)),['Any','Rain','Rain'])
- run("weatherNow={day:localDay(),kind:'Warm',high:80,sky:Array(24).fill(61)}");assert.match(run('contextPicker()'),/\d+° Rain</)
+ run("weatherNow={day:localDay(),kind:'Warm',high:80,sky:Array(24).fill(61)}");assert.match(run('dayLine()'),/\d+° Rain</)
  run("weatherNow={day:'2020-01-01',kind:'Warm',high:90}");assert.equal(run('todayContext().weather'),undefined,'yesterday is over');run('weatherNow=null')
- // The calendar sets the occasion, only for the next few hours, and a choice by hand wins.
+ // The calendar sets the occasion, only for the next few hours.
  {
   run("state.context=null;koloneSession.owner=true;koloneSession.calendar='link';globalThis.__min=minutesNow;minutesNow=()=>17*60")
   const plans=(...events)=>{ctx.__e3=events;run("calendarNow={on:'link',day:localDay(),events:__e3}")},dinner={kind:'Evening',what:'dinner',at:1140,end:1260},work={kind:'Work',what:'work',at:540,end:1000}
-  plans(work,dinner);assert.equal(run('todayContext().occasion'),'Evening');assert.match(run('contextPicker()'),/Dinner 7 PM/)
+  plans(work,dinner);assert.equal(run('todayContext().occasion'),'Evening');assert.match(run('dayLine()'),/Dinner 7 PM/)
   run('minutesNow=()=>8*60');assert.equal(run('todayContext().occasion'),'Work','work comes first in the morning');plans(dinner);assert.equal(run('todayContext().occasion'),undefined,'dinner is too far off at 8 AM')
   assert.equal(run("planFor('what should i wear tonight').what"),'dinner');assert.equal(run("planPhrase(planFor('what should i wear'))"),'dinner at 7 PM');assert.equal(run("planFor('what should i wear tomorrow')"),null)
   // Their own words beat the calendar, and naming the plan itself still counts.
@@ -616,10 +613,19 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
   // Each plan that's left gets its own bottle, and nothing asked for here stays behind.
   run("globalThis.__sh=state.Shelf;state.Shelf=['472','6458','3865'];minutesNow=()=>8*60");plans(work,dinner);const shown=run('calendarList()'),used=[...shown.matchAll(/data-see="(\d+)"/g)].map(m=>m[1]);assert.equal(new Set(used).size,2,shown.slice(0,300));assert.equal(run('plannedDay'),null);run('state.Shelf=[]');assert(!/data-see/.test(run('calendarList()')));run('state.Shelf=__sh')
   run('minutesNow=()=>22*60');assert.equal(run('planAhead()'),null,'it is over');run('minutesNow=()=>17*60')
-  for(const v of ['Work','Occasion']){run(`state.context={date:localDay(),occasion:'${v}'}`);assert.equal(run('todayContext().occasion'),v);assert(!/Dinner/.test(run('contextPicker()')))}
   run("state.context=null");plans({kind:'Formal',what:'prom',at:null,end:1440});assert.equal(run('todayContext().occasion'),'Formal')
   run("calendarNow.day='2020-01-01'");assert.equal(run('planAhead()'),null,'yesterday is over')
   assert.match(run('settingsPage()'),/Calendar<\/span>/);run('koloneSession.owner=undefined');assert(!/openCalendar/.test(run('settingsPage()')));run('delete koloneSession.calendar;calendarNow=null;minutesNow=__min;state.context=null')
+ }
+ // What to Wear moves on each day, even when nobody logs a wear.
+ {
+  run("globalThis.__k=JSON.stringify(state);globalThis.__ld=localDay;globalThis.__lead=local.get('wearLeads');state.wears=[{id:'472',day:'2026-11-01',name:'a',brand:'b'}];state.Shelf=['472','6458','3865','33519'];state.inventory={};state.avoid=[];state.avoidedNotes=[];for(const id of state.Shelf)state['rating'+id]=4;state.rating472=5;local.put('wearLeads','')")
+  const lead=day=>{ctx.__d=day;return run("localDay=()=>__d;rotationIndex=0;rotationCard();const __x=rotationOptions()[0].id;__x".replace('const __x=','globalThis.__x=').replace(';__x',';globalThis.__x'))}
+  const days=Array.from({length:12},(_,i)=>`2026-12-${String(10+i)}`),leads=days.map(lead)
+  leads.forEach((id,i)=>{if(i)assert.notEqual(id,leads[i-1],leads.join())});assert(new Set(leads).size>=3,leads.join())
+  assert.equal(lead(days.at(-1)),leads.at(-1),'the same all day')
+  assert.equal(run("rotationOptions(localDay(),false)[0].id"),run("rotationOptions('2026-12-21',false)[0].id"),'the reminder keeps the plain order')
+  run("localDay=__ld;local.put('wearLeads',__lead||'');state=JSON.parse(__k)")
  }
  // A gap needs four bottles, all of them known.
  {
@@ -1008,19 +1014,18 @@ for(const file of fs.readdirSync('public').filter(f=>f.endsWith('.js')&&!['surfa
 console.log('Every pop-up is a page or a tray')
 {
  // The water under the leading bottle. See public/sea.js.
- const at=(hour,{code,hand,plan,occasion,wind,plain}={})=>{ctx.__o={code,hand,plan,occasion,wind};return JSON.parse(run(`(()=>{const o=__o,old=[planAhead,weatherNow,state.context];planAhead=()=>o.plan||null;weatherNow=o.code===undefined?null:{day:localDay(),kind:'Any',high:60,sky:Array(24).fill(o.code),wind:Array(24).fill(o.wind||0),sun:[420,1020]};state.context={date:localDay(),...(o.hand?{weather:o.hand}:{}),...(o.occasion?{occasion:o.occasion}:{})};try{return JSON.stringify(seaScene(new Date(2026,11,28,${hour}),${!!plain}))}finally{[planAhead,weatherNow,state.context]=old}})()`))}
+ const at=(hour,{code,plan,wind,plain}={})=>{ctx.__o={code,plan,wind};return JSON.parse(run(`(()=>{const o=__o,old=[planAhead,weatherNow];planAhead=()=>o.plan||null;weatherNow=o.code===undefined?null:{day:localDay(),kind:'Any',high:60,sky:Array(24).fill(o.code),wind:Array(24).fill(o.wind||0),sun:[420,1020]};try{return JSON.stringify(seaScene(new Date(2026,11,28,${hour}),${!!plain}))}finally{[planAhead,weatherNow]=old}})()`))}
  const kind=(...x)=>at(...x).kind
  assert.deepEqual([kind(11),kind(17),kind(21),kind(3),kind(6)],['day','dusk','night','night','dawn'],'the hour alone')
  assert.deepEqual([0,1,2,3,45,48,53,61,67,71,77,80,82,85,95,99].map(code=>kind(12,{code})),['clear','clear','clouds','overcast','fog','fog','rain','rain','rain','snow','snow','rain','rain','snow','storm','storm'])
  // An open sky shows the hour. Snow at midnight is still snow, only darker.
  assert.equal(kind(23,{code:0}),'night');assert.deepEqual([at(23,{code:73}).kind,at(23,{code:73}).night],['snow',true]);assert.equal(at(12,{code:0}).night,false)
- assert.equal(at(12,{code:0,wind:30}).wind,true);assert.equal(kind(12,{code:73,hand:'Warm'}),'clear','a choice by hand wins')
+ assert.equal(at(12,{code:0,wind:30}).wind,true);
  // The picture is of the plan, at the plan's hour, under that hour's weather.
  const dinner={kind:'Evening',what:'dinner',at:19.5*60,end:21*60}
  assert.deepEqual([at(15,{code:0,plan:dinner}).kind,at(15,{code:0,plan:dinner}).extras],['night',['city','candles']]);assert.equal(kind(15,{code:61,plan:dinner}),'rain')
  assert.deepEqual(at(15,{code:0,plan:dinner,plain:true}),{kind:'clear',phase:'day',extras:[],wind:false,night:false},'Discover and Profile only get the sky')
  assert.deepEqual(at(12,{plan:{kind:'Formal',what:'',at:780,end:840}}).extras,[],'nothing festive behind a funeral')
- assert.deepEqual([at(12,{occasion:'Evening'}).kind,at(12,{occasion:'Work'}).extras],['night',['city']])
  // Every word the calendar can say has a scene, and every scene has its picture.
  const words=/\^\(([^)]+)\)\$/.exec(fs.readFileSync('vercel/calendar.mjs','utf8').match(/planWord=(.+)/)[1])[1].split('|')
  for(const w of words)assert(run(`planScenes[${JSON.stringify(w)}]?.length`)>0,w)

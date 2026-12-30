@@ -158,7 +158,7 @@ function reminderPlan(){
  const picks={}
  for(const kind of ['Any','Warm','Cool','Rain']){
   plannedDay=kind==='Any'?{}:{weather:kind}
-  try{picks[kind]=rotationOptions().filter(x=>!String(x.id).startsWith('-')).slice(0,4).map(x=>[x.id,map[x.id][0]])}finally{plannedDay=null}
+  try{picks[kind]=rotationOptions(localDay(),false).filter(x=>!String(x.id).startsWith('-')).slice(0,4).map(x=>[x.id,map[x.id][0]])}finally{plannedDay=null}
  }
  const w=state.wears.find(x=>x.day===localDay()&&x.feel===undefined)
  return {picks,worn:w?{day:w.day,id:w.id,name:w.name}:null}

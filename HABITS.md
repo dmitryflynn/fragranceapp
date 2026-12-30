@@ -57,12 +57,18 @@ There are no levels or percentages for taste. People are not meant to finish it.
 each side and a clear gap, or it says nothing. Weather and occasion are only known when
 someone picks them on Home that day. Weekends are always known.
 
+## What to Wear changes daily
+
+`wearLeads` keeps, on this device, which bottle led on each of the last 14 days.
+`rotationOptions` ranks a recent leader lower and never leads with the same bottle twice
+in a row, unless nothing else comes close to suiting the day.
+
 ## Local weather
 
 It lives in What to Wear, never in a card of its own. Off until someone taps Use my
-location. The phone rounds the place to about 11 km and
+weather. The phone rounds the place to about 11 km and
 keeps it on that device. `todayContext` is the one place that decides what today is
-like. A choice by hand wins. The free Open-Meteo service is for non-commercial use
+like. Nothing is set by hand. The free Open-Meteo service is for non-commercial use
 only, so KOLONE needs their paid plan before it charges anyone or earns from links.
 
 ## Shelf gaps
