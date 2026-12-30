@@ -626,8 +626,8 @@ html body .momentEnd button{min-width:44px;min-height:44px;padding:0;background:
  .moment.closing{opacity:0;transition:opacity .45s ease}
  /* The words wait for the light, however long the photo takes. */
  .moment:not(.lit) :is(h2,p){opacity:0}
- .moment.lit :where(h2,p,.momentEnd){animation:momentText 1.6s cubic-bezier(.3,0,.2,1) both}
- .moment.lit .momentText h2{animation-delay:2s}.moment.lit .momentText p{animation-delay:2.8s}.moment.lit .momentEnd.momentEnd{animation-delay:3.2s}
+ .moment.lit :where(h2,p,.momentEnd){animation:momentText .8s cubic-bezier(.3,0,.2,1) both}
+ .moment.lit .momentText h2{animation-delay:.5s}.moment.lit .momentText p{animation-delay:.75s}.moment.lit .momentEnd.momentEnd{animation-delay:.9s}
  @keyframes momentText{from{opacity:0}}
 }
 

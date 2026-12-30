@@ -18,7 +18,7 @@ function personalPage(){
  <p>${[['Shelf',bottles.length,bottles.length===1?'bottle':'bottles'],['Rated',rated.length,'rated'],...state.Wishlist.length?[['Wishlist',state.Wishlist.length,'wanted']]:[]].map(([k,n,text])=>`<button onclick="${k==='Rated'?'showRatings()':"go('"+k+"')"}"><b>${n}</b> ${text}</button>`).join('')}</p></section>
  <div class=profileTabs role=group aria-label="Profile sections">${['Taste','Activity'].map(k=>`<button aria-pressed="${profileSection===k}" onclick="viewSection(this.textContent)">${k}</button>`).join('')}</div>
  <div data-section=Taste ${profileSection==='Taste'?'':'hidden'}>${tasteLead()}
- ${top.length?`<section class=analysis><h2>On your shelf</h2>${top.map(([a,n])=>`<button class=bar onclick="followNote(this.firstElementChild.textContent,true)"><span>${esc(a)}</span><i><b style="width:${100*n/bottles.length}%;--shade:${accordShade(a)}"></b></i><strong>${n===bottles.length?'All':n} of ${bottles.length}</strong></button>`).join('')}</section>`:''}
+ ${bottles.length>1?`<section class=analysis><h2>On your shelf</h2>${top.map(([a,n])=>`<button class=bar onclick="followNote(this.firstElementChild.textContent,true)"><span>${esc(a)}</span><i><b style="width:${100*n/bottles.length}%;--shade:${accordShade(a)}"></b></i><strong>${n===bottles.length?'All':n} of ${bottles.length}</strong></button>`).join('')}</section>`:''}
  ${dna()}${followingHouses()}
  </div><div data-section=Activity ${profileSection==='Activity'?'':'hidden'}>${monthlyReport()}${letterCard()}${journal()}
  <section class=analysis id=rated><h2>My ratings</h2><div id=ratingRows>${rated.length?'Loading…':'<p>Rate a fragrance to see it here.</p><button class=link onclick="go(\'Discover\')">Explore fragrances '+icon('right',18)+'</button>'}</div></section>

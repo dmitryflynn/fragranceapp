@@ -804,6 +804,13 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  run("globalThis.__seen=[];wearMoment=(id,added)=>__seen.push([id,added]);globalThis.confirm=()=>true;render=()=>{};state.Shelf=[];state.Wishlist=[];state.Samples=[]")
  run("toggle('Samples','472');toggle('Shelf','472');toggle('Shelf','472')")
  assert.equal(run('JSON.stringify(__seen)'),'[["472",true]]')
+ // Several added in a row from the list: only the very first bottle stops for it.
+ run("globalThis.__seen=[];state.Shelf=[];map['401']??=Object.assign([...map['472']],{8:'401'});toggle('Shelf','472',true);toggle('Shelf','401',true)")
+ assert.equal(run('JSON.stringify(__seen)'),'[["472",true]]');assert.equal(run('state.Shelf.length'),2)
+ // An unrated bottle offers a rating by its name. A scent nobody has tried does not.
+ run("globalThis.__rated=state.rating472;state.rating472=0")
+ assert(run("scentMeta(map['472'])").includes('Rate it'));run("state.Shelf=[]");assert(!run("scentMeta(map['472'])").includes('Rate it'))
+ run("if(__rated)state.rating472=__rated;else delete state.rating472")
  console.log('Adding to the shelf plays the moment once')
 }
 // Logging: likeliest first, yesterday lands in the right place, and only today plays the moment.

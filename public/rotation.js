@@ -110,16 +110,20 @@ function inventoryControls(){
  if(!owned)return `<div id=inventory>${sample?`<p class=muted>${count} ${count===1?'wear':'wears'} logged</p>`:''}</div>`
  const level=bottleLevel(detail),shown=level==null?'':Math.round(level),each=bottleStats(detail).perWear
  const facts=[level!=null?shown+'% '+(b.size?'of '+b.size+' ml':'left'):b.size?b.size+' ml':'',count?count+(count===1?' wear':' wears'):'',each!=null?dollars(each)+' a wear':b.cost!=null?dollars(b.cost):''].filter(Boolean)
- const filled=b.size||b.left!=null||b.cost!=null
+ const filled=b.size||b.left!=null||b.cost!=null,fill=shown===''?100:shown
  return `<section id=inventory><button class=houseLink onclick="present($('#bottleForm'),'page')">My bottle · ${filled?'Edit':'Add details'} ${icon('right',16)}</button>${levelView(detail)}${facts.length?`<p class=muted>${esc(facts.join(' · '))}</p>`:''}
  <dialog id=bottleForm><form onsubmit="saveBottle(event)"><div class=row><h2>My bottle</h2><button type=button class=circle aria-label="Cancel" onclick="$('#bottleForm').close()">${icon('close',18)}</button></div>
  <div class=dialogScent>${scentRef(map[detail])}</div>
- <label>Size (ml)<input name=sizeMl type=number min=.01 max=100000 step=.01 inputmode=decimal placeholder="100" value="${b.size??''}"></label>
- <label>Remaining (%)<input name=left type=number min=0 max=100 step=1 inputmode=numeric placeholder="100" value="${filled?shown:100}"></label>
- <label>Sprays each wear<input name=sprays type=number min=1 max=30 step=1 inputmode=numeric required value="${b.sprays||usualSprays()}"></label>
+ <fieldset class=bottleSize><legend>Size</legend><div class=sizePicks>${[30,50,75,100].map(n=>`<button type=button class=chip aria-pressed="${b.size===n}" onclick="pickSize(this)">${n}</button>`).join('')}<label class=otherSize><input name=sizeMl type=number min=.01 max=100000 step=.01 inputmode=decimal aria-label="Size in ml" placeholder="Other" value="${b.size??''}" oninput="markSize(this.form)"><span aria-hidden=true>ml</span></label></div></fieldset>
+ <label class=howFull><span>How full is it?<output>${fill}%</output></span><input name=left type=range min=0 max=100 step=1 value="${fill}" style="--fill:${fill}%" oninput="this.style.setProperty('--fill',this.value+'%');this.form.querySelector('.howFull output').textContent=this.value+'%'"></label>
+ <div class=sprayRow><span id=sprayName>Sprays each wear</span><span class=stepper role=group aria-labelledby=sprayName><button type=button aria-label="Fewer sprays" onclick="stepSprays(this,-1)">−</button><input name=sprays type=number min=1 max=30 step=1 inputmode=numeric required aria-labelledby=sprayName value="${b.sprays||usualSprays()}"><button type=button aria-label="More sprays" onclick="stepSprays(this,1)">+</button></span></div>
  <label>Amount paid (USD)<input name=cost type=number min=0 max=10000000 step=.01 inputmode=decimal placeholder="Optional" value="${b.cost??''}"></label>
  <button class="pill wide">Save bottle</button><button class=removeBottle type=button onclick="toggle('Shelf',detail)">Remove from shelf</button></form></dialog></section>`
 }
+// Common sizes are one tap. Anything else is typed beside them.
+function markSize(form){for(const b of form.querySelectorAll('.sizePicks button'))b.setAttribute('aria-pressed',String(Number(form.sizeMl.value)===Number(b.textContent)))}
+function pickSize(b){b.form.sizeMl.value=b.getAttribute('aria-pressed')==='true'?'':b.textContent;markSize(b.form)}
+function stepSprays(b,by){const box=b.form.sprays;box.value=Math.max(1,Math.min(30,(Number(box.value)||0)+by))}
 // The form lives in My log, so open that first.
 function editBottle(){
  const tab=[...document.querySelectorAll('.fragranceTabs button')].find(b=>b.textContent==='My log')

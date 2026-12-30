@@ -225,7 +225,7 @@ async function layerPair(id,signal){
  if(!best||best.points<.5)return null
  const other=map[best.id],[first,then]=weight(other)>mine?[best.id,id]:[id,best.id]
  const lead=[...new Set([map[first][7][0],map[then][7].find(a=>a!==map[first][7][0])])].filter(Boolean)
- const own=lead.length>1?`Together they lean ${lead[0]} with a ${lead[1]} edge.`:`Together they stay ${lead[0]||'close to skin'}.`
+ const own=lead.length>1?`Together they lean ${lead[0]} with ${/^[aeiou]/.test(lead[1])?'an':'a'} ${lead[1]} edge.`:`Together they stay ${lead[0]||'close to skin'}.`
  const {answer}=await askServer('layer',{first:describe(first),then:describe(then)},signal)
  return {first,then,why:answer?.why||own}
 }

@@ -536,6 +536,7 @@ html[data-theme=Dark] body :is(main,nav) .tileImage.onFloor .cardMark img{filter
 html[data-theme=Dark] body :is(main,nav) .tileImage.onFloor .cardMark .markFallback{color:#fff!important}
 html[data-theme=Dark] body main .onFloor~.wishAction,html[data-theme=Dark] body main .card.onFloor>.wishAction{color:#fff!important}
 html[data-theme] body main .tileCopy{padding:12px 4px 0}
+html[data-theme] body main .tileImage>.art{margin-bottom:0}
 html[data-theme] body main .grid.bottles{gap:26px 14px}
 
 /* The first pick on Discover, and the bottle above someone's taste. */
@@ -571,8 +572,8 @@ html[data-theme=Dark] body :is(header,main) .circle,html[data-theme=Light] body:
    floats over the page: the tab bar, Ask KOLONE, the plus and its menu. */
 html{--spring:cubic-bezier(.3,1.28,.4,1);--press:.12s;scroll-padding-top:calc(env(safe-area-inset-top) + 84px)}
 @supports(transition-timing-function:linear(0,1)){html{--spring:linear(0,0.039,0.134,0.258,0.393,0.524,0.644,0.748,0.833,0.901,0.952,0.989,1.013,1.028,1.036,1.038,1.037,1.034,1.029,1.024,1.019,1.014,1.01,1.007,1)}}
-html[data-theme=Light]{--glass-fill:#f9fbfdcc;--edge:linear-gradient(#fff,#ffffff40 38%,#ffffff40 66%,#fffffff2);--rim:0 0 0 .5px #1430481f,0 10px 30px -8px #14304838;--well:#14304814;--bar:var(--page)}
-html[data-theme=Dark]{--lift:inset 0 1px 0 #ffffff17,inset 0 0 0 .5px #ffffff0f;--glass-fill:#1a222bc7;--edge:linear-gradient(#ffffff59,#ffffff14 38%,#ffffff0f 66%,#ffffff38);--rim:0 0 0 .5px #00000080,0 12px 34px -8px #000000b3;--well:#ffffff1f;--bar:var(--page)}
+html[data-theme=Light]{--glass-fill:#f9fbfde8;--edge:linear-gradient(#fff,#ffffff40 38%,#ffffff40 66%,#fffffff2);--rim:0 0 0 .5px #1430481f,0 10px 30px -8px #14304838;--well:#14304814;--bar:var(--page)}
+html[data-theme=Dark]{--lift:inset 0 1px 0 #ffffff17,inset 0 0 0 .5px #ffffff0f;--glass-fill:#1a222be3;--edge:linear-gradient(#ffffff59,#ffffff14 38%,#ffffff0f 66%,#ffffff38);--rim:0 0 0 .5px #00000080,0 12px 34px -8px #000000b3;--well:#ffffff1f;--bar:var(--page)}
 .glass{position:relative;background:var(--glass-fill);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);box-shadow:var(--rim)}
 .glass:before{content:'';position:absolute;inset:0;padding:1px;border-radius:inherit;background:var(--edge);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
 
@@ -665,3 +666,37 @@ html[data-theme=Dark] body :is(main,dialog) .profileTabs button[aria-pressed=tru
 @keyframes quickIn{from{opacity:0;transform:scale(.3)}}
 @keyframes quickItem{from{opacity:0;transform:translateY(16px) scale(.9)}}
 @media(prefers-reduced-transparency:reduce){html[data-theme=Light]{--glass-fill:#f9fbfd}html[data-theme=Dark]{--glass-fill:#1a222b}.quick{--glass-fill:var(--card)!important}}
+
+/* My bottle: tap, slide or step instead of typing */
+#bottleForm fieldset{min-width:0;margin:18px 0 0;padding:0;border:0}#bottleForm legend{padding:0;font-size:14px}
+.sizePicks{display:grid;grid-template-columns:repeat(4,1fr) 1.7fr;gap:8px;margin-top:8px}
+html[data-theme] body #bottleForm .sizePicks .chip{min-width:0;min-height:48px;margin:0;padding:0;justify-content:center;border-radius:16px;font-size:16px}
+html[data-theme] body #bottleForm .sizePicks .chip[aria-pressed=true]{background:var(--selected)!important;color:var(--selected-ink)!important}
+#bottleForm .otherSize{position:relative;margin:0}
+html[data-theme] body #bottleForm .otherSize input{width:100%;height:48px;min-height:0;margin:0;padding:0 34px 0 14px;border-radius:16px}
+.otherSize span{position:absolute;right:13px;top:0;font-size:14px;line-height:48px;color:var(--quiet);pointer-events:none}
+#bottleForm :is(.otherSize,.stepper) input{-moz-appearance:textfield;appearance:textfield}
+#bottleForm input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+#bottleForm .howFull{margin:24px 0 0}
+.howFull>span{display:flex;justify-content:space-between;align-items:baseline}
+.howFull output{font-size:17px;font-weight:570;color:var(--text);font-variant-numeric:tabular-nums}
+html[data-theme] body #bottleForm :is(input[type=range],.stepper input){border:0!important}
+/* A tapped size shows on its button, so the box beside it stays quiet. */
+#bottleForm .sizePicks:has([aria-pressed=true]) .otherSize input:not(:focus){color:transparent!important}
+html[data-theme] body #bottleForm input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;min-height:0;margin:2px 0 0;padding:0;border:0;border-radius:0;background:none!important;box-shadow:none;touch-action:pan-y}
+#bottleForm input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--selected) var(--fill),var(--well) var(--fill))}
+#bottleForm input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--selected) var(--fill),var(--well) var(--fill))}
+#bottleForm input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-10px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 .5px #1430482e,0 3px 9px #1430483d}
+#bottleForm input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 .5px #1430482e,0 3px 9px #1430483d}
+.sprayRow{display:flex;align-items:center;justify-content:space-between;margin:14px 0 18px;font-size:14px}
+.stepper{display:flex;align-items:center;gap:4px}
+html[data-theme] body #bottleForm .stepper button{display:grid;place-items:center;width:44px;min-width:0;height:44px;margin:0;padding:0;border:0;border-radius:50%;background:var(--well);color:var(--text);font:400 22px/1 DM,system-ui,sans-serif}
+html[data-theme] body #bottleForm .stepper input{width:44px;height:44px;min-height:0;margin:0;padding:0;border:0;background:none!important;box-shadow:none;text-align:center;font-size:18px;font-weight:570}
+
+/* Adding: the two other ways share one row, so results start higher */
+.addWays{display:flex;justify-content:center;align-items:center;gap:26px;margin:4px 0}
+html[data-theme] body .addWays>button{width:auto;margin:0}
+.wearName p,.ownedItem p,.tileCopy p{text-transform:none}
+:is(.wearName p,.tileCopy p):first-letter{text-transform:uppercase}
+/* The button in the row already shows the tick. */
+html[data-theme] body .addRow .ownedTick{display:none}
