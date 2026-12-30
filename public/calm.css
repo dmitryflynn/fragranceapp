@@ -701,7 +701,8 @@ html[data-theme] body .addWays>button{width:auto;margin:0}
 html[data-theme] body .addRow .ownedTick{display:none}
 /* Stars beside the basics, until the first tap */
 .scentMeta:has(.rateNow){display:flex;flex-wrap:wrap;align-items:center;gap:0 6px}
-html[data-theme] body main .scentMeta .rateNow button{width:36px;min-width:36px;min-height:44px;padding:0;margin-block:-8px;text-align:center;font-size:23px;color:var(--icon)!important}
+html[data-theme] body main .scentMeta .rateNow button{width:36px;min-width:36px;min-height:44px;padding:0;margin-block:-8px;text-align:center;font-size:23px;color:#8ba3b7!important}
+html[data-theme=Dark] body main .scentMeta .rateNow button{color:#61788b!important}
 /* Three ways on from today's scent */
 html[data-theme] body main .wearLinks{grid-template-columns:1.25fr 1fr .8fr}
 html[data-theme] body main .wearLinks .chip{min-width:0;padding-inline:4px;white-space:nowrap}
