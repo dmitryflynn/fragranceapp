@@ -237,6 +237,8 @@ async function quickAdd(id,button){
  toggle(addTo,id,true)
  const has=state[addTo].includes(id)
  button.setAttribute('aria-pressed',String(has));button.setAttribute('aria-label',(has?'Added ':'Add ')+map[id][0]+' by '+map[id][1]);button.innerHTML=addMark(has)
+ // The next name replaces this one, with nothing to clear first.
+ if(has&&q){const box=$('.finder input');box?.addEventListener('focus',()=>setTimeout(()=>box.select()),{once:true})}
 }
 function paginate(n){limit+=n;scrollTo(0,0);results()}
 // Gender and season live behind one button beside the search, so bottles come first.
@@ -248,16 +250,15 @@ function openFilters(){
  if(document.querySelector('dialog[open]'))return
  const audiences={women:'Women’s',men:'Men’s',unisex:'Unisex'},pick={gender,season}
  const tiles=(key,list,text=v=>v,draw=()=>'')=>`<div class=dayChoices role=group data-key="${key}">${list.map(v=>`<button type=button data-pick="${v}" aria-pressed="${pick[key]===v}">${draw(v)}<span>${text(v)}</span></button>`).join('')}</div>`
- const d=sheet('Filter',`${tiles('gender',Object.keys(audiences),v=>audiences[v])}${tiles('season',seasons,v=>v,v=>seasonIcon(v))}<button type=button class="pill wide" data-done>Show fragrances</button>`)
+ const d=sheet('Filter',`${tiles('gender',Object.keys(audiences),v=>audiences[v])}${tiles('season',seasons,v=>v,v=>seasonIcon(v))}`)
  d.classList.add('filterSheet')
- // Tapping a chosen tile clears it.
+ // One tap filters and closes. Tapping a chosen tile clears it.
  for(const group of d.querySelectorAll('.dayChoices'))group.onclick=e=>{
   const button=e.target.closest('button'),key=group.dataset.key
   if(!button)return
   pick[key]=pick[key]===button.dataset.pick?'':button.dataset.pick
-  for(const b of group.children)b.setAttribute('aria-pressed',String(b.dataset.pick===pick[key]))
+  d.close();({gender,season}=pick);limit=30;render()
  }
- d.querySelector('[data-done]').onclick=()=>{d.close();({gender,season}=pick);limit=30;render()}
 }
 function followNote(v,accord=false,exact=""){pending++;browseAll=false;offset=0;compareId="";exactNote=exact;page='Discover';trail=[];detail=gender=season='';limit=30;family=accord?v:'';q=family?'':v;render();scrollTo(0,0)}
 function rate(n){
@@ -279,10 +280,11 @@ function switchDetail(tab){
  for(const panel of document.querySelectorAll('[data-scent-panel]'))panel.hidden=panel.dataset.scentPanel!==detailSection
  if(detailSection==='Explore'&&!$('#matches').childElementCount)related()
 }
-// Someone's own rating sits with the basics. Tapping it opens the stars in My log.
+// Someone's own rating sits with the basics. Tapping it opens the stars in My log. A bottle
+// they have but never rated shows the stars right here, so rating it is one tap.
 function scentMeta(r){
  const stars=state['rating'+r[8]],basics=[r[9],r[2]].filter(Boolean).map(esc).join(' · ')
- return `<p class="scentMeta muted">${basics}${stars?`${basics?' · ':''}<button type=button onclick="openRating()" aria-label="Your rating, ${stars} out of 5. Change">★ ${stars}</button>`:''}</p>`
+ return `<p class="scentMeta muted">${basics}${stars?`${basics?' · ':''}<button type=button onclick="openRating()" aria-label="Your rating, ${stars} out of 5. Change">★ ${stars}</button>`:state.Shelf.includes(r[8])||state.Samples.includes(r[8])?`<span class=rateNow role=group aria-label="Rate it">${[1,2,3,4,5].map(n=>`<button type=button aria-label="${n} ${n===1?'star':'stars'}" onclick="rate(${n})">★</button>`).join('')}</span>`:''}</p>`
 }
 function details(){
  let r=map[detail],owned=state.Shelf.includes(detail),when=seasonOf(r)
@@ -322,7 +324,9 @@ function toggle(k,id,stay=false){
  }
  invalidatePicks()
  const label={Shelf:'shelf',Wishlist:'wishlist',Samples:'samples'}[k]
- const moment=k==='Shelf'&&!has // It says so better than a small message.
+ // It says so better than a small message. From the list, where people often add several in a
+ // row, only the very first bottle gets it. The tick is enough for the rest.
+ const moment=k==='Shelf'&&!has&&!(stay&&state.Shelf.length>1)
  save(moment?'':(has?'Removed from ':'Added to ')+label)
  if(k==='Wishlist'&&page!=='Wishlist'){
   document.querySelectorAll('[data-wish="'+id+'"]').forEach(el=>{
@@ -395,7 +399,7 @@ function selectFamily(button){
   chip.setAttribute('aria-pressed',String(chip===button))
  }
 }
-function browse(){return `<div class=panel><div class=discoverTitle><h1>${compareId?'Choose a scent':page==='Add'?'Add to '+addTo.toLowerCase():'Discover'}</h1></div>${compareBanner()}<div class=finder>${icon("search",20)}<input type=search placeholder="Fragrance, brand or note" aria-label="Search" value="${esc(q)}" oninput="exactNote='';q=this.value;limit=30;results()">${page==='Add'?'':filterButton()}</div>${page==='Add'?`${addTo==='Shelf'?scanRow():''}<button class="link addOwn" onclick="customSearch={page,filter:currentFilter()};addCustom(q)">Can’t find it? Add it yourself</button>`:`<div class="chips filterRail">${['',...(family&&!families.includes(family)?[family]:[]),...families].map(f=>`<button class="chip ${family===f?'active':''}" aria-pressed="${family===f}" data-family="${esc(f)}" onclick="family=this.dataset.family;browseAll=!family;limit=30;selectFamily(this);results()">${esc(f||'All')}</button>`).join('')}</div>`}<div id=presets></div><div id=results></div></div>`}
+function browse(){return `<div class=panel><div class=discoverTitle><h1>${compareId?'Choose a scent':page==='Add'?'Add to '+addTo.toLowerCase():'Discover'}</h1></div>${compareBanner()}<div class=finder>${icon("search",20)}<input type=search placeholder="Fragrance, brand or note" aria-label="Search" value="${esc(q)}" oninput="exactNote='';q=this.value;limit=30;results()">${page==='Add'?'':filterButton()}</div>${page==='Add'?`<div class=addWays>${addTo==='Shelf'?scanRow():''}<button class="link addOwn" onclick="customSearch={page,filter:currentFilter()};addCustom(q)">${addTo==='Shelf'&&premiumVisible()?'Add it yourself':'Can’t find it? Add it yourself'}</button></div>`:`<div class="chips filterRail">${['',...(family&&!families.includes(family)?[family]:[]),...families].map(f=>`<button class="chip ${family===f?'active':''}" aria-pressed="${family===f}" data-family="${esc(f)}" onclick="family=this.dataset.family;browseAll=!family;limit=30;selectFamily(this);results()">${esc(f||'All')}</button>`).join('')}</div>`}<div id=presets></div><div id=results></div></div>`}
 function profile(){return `<div class="panel personalpage">${personalPage()}</div>`}
 // Only the name and brand are needed. The rest helps scores and can wait, so it is
 // folded away. `create` reads fields by name, so their order here is free to change.

@@ -283,13 +283,14 @@ async function wearMoment(id,added=false){
  d.className='moment';d.setAttribute('aria-label',(added?'Added ':'Wearing ')+r[0]+' by '+r[1]);d.tabIndex=-1;d.autofocus=true
  d.innerHTML=`<canvas aria-hidden=true></canvas><div class="momentText${r[0].length>18?' long':''}"><h2>${esc(r[0])}</h2><p>${esc(r[1])}</p><p class=when>${esc(date)}</p></div>
  <div class=momentEnd><button data-share>Share</button><button data-done>Close</button></div>`
- let frame=0,image=null,card
+ let frame=0,image=null,card,rest
  // Fade out, then leave. The whole screen closes it, so it never holds anyone up.
- const leave=()=>{if(d.classList.contains('closing'))return;d.classList.add('closing');sound?.stop();setTimeout(()=>d.close(),still?0:450)}
+ const leave=()=>{clearTimeout(rest);if(d.classList.contains('closing'))return;d.classList.add('closing');sound?.stop();setTimeout(()=>d.close(),still?0:450)}
  const share=d.querySelector('[data-share]')
  share.onclick=async e=>{
   e.stopPropagation()
   if(share.disabled)return
+  clearTimeout(rest) // Someone who shares decides when it closes.
   share.disabled=true
   try{
    // Kept, so a second tap shares at once if the phone wanted a fresh one.
@@ -306,7 +307,7 @@ async function wearMoment(id,added=false){
  }
  d.onclick=leave
  d.oncancel=e=>{e.preventDefault();leave()}
- d.onclose=()=>{cancelAnimationFrame(frame);sound?.stop();image?.close();image=null;d.remove()}
+ d.onclose=()=>{clearTimeout(rest);cancelAnimationFrame(frame);sound?.stop();image?.close();image=null;d.remove()}
  document.body.append(d);d.showModal();d.focus({preventScroll:true})
  try{
   const cut=await filmPhoto(id)
@@ -316,9 +317,11 @@ async function wearMoment(id,added=false){
    // A long name on a small phone reaches higher, so the bottle stands above it.
    ground=Math.max(.3,Math.min(.605,text-.035)),draw=film(canvas,image,{ground,most:Math.min(.45,ground-.115)}),start=performance.now()
   canvas.film=draw;d.classList.add('lit');sound?.play()
-  const step=now=>{const t=(now-start)/1000;draw(t);if(t<9&&d.isConnected&&!canvas.held)frame=requestAnimationFrame(step)}
+  const step=now=>{const t=(now-start)/1000*1.8;draw(t);if(t<9&&d.isConnected&&!canvas.held)frame=requestAnimationFrame(step)}
   still?draw(30):step(start)
  }catch{d.classList.add('lit');issue('Wear moment')} // The words still show on black.
+ // It is a nod, not a stop. It leaves by itself, so nobody has to close it.
+ if(d.isConnected)rest=setTimeout(()=>{if(!card&&!share.disabled&&!d.querySelector('canvas').held)leave()},4200)
 }
 // The cut-out bottle, or null for scents with no usable photo. Never waits long.
 async function filmPhoto(id){
@@ -344,5 +347,5 @@ function wearingCard(){
  // The evening question sits in this card, so one bottle never fills two.
  return `<section id=rotation class=wearing>${wearPhoto(w.id)}<div class=wearTop><h2>On you now</h2></div>
  <div class=wearBody><button class=wearName onclick="openItem('${w.id}')">${brandRef(r[1])}${scentTitle(r[0],r[1])}<p>${esc(w.line)}</p></button>${wearAsks()?`<div class=wearAsk role=group aria-label="How was ${esc(r[0])}?"><p>How was it?</p>${feelingButtons(openCheckin())}</div>`:''}
- <div class="duo wearLinks"><button class=chip onclick="openLogger()">Wear another</button><button class=chip onclick="logWear('${w.id}','${localDay()}')">Undo</button></div>${askLine()}</div></section>`
+ <div class="duo wearLinks"><button class=chip onclick="openLogger()">Wear another</button><button class=chip onclick="openScentMap(['${w.id}'])">Scent map</button><button class=chip onclick="logWear('${w.id}','${localDay()}')">Undo</button></div>${askLine()}</div></section>`
 }

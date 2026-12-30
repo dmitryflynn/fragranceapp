@@ -159,6 +159,8 @@ function knownPicker(host,votes,lean=state.lean){
  const search=host.querySelector('input'),grid=host.querySelector('.knownGrid'),count=host.querySelector('.knownCount')
  let timer,asked=0
  const total=()=>[...votes.values()].filter(Boolean).length
+ // Scents rated before today go last, so the first bottles are ones still to answer.
+ const before=new Set([...votes].filter(x=>x[1]).map(x=>x[0]))
  const tally=()=>{const left=steadyRatings-total();count.textContent=left>0?`Rate ${left} more if you can. Skip any you have not smelled.`:`${total()} rated. Add more or continue.`}
  const tile=([id,name,house])=>{
   const row=map[id]||[name,house]
@@ -191,6 +193,7 @@ function knownPicker(host,votes,lean=state.lean){
   const mine=new Set(added)
   return [...added.map(id=>[id]),...[...votes].filter(([id,v])=>v&&!known.has(id)&&!mine.has(id)&&map[id]).map(([id])=>[id]),
    ...[...familiarScents].sort((a,b)=>leanPenalty(lean,a[3])-leanPenalty(lean,b[3]))]
+   .sort((a,b)=>before.has(a[0])-before.has(b[0]))
  }
  grid.onclick=e=>{
   const b=e.target.closest('[data-stars]');if(!b)return

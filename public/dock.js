@@ -144,14 +144,16 @@ function watchPage(){
  let last=0,run=0
  addEventListener('scroll',()=>{
   // A page over the app, or the phone moving things for its keyboard, isn't a scroll.
-  if(document.querySelector('dialog[open]'))return
+  if(document.querySelector('dialog[open]')){if(scrollY>10)header.classList.add('scrolled');return}
   const y=Math.max(0,scrollY),step=y-last;last=y
   header.classList.toggle('scrolled',y>10)
   run=Math.sign(step)===Math.sign(run)?run+step:step
   if(y<60)tuck(false)
   else if(run>28&&!document.querySelector('.quickLayer:not(.leaving)'))tuck(true)
-  else if(run<-90)tuck(false)
+  else if(run<-40)tuck(false)
  },{passive:true})
+ // The page can move while something is open over it, so look again once that closes.
+ document.addEventListener('close',()=>{last=Math.max(0,scrollY);header.classList.toggle('scrolled',last>10)},true)
  const seen=new IntersectionObserver(all=>{
   const e=all.at(-1)
   header.classList.toggle('titled',!e.isIntersecting&&e.boundingClientRect.bottom<innerHeight/2)
