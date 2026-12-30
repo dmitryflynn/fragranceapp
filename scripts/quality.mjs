@@ -809,7 +809,7 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  assert.equal(run('JSON.stringify(__seen)'),'[["472",true]]');assert.equal(run('state.Shelf.length'),2)
  // An unrated bottle offers a rating by its name. A scent nobody has tried does not.
  run("globalThis.__rated=state.rating472;state.rating472=0")
- assert(run("scentMeta(map['472'])").includes('Rate it'));run("state.Shelf=[]");assert(!run("scentMeta(map['472'])").includes('Rate it'))
+ assert(run("scentMeta(map['472'])").includes('rate(5)'));run("state.Shelf=[]");assert(!run("scentMeta(map['472'])").includes('rate(5)'))
  run("if(__rated)state.rating472=__rated;else delete state.rating472")
  console.log('Adding to the shelf plays the moment once')
 }

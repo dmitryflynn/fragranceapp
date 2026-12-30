@@ -222,7 +222,6 @@ html[data-theme] body main .finder .filterOpen svg{position:static}
 html[data-theme] body main .filterOpen[data-on=true]{background:var(--text)!important;color:var(--page)!important}
 .filterSheet .dayChoices[data-key=gender]{grid-template-columns:repeat(3,minmax(0,1fr))}
 html[data-theme] body dialog.filterSheet .dayChoices[data-key=season] button{min-height:84px}
-.filterSheet .pill.wide{margin-top:16px}
 .sectionHead{display:flex;align-items:center;justify-content:space-between}
 html[data-theme] body main .sectionHead h2{margin:0}
 html[data-theme] body main .sectionHead .link{color:var(--quiet)!important}
@@ -700,3 +699,10 @@ html[data-theme] body .addWays>button{width:auto;margin:0}
 :is(.wearName p,.tileCopy p):first-letter{text-transform:uppercase}
 /* The button in the row already shows the tick. */
 html[data-theme] body .addRow .ownedTick{display:none}
+/* Stars beside the basics, until the first tap */
+.scentMeta:has(.rateNow){display:flex;flex-wrap:wrap;align-items:center;gap:0 6px}
+html[data-theme] body main .scentMeta .rateNow button{width:36px;min-width:36px;min-height:44px;padding:0;margin-block:-8px;text-align:center;font-size:23px;color:var(--icon)!important}
+/* Three ways on from today's scent */
+html[data-theme] body main .wearLinks{grid-template-columns:1.25fr 1fr .8fr}
+html[data-theme] body main .wearLinks .chip{min-width:0;padding-inline:4px;white-space:nowrap}
+@media(max-width:350px){html[data-theme] body main .wearLinks .chip{font-size:13px;letter-spacing:-.03em}}

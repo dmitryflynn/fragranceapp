@@ -250,16 +250,15 @@ function openFilters(){
  if(document.querySelector('dialog[open]'))return
  const audiences={women:'Women’s',men:'Men’s',unisex:'Unisex'},pick={gender,season}
  const tiles=(key,list,text=v=>v,draw=()=>'')=>`<div class=dayChoices role=group data-key="${key}">${list.map(v=>`<button type=button data-pick="${v}" aria-pressed="${pick[key]===v}">${draw(v)}<span>${text(v)}</span></button>`).join('')}</div>`
- const d=sheet('Filter',`${tiles('gender',Object.keys(audiences),v=>audiences[v])}${tiles('season',seasons,v=>v,v=>seasonIcon(v))}<button type=button class="pill wide" data-done>Show fragrances</button>`)
+ const d=sheet('Filter',`${tiles('gender',Object.keys(audiences),v=>audiences[v])}${tiles('season',seasons,v=>v,v=>seasonIcon(v))}`)
  d.classList.add('filterSheet')
- // Tapping a chosen tile clears it.
+ // One tap filters and closes. Tapping a chosen tile clears it.
  for(const group of d.querySelectorAll('.dayChoices'))group.onclick=e=>{
   const button=e.target.closest('button'),key=group.dataset.key
   if(!button)return
   pick[key]=pick[key]===button.dataset.pick?'':button.dataset.pick
-  for(const b of group.children)b.setAttribute('aria-pressed',String(b.dataset.pick===pick[key]))
+  d.close();({gender,season}=pick);limit=30;render()
  }
- d.querySelector('[data-done]').onclick=()=>{d.close();({gender,season}=pick);limit=30;render()}
 }
 function followNote(v,accord=false,exact=""){pending++;browseAll=false;offset=0;compareId="";exactNote=exact;page='Discover';trail=[];detail=gender=season='';limit=30;family=accord?v:'';q=family?'':v;render();scrollTo(0,0)}
 function rate(n){
@@ -281,10 +280,11 @@ function switchDetail(tab){
  for(const panel of document.querySelectorAll('[data-scent-panel]'))panel.hidden=panel.dataset.scentPanel!==detailSection
  if(detailSection==='Explore'&&!$('#matches').childElementCount)related()
 }
-// Someone's own rating sits with the basics. Tapping it opens the stars in My log.
+// Someone's own rating sits with the basics. Tapping it opens the stars in My log. A bottle
+// they have but never rated shows the stars right here, so rating it is one tap.
 function scentMeta(r){
  const stars=state['rating'+r[8]],basics=[r[9],r[2]].filter(Boolean).map(esc).join(' · ')
- return `<p class="scentMeta muted">${basics}${stars?`${basics?' · ':''}<button type=button onclick="openRating()" aria-label="Your rating, ${stars} out of 5. Change">★ ${stars}</button>`:state.Shelf.includes(r[8])||state.Samples.includes(r[8])?`${basics?' · ':''}<button type=button onclick="openRating()">☆ Rate it</button>`:''}</p>`
+ return `<p class="scentMeta muted">${basics}${stars?`${basics?' · ':''}<button type=button onclick="openRating()" aria-label="Your rating, ${stars} out of 5. Change">★ ${stars}</button>`:state.Shelf.includes(r[8])||state.Samples.includes(r[8])?`<span class=rateNow role=group aria-label="Rate it">${[1,2,3,4,5].map(n=>`<button type=button aria-label="${n} ${n===1?'star':'stars'}" onclick="rate(${n})">★</button>`).join('')}</span>`:''}</p>`
 }
 function details(){
  let r=map[detail],owned=state.Shelf.includes(detail),when=seasonOf(r)
