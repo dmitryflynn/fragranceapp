@@ -1,6 +1,21 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-title" content="KOLONE"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>KOLONE</title><link rel=icon href=icon.svg><link rel=apple-touch-icon href=icon.png><link rel=manifest href=app.webmanifest>
 <meta name=theme-color content="#f6fbff">
 <script>
+// A script or style that got lost on a weak connection leaves half an app: a gray page, or
+// buttons that do nothing. Load once more by itself, then ask.
+(function(){
+ let lost=false
+ addEventListener('error',e=>{const t=e.target;if(t&&(t.tagName==='SCRIPT'||t.tagName==='LINK'&&t.rel==='stylesheet'))lost=true},true)
+ addEventListener('load',()=>{
+  let again=true
+  try{again=Date.now()-(+sessionStorage.getItem('kolone.again')||0)<60000;if(lost&&!again)sessionStorage.setItem('kolone.again',Date.now())}catch{}
+  if(!lost)return
+  if(!again)return location.reload()
+  const box=document.createElement('div');box.id='lost';box.setAttribute('role','alert')
+  box.innerHTML='<p>KOLONE didn’t load fully. Check your connection.</p><button type=button>Try again</button>'
+  box.lastChild.onclick=()=>location.reload();document.body.append(box)
+ })
+})();
 (function(){
  let mode='System'
  try{mode=localStorage.getItem('appearance')||mode}catch{}
@@ -38,6 +53,7 @@ nav{position:fixed;bottom:0;left:0;width:100%;background:#fffe;backdrop-filter:b
 .firstPaint>div,.firstPaint i,.firstPaint b{display:block;background:#eaf2f8;border-radius:24px}.firstPaint>div{margin-top:55px;height:588px;border-radius:32px;background:var(--first,linear-gradient(#eaf2f8,#eaf2f8)) 0 0/100% clamp(262px,39dvh,350px) no-repeat,#fff}.firstPaint i{width:40%;height:24px;margin:36px 0 16px}.firstPaint section{display:flex;gap:12px}.firstPaint b{height:170px;flex:1}
 html[data-theme=Dark],html[data-theme=Dark] body{color-scheme:dark;background:#0c1014;color:#f3f7fa}
 html[data-theme=Dark] .firstPaint :is(i,b){background:#151b22}html[data-theme=Dark] .firstPaint>div{background:linear-gradient(transparent,#151b22) 0 calc(39dvh - 86px)/100% 86px no-repeat,var(--first,none) 0 0/100% clamp(262px,39dvh,350px) no-repeat,#151b22}
+#lost{position:fixed;z-index:99;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));padding:20px;border-radius:24px;background:#11171c;color:#fff;text-align:center}#lost p{margin:0 0 14px;color:#fff}#lost button{width:100%;min-height:50px;border-radius:25px;background:#fff!important;color:#11171c!important;text-align:center;font-weight:600}
 </style><link rel=stylesheet href=mobile.css><link rel=stylesheet href=brand.css><link rel=stylesheet href=collector.css>
 <svg aria-hidden="true" width="0" height="0" style="position:absolute;pointer-events:none"><defs>
 <filter id="clearPaper" color-interpolation-filters="sRGB">

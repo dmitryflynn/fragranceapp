@@ -432,14 +432,14 @@ export function serve(port){
   if(!m.picture)return
   let seen=null
   try{seen=engine.run(m.use,m.picture,m.w,m.h,m.t)}finally{m.picture.close()}
-  port.postMessage({seen,failed:engine.failed,delegate:engine.delegate})
+  port.postMessage({id:m.id,seen,failed:engine.failed,delegate:engine.delegate})
  }
  port.postMessage({hello:true})
 }
 function openWorker({onProgress,signal,delegate}={}){
  return new Promise((done,fail)=>{
   const worker=new Worker('/body-worker.js'),engine={failed:false,delegate:null}
-  let answer=null,late,clock=setTimeout(()=>quit('worker'),8000),spare=null
+  let answer=null,late,asked=0,silent=0,clock=setTimeout(()=>quit('worker'),8000),spare=null
   const quit=reason=>{clearTimeout(clock);worker.terminate();signal?.removeEventListener('abort',end);engine.failed=true;answer?.(null);fail(failed(reason))},end=()=>quit('closed')
   signal?.addEventListener('abort',end)
   worker.onerror=e=>{e.preventDefault?.();quit('worker')}
@@ -448,7 +448,7 @@ function openWorker({onProgress,signal,delegate}={}){
    else if('progress' in m)onProgress?.(m.progress)
    else if(m.error)quit(m.error)
    else if(m.ready){signal?.removeEventListener('abort',end);engine.delegate=m.delegate;done(engine)}
-   else{clearTimeout(late);engine.failed=m.failed;engine.delegate=m.delegate;answer?.(m.seen);answer=null}
+   else if(m.id===asked){clearTimeout(late);silent=0;engine.failed=m.failed;engine.delegate=m.delegate;answer?.(m.seen);answer=null}
   }
   // The models look at a small part of the picture at a time, so a smaller one does.
   const snap=async(video,w,h)=>{
@@ -464,9 +464,10 @@ function openWorker({onProgress,signal,delegate}={}){
    if(engine.failed){picture.close();return null}
    return new Promise(ok=>{
     answer=ok
-    // It may have been asleep with the phone. A missing answer isn't waited for forever.
-    late=setTimeout(()=>{answer=null;ok(null)},4000)
-    worker.postMessage({picture,use,w,h,t},[picture])
+    // It may have been asleep with the phone, so one missing answer means nothing. A few in a
+    // row mean that the phone ended it, which it does without a word.
+    late=setTimeout(()=>{asked++;answer=null;ok(null);if(++silent>2)quit('worker')},4000)
+    worker.postMessage({id:++asked,picture,use,w,h,t},[picture])
    })
   }
   engine.forget=t=>worker.postMessage({forget:true,t})
@@ -488,8 +489,8 @@ export async function openTracker(options={}){
  }
  let fused=fusion(),pick=schedule(),frame=null,shown=-1,free=0,busy=false,closed=false,light=null
  const cost={hand:0,pose:0}
- const take=(use,seen,w,h,t)=>{
-  if(closed||!seen)return
+ const take=(use,seen,w,h,t,mine=fused)=>{
+  if(closed||!seen||mine!==fused)return
   light=seen.light
   fused[use==='hand'?'hands':'pose'](seen,w,h,t)
   if(use==='pose'&&fused.stuck())engine.forget(t)
@@ -509,7 +510,8 @@ export async function openTracker(options={}){
     shown=at
     if(apart){
      busy=true;free=now+30
-     engine.run(use,video,w,h,now).then(seen=>{take(use,seen,w,h,now)},()=>{}).finally(()=>busy=false)
+     const mine=fused
+     engine.run(use,video,w,h,now).then(seen=>{take(use,seen,w,h,now,mine)},()=>{}).finally(()=>busy=false)
     }else{
      const seen=engine.run(use,video,w,h,now)
      take(use,seen,w,h,now);
@@ -519,6 +521,8 @@ export async function openTracker(options={}){
    }
    return frame={...fused.frame(now,w||frame?.w,h||frame?.h),light}
   },
+  // Another camera sees something else. Nothing of the last one stays.
+  reset(){fused=fusion();pick=schedule();frame=null;shown=-1;light=null},
   close(){if(closed)return;closed=true;engine.close();fused=fusion()}
  }
 }

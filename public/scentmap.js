@@ -174,7 +174,7 @@ function openScentMap(fresh=[]){
   }
   video.play().catch(()=>{});asked=requestAnimationFrame(loop)
  }
- flip.onclick=()=>{front=!front;near.clear();layer.replaceChildren();camera()}
+ flip.onclick=()=>{front=!front;near.clear();tracker?.reset();layer.replaceChildren();camera()}
  // Without a camera, or on a phone that can't follow a body, places are picked by name.
  let why=''
  const fallBack=text=>{if(mode==='byName'||!d.isConnected)return;shut();tracker?.close();tracker=null;mode='byName';why=text;d.classList.add('noCamera');draw()}

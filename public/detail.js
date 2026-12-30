@@ -7,7 +7,7 @@ function accordChart(r){
  if(!rows.length)return ''
  const bars=rows.map((name,i)=>{
  const art=familyArt(name)
- return `<button class=accordLine style="--length:${100-62*i/Math.max(1,rows.length-1)}%;--shade:${accordShade(name)}" onclick="followNote(map[detail][7][${i}],true)">${art}<span>${esc(name)}</span><i class=track><i></i></i>${icon('right',15)}</button>`
+ return `<button class=accordLine style="--length:${100-62*i/Math.max(1,rows.length-1)}%;--shade:${accordShade(name)}" data-note="${esc(name)}" onclick="followNote(this.dataset.note,true)">${art}<span>${esc(name)}</span><i class=track><i></i></i>${icon('right',15)}</button>`
  }).join('')
  return `<section class=accordChart><div class=detailHeading><h2>Main accords</h2></div>${bars}</section>`
 }

@@ -619,7 +619,7 @@ html body .momentText.long h2{font-size:clamp(27px,8.2vw,37px);line-height:1.08}
 html body .momentText p{font:450 17px/1.4 DM,system-ui,sans-serif;letter-spacing:-.015em;margin:10px 0 0;color:#f7f2ea!important}
 html body .momentText p.when{font-size:15px;margin-top:2px;color:#f7f2eaa6!important}
 .momentEnd{position:absolute;left:28px;right:28px;bottom:max(20px,env(safe-area-inset-bottom));display:flex;justify-content:space-between}
-html body .momentEnd button{min-height:44px;padding:0;background:none!important;border:0;box-shadow:none;font:400 15px DM,system-ui,sans-serif;color:#f3eee6a6!important}
+html body .momentEnd button{min-width:44px;min-height:44px;padding:0;background:none!important;border:0;box-shadow:none;font:400 15px DM,system-ui,sans-serif;color:#f3eee6a6!important}
 .wearing .rotpick{margin-bottom:0}
 .wearing .row>span{display:flex;gap:18px}
 @media(prefers-reduced-motion:no-preference){

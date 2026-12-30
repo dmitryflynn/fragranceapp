@@ -258,12 +258,21 @@ const startup=src('index.html').match(/<script>([\s\S]*?)<\/script>/)[1]
 for(const [saved,system,expected] of [['Dark',false,'Dark'],['Light',true,'Light'],['System',true,'Dark'],[null,false,'Light'],['denied',true,'Dark']]){
  const root={dataset:{}},meta={}
  vm.runInNewContext(startup,{document:{documentElement:root,querySelector:()=>meta},
-  localStorage:{getItem(){if(saved==='denied')throw Error();return saved}},matchMedia:()=>({matches:system}),navigator:{}})
+  localStorage:{getItem(){if(saved==='denied')throw Error();return saved}},matchMedia:()=>({matches:system}),navigator:{},addEventListener(){}})
  assert.equal(root.dataset.theme,expected)
  assert.equal(meta.content,expected==='Dark'?'#0c1014':'#f6fbff')
 }
 // The background may run behind the clock on iOS 26 and later only. The tag is in the page as
 // it is served, because iOS reads it when the icon is added.
+// A script lost on the way: load again once, then ask. A lost photo is no reason.
+{
+ const open=(tag,store)=>{
+  const on={},did=[];vm.runInNewContext(startup,{Date,document:{documentElement:{dataset:{}},querySelector:()=>({}),createElement:()=>({setAttribute(){},lastChild:{}}),body:{append:()=>did.push('asks')}},localStorage:{getItem:()=>null},
+   sessionStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>store[k]=v},location:{reload:()=>did.push('reloads')},matchMedia:()=>({matches:false}),navigator:{},addEventListener:(k,f)=>(on[k]??=[]).push(f)})
+  if(tag)on.error[0]({target:{tagName:tag}});for(const f of on.load)f();return did.join()
+ },store={}
+ assert.equal(open(null,store),'');assert.equal(open('IMG',store),'');assert.equal(open('SCRIPT',store),'reloads');assert.equal(open('SCRIPT',store),'asks');assert.equal(open(null,store),'')
+}
 for(const tag of ['capable" content="yes','status-bar-style" content="black-translucent'])assert(src('index.html').split('<script>')[0].includes('apple-mobile-web-app-'+tag))
 for(const [phone,modern,gone] of [[{standalone:false},true,0],[{standalone:false},false,1],[{},true,0]]){
  let removed=0
@@ -975,6 +984,8 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  run('back()');assert.equal(run('page'),'Samples');run("go('Shelf');go('Add')");assert.equal(run('addTo'),'Shelf');run("go('Custom');go('Add')");assert.equal(run('addFrom'),'Shelf','a detour through the custom form keeps the way back')
  run("go('Add','Samples');toggle('Samples','3865',true)");assert(run("state.Samples.includes('3865')"))
  assert.match(run("addRow(map['3865'])"),/aria-pressed=true/);assert.match(run("addRow(map['472'])"),/aria-pressed=false/)
+ // Pressed twice, "+ Add" asked for a list called Add, and the search on that page never came.
+ run("go('Shelf');go('Add','Samples');go('Add',page)");assert.equal(run('addTo'),'Samples')
  for(const p of ['Shelf','Samples'])assert(run("page='"+p+"';collection()").includes("go('Add',page)"),p+' has an Add button')
  assert(!run("page='Shelf';collection()").includes('Search shelf'),'no search bar over one bottle');assert(!/0 wears/.test(run("page='Samples';collection()")))
  run("page='Home'");assert(!run('rotationCard()').includes('Something else'));run('state.Shelf=[]');assert.match(run('home()'),/Add your first bottle/)

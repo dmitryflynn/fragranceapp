@@ -22,7 +22,7 @@ html[data-theme] body .premiumRoom .roomMain.roomMain{display:block;width:100%;m
 .roomFoot{display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:48px;margin-top:8px}
 .roomFoot.one{justify-content:center}
 html[data-theme] body .roomFoot p{font-size:13px;line-height:1.35;margin:0}
-html[data-theme] body .roomFoot button{flex:none;min-height:46px;padding:0 2px;background:none!important;border:0;box-shadow:none;font:450 15px DM,system-ui,sans-serif;letter-spacing:-.01em;color:var(--ivory)!important}
+html[data-theme] body .roomFoot button{flex:none;min-width:44px;min-height:46px;padding:0 2px;background:none!important;border:0;box-shadow:none;font:450 15px DM,system-ui,sans-serif;letter-spacing:-.01em;color:var(--ivory)!important}
 .premiumRoom button:focus-visible{outline:1.5px solid var(--gold);outline-offset:4px}
 
 /* Plans are two lines of type. The chosen one is lit, the other steps back. */
