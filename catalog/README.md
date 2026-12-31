@@ -21,9 +21,12 @@ To redo it for a newer release, delete `more-*.b64`, run `node scripts/build.mjs
 
 Those with fewer than 20 votes in the source are marked as rare in `scripts/compile.mjs`. Search, brand pages and the bottle scan find them. Daily picks, similar scents and Ask KOLONE never offer them, and they stay out of the counts behind fit scores.
 
-## Known by name only
+## Newer than the source data
 
-`newest.txt` lists scents that appeared on Fragrantica between September and December 31, 2026, after the release was gathered. We only know their id, name and brand, so they are rare too and show no notes or accords. A row stops counting once `more-*.b64` or `own.mjs` has the scent. The list came from the history of two public feeds of new Fragrantica pages, [fragrantica-rss](https://github.com/mrs-baotus/fragrantica-rss) and [fragrantica-monitor](https://github.com/xiaomingzzmiu-sys/fragrantica-monitor), and covers about three quarters of the ids given out in that time.
+`newest.txt` lists scents that appeared on Fragrantica between September and December 31, 2026, after the release was gathered. All have an id, name and brand. Some also have a year, audience or notes. None have accords, so they are rare too and never offered as picks. A row stops counting once `more-*.b64` or `own.mjs` has the scent.
+
+- Ids, names and brands come from the history of two public feeds of new Fragrantica pages, [fragrantica-rss](https://github.com/mrs-baotus/fragrantica-rss) and [fragrantica-monitor](https://github.com/xiaomingzzmiu-sys/fragrantica-monitor), and from about 30 brand pages read on December 31, 2026, which also gave years and audiences. About 2,100 of the ids given out in that time are still unknown.
+- Notes for 431 of them come from [riechtteuer.com](https://github.com/vincent-vonberg-cloud/riechtteuer-data), release of December 29, 2026, CC BY 4.0. It reads them from shop and maker pages. Only scents with the same brand and exactly the same name were matched.
 
 ## Added by hand
 

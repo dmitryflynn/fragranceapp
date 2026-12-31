@@ -15,8 +15,8 @@ import base64,collections,gzip,json,pathlib,sys,unicodedata
 out=pathlib.Path(__file__).parent
 data=pathlib.Path(sys.argv[1])/'data/fragrantica'
 words,index=json.load(open('.compiled/data/index.json'))
-# A scent we only know by name, from newest.txt, still needs its notes.
-known={r[0]:words[r[2]] for r in index if r[6]}
+# A scent we only know by name, from newest.txt, still needs its accords.
+known={r[0]:words[r[2]] for r in index if r[5]}
 def norm(s):
  return ''.join(c for c in unicodedata.normalize('NFKD',s.lower()) if c.isalnum())
 def load(folder):
@@ -35,7 +35,7 @@ for b in ['CFFC Fragrances','By Candy','I Matti']:names.pop(b,None)
 spelled={norm(b):b for b in set(known.values())}
 for b,_ in collections.Counter(r['b'] for r in source.values()).most_common():
  if b not in names:names[b]=spelled.setdefault(norm(b),' '.join(b.split()))
-used={(norm(words[r[2]]),norm(r[1]),r[3]) for r in index if r[6]}
+used={(norm(words[r[2]]),norm(r[1]),r[3]) for r in index if r[5]}
 def votes(r):return r.get('r',[0,0])[1]
 def tier(r,k):return ', '.join(dict.fromkeys(n.strip().lower() for n in r['no'].get(k,{})))
 records,hints,skipped=[],{},collections.Counter()
