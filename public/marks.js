@@ -302,7 +302,6 @@ const houseMarks={
  "Chasing Scents": "c4695.webp",
  "Chlorophylla": "c2861.webp",
  "Christian Audigier": "c285.webp",
- "Christopher DiCas": "c1368.webp",
  "Christopher Dicas": "c1368.webp",
  "ChuJian 初柬": "c7356.webp",
  "Cloudy Scents": "c7294.webp",
@@ -441,7 +440,6 @@ const houseMarks={
  "Memories Parfums": "c4987.webp",
  "Michael Michalsky": "c1010.webp",
  "Miguel Matos": "c3400.webp",
- "MiimMiic": "c6935.webp",
  "Mimmina": "c502.webp",
  "Miss Kay": "c3901.webp",
  "Mochiglow": "c6803.webp",
@@ -524,7 +522,6 @@ const houseMarks={
  "Solstice Scents": "c2616.webp",
  "St. Clair Scents": "c3525.webp",
  "St. John": "c476.webp",
- "Str8": "c2820.webp",
  "Street Origins": "c7419.webp",
  "Söppö": "c6716.webp",
  "TUMI": "c4073.webp",
@@ -655,6 +652,9 @@ function wordmark(name,mini=false){
  return `<img class="houseMark"${markTrim(name)} referrerpolicy=no-referrer src="${esc(file)}" alt="${mini?'':esc(tidyName(name))}" loading="${mini?'lazy':'eager'}" onerror="this.hidden=true;if(this.nextElementSibling)this.nextElementSibling.hidden=false">${mini?letters:'<span class=markText '+(monogram?'':'hidden')+'>'+esc(tidyName(name))+'</span>'}`
 }
 function normalizeCollection(user){
+ // Houses that were listed under two spellings, so following one still works.
+ const renamed={'Matiere Premiere':'Matière Première',MiimMiic:'MIIM.MIIC',Str8:'STR8','Christopher DiCas':'Christopher Dicas'}
+ if(user.houses)user.houses=[...new Set(user.houses.map(h=>renamed[h]||h))]
  for(const key of ['lovedNotes','avoidedNotes'])if(user[key])user[key]=[...new Set(user[key].map(canonicalNote))]
  if(user.lovedNotes)user.lovedNotes=user.lovedNotes.filter(n=>!user.avoidedNotes?.includes(n))
  const owned=new Set(user.Shelf)
@@ -681,7 +681,7 @@ const titleStyle=new Map(Object.entries(titleGroups).flatMap(([style,names])=>na
 // Padded artwork is illegible in a compact slot. Use a readable brand label.
 function compactSource(name){return name==='Sean John'?'':markSource(name)}
 // Tall catalog marks turn into specks on one line of text, so the name stands in or beside them.
-const squareMarks=new Set(["50 Cent","Adyan by Anfar","Agar Olfactory","Ahuja","Ainash Parfums","Akro","American Crew","Apothia","Arif Perfumes","Astrophil Stella","Auraa Desire by Rasasi","BMW Fragrances","Betsey Johnson","Bruno Acampora","Cage","Caroline Duó","Chasense","Christopher DiCas","Christopher Dicas","ChuJian 初柬","Contradictions In Ilk","Courvoisier Cognac","DOCUMENTS 闻献","Dede Arte Profumata","Dita Von Teese","EYS","Emporio Body Store","Enrico Coveri","Evyan","FO'AH","Fiat 500","Flower Knows","For Them","Francesca Dell Oro","Fukudo 浮香堂","Gas Bijoux","Geparlys Parfums","Giardino Benessere","Graham Pott","H M","HUNQ","Helan","Henry Jacques","Hint","House Of Bo","Ibrahim Al Qurashi","Impulse","In Astra","Ineke","J.U.S Parfums","Jean Louis Vermeil","Jivi Parfums","Joie","Jonah Hogden Parfum","Koto Parfums","L'Essence des Notes","Les Folies Du Parfum","Ligne St. Barth","Lood","Luigi Borrelli","Lussur","MTV Perfumes","Madeleine Vionnet","Maison IRFÉ","Maison Jannobi","Mdci Parfums","MegaCosm","Meleg Perfumes","Miguel Matos","Mystikum","Méjana Fragrances","NOMR","Nabeel","New York Yankees","Nonfiction","Norell","Odette Parfum Co","Orens","Papillon Artisan Perfumes","Parfums d'Elmar","Pastor Fragrances","Perris Portofino","Pineider","Pink MahogHany Fragrances","Precious Liquid","Private Mood","Profumi di Pantelleria","Risala Elite","Rocawear","SAP Perfume","SYD Botanica","Shauran","Skybottle","Tartine Et Chocolat","Tauer Perfumes","Tauerville","The House Of MIRAJ","The Lab Fragrances","The Vagabond Prince","Thipos","Toni Cabal","Tutti Délices","Udjat","Uttori 五朵里","VLH","Van De Zotte","Veld's","Venezia 1920","Viage","Vinci","Whitney Houston","Zhufu 竹浮"])
+const squareMarks=new Set(["50 Cent","Adyan by Anfar","Agar Olfactory","Ahuja","Ainash Parfums","Akro","American Crew","Apothia","Arif Perfumes","Astrophil Stella","Auraa Desire by Rasasi","BMW Fragrances","Betsey Johnson","Bruno Acampora","Cage","Caroline Duó","Chasense","Christopher Dicas","ChuJian 初柬","Contradictions In Ilk","Courvoisier Cognac","DOCUMENTS 闻献","Dede Arte Profumata","Dita Von Teese","EYS","Emporio Body Store","Enrico Coveri","Evyan","FO'AH","Fiat 500","Flower Knows","For Them","Francesca Dell Oro","Fukudo 浮香堂","Gas Bijoux","Geparlys Parfums","Giardino Benessere","Graham Pott","H M","HUNQ","Helan","Henry Jacques","Hint","House Of Bo","Ibrahim Al Qurashi","Impulse","In Astra","Ineke","J.U.S Parfums","Jean Louis Vermeil","Jivi Parfums","Joie","Jonah Hogden Parfum","Koto Parfums","L'Essence des Notes","Les Folies Du Parfum","Ligne St. Barth","Lood","Luigi Borrelli","Lussur","MTV Perfumes","Madeleine Vionnet","Maison IRFÉ","Maison Jannobi","Mdci Parfums","MegaCosm","Meleg Perfumes","Miguel Matos","Mystikum","Méjana Fragrances","NOMR","Nabeel","New York Yankees","Nonfiction","Norell","Odette Parfum Co","Orens","Papillon Artisan Perfumes","Parfums d'Elmar","Pastor Fragrances","Perris Portofino","Pineider","Pink MahogHany Fragrances","Precious Liquid","Private Mood","Profumi di Pantelleria","Risala Elite","Rocawear","SAP Perfume","SYD Botanica","Shauran","Skybottle","Tartine Et Chocolat","Tauer Perfumes","Tauerville","The House Of MIRAJ","The Lab Fragrances","The Vagabond Prince","Thipos","Toni Cabal","Tutti Délices","Udjat","Uttori 五朵里","VLH","Van De Zotte","Veld's","Venezia 1920","Viage","Vinci","Whitney Houston","Zhufu 竹浮"])
 function tallMark(name){return squareMarks.has(name)||!!markTrim(name)&&(externalTrim[name]?.[0]??catalogShape(name)?.[0]??1)<1.7}
 function brandRef(name,mode='compact',meta=''){
  const file=compactSource(name)

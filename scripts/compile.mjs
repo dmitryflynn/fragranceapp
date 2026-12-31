@@ -34,10 +34,13 @@ const newest=[]
 const rare=new Set([...rest.filter(r=>Number(r[11])<20).map(r=>r[8]),...newest])
 // Older snapshots split a few multi-name ingredients at commas or periods.
 const fixes=[],{tidyName,tidyNose,misspelledNotes}=vm.runInNewContext(fs.readFileSync('public/model.js','utf8')+';({tidyName,tidyNose,misspelledNotes})')
+// Houses that the sources spell two ways, under the name that has most of their scents.
+const oneHouse={'Matiere Premiere':'Matière Première',MiimMiic:'MIIM.MIIC',Str8:'STR8','Christopher DiCas':'Christopher Dicas',Sttes:'Sttes Brazilian','Новая Заря (Novaya Zarya – The New Dawn)':'Новая Заря (The New Dawn)'}
 const spelled=n=>Object.hasOwn(misspelledNotes,n)?misspelledNotes[n]:n
 for(let i=0;i<128;i++){
  for(const row of Object.values(JSON.parse(fs.readFileSync(dir+'/'+i+'.json')))){
-  const before=[row[0],...row.slice(2,7)].join('|')
+  const before=row.slice(0,7).join('|')
+  row[1]=oneHouse[row[1]]||row[1]
   row[6]=tidyNose(row[6].normalize('NFC'))
   // The 1957 original has the plain name, but a bottle that just says L'Interdit today is the 2018 one.
   if(row[8]==='4695')row[0]='L Interdit 1957'
@@ -52,7 +55,7 @@ for(let i=0;i<128;i++){
     .replace('cupuacu, cupuassu, copoasu','cupuacu')
    row[j]=row[0]==='Yaken'&&clean==='st'?"st. john's wort":[...new Set(clean.split(', ').map(n=>spelled(n.toLowerCase())===n.toLowerCase()?n:spelled(n.toLowerCase())))].join(', ')
   }
-  if([row[0],...row.slice(2,7)].join('|')!==before)fixes.push(row)
+  if(row.slice(0,7).join('|')!==before)fixes.push(row)
  }
 }
 update(dir,{source:'Normalized tier labels',rightsReference:'catalog/README.md',records:fixes},true)
