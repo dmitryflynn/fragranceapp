@@ -106,9 +106,18 @@ for(const [name,url] of Object.entries(remoteMarks)){
 }
 const catalogMarks=vm.runInContext('catalogMarks',brandCtx)
 for(const [name,[id,shape,x=50,y=50]] of Object.entries(catalogMarks)){
- assert(Number.isInteger(id)&&id>0&&shape>.1&&shape<40&&x>=0&&x<=100&&y>=0&&y<=100,name)
+ assert(Number.isInteger(id)&&id>0&&(shape===undefined||shape>.1&&shape<40)&&x>=0&&x<=100&&y>=0&&y<=100,name)
  assert(!Object.hasOwn(brandFiles,name)&&brandCtx.markSource(name)==='/brand-art/'+id,name)
 }
+// Two brands never share one picture, which is how a brand ends up with someone else's logo.
+const artwork=Object.values(catalogMarks).map(([id])=>id)
+assert.equal(new Set(artwork).size,artwork.length)
+// A mark without a stored shape is measured on the phone.
+assert(brandCtx.wordmark('Trudon',true).includes('data-measure="Trudon"')&&brandCtx.cardMark('Trudon').includes('withName'))
+const paper=(w,h,ink)=>{const d=new Uint8ClampedArray(w*h*4).fill(255);for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(ink(x,y))d.fill(0,(y*w+x)*4,(y*w+x)*4+3);return vm.runInContext('measureMark',brandCtx)(d,w,h)}
+const strip=paper(200,200,(x,y)=>x>=20&&x<180&&y>=120&&y<150&&x%2)
+assert(strip[0]>4&&strip[0]<5&&strip[2]>70&&strip[2]<85,strip)
+assert.equal(paper(200,200,()=>false),null);assert.equal(paper(200,200,()=>true),null);assert.equal(paper(200,200,(x,y)=>x>50&&x<150&&y>50&&y<150),null)
 assert(brandCtx.wordmark('Fragonard',true).includes('data-trim')&&brandCtx.brandRef('Fragonard').includes('data-trim'))
 assert(brandCtx.wordmark('My Custom House',true).includes('>MC<'))
 assert.equal(brandCtx.initials('The Harmonist'),'H')

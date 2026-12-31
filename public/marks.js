@@ -583,10 +583,13 @@ const brandTerms=`<p>KOLONE is an independent fragrance journal. It is not affil
  <p>Notes, accords, ratings and matches come from third party data and KOLONE estimates. They are not statements by the brands and may be incomplete or wrong. Check the label for ingredients and allergens.</p>`
 const brandNotice=()=>`<footer class=brandNotice><details><summary>Not affiliated with the brands shown. Trademarks belong to their owners.</summary>${brandTerms}</details></footer>`
 const externalMarks={"Sean John": "https://www.perfumenz.co.nz/cdn/shop/files/Sean_John_99ca2f15-d6ea-4114-b5ef-c6d510837384_528x.png?v=1732484344", "Anne Klein": "https://www.perfumenz.co.nz/cdn/shop/files/Anne_Klein_528x.png?v=1732482672", "Borouj": "https://www.perfumenz.co.nz/cdn/shop/files/Borouj_528x.png?v=1732483429", "Jay Z": "https://www.perfumenz.co.nz/cdn/shop/files/Jay_Z_528x.png?v=1732486147", "Jean-Louis Scherrer": "https://www.perfumenz.co.nz/cdn/shop/files/Jean_Louis_Scherrer_528x.png?v=1732486167", "Jessica Simpson": "https://www.perfumenz.co.nz/cdn/shop/files/Jessica_Simpson_528x.png?v=1732486263", "Justin Bieber": "https://www.perfumenz.co.nz/cdn/shop/files/Justin_Bieber_528x.png?v=1732486465", "Katy Perry": "https://www.perfumenz.co.nz/cdn/shop/files/Katy_Perry_528x.png?v=1732486748", "Kim Kardashian": "https://www.perfumenz.co.nz/cdn/shop/files/Kim_Kardashian_528x.png?v=1732486876", "Mariah Carey": "https://www.perfumenz.co.nz/cdn/shop/files/Mariah_Carey_528x.png?v=1732487475", "Max Factor": "https://www.perfumenz.co.nz/cdn/shop/files/Max_Factor_528x.png?v=1732487553", "Michael Buble": "https://www.perfumenz.co.nz/cdn/shop/files/Michael_Buble_528x.png?v=1732487716", "Michael Jordan": "https://www.perfumenz.co.nz/cdn/shop/files/Michael_Jordan_528x.png?v=1732487741", "Missoni": "https://www.perfumenz.co.nz/cdn/shop/files/Missoni_528x.png?v=1732487812", "One Direction": "https://www.perfumenz.co.nz/cdn/shop/files/One_Direction_528x.png?v=1732483456", "Orientica": "https://www.perfumenz.co.nz/cdn/shop/files/Orientica_528x.png?v=1732483472", "Original Penguin": "https://www.perfumenz.co.nz/cdn/shop/files/Original_Penguin_528x.png?v=1732483514", "Orlov Paris": "https://www.perfumenz.co.nz/cdn/shop/files/Orlov_Paris_528x.png?v=1732483532", "Ormonde Jayne": "https://www.perfumenz.co.nz/cdn/shop/files/Ormonde_Jayne_528x.png?v=1732483545", "Orto Parisi": "https://www.perfumenz.co.nz/cdn/shop/files/Orto_Parisi_528x.png?v=1732483569", "Pino Silvestre": "https://www.perfumenz.co.nz/cdn/shop/files/Pino_Silvestre_528x.png?v=1732483856", "Rihanna": "https://www.perfumenz.co.nz/cdn/shop/files/Rihanna_528x.png?v=1732484098", "Royal Copenhagen": "https://www.perfumenz.co.nz/cdn/shop/files/Royal_Copenhagen_528x.png?v=1732484206", "Sofia Vergara": "https://www.perfumenz.co.nz/cdn/shop/files/Sofia_Vergara_528x.png?v=1732484446", "Taylor Swift": "https://www.perfumenz.co.nz/cdn/shop/files/Taylor_Swift_528x.png?v=1732485467", "Van Cleef Arpels": "https://www.perfumenz.co.nz/cdn/shop/files/Van_Cleef_Arpels_528x.png?v=1732485733", "Vera Wang": "https://www.perfumenz.co.nz/cdn/shop/files/Vera_Wang_528x.png?v=1732485767", "Vertus": "https://www.perfumenz.co.nz/cdn/shop/files/Vertus_528x.png?v=1732485797", "Viktor Rolf": "https://www.perfumenz.co.nz/cdn/shop/files/Viktor_Rolf_528x.png?v=1732485822", "Vilhelm Parfumerie": "https://www.perfumenz.co.nz/cdn/shop/files/Vilhelm_Parfumerie_528x.png?v=1732485840", "Vince Camuto": "https://www.perfumenz.co.nz/cdn/shop/files/Vince_Camuto_528x.png?v=1732485929", "Yardley": "https://www.perfumenz.co.nz/cdn/shop/files/Yardley_528x.png?v=1732486007", "Yves De Sistelle": "https://www.perfumenz.co.nz/cdn/shop/files/Yves_De_Sistelle_528x.png?v=1732486025", "Zadig Voltaire": "https://www.perfumenz.co.nz/cdn/shop/files/Zadig_Voltaire_1_528x.png?v=1732486363"}
+// Shapes measured on this phone, for catalog marks listed without one. Null means the picture can't be shown.
+const measured=new Map()
+const catalogShape=name=>catalogMarks[name][1]?catalogMarks[name].slice(1):measured.get(name)
 function markSource(name){
  if(Object.hasOwn(houseMarks,name))return 'marks/'+houseMarks[name]
  if(Object.hasOwn(externalMarks,name))return '/brand-art/store/'+encodeURIComponent(name)
- return Object.hasOwn(catalogMarks,name)?'/brand-art/'+catalogMarks[name][0]:''
+ return Object.hasOwn(catalogMarks,name)&&measured.get(name)!==null?'/brand-art/'+catalogMarks[name][0]:''
 }
 // These logos are square files with the name on a thin strip across the middle, so they
 // showed up as specks. Shape of that strip, and how far down it sits.
@@ -595,9 +598,48 @@ const externalTrim={"Sean John":[11.45,50],"Anne Klein":[1.28,50],"Borouj":[2.14
 function markTrim(name){
  if(!Object.hasOwn(houseMarks,name)&&Object.hasOwn(externalTrim,name))return ` data-trim style="aspect-ratio:${externalTrim[name][0]};object-position:50% ${externalTrim[name][1]}%"`
  if(Object.hasOwn(houseMarks,name)||Object.hasOwn(externalMarks,name)||!Object.hasOwn(catalogMarks,name))return ''
- const [,shape,x=50,y=50]=catalogMarks[name]
+ if(!catalogShape(name))return ` data-measure="${esc(name)}"`
+ const [shape,x=50,y=50]=catalogShape(name)
  return ` data-trim style="aspect-ratio:${shape};object-position:${x}% ${y}%"`
 }
+// Finds the artwork on its white paper: [shape, horizontal and vertical position]. A photo, a solid
+// block or an empty picture gives null, because one color would turn it into a blob.
+function measureMark(data,w,h){
+ let left=w,right=-1,top=h,bottom=-1,ink=0,edge=0
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=(y*w+x)*4,dark=data[i+3]/255*(1-(.22*data[i]+.73*data[i+1]+.05*data[i+2])/255)
+  if(dark<.12)continue
+  ink++
+  if(!x||!y||x===w-1||y===h-1)edge++
+  if(x<left)left=x
+  if(x>right)right=x
+  if(y<top)top=y
+  if(y>bottom)bottom=y
+ }
+ const bw=right-left+1,bh=bottom-top+1
+ if(ink<w*h*.001||edge>w+h||ink>bw*bh*.85)return null
+ const pad=Math.round(Math.max(bw,bh)*.02),cw=Math.min(w,bw+pad*2),ch=Math.min(h,bh+pad*2),shape=Math.min(12,Math.max(.4,cw/ch))
+ // Cover fills one side of the picture, so only the other one is cut.
+ const across=Math.min(w,h*shape),down=Math.min(h,w/shape)
+ const at=(from,size,cut,full)=>full-cut<1?50:Math.round(Math.min(100,Math.max(0,(from+size/2-cut/2)/(full-cut)*100)))
+ return [Math.round(shape*100)/100,at(left,bw,across,w),at(top,bh,down,h)]
+}
+function fitMark(img){
+ const name=img.dataset.measure
+ if(!measured.has(name)){
+  const canvas=document.createElement('canvas'),w=canvas.width=img.naturalWidth,h=canvas.height=img.naturalHeight,pen=canvas.getContext('2d',{willReadFrequently:true})
+  pen.drawImage(img,0,0)
+  measured.set(name,measureMark(pen.getImageData(0,0,w,h).data,w,h))
+ }
+ const found=measured.get(name)
+ if(!found)return img.onerror()
+ img.style.aspectRatio=found[0];img.style.objectPosition=found[1]+'% '+found[2]+'%'
+ img.dataset.trim='';delete img.dataset.measure
+ // A wide logo already says the name, so the name beside it can go.
+ const box=img.closest('.cardMark,.brandRef.compact'),label=img.nextElementSibling
+ if(box&&label&&!tallMark(name)){box.classList.remove('withName');label.hidden=true;img.alt=tidyName(name)}
+}
+if(typeof document!=='undefined')document.addEventListener('load',e=>{if(e.target.dataset?.measure)try{fitMark(e.target)}catch{e.target.onerror()}},true)
 // Two letters at most, skipping words that many houses share.
 function initials(name){
  const words=name.split(/[\s&+.\-/]+/).filter(w=>/[\p{L}\p{N}]/u.test(w))
@@ -640,7 +682,7 @@ const titleStyle=new Map(Object.entries(titleGroups).flatMap(([style,names])=>na
 function compactSource(name){return name==='Sean John'?'':markSource(name)}
 // Tall catalog marks turn into specks on one line of text, so the name stands in or beside them.
 const squareMarks=new Set(["50 Cent","Adyan by Anfar","Agar Olfactory","Ahuja","Ainash Parfums","Akro","American Crew","Apothia","Arif Perfumes","Astrophil Stella","Auraa Desire by Rasasi","BMW Fragrances","Betsey Johnson","Bruno Acampora","Cage","Caroline Duó","Chasense","Christopher DiCas","Christopher Dicas","ChuJian 初柬","Contradictions In Ilk","Courvoisier Cognac","DOCUMENTS 闻献","Dede Arte Profumata","Dita Von Teese","EYS","Emporio Body Store","Enrico Coveri","Evyan","FO'AH","Fiat 500","Flower Knows","For Them","Francesca Dell Oro","Fukudo 浮香堂","Gas Bijoux","Geparlys Parfums","Giardino Benessere","Graham Pott","H M","HUNQ","Helan","Henry Jacques","Hint","House Of Bo","Ibrahim Al Qurashi","Impulse","In Astra","Ineke","J.U.S Parfums","Jean Louis Vermeil","Jivi Parfums","Joie","Jonah Hogden Parfum","Koto Parfums","L'Essence des Notes","Les Folies Du Parfum","Ligne St. Barth","Lood","Luigi Borrelli","Lussur","MTV Perfumes","Madeleine Vionnet","Maison IRFÉ","Maison Jannobi","Mdci Parfums","MegaCosm","Meleg Perfumes","Miguel Matos","Mystikum","Méjana Fragrances","NOMR","Nabeel","New York Yankees","Nonfiction","Norell","Odette Parfum Co","Orens","Papillon Artisan Perfumes","Parfums d'Elmar","Pastor Fragrances","Perris Portofino","Pineider","Pink MahogHany Fragrances","Precious Liquid","Private Mood","Profumi di Pantelleria","Risala Elite","Rocawear","SAP Perfume","SYD Botanica","Shauran","Skybottle","Tartine Et Chocolat","Tauer Perfumes","Tauerville","The House Of MIRAJ","The Lab Fragrances","The Vagabond Prince","Thipos","Toni Cabal","Tutti Délices","Udjat","Uttori 五朵里","VLH","Van De Zotte","Veld's","Venezia 1920","Viage","Vinci","Whitney Houston","Zhufu 竹浮"])
-function tallMark(name){return squareMarks.has(name)||!!markTrim(name)&&(externalTrim[name]?.[0]??catalogMarks[name][1])<1.7}
+function tallMark(name){return squareMarks.has(name)||!!markTrim(name)&&(externalTrim[name]?.[0]??catalogShape(name)?.[0]??1)<1.7}
 function brandRef(name,mode='compact',meta=''){
  const file=compactSource(name)
  const showName=!file||mode==='inline'||(mode!=='display'&&tallMark(name))||(mode!=='display'&&compactEmblems.has(houseMarks[name]))||['Louis Vuitton','Maison Alhambra','Lattafa Perfumes','Dolce Gabbana'].includes(name)
