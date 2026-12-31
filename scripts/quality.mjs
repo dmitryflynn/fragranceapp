@@ -1023,6 +1023,8 @@ for(const file of fs.readdirSync('public').filter(f=>f.endsWith('.js')&&!['surfa
 console.log('Every pop-up is a page or a tray')
 {
  // The water under the leading bottle. See public/sea.js.
+ // The enlarged photo is a dialog inside .portrait. With water on it, its photo was hidden.
+ assert.match(run('seaHeroes'),/\.portrait>\.art/,'no water on the enlarged photo')
  const at=(hour,{code,plan,wind,plain}={})=>{ctx.__o={code,plan,wind};return JSON.parse(run(`(()=>{const o=__o,old=[planAhead,weatherNow];planAhead=()=>o.plan||null;weatherNow=o.code===undefined?null:{day:localDay(),kind:'Any',high:60,sky:Array(24).fill(o.code),wind:Array(24).fill(o.wind||0),sun:[420,1020]};try{return JSON.stringify(seaScene(new Date(2026,11,28,${hour}),${!!plain}))}finally{[planAhead,weatherNow]=old}})()`))}
  const kind=(...x)=>at(...x).kind
  assert.deepEqual([kind(11),kind(17),kind(21),kind(3),kind(6)],['day','dusk','night','night','dawn'],'the hour alone')
