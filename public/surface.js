@@ -39,6 +39,13 @@ function present(d,kind='tray'){
   d.tabIndex=-1
  }
  d.style.translate='';d.classList.remove('leaving')
+ // Opening makes the phone redo the page behind and draw the tray, which takes a few frames.
+ // The slide waits for that, so it never starts with a jump.
+ if(kind==='tray'&&!calmMotion()){
+  d.classList.add('settling')
+  const go=()=>{clearTimeout(late);d.classList.remove('settling')},late=setTimeout(go,400)
+  requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(go)))
+ }
  d.showModal();d.scrollTop=0;markPaged()
  // Focus lands on the page itself, so no button opens with an outline around it.
  d.focus({preventScroll:true})

@@ -109,9 +109,6 @@ html[data-theme] body main .wearAsk .responses button{background:var(--fill)!imp
 html[data-theme] body main .premiumDoor{min-height:44px}
 
 /* ---------- Seasons ---------- */
-html[data-theme] body main .seasonGrid>div{border:0;background:var(--fill)}
-html[data-theme] body main .seasonGrid>div.ideal[data-level=Best]{background:var(--selected);color:var(--selected-ink)}
-html[data-theme] body main .seasonLead{margin-top:2px;color:var(--quiet)}
 
 /* ---------- Touch and motion ---------- */
 @media(prefers-reduced-motion:no-preference){
@@ -152,7 +149,6 @@ html[data-theme] body main .detail .ownerActions{grid-template-columns:1fr 1fr}
 html[data-theme=Light] body main .scentMeta button{color:#8a6100}
 html[data-theme] body main .accordChart .detailHeading{margin:0 0 8px}
 html[data-theme] body main .accordChart .detailHeading h2{font-size:20px}
-.seasonGallery .seasonGrid{margin-top:12px}
 /* Five notes used to leave one alone on its own row. */
 .ingredients:has(>:nth-child(4n+1):last-child):not(:has(>:only-child)){grid-template-columns:repeat(3,minmax(0,1fr))}
 html[data-theme] body main .similarCard .rowCopy>p{text-transform:none}
@@ -273,8 +269,9 @@ dialog.tray::backdrop{background:#05080c80;backdrop-filter:none}
 html[data-theme] body dialog .trayClose:not(:focus-visible){position:absolute;width:1px;height:1px;min-width:0;min-height:0;overflow:hidden;clip-path:inset(50%)}
 @media(prefers-reduced-motion:no-preference){
  dialog.page[open]{animation:pageIn .42s cubic-bezier(.32,.72,0,1)}
- dialog.tray[open]{animation:trayIn .42s cubic-bezier(.32,.72,0,1)}
+ dialog.tray[open]{animation:trayIn .38s cubic-bezier(.32,.72,0,1);will-change:transform}
  dialog.tray[open]::backdrop{animation:dimIn .3s}
+ dialog.tray.settling,dialog.tray.settling::backdrop{animation-play-state:paused!important}
  dialog.surface::backdrop{transition:opacity .26s}
  dialog.leaving::backdrop{opacity:0}
 }
@@ -756,3 +753,12 @@ html[data-theme=Dark] body main .saveBar button.wishAction[aria-pressed=true],ht
 }
 /* The chosen note leads the filters, and tapping it lets go of it. */
 .filterRail .noteOn{display:inline-flex;align-items:center;gap:8px;padding-left:8px;text-transform:capitalize}
+/* When to wear: the year as one line of light. */
+.seasonGallery .seasonLead{margin:2px 0 0;font-size:16px;color:var(--quiet)}
+.seasonGallery>p{color:var(--quiet);margin:4px 0 0}
+.seasonCurve{display:block;width:calc(100% + 36px);margin:10px -18px 0}
+.seasonGrid{display:grid;grid-template-columns:repeat(4,1fr);margin:6px -18px 0;text-align:center;font-size:14px;color:var(--quiet)}
+.seasonGrid .ideal{color:var(--text);font-weight:560}
+.seasonWhy{display:grid;gap:8px;margin-top:18px;padding-top:16px;border-top:1px solid var(--hair)}
+.seasonGallery .seasonWhy p{display:flex;align-items:baseline;gap:10px;margin:0;font-size:15px;line-height:1.4;color:var(--text)}
+.seasonWhy i{flex:none;width:8px;height:8px;border-radius:50%}

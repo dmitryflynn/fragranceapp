@@ -39,7 +39,7 @@ main,button,input,select,textarea{touch-action:manipulation}
 html[data-theme=Dark]{--icon:#a7bdce;color-scheme:dark;background:#0c1014;--text:#f3f7fa;--quiet:#b3c2cf;--paper:#151b22;--sky:#293e50;--line:#ffffff1f}
 [data-theme=Dark] body{--tint:#1d2b37;--surface:#151b22;--rule:#ffffff20;background:#0c1014;color:var(--text)}
 [data-theme=Dark] :is(.analysis,.signal,.collector,.insight,:where(#rotation),.shelfSpotlight,dialog,.personal,.sortbar,.firstPaint b,.firstPaint i,.househead,.coverphoto,.compare,.facts,.bar,.pair){background:var(--surface)!important;color:var(--text)!important;border-color:var(--rule)}
-[data-theme=Dark] :is(h1,h2,h3,button,summary,.brandRef,.refText,.fragrance-name,.ledger,.houseLink,.ingredient,.link,.accordLine,.seasonGrid .ideal,.detailHeading small,.seasonGrid>div,.tier small,.eyebrow,label,.facts strong,.fact){color:var(--text)!important}
+[data-theme=Dark] :is(h1,h2,h3,button,summary,.brandRef,.refText,.fragrance-name,.ledger,.houseLink,.ingredient,.link,.accordLine,.detailHeading small,.tier small,.eyebrow,label,.facts strong,.fact){color:var(--text)!important}
 [data-theme=Dark] :is(p,small,.muted,.rowMeta,.personal span,.accordLine svg,.analysis p,.wear,.bar strong){color:var(--quiet)!important}
 [data-theme=Dark] :is(.chip,.circle,.wishAction,.heart,input,textarea,.monogram){background:var(--control)!important;color:var(--text)!important;border-color:#ffffff17!important;box-shadow:none}
 [data-theme=Dark] :is(.pill,.chip.active,.onShelf){background:var(--selected)!important;color:var(--selected-ink)!important}
@@ -50,7 +50,6 @@ html[data-theme=Dark]{--icon:#a7bdce;color-scheme:dark;background:#0c1014;--text
 [data-theme=Dark] :is(.accordLine .track,.bar i){background:#344959}
 [data-theme=Dark] :is(.accordLine .track i,.bar i b){background:#b6d6f0}
 [data-theme=Dark] .personal button.lit{color:#efca7a!important}
-[data-theme=Dark] .seasonGrid>div:not(.ideal){opacity:.75}
 [data-theme=Dark] :is(.list,.wear,.pair,.analysis){border-color:var(--rule)}
 [data-theme=Dark] input::placeholder,[data-theme=Dark] textarea::placeholder{color:#b5c7d7}
 @media(max-width:360px){.signal{padding:13px}.conditions select{font-size:14px}.caption h1{font-size:27px}}
@@ -400,19 +399,6 @@ html[data-theme=Dark] .house .art.bottle.cut img{opacity:0}
 html[data-theme=Dark] .house .art.bottle.cut canvas{display:block;position:absolute;inset:6%;width:88%;height:88%;object-fit:contain}
 
 /* Seasons: the picks are filled and labelled, the others step back. */
-.detail .seasonGallery .seasonLead{font-size:16px;font-weight:560;color:var(--text,#132536);margin:-4px 0 14px;letter-spacing:-.01em}
-.seasonGallery .seasonGrid{gap:8px}
-.seasonGallery .seasonGrid>div{align-content:start;gap:7px;padding:15px 2px 12px;min-height:102px;border:1px solid var(--rule);border-radius:18px;font-size:14px}
-.seasonGallery .seasonGrid .ideal{background:var(--tint);border-color:transparent}
-.seasonGallery .seasonGrid [data-level=Best]{background:#132536;color:#fff}
-.seasonGallery .seasonGrid b{font-size:12px;font-weight:600}
-html[data-theme=Dark] .seasonGallery .seasonGrid [data-level=Best]{background:var(--selected);color:var(--selected-ink)!important}
-.seasonWhy{margin:16px 0 0}
-.seasonWhy div{display:flex;gap:12px;font-size:14px;line-height:1.45;margin-top:6px}
-.seasonWhy dt{flex:0 0 62px;font-weight:620}
-.seasonWhy dd{margin:0;color:var(--quiet,#617380);min-width:0;overflow-wrap:anywhere}
-.seasonWhy dd:first-letter{text-transform:uppercase}
-html[data-theme=Dark] .seasonGallery p:not(.seasonLead){color:var(--quiet)}
 
 /* Brand directory */
 .directory:not([open]){display:none}
