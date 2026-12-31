@@ -40,6 +40,15 @@ assert(drift.n>40000&&drift.worst<.001,JSON.stringify(drift))
  const unsure=[['Armani','Acqua di Gio','Acqua Di Gio'],['Dior','Sauvagc','Sauvage'],['Viktor & Rolf','Spicebomb Nocturne','Spicebomb'],['Sol de Janeiro','Cheirosa 62','Cheirosa 67'],['Paco Rabanne','1 Million Nocturne','1 Million'],['Kirkland','Laundry Soap'],['Creed','Zzyzx Moon'],['','Perfume'],['','']]
  const asked=await ask({mode:'labels',labels:unsure.map(([brand,name])=>({brand,name}))})
  unsure.forEach(([,name,want],i)=>{assert(!asked[i].same,name);assert.equal(asked[i].rows[0]?.[0],want,name)})
+ // Samples and testers print more than the name, and none of it may hide the scent.
+ const vials=[['Bond No. 9 New York','NOMAD Not for resale','Nomad'],['Bond No 9','Greenwich Village sample','Greenwich Village'],['Dior','Sauvage Tester','Sauvage'],['Creed','AVENTUS NOT TO BE SOLD','Aventus'],['MFK','Baccarat Rouge 540 perfume sample 2 ml','Baccarat Rouge 540']]
+ const read=await ask({mode:'labels',labels:vials.map(([brand,name])=>({brand,name}))})
+ vials.forEach(([,name,want],i)=>{assert(read[i].same,name);assert.equal(read[i].rows[0][0],want)})
+ // Only the house could be read. Its scents are offered, and none is claimed.
+ const [back,twice,lost]=await ask({mode:'labels',labels:[{brand:'Bond No. 9',name:''},{brand:'Creed',name:'CREED'},{brand:'Xyzzyx',name:'Baccarat Rouge 540'}]})
+ for(const [r,house] of [[back,'Bond No 9'],[twice,'Creed']])assert(r.house&&!r.same&&r.rows.length===9&&r.rows.every(x=>x[1]===house),house)
+ assert(!lost.same&&lost.rows[0][0]==='Baccarat Rouge 540','a misread house still offers the scent')
+ assert.equal((await ask({mode:'labels',labels:[]})).length,0)
 }
 
 // Exclusions follow note families. Accords count by how much they lead.

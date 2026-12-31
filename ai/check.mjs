@@ -98,7 +98,9 @@ const rules={
  scan(a){
   if(!Array.isArray(a.found))return null
   const label=s=>typeof s==='string'&&s.length<=80&&!/[<>{}]|https?:/.test(s)
-  return {found:a.found.filter(x=>x&&label(x.brand)&&label(x.name)&&(x.brand+x.name).trim()).slice(0,30).map(x=>({brand:x.brand.trim(),name:x.name.trim(),sure:x.sure===true,...(x.sample===true?{sample:true}:{})}))}
+  // Some models write "Unknown" instead of leaving a name out. A sample's small print isn't a name either.
+  const said=s=>{s=s.trim();return /^[\W_]*(unknown|unreadable|illegible|unclear|not (visible|readable|legible)|n\/?a|none|null|undefined|not (for|to be) (resale|sale|sold)|tester|sample|\W*)[\W_]*$/i.test(s)?'':s}
+  return {found:a.found.filter(x=>x&&label(x.brand)&&label(x.name)).map(x=>({...x,brand:said(x.brand),name:said(x.name)})).filter(x=>x.brand||x.name).slice(0,30).map(x=>({brand:x.brand,name:x.name,sure:x.sure===true&&!!x.name,...(x.sample===true?{sample:true}:{})}))}
  }
 }
 export function checkAnswer(job,answer,input){
