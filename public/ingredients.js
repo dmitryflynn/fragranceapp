@@ -46,6 +46,7 @@ function noteTile(label){
  return `<button class=ingredient onclick="browseIngredient(this.lastElementChild.textContent)">${noteArt(label)}<span>${esc(label)}</span></button>`
 }
 function pyramid(r){
+ if(!notesOf(r).length)return '<p class=muted>The notes for this one aren’t known yet.</p>'
  return ['Top','Heart','Base'].map((name,i)=>{
  const arr=[...new Set(r[i+3].split(',').map(v=>v.trim()).filter(v=>v&&v!=='unknown'))]
  return `<section class=tier><small>${name}</small><div class=ingredients>${arr.length?arr.map(noteTile).join(''):'<p class=muted>Not listed</p>'}</div></section>`

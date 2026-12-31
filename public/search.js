@@ -5,19 +5,22 @@ const plainLetters={'œ':'oe','æ':'ae','ø':'o','ß':'ss','ł':'l','đ':'d','ı
 // catalog opens.
 const clean=s=>/^[\x00-\x7f]*$/.test(s)?s.toLowerCase().replace(/[^a-z0-9]+/g,''):s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[œæøßłđı]/g,c=>plainLetters[c]).replace(/\bn[°º]/g,'no').replace(/[^\p{L}\p{N}]/gu,'')
 let rows,ready
-function entry(r,notes=notesOf(r),perfumer=r[6]){
- const name=clean(r[0]),house=clean(r[1]),title=name+house
+function entry(r,notes=notesOf(r),perfumer=r[6],plain=clean){
+ const name=clean(r[0]),house=plain(r[1]),title=name+house
  // "Bloom" is what people call Gucci Bloom, so the house in front doesn't count.
  const short=house&&name.length>house.length&&name.startsWith(house)?name.slice(house.length):name
- return {r,perfumer:perfumer||'',notes,name,short,title,key:title+clean(notes.join(' ')+perfumer+r[7].join(' '))}
+ // The spaces keep "lilac, reed" from reading as Creed.
+ return {r,perfumer:perfumer||'',notes,name,short,title,key:[title,...notes.map(plain),plain(perfumer||''),...r[7].map(plain)].join(' ')}
 }
 async function init(){
  const res=await fetch('data/index.json')
  const [w,items]=await res.json(),word=i=>w[i]
+ // The same notes, houses and accords come back in thousands of scents, so each is cleaned once.
+ const seen=new Map(),plain=s=>{let c=seen.get(s);if(c===undefined)seen.set(s,c=clean(s));return c}
  // Reuse dictionary strings and discard compact rows as they are expanded.
  for(let i=0;i<items.length;i++){
   const [id,name,b,y,g,a,n,p,h,mask,rare]=items[i]
-  items[i]=entry([name,w[b],y,'','','','',a.map(word),id,g,'','',h?.map(word)||[]],n.map(word),w[p])
+  items[i]=entry([name,w[b],y,'','','','',a.map(word),id,g,'','',h?.map(word)||[]],n.map(word),w[p],plain)
   items[i].mask=mask;items[i].rare=rare
  }
  rows=items
@@ -500,7 +503,7 @@ async function queryCatalog(m){
  const typed=canonicalNote(m.q.trim().toLowerCase()),note=!m.exactNote&&(noteNames().has(typed)||extra.some(x=>x.notes.some(n=>canonicalNote(n)===typed)))?typed:''
  const exact=m.exactNote&&canonicalNote(m.exactNote)
  const terms=m.q.split(/\s+/).map(clean).filter(Boolean),key=clean(m.q)
- const buckets=[[],[],[],[],[],[]]
+ const buckets=Array.from({length:7},()=>[])
  let count=0
  for(let x of (extra.length?[...extra,...rows]:rows)){
  let r=x.r
@@ -509,8 +512,10 @@ async function queryCatalog(m){
  if(m.gender&&r[9]!==m.gender||m.family&&!r[7].includes(m.family)||!terms.every(t=>x.key.includes(t)))continue
  if(m.season&&!(x.seasons??=seasonOf([...r.slice(0,3),x.notes.join(', '),...r.slice(4)])).includes(m.season))continue
  let k=!key||x.name===key||x.short===key?0:x.name.startsWith(key)||x.short.startsWith(key)?1:terms.every(t=>x.title.includes(t))?2:3
- // "No 5" means Chanel's, so rare scents come after the known ones that match as well.
- k=x.rare?[2,2,4,5][k]:[0,1,3,5][k]
+ // "No 5" means Chanel's, though others use the name too. So a famous scent that starts with
+ // the words comes before an unknown one that is called just that, and rare ones come later.
+ if(k<2)k=x.rare?3:(x.ease??=shopEase(r))===2?k:wideHouses.has(r[1])?k*2:key&&!k?2:3
+ else k=k===3?6:x.rare?5:4
  count++;if(buckets[k].length<m.start+30)buckets[k].push(r)
  }
  return ({seq:m.seq,count,note,out:buckets.flat().slice(m.start,m.start+30)})

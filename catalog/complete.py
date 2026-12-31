@@ -1,7 +1,7 @@
-"""Add what each of our brands still lacks, from the full September 2026 release.
+"""Add every scent and brand the catalog still lacks, from the full September 2026 release.
 
 select.py took 18,000 scents and skipped every one whose notes are published as a flat list.
-This takes the rest, for the brands the catalog already carries. It reads the compact copy
+This takes the rest, of every brand. It reads the compact copy
 of the same ledecanteur release in https://github.com/davidbeck45/almanac (CC BY-NC-SA 4.0).
 
     git clone --depth 1 https://github.com/davidbeck45/almanac /path/to/almanac
@@ -15,7 +15,8 @@ import base64,collections,gzip,json,pathlib,sys,unicodedata
 out=pathlib.Path(__file__).parent
 data=pathlib.Path(sys.argv[1])/'data/fragrantica'
 words,index=json.load(open('.compiled/data/index.json'))
-known={r[0]:words[r[2]] for r in index}
+# A scent we only know by name, from newest.txt, still needs its notes.
+known={r[0]:words[r[2]] for r in index if r[6]}
 def norm(s):
  return ''.join(c for c in unicodedata.normalize('NFKD',s.lower()) if c.isalnum())
 def load(folder):
@@ -28,17 +29,23 @@ brands=collections.defaultdict(collections.Counter)
 for i,r in source.items():
  if i in known:brands[r['b']][known[i]]+=1
 names={k:v.most_common()[0][0] for k,v in brands.items()}
-used={(norm(words[r[2]]),norm(r[1]),r[3]) for r in index}
+# These share a scent or a few with another house in the older data, but are not that house.
+for b in ['CFFC Fragrances','By Candy','I Matti']:names.pop(b,None)
+# A brand we lack keeps the source's spelling, or ours if only accents and capitals differ.
+spelled={norm(b):b for b in set(known.values())}
+for b,_ in collections.Counter(r['b'] for r in source.values()).most_common():
+ if b not in names:names[b]=spelled.setdefault(norm(b),' '.join(b.split()))
+used={(norm(words[r[2]]),norm(r[1]),r[3]) for r in index if r[6]}
 def votes(r):return r.get('r',[0,0])[1]
 def tier(r,k):return ', '.join(dict.fromkeys(n.strip().lower() for n in r['no'].get(k,{})))
 records,hints,skipped=[],{},collections.Counter()
 for i,r in sorted(source.items(),key=lambda x:(-votes(x[1]),int(x[0]))):
- if i in known or r['b'] not in names:continue
+ if i in known:continue
  name,brand,year=' '.join(r['n'].split()),names[r['b']],str(r.get('y') or '')
  # A flat list goes in the heart slot, as in own.mjs.
  tiers=[tier(r,'t'),tier(r,'m') or tier(r,'f'),tier(r,'b')] if r.get('no') else []
  if not any(tiers):skipped['no notes']+=1;continue
- if not name or any(c in name for c in '<>'):skipped['name']+=1;continue
+ if not name or any(c in name+brand for c in '<>'):skipped['name']+=1;continue
  key=norm(brand),norm(name),year
  if key in used:skipped['same name, brand and year']+=1;continue
  used.add(key)

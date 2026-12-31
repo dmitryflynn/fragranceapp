@@ -258,6 +258,8 @@ function fitCard(r){
  // Their own rating beats any prediction, so a rated scent never shows a guess.
  if(stars)return ''
  const match=fit(r)
+ // Nothing to tap or score while its notes are unknown.
+ if(!match&&!notesOf(r).length)return ''
  if(!match)return `<div class="signal fitExplain"><strong>Build your scent fit</strong><p>Tap a note below to love or avoid it.</p><button class=chip onclick="rateKnown()">Rate scents you know ${icon('right',17)}</button></div>`
  const score=match.score,left=ratingsLeft()
  // Before the score is steady, say what looks right or wrong without a number.

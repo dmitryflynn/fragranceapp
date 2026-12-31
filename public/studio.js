@@ -207,11 +207,13 @@ function brandDirectory(){
  loadBrands().then(data=>{
  if(!d.open)return
  if(data.error){list.textContent='Could not load brands. Go back and try again.';return}
+ // Thousands of brands, so they are put in order once and typing only picks from that.
+ // Names that start with a digit or a sign go last.
+ const compare=new Intl.Collator().compare,other=s=>Number(!/^\p{L}/u.test(s)),sorted=data.out.map(([name,count])=>[name,count,norm(name)]).sort((a,b)=>other(a[0])-other(b[0])||compare(a[0],b[0]))
  function draw(n=40){
- const key=norm(search.value)
- const all=data.out.filter(([name])=>norm(name).includes(key))
- const follows=state.houses||[]
- all.sort(([a],[b])=>Number(follows.includes(b))-Number(follows.includes(a))||Number(norm(b).startsWith(key))-Number(norm(a).startsWith(key))||a.localeCompare(b))
+ const key=norm(search.value),follows=state.houses||[],groups=[[],[],[],[]]
+ for(const x of sorted)if(x[2].includes(key))groups[(follows.includes(x[0])?0:2)+(x[2].startsWith(key)?0:1)].push(x)
+ const all=groups.flat()
  list.innerHTML=`<small>${all.length.toLocaleString()} ${all.length===1?"brand":"brands"}</small>`+all.slice(0,n).map(([name,count])=>`<button class=branditem data-house="${esc(name)}"><i>${wordmark(name,true)}</i><span>${esc(tidyName(name))}</span><em>${follows.includes(name)?'Following · ':''}${count}</em>${icon('right',16)}</button>`).join('')+(all.length>n?'<button class="chip wide">Show more</button>':'')
  list.querySelectorAll('.branditem').forEach((button,i)=>button.onclick=()=>{d.close();visitHouse(all[i][0])})
  const more=list.querySelector('.wide')

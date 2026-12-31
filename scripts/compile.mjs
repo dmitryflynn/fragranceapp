@@ -15,16 +15,23 @@ const records=supplement.filter(r=>!original.has(r[8]))
 const result=update(dir,{source:'ledecanteur September 2026',rightsReference:'catalog/README.md',records},true)
 console.log('Compiled',result.total,'fragrances including',records.length,'supplemental records')
 update(dir,{source:'Added by hand',rightsReference:'catalog/own.mjs',records:ownRecords.filter(r=>!original.has(r[8]))},true)
+const newest=[]
 // The rest of every brand's line, from catalog/complete.py. Rows that are already there win.
 {
  const have=new Set([...original,...supplement.map(r=>r[8]),...ownRecords.map(r=>r[8])])
  const more=rest.filter(r=>!have.has(r[8]))
- console.log('Compiled',update(dir,{source:'ledecanteur September 2026',rightsReference:'catalog/README.md',records:more},true).total,'fragrances including',more.length,'from the rest of each brand')
+ for(const r of more)have.add(r[8])
+ // Released since, and known only by name until the next data release brings the notes.
+ for(const line of fs.readFileSync('catalog/newest.txt','utf8').split('\n').filter(l=>/^\d/.test(l))){
+  const [id,name,brand]=line.split('\t')
+  if(!have.has(id))more.push([name,brand,'','','','','',[],id,'','','']),newest.push(id)
+ }
+ console.log('Compiled',update(dir,{source:'ledecanteur September 2026',rightsReference:'catalog/README.md',records:more},true).total,'fragrances including',more.length,'from the rest of each brand,',newest.length,'of them by name only')
 }
 // Someone who types the name of a rare scent finds it, but it is never offered as a pick:
 // few could try it. Fewer than 20 votes in the source counts as rare. It also stays out of
 // the counts that fit scores are built on.
-const rare=new Set(rest.filter(r=>Number(r[11])<20).map(r=>r[8]))
+const rare=new Set([...rest.filter(r=>Number(r[11])<20).map(r=>r[8]),...newest])
 // Older snapshots split a few multi-name ingredients at commas or periods.
 const fixes=[],{tidyName,tidyNose,misspelledNotes}=vm.runInNewContext(fs.readFileSync('public/model.js','utf8')+';({tidyName,tidyNose,misspelledNotes})')
 const spelled=n=>Object.hasOwn(misspelledNotes,n)?misspelledNotes[n]:n
