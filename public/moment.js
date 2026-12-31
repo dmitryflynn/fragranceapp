@@ -308,7 +308,7 @@ async function wearMoment(id,added=false){
  d.onclick=leave
  d.oncancel=e=>{e.preventDefault();leave()}
  d.onclose=()=>{clearTimeout(rest);cancelAnimationFrame(frame);sound?.stop();image?.close();image=null;d.remove()}
- document.body.append(d);d.showModal();d.focus({preventScroll:true})
+ document.body.append(d);d.showModal();markPaged();d.focus({preventScroll:true})
  try{
   const cut=await filmPhoto(id)
   if(!d.isConnected)return cut?.close()

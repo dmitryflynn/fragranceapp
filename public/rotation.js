@@ -1,7 +1,8 @@
 
 let storeSort='Recent',storeQuery='',rotationIndex=0
 // Whole amounts drop the cents.
-const dollars=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:Math.round(n*100)%100?2:0}).format(n)
+const dollarForms=[0,2].map(n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:n}))
+const dollars=n=>dollarForms[Math.round(n*100)%100?1:0].format(n)
 // Reminders ask "what if it is cool tomorrow?" by setting this for one call.
 let plannedDay=null
 // Sum of nightly answers per scent, newest first in weight. An answer given in the

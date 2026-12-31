@@ -50,7 +50,7 @@ body>.save.saveBar{gap:8px;box-shadow:none;background:transparent;padding:0}
 .card>.wishAction,.card>.onShelf{position:static;margin-top:6px}
 .card>.wishAction{width:44px;height:44px;background:transparent;border:0;position:absolute;right:0;top:auto;bottom:0;margin:0;justify-content:flex-end}
 .card>.wishAction svg{margin-right:3px;width:19px}
-.card:has(>.wishAction)>button:first-child>.tileCopy{display:block;padding-right:30px;min-height:45px;overflow-wrap:anywhere}
+.card.hearted>button:first-child>.tileCopy{display:block;padding-right:30px;min-height:45px;overflow-wrap:anywhere}
 .card>.onShelf{width:fit-content;padding:2px 0;background:transparent}
 .removeBottle{display:block;min-height:44px;margin:auto;color:#963152;font-size:14px}
 #inventory>.houseLink{font-size:15px}

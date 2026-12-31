@@ -59,13 +59,15 @@ function houseList(n=20){
  $('#houseList').innerHTML=out.slice(0,n).map(r=>preview(r).replace('onclick="openItem','onclick="rememberHouse();openItem')).join('')+(out.length>n?`<button class="chip wide" onclick="houseList(${n+20})">Show more</button>`:out.length?'':'<p>No fragrances here yet.</p>')
 }
 // Every day shown to people goes through here: Today, Yesterday, Dec 1, or Dec 1, 2025.
+// Building a date format is slow, and a long diary needs one per line, so both are kept.
+const shortDay=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',timeZone:'UTC'}),shortDayYear=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})
 function dayLabel(day){
  const now=localDay()
  if(day===now)return 'Today'
  if(day===new Date(Date.parse(now)-86400000).toISOString().slice(0,10))return 'Yesterday'
  const date=new Date(day+'T12:00:00Z')
  if(isNaN(date))return ''
- return date.toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC',...(day.slice(0,4)===now.slice(0,4)?{}:{year:'numeric'})})
+ return (day.slice(0,4)===now.slice(0,4)?shortDay:shortDayYear).format(date)
 }
 function localDay(d=new Date()){
  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')

@@ -120,7 +120,7 @@ function premiumRoom(label,html,ids=[],from=null){
  d.onclose=()=>{turn++;clear();d.remove()}
  d.addEventListener('click',e=>{if(e.target.closest('[data-close]'))d.close()})
  const edge=from?.getBoundingClientRect()
- words(html);document.body.append(d);d.showModal();d.focus({preventScroll:true});light(ids,edge?2.2:0)
+ words(html);document.body.append(d);d.showModal();markPaged();d.focus({preventScroll:true});light(ids,edge?2.2:0)
  if(edge&&!still&&d.animate){
   const box=d.getBoundingClientRect(),inset=[edge.top-box.top,box.right-edge.right,box.bottom-edge.bottom,edge.left-box.left].map(v=>Math.max(0,v)+'px').join(' ')
   d.classList.add('opening')

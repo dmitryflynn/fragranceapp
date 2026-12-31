@@ -4,7 +4,7 @@ import vm from 'node:vm'
 const src=p=>fs.readFileSync((p.startsWith('data/')?'.compiled/':'public/')+p,'utf8')
 const ctx=vm.createContext({koloneSession:{id:'test'},console,addEventListener(){},setInterval(){},matchMedia:()=>({addEventListener(){}}),navigator:{},document:{querySelector(){},documentElement:{dataset:{}},addEventListener(){}}})
 for(const m of src('index.html').matchAll(/<script[^>]* src=([^ >]+)/g)){
- if(['client-session.js','dock.js','gsap.min.js'].includes(m[1]))continue
+ if(['client-session.js','dock.js'].includes(m[1]))continue
  vm.runInContext(src(m[1]).replace('\nstart()',''),ctx,{filename:m[1]})
 }
 const run=code=>vm.runInContext(code,ctx)
@@ -184,7 +184,7 @@ console.log('Self-exclusion, fit parity, contrasting ratings, avoided notes and 
 {
  const draw=src('sea.js').split('function drawSea(')[1]
  assert(!/clientWidth|offset(Top|Left|Width|Height)|getBoundingClientRect|getComputedStyle/.test(draw),'drawSea measures the page')
- for(const file of fs.readdirSync('public').filter(f=>f.endsWith('.css')))assert(!/(^|[},\s])(html|body)[^{},]*:has\([^{]*\)\s*>\s*:not|html[^{}, ]*:has\(/m.test(fs.readFileSync('public/'+file,'utf8')),file+' has a :has() that covers the whole app')
+ for(const file of fs.readdirSync('public').filter(f=>f.endsWith('.css')))assert(!/(html|body)(\[[^\]]*\])*:has\(|\.card:has\(/.test(fs.readFileSync('public/'+file,'utf8')),file+' has a :has() that covers the whole app')
 }
 
 // Isolate notes from the rest of the catalog and score only unseen IDs.
