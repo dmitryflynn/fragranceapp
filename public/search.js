@@ -479,8 +479,9 @@ function namesIn(m){
 // "natural spray" are mixed in. Each label gets its closest bottles, best first, and
 // `same` is true only when the name and the house both agree and nothing else fits as well.
 const houseNames={ysl:'yvessaintlaurent',saintlaurent:'yvessaintlaurent',mfk:'maisonfranciskurkdjian',franciskurkdjian:'maisonfranciskurkdjian',jpg:'jeanpaulgaultier',gaultier:'jeanpaulgaultier',dg:'dolcegabbana',dolceandgabbana:'dolcegabbana',ck:'calvinklein',pdm:'parfumsdemarly',marly:'parfumsdemarly',margiela:'maisonmartinmargiela',maisonmargiela:'maisonmartinmargiela',replica:'maisonmartinmargiela',maisonmargielareplica:'maisonmartinmargiela',christiandior:'dior',rabanne:'pacorabanne',armani:'giorgioarmani',emporioarmani:'giorgioarmani',kilian:'bykilian',kilianparis:'bykilian',boss:'hugoboss',hugo:'hugoboss',jomalone:'jomalonelondon',lv:'louisvuitton',adp:'acquadiparma',thierrymugler:'mugler',ch:'carolinaherrera',viktorandrolf:'viktorrolf',vr:'viktorrolf',cdg:'commedesgarcons',tf:'tomford',narciso:'narcisorodriguez',ferragamo:'salvatoreferragamo',lauder:'esteelauder'}
-const strengths=[['edp',/\b(l )?eau de parfum\b|\bedp\b/g],['edt',/\b(l )?eau de toilette\b|\bedt\b/g],['edc',/\beau de cologne\b|\bedc\b/g],['extrait',/\bextrait( de parfum)?\b/g],['parfum',/\b(le )?parfum\b/g]]
-const labelNoise=/\b(natural spray|vaporisateur( natural spray)?|spray|atomi[sz]eur|new york|made in \w+|\d+([ .]\d+)? ?(ml|fl ?oz|oz|floz)|e? ?\d+([ .]\d+)? fl oz)\b/g
+const strengths=[['edp',/\b(l )?eau de p[ae]rf\w{1,3}\b|\bedp\b/g],['edt',/\b(l )?eau de toil\w{2,5}\b|\bedt\b/g],['edc',/\beau de cologne\b|\bedc\b/g],['extrait',/\bextrait( de parfum)?\b/g],['parfum',/\b(le )?parfum\b/g]]
+// Samples and testers say what they are, often in bigger letters than the scent's name.
+const labelNoise=/\b(natural spray|vaporisateur( natural spray)?|spray|atomi[sz]eur|new york|made in \w+|not (for|to be) (resale|sale|sold)|(free |tester |perfume |fragrance )?samples?( only| vial| spray)?|testers?|echantillon( gratuit)?|(ne peut etre vendu|vente interdite)|(for )?promotional use only|\d+([ .]\d+)? ?(ml|fl ?oz|oz|floz)|e? ?\d+([ .]\d+)? fl oz)\b/g
 const simple=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\bn[°º]\s*/g,'no ').replace(/[‘’'`´]/g,' ').replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\bone\b/g,'1')
 const pressed=s=>s.replaceAll(' ','')
 // How alike two words are, from 0 to 1, by the letters that would have to change.
@@ -591,6 +592,14 @@ function nameFit(a,b,known,least){
  const whole=alike(a.core,b.core)
  return Math.min(shared||whole>=.85?.97:.6,Math.max(whole>=.8?whole:whole*.85,words))
 }
+// Which letters a name has, one bit for each. Two names that differ in many letters can't be
+// alike, and this tells without comparing them. It's what keeps a label without a house quick.
+const lettersOf=s=>{let bits=0;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);bits|=1<<(c>96&&c<123?c-97:26+c%5)}return bits}
+const bitCount=n=>{let k=0;for(;n;n&=n-1)k++;return k}
+const farApart=(a,b)=>{
+ const n=a.core.length,m=b.core.length,room=Math.ceil(Math.max(n,m)*.1)
+ return Math.abs(n-m)>room+2||bitCount((a.letters??=lettersOf(a.core))^(b.letters??=lettersOf(b.core)))>room*2+2
+}
 function matchLabel({brand='',name=''},extra){
  const pools=[...labelRows()],known=new Map(),read=new Map(),parted=(text,house)=>{let t=read.get(text);if(!t)read.set(text,t=labelText(text));return labelParts(t,house)}
  for(const x of extra)pools.push({key:pressed(simple(x.house)),plain:simple(x.house),list:[x]})
@@ -607,7 +616,8 @@ function matchLabel({brand='',name=''},extra){
    const label=parted(text,house)
    if(!label.core||!fit&&(label.core.length<4||/^(perfume|parfum|cologne|eau|fragrance|intense|homme|femme|pourhomme|pourfemme|men|women)$/.test(label.core)))continue
    for(const x of house.list){
-    const parts=partsOf(x,house),n=nameFit(label,parts,known,fit?.5:.9)
+    const parts=partsOf(x,house);if(!fit&&farApart(label,parts))continue
+    const n=nameFit(label,parts,known,fit?.5:.9)
     if(n<(fit?.5:.9))continue
     // The strength read off the bottle picks between siblings. One that isn't printed in
     // the catalog's name is not a mistake, as most names leave it out.
@@ -627,6 +637,15 @@ function matchLabel({brand='',name=''},extra){
  const strong=s=>/^(parfum|extrait)$/.test(s),digits=s=>s.replace(/\D/g,''),part=top?.x.label
  const stronger=top&&(strong(top.strength)!==strong(part.strength)||digits(top.core)!==digits(part.core))
  const same=!!top&&top.n>=.9&&top.fit>=.74&&!twin&&!stronger&&(top.n===1||!next||next.x.name===top.x.name||top.score-next.score>.04)
+ // Only the house could be read, as on a vial that shows its back. Its best known scents are
+ // offered, and `house` says that none of them was read.
+ if(!out.length&&key&&(!name||swapped===key)){
+  let best=null,most=.74
+  for(const house of pools){const fit=houseFit(key,house);if(house.list.length&&fit>=most&&(!best||fit>most||house.list.length>best.list.length)){best=house;most=fit}}
+  if(best)return {same:false,house:true,rows:[...best.list].sort((a,b)=>easeOf(b)-easeOf(a)).slice(0,9).map(x=>x.r)}
+ }
+ // The house may be the part that was misread. A name that fits on its own is worth offering.
+ if(!out.length&&key.length>3&&name)return matchLabel({name},extra)
  return {same,rows:out.map(f=>f.x.r)}
 }
 // Every note any scent lists, so a search can tell at once whether its words are one.
@@ -677,6 +696,7 @@ async function queryCatalog(m){
  if(['daily','drop','similar','taste'].includes(m.mode))return recommendations(m)
  if(m.mode==='find')return findScents(m)
  if(m.mode==='named')return namesIn(m)
+ if(m.mode==='labels'&&!m.labels.length)labelRows() // Asked ahead of time, so the houses are ready.
  if(m.mode==='labels')return {seq:m.seq,out:m.labels.map(l=>matchLabel(l,extra))}
  if(m.mode==='trends')return {seq:m.seq,out:risingNotes()}
  if(m.mode==='brands'){
