@@ -6,7 +6,7 @@ import {join} from 'node:path'
 import {execFileSync} from 'node:child_process'
 import {memoryBucket} from './memory-bucket.mjs'
 import sites from '../dist/server/index.js'
-import worker from '../dist/vercel/worker.mjs'
+import worker,{internal} from '../dist/vercel/worker.mjs'
 import {createApp} from '../vercel/app.mjs'
 import {newCode,hashCode} from '../vercel/session.mjs'
 const O='https://kolone.test',ctx={waitUntil(){}}
@@ -217,7 +217,30 @@ assert.equal((await visit('/api/vault',{headers:{...staleHeaders,'x-kolone-accou
  assert.equal(await reachAs(sam),401,'a new link ends old sessions')
  assert.equal((await enterAs(first))[0],401)
  const [,again]=await enterAs(second);assert.equal(await reachAs(again),200)
- assert.equal((await ask({action:'remove',name:id})).status,200)
+ // Removing someone asks first, then erases everything they saved and nobody else's.
+ {
+  const full=createApp({worker,internal,bucket,secret,accounts}),send=form=>visit('/invites',{method:'POST',headers:owner,body:new URLSearchParams(form)},full),theirs=()=>[...bucket.data.keys()].filter(k=>k.includes(id))
+  await save(id,good);await save(id,blank)
+  const shot=new Uint8Array(4*36);for(let i=0;i<4;i++){shot[i*36+3]=32;shot.set([255,216,255],i*36+4)}
+  const tag=(await (await as(id,'/client-session.js')).text()).match(/"id":"(\w+)"/)[1]
+  assert.equal((await as(id,'/bottle/472/128',{method:'POST',body:shot,headers:{'x-accord':'photo','x-kolone-account':tag}})).status,200)
+  assert(theirs().some(k=>k.endsWith('/history'))&&theirs().filter(k=>k.includes('/photos/')).length===4)
+  const kept=[...bucket.data.keys()].filter(k=>!k.includes(id)),before=theirs().length
+  const sure=await (await send({action:'remove',name:id})).text()
+  assert(sure.includes('Remove and erase')&&!sure.includes('<b>'));assert.equal(theirs().length,before,'nothing goes before the yes')
+  assert.equal(await reachAs(again),200)
+  for(const name of ['ann','guest-0123456789abcdef'])assert.equal((await send({action:'remove',confirm:'yes',name})).status,400)
+  assert(bucket.data.has('collections/ann/current'))
+  // Storage fails halfway: they stay on the list, so it can be tried again.
+  const quiet=console.error;console.error=()=>{}
+  const shaky=createApp({worker,internal,bucket:{...bucket,delete:()=>Promise.reject(Error('down'))},secret,accounts})
+  assert.equal((await visit('/invites',{method:'POST',headers:owner,body:new URLSearchParams({action:'remove',confirm:'yes',name:id})},shaky)).status,500)
+  console.error=quiet
+  assert(bucket.data.get('access/invites').raw.includes(id))
+  assert.equal((await send({action:'remove',confirm:'yes',name:id})).status,200)
+  assert.deepEqual(theirs(),[],'nothing of theirs is left');assert(!bucket.data.get('access/invites').raw.includes(id))
+  assert.deepEqual([...bucket.data.keys()].filter(k=>!k.includes(id)).sort(),kept.sort(),'nobody else is touched')
+ }
  assert.equal(await reachAs(again),401);assert.equal((await enterAs(second))[0],401)
  // Storage trouble never locks out configured accounts or lets a guest in.
  const broken=createApp({worker,bucket:{...bucket,get:k=>k==='access/invites'?Promise.reject(Error('down')):bucket.get(k)},secret,accounts})

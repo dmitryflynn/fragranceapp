@@ -221,7 +221,9 @@ export const internal={
  }),
  // Signing out stops reminders on that device, or on all of them.
  signedOut:(bucket,who,session)=>dropSubscriptions(bucket,(name,x)=>name===who&&(!session||x.session===session)),
- forget:forgetPerson
+ erase:(bucket,who)=>eraseOnline({BUCKET:bucket},who),
+ // Once someone can't sign in any more, the mark that stopped their devices can go too.
+ dropMark:(bucket,who)=>bucket.delete([vaultKeys(who).current,'sessions/'+encodeURIComponent(who)])
 }
 export default {async fetch(req,env,ctx){
  try{return await route(req,env,ctx)}

@@ -7,6 +7,15 @@ function serverPage(title,body,status=200){
 function download(name,value){
  return new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json','Content-Disposition':'attachment; filename="'+name+'"','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})
 }
+// Everything someone saved online: their collection, backups, photos, reminders and friends.
+async function eraseOnline(env,who){
+ const keys=vaultKeys(who)
+ // Mark first, so a syncing device cannot write between the steps.
+ await env.BUCKET.put(keys.current,JSON.stringify({schema:'kolone-deleted',deleted:Date.now()}))
+ await env.BUCKET.delete([keys.history])
+ await removeAllPhotos(env,who)
+ await forgetPerson(env.BUCKET,who)
+}
 async function accountPage(req,env){
  const who=account(req,env),bucket=env.BUCKET
  if(!who)return fail(401)
@@ -29,11 +38,7 @@ async function accountPage(req,env){
    if((await parsed(old))?.schema==='kolone-deleted')await bucket.delete([keys.current])
   }else if(action==='delete'){
    if(form.get('confirm')!=='DELETE')return serverPage('Nothing was deleted','<p>Type DELETE in capitals to confirm.</p><p><a href=/account>Back</a></p>',400)
-   // Mark first, so a syncing device cannot write between the steps.
-   await bucket.put(keys.current,JSON.stringify({schema:'kolone-deleted',deleted:Date.now()}))
-   await bucket.delete([keys.history])
-   await removeAllPhotos(env,who)
-   await forgetPerson(bucket,who)
+   await eraseOnline(env,who)
   }else return fail(400)
   return new Response(null,{status:303,headers:{Location:'/account','Cache-Control':'no-store'}})
  }
