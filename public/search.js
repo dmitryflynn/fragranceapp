@@ -1,7 +1,7 @@
 importScripts('frequency.js','model.js','stock.js')
 // Letters that no accent can be taken off, and the many ways to write "No 5".
 const plainLetters={'œ':'oe','æ':'ae','ø':'o','ß':'ss','ł':'l','đ':'d','ı':'i'}
-// Most names are plain letters, and those skip the slow part. It runs 84,000 times when the
+// Most names are plain letters, and those skip the slow part. It runs 190,000 times when the
 // catalog opens.
 const clean=s=>/^[\x00-\x7f]*$/.test(s)?s.toLowerCase().replace(/[^a-z0-9]+/g,''):s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[œæøßłđı]/g,c=>plainLetters[c]).replace(/\bn[°º]/g,'no').replace(/[^\p{L}\p{N}]/gu,'')
 let rows,ready
@@ -16,9 +16,9 @@ async function init(){
  const [w,items]=await res.json(),word=i=>w[i]
  // Reuse dictionary strings and discard compact rows as they are expanded.
  for(let i=0;i<items.length;i++){
-  const [id,name,b,y,g,a,n,p,h,mask]=items[i]
+  const [id,name,b,y,g,a,n,p,h,mask,rare]=items[i]
   items[i]=entry([name,w[b],y,'','','','',a.map(word),id,g,'','',h?.map(word)||[]],n.map(word),w[p])
-  items[i].mask=mask
+  items[i].mask=mask;items[i].rare=rare
  }
  rows=items
 }
@@ -31,7 +31,8 @@ function vectors(){
  let ids=new Uint16Array(1<<20),values=new Float32Array(1<<20),n=0
  for(let i=0;i<rows.length;i++){
   const x=rows[i]
-  if(x.r[7].length&&x.notes.length)for(const [key,v] of scentVector(x.r[7],x.notes)){
+  // Rare scents can be looked up but are never offered, so they need no vector.
+  if(!x.rare&&x.r[7].length&&x.notes.length)for(const [key,v] of scentVector(x.r[7],x.notes)){
    if(!keys.has(key))keys.set(key,keys.size)
    if(n===ids.length){
     const a=new Uint16Array(n*2),b=new Float32Array(n*2)
@@ -259,7 +260,7 @@ function findScents(m){
  const listsNote=(x,w)=>listsWord(x.notes,w)
  for(let i=0;i<rows.length;i++){
   const x=rows[i],r=x.r,id=r[8]
-  if(skip.has(id)||hidden.has(id)||!r[7].length||!x.notes.length)continue
+  if(x.rare||skip.has(id)||hidden.has(id)||!r[7].length||!x.notes.length)continue
   if(m.gender&&r[9]!==m.gender&&r[9]!=='unisex')continue
   const level=priceLevel(r)
   if(m.max&&level>m.max)continue
@@ -301,12 +302,13 @@ const avoidedAccords=p=>p.avoidedAccords??=[...p.avoids].filter(k=>k[0]==='a').m
 let rising
 function risingNotes(){
  if(rising?.rows===rows)return rising.out
- let latest=0
- for(const {r} of rows)latest=Math.max(latest,Number(r[2])||0)
+ // Brands announce next year's scents early, and a handful would shift every window by a year.
+ const thisYear=new Date().getFullYear();let latest=0
+ for(const {r,rare} of rows)if(!rare&&Number(r[2])<=thisYear)latest=Math.max(latest,Number(r[2]))
  const fresh=new Map(),before=new Map();let freshTotal=0,beforeTotal=0
  for(const x of rows){
   const year=Number(x.r[2]),now=year>=latest-2
-  if(!now&&(year<latest-14||year>latest-5||!year))continue
+  if(x.rare||!now&&(year<latest-14||year>latest-5||!year))continue
   now?freshTotal++:beforeTotal++
   const counts=now?fresh:before
   for(const n of new Set(x.notes.map(canonicalNote)))counts.set(n,(counts.get(n)||0)+1)
@@ -324,14 +326,16 @@ function risingNotes(){
 // Fragrance names inside a sentence, longest first, found in one pass. If they said the
 // house too, that one wins. `known` skips words that are also ordinary English.
 let nameTable
+// A rare scent's name counts only when the house is there too, because so many of them are
+// ordinary words, like "Date Night" or "Why Not".
 async function namesIn(m){
- if(nameTable?.rows!==rows)nameTable={rows,names:new Set(rows.map(x=>clean(x.r[0])))}
+ if(nameTable?.rows!==rows)nameTable={rows,names:new Set(rows.map(x=>x.name)),common:new Set(rows.filter(x=>!x.rare).map(x=>x.r[8]))}
  const tokens=m.q.replace(/[^\p{L}\p{N}'’&. ]/gu,' ').split(/\s+/).map(w=>w.replace(/^[.'’]+|[.'’]+$/g,'')).filter(Boolean).slice(0,40),said=clean(m.q),out=[],used=new Set()
  for(let size=Math.min(6,tokens.length);size&&out.length<8;size--)for(let i=0;i+size<=tokens.length&&out.length<8;i++){
   const span=Array.from({length:size},(_,n)=>i+n),name=tokens.slice(i,i+size).join(' '),key=clean(name)
   if(key.length<(size>1?6:4)||span.some(n=>used.has(n))||!nameTable.names.has(key)||size===1&&m.known?.includes(name.toLowerCase()))continue
   const same=(await queryCatalog({mode:'search',q:name,start:0,custom:[]})).out.filter(r=>clean(r[0])===key)
-  const r=same.find(r=>said.includes(clean(r[1])))||same[0]
+  const r=same.find(r=>said.includes(clean(r[1])))||same.find(r=>nameTable.common.has(r[8]))
   if(!r)continue
   if(size>1)span.forEach(n=>used.add(n))
   out.push({r,size,house:said.includes(clean(r[1]))})
@@ -349,15 +353,23 @@ const labelNoise=/\b(natural spray|vaporisateur( natural spray)?|spray|atomi[sz]
 const simple=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\bn[°º]\s*/g,'no ').replace(/[‘’'`´]/g,' ').replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\bone\b/g,'1')
 const pressed=s=>s.replaceAll(' ','')
 // How alike two words are, from 0 to 1, by the letters that would have to change.
+// One row of the table is kept and written over, as this runs for every name in the catalog.
+let edits=new Uint16Array(128)
 function alike(a,b){
  if(a===b)return 1
  const n=a.length,m=b.length,most=Math.max(n,m)
  if(!n||!m||Math.abs(n-m)>most*.4)return 0
- let row=Array.from({length:m+1},(_,i)=>i)
+ if(m>=edits.length)edits=new Uint16Array(m+64)
+ const row=edits
+ for(let j=0;j<=m;j++)row[j]=j
  for(let i=1;i<=n;i++){
-  const next=[i]
-  for(let j=1;j<=m;j++)next[j]=Math.min(next[j-1]+1,row[j]+1,row[j-1]+(a[i-1]!==b[j-1]))
-  row=next
+  const letter=a.charCodeAt(i-1);let corner=row[0],left=row[0]=i
+  for(let j=1;j<=m;j++){
+   const above=row[j];let cost=corner+(letter===b.charCodeAt(j-1)?0:1)
+   if(above+1<cost)cost=above+1
+   if(left+1<cost)cost=left+1
+   corner=above;row[j]=left=cost
+  }
  }
  return 1-row[m]/most
 }
@@ -406,11 +418,13 @@ function nameFit(a,b){
  const whole=alike(a.core,b.core)
  // Words can be missing or in another order. The word that carries the name has to be there,
  // so Spicebomb Extreme is closer to Spicebomb than to Flowerbomb Extreme. A word only one side has counts against it.
- const best=(w,list)=>Math.max(...list.map(v=>{const n=alike(w,v);return n>=.7?n:0})),weight=w=>Math.max(1,Math.min(w.length,7))
+ // The same words come back in thousands of names, so each pair is compared once per label.
+ const near=a.near??=new Map(),like=(w,v)=>{const k=w+' '+v;let n=near.get(k);if(n===undefined)near.set(k,n=alike(w,v));return n}
+ const best=(w,list)=>Math.max(...list.map(v=>{const n=like(w,v);return n>=.7?n:0})),weight=w=>Math.max(1,Math.min(w.length,7))
  let hit=0,all=0
  for(const [x,y] of [[a,b],[b,a]])for(const w of x.words){const n=best(w,y.words),k=weight(w)*(x===b&&!n?1.5:1);hit+=k*n;all+=k}
  const main=w=>w.length>2&&!/^(extreme|intense|intensely|elixir|absolu|absolute|night|homme|pour|femme|men|women|man|woman|for|her|him|the|noir|black|sport|eau|cologne|le|la|de|du)$/.test(w)
- const shared=a.words.some(w=>main(w)&&b.words.some(v=>alike(w,v)>=.7&&w[0]===v[0]))
+ const shared=a.words.some(w=>main(w)&&b.words.some(v=>w[0]===v[0]&&like(w,v)>=.7))
  return Math.min(shared||whole>=.85?.97:.6,Math.max(whole>=.8?whole:whole*.85,hit/all*.96))
 }
 function matchLabel({brand='',name=''},extra){
@@ -450,6 +464,12 @@ function matchLabel({brand='',name=''},extra){
  const same=!!top&&top.n>=.9&&top.fit>=.74&&!twin&&!stronger&&(top.n===1||!next||next.x.name===top.x.name||top.score-next.score>.04)
  return {same,rows:out.map(f=>f.x.r)}
 }
+// Every note any scent lists, so a search can tell at once whether its words are one.
+let noteTable
+function noteNames(){
+ if(noteTable?.rows!==rows){const all=new Set();for(const x of rows)for(const n of x.notes)all.add(n);noteTable={rows,names:new Set([...all].map(canonicalNote))}}
+ return noteTable.names
+}
 async function queryCatalog(m){
  try{
  await (ready??=init())
@@ -477,18 +497,20 @@ async function queryCatalog(m){
  if(m.mode==='search'){
  // A note is a filter of its own, so the words only narrow what has it. Older copies of the app still send the note as the words too.
  if(m.exactNote&&m.q===m.exactNote)m={...m,q:''}
- const typed=canonicalNote(m.q.trim().toLowerCase());let note=''
+ const typed=canonicalNote(m.q.trim().toLowerCase()),note=!m.exactNote&&(noteNames().has(typed)||extra.some(x=>x.notes.some(n=>canonicalNote(n)===typed)))?typed:''
+ const exact=m.exactNote&&canonicalNote(m.exactNote)
  const terms=m.q.split(/\s+/).map(clean).filter(Boolean),key=clean(m.q)
- const buckets=[[],[],[],[]]
+ const buckets=[[],[],[],[],[],[]]
  let count=0
  for(let x of (extra.length?[...extra,...rows]:rows)){
  let r=x.r
  if(m.skip===r[8])continue
- if(typed&&!note&&!m.exactNote&&x.notes.some(n=>canonicalNote(n)===typed))note=typed
- if(m.exactNote&&!x.notes.some(n=>canonicalNote(n)===canonicalNote(m.exactNote)))continue
+ if(exact&&!x.notes.some(n=>canonicalNote(n)===exact))continue
  if(m.gender&&r[9]!==m.gender||m.family&&!r[7].includes(m.family)||!terms.every(t=>x.key.includes(t)))continue
  if(m.season&&!(x.seasons??=seasonOf([...r.slice(0,3),x.notes.join(', '),...r.slice(4)])).includes(m.season))continue
  let k=!key||x.name===key||x.short===key?0:x.name.startsWith(key)||x.short.startsWith(key)?1:terms.every(t=>x.title.includes(t))?2:3
+ // "No 5" means Chanel's, so rare scents come after the known ones that match as well.
+ k=x.rare?[2,2,4,5][k]:[0,1,3,5][k]
  count++;if(buckets[k].length<m.start+30)buckets[k].push(r)
  }
  return ({seq:m.seq,count,note,out:buckets.flat().slice(m.start,m.start+30)})

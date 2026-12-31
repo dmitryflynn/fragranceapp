@@ -52,7 +52,19 @@ async function ask(m){await ctx.onmessage({data:{mode:'search',custom:[],q:'',st
  // A note filters by what a scent is made with, never by its name.
  const mango=await ask({exactNote:'mango'}),named=await ask({q:'mango'})
  assert(mango.count>30&&mango.out.every(r=>ctx.notesOf(row(r[8])).includes('mango'))&&named.note==='mango'&&named.count>=mango.count)
- const both=await ask({q:'creed',exactNote:'rose'});assert(both.count>0&&both.out.every(r=>r[1]==='Creed'&&ctx.notesOf(row(r[8])).some(n=>/rose/.test(n))))
+ const both=await ask({q:'creed',exactNote:'rose'});assert(both.count>0&&both.out.every(r=>/creed/i.test(r[1]+r[0].replace(/\W/g,''))&&ctx.notesOf(row(r[8])).some(n=>/rose/.test(n))))
+ // Every brand's whole line can be looked up. The rare part of it is never offered as a pick.
+ {
+  const rare=new Set(items.filter(i=>i[10]).map(i=>i[0]))
+  assert(items.length>95000&&rare.size>30000&&rare.size<items.length/2)
+  const seen=new Set();for(const i of items){const k=[words[i[2]],i[1],i[3],i[0]].join('|');assert(!seen.has(i[0]),k);seen.add(i[0])}
+  for(const [q,want] of [['le labo gaiac 10','Gaiac 10 Tokyo'],['chanel allure eau de parfum','Allure Eau de Parfum'],['serge lutens datura noir','Datura Noir'],['myslf mylk','MYSLF MYLK']])assert((await ask({q})).out.some(r=>r[0].toLowerCase()===want.toLowerCase()),q)
+  const [id]=[...rare],own=row(id)
+  assert((await ask({q:own[0]+' '+own[1]})).out.some(r=>r[8]===id))
+  for(const taste of [{loves:['nvanilla'],support:1},{loves:['nagarwood (oud)','arose'],support:3}])for(let day=20000;day<20008;day++)
+   for(const pick of (await ask({mode:'daily',taste,day,exclude:[],shelf:[]})).out)assert(!rare.has(pick),row(pick)[0])
+  for(const x of (await ask({mode:'find',want:['vanilla'],taste:{},exclude:[]})).out)assert(!rare.has(x.r[8]))
+ }
  const a=await ask({q:'creed aventus',gender:'men'}),id=a.out[0][8]
  assert.equal(row(id)[0],'Aventus')
  const b=await ask({season:'Summer',gender:'unisex',family:'citrus'})

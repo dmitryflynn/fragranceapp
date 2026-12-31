@@ -325,7 +325,7 @@ try{
  const run=(...args)=>execFileSync(process.execPath,args,{cwd:dir})
  run('scripts/catalog-update.mjs','patch.json','--apply');run('scripts/compile.mjs')
  const [,index]=JSON.parse(fs.readFileSync(join(dir,'.compiled/data/index.json')))
- assert.equal(index.length,42142)
+ assert.equal(index.length,JSON.parse(fs.readFileSync('.compiled/data/index.json'))[1].length)
  assert.equal(index.find(r=>r[0]==='105520')[1],'Corrected Name')
 }finally{fs.rmSync(dir,{recursive:true})}
 console.log('Supplemental catalog corrections passed')

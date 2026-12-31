@@ -6,14 +6,25 @@ import {ownRecords} from '../catalog/own.mjs'
 const dir='.compiled/data'
 fs.mkdirSync(dir,{recursive:true})
 fs.cpSync('public/data',dir,{recursive:true})
-const supplement=fs.readdirSync('catalog').filter(f=>/^extra-\d+\.b64$/.test(f)).sort().flatMap(file=>
- JSON.parse(gunzipSync(Buffer.from(fs.readFileSync('catalog/'+file,'utf8'),'base64'))))
+const unpack=file=>JSON.parse(gunzipSync(Buffer.from(fs.readFileSync('catalog/'+file,'utf8'),'base64')))
+const rowsIn=kind=>fs.readdirSync('catalog').filter(f=>f.startsWith(kind+'-')&&f.endsWith('.b64')).sort().flatMap(unpack)
+const supplement=rowsIn('extra'),rest=rowsIn('more')
 const original=new Set(JSON.parse(fs.readFileSync(dir+'/index.json'))[1].map(r=>r[0]))
 // A row in public/data wins, so catalog-update.mjs can correct a supplemental scent.
 const records=supplement.filter(r=>!original.has(r[8]))
 const result=update(dir,{source:'ledecanteur September 2026',rightsReference:'catalog/README.md',records},true)
 console.log('Compiled',result.total,'fragrances including',records.length,'supplemental records')
 update(dir,{source:'Added by hand',rightsReference:'catalog/own.mjs',records:ownRecords.filter(r=>!original.has(r[8]))},true)
+// The rest of every brand's line, from catalog/complete.py. Rows that are already there win.
+{
+ const have=new Set([...original,...supplement.map(r=>r[8]),...ownRecords.map(r=>r[8])])
+ const more=rest.filter(r=>!have.has(r[8]))
+ console.log('Compiled',update(dir,{source:'ledecanteur September 2026',rightsReference:'catalog/README.md',records:more},true).total,'fragrances including',more.length,'from the rest of each brand')
+}
+// Someone who types the name of a rare scent finds it, but it is never offered as a pick:
+// few could try it. Fewer than 20 votes in the source counts as rare. It also stays out of
+// the counts that fit scores are built on.
+const rare=new Set(rest.filter(r=>Number(r[11])<20).map(r=>r[8]))
 // Older snapshots split a few multi-name ingredients at commas or periods.
 const fixes=[],{tidyName,tidyNose,misspelledNotes}=vm.runInNewContext(fs.readFileSync('public/model.js','utf8')+';({tidyName,tidyNose,misspelledNotes})')
 const spelled=n=>Object.hasOwn(misspelledNotes,n)?misspelledNotes[n]:n
@@ -56,6 +67,7 @@ for(let i=0;i<128;i++){
   // One digit per ingredient. Multiple tiers can contain the same note.
   const item=indexById.get(id)
   const tiers=row.slice(3,6).map(v=>new Set(v.toLowerCase().split(',').map(n=>n.trim())))
+  if(rare.has(id))item[10]=1
   item[9]=item[6].map(i=>tiers.reduce((mask,set,j)=>mask|(set.has(words[i])?1<<j:0),0)).join('')
  }
  fs.writeFileSync(path,JSON.stringify(shard))

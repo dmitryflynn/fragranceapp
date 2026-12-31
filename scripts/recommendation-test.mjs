@@ -16,7 +16,7 @@ const taste={support:9,loves:['nvanilla'],avoids:['noud','apowdery'],
 // The fast path must agree with the explained score for the whole catalog.
 c.taste=taste
 const drift=vm.runInContext(`(()=>{const p=makeProfile(taste),fast=fastFit(p);let worst=0,n=0
- rows.forEach((x,i)=>{if(!x.r[7].length||!x.notes.length)return
+ rows.forEach((x,i)=>{if(x.rare||!x.r[7].length||!x.notes.length)return
   const full=evaluateFit(scentVector(x.r[7],x.notes),p),quick=fast(i);n++
   if(!full||full.blocked){if(quick!==0)worst=99}else worst=Math.max(worst,Math.abs(full.value-quick))})
  return {worst,n}})()`,c)
@@ -75,9 +75,9 @@ assert(new Set(days.flat()).size>=20)
 assert.deepEqual([...await ask({mode:'daily',day:20800,taste})],[...days[0]])
 assert(days.flat().every(id=>!c.byId.get(id).notes.some(n=>/\boud\b/.test(n))))
 
-// Crowd data cannot influence ranking.
+// Crowd data cannot influence ranking. It only decides which scents are too rare to offer.
 const [words,items]=JSON.parse(index)
-const stripped=start(JSON.stringify([words,items.map(r=>r.slice(0,8))]))
+const stripped=start(JSON.stringify([words,items.map(r=>r[10]?[...r.slice(0,8),null,null,1]:r.slice(0,8))]))
 for(const m of [{mode:'taste',taste},{mode:'daily',day:20801,taste}])assert.equal(JSON.stringify((await ask(m,stripped)).map(x=>x.r?.[8]??x)),JSON.stringify((await ask(m)).map(x=>x.r?.[8]??x)))
 console.log('Fast score parity, note families, accord weighting, reissues, daily variety and vote independence passed')
 
@@ -88,6 +88,7 @@ const stageDrift=vm.runInContext(`(()=>{
  const profile=makeProfile(staged),fast=fastFit(profile)
  let drift=0
  for(const [i,x] of rows.entries()){
+  if(x.rare)continue
   const full=evaluateFit(scentVector(x.r[7],x.notes),profile,false,catalogStages(x))
   drift=Math.max(drift,Math.abs((full&&!full.blocked?full.value:0)-fast(i)))
  }
