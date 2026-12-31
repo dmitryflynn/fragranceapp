@@ -98,7 +98,7 @@ const rules={
  scan(a){
   if(!Array.isArray(a.found))return null
   const label=s=>typeof s==='string'&&s.length<=80&&!/[<>{}]|https?:/.test(s)
-  return {found:a.found.filter(x=>x&&label(x.brand)&&label(x.name)&&(x.brand+x.name).trim()).slice(0,30).map(x=>({brand:x.brand.trim(),name:x.name.trim(),sure:x.sure===true}))}
+  return {found:a.found.filter(x=>x&&label(x.brand)&&label(x.name)&&(x.brand+x.name).trim()).slice(0,30).map(x=>({brand:x.brand.trim(),name:x.name.trim(),sure:x.sure===true,...(x.sample===true?{sample:true}:{})}))}
  }
 }
 export function checkAnswer(job,answer,input){

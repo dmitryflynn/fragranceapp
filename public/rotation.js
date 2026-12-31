@@ -59,7 +59,7 @@ function rotationCard(){
  if(!rotationIndex&&items[0].days!==0)keepLead(items[0].id)
  const done=items.filter(x=>x.days===0)
  const {id,days,reason}=items[rotationIndex%items.length],r=map[id]
- return `<section id=rotation>${wearPhoto(id)}<div class=wearTop><h2>What to wear</h2><span>${reminderBell()}${items.length>1?`<button type=button class=bell aria-label="Another pick" onclick="rotationIndex++;updateRotation();$('#rotation [aria-label=&quot;Another pick&quot;]')?.focus({preventScroll:true})">${icon('again',19)}</button>`:''}</span></div>
+ return `<section id=rotation>${wearPhoto(id)}<div class=wearTop><h2>What to wear<small>From your shelf</small></h2><span>${reminderBell()}${items.length>1?`<button type=button class=bell aria-label="Another pick" onclick="rotationIndex++;updateRotation();$('#rotation [aria-label=&quot;Another pick&quot;]')?.focus({preventScroll:true})">${icon('again',19)}</button>`:''}</span></div>
  <div class=wearBody><button class=wearName onclick="openItem('${id}')">${brandRef(r[1])}${scentTitle(r[0],r[1])}<p>${esc(reason)}</p></button>
  ${dayLine()}<button class="pill wide" onclick="logWear('${id}')">${days===0?'Worn today · Undo':'Wear today'}</button>
  ${done.length&&days!==0?`<button class=logged onclick="go('Profile')">Worn today · ${done.map(x=>inlineScent(map[x.id])).join(', ')} ${icon('right',18)}</button>`:''}${askLine()}</div></section>`

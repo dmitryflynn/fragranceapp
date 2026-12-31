@@ -475,19 +475,23 @@ async function queryCatalog(m){
  return ({seq:m.seq,out:scents,notes:rank(matches.flatMap(x=>x.notes)),accords:rank(scents.flatMap(r=>r[7])),noses:rank(matches.flatMap(x=>x.perfumer.split(',').map(v=>v.trim())))})
  }
  if(m.mode==='search'){
+ // A note is a filter of its own, so the words only narrow what has it. Older copies of the app still send the note as the words too.
+ if(m.exactNote&&m.q===m.exactNote)m={...m,q:''}
+ const typed=canonicalNote(m.q.trim().toLowerCase());let note=''
  const terms=m.q.split(/\s+/).map(clean).filter(Boolean),key=clean(m.q)
  const buckets=[[],[],[],[]]
  let count=0
  for(let x of (extra.length?[...extra,...rows]:rows)){
  let r=x.r
  if(m.skip===r[8])continue
+ if(typed&&!note&&!m.exactNote&&x.notes.some(n=>canonicalNote(n)===typed))note=typed
  if(m.exactNote&&!x.notes.some(n=>canonicalNote(n)===canonicalNote(m.exactNote)))continue
- if(m.gender&&r[9]!==m.gender||m.family&&!r[7].includes(m.family)||!m.exactNote&&!terms.every(t=>x.key.includes(t)))continue
+ if(m.gender&&r[9]!==m.gender||m.family&&!r[7].includes(m.family)||!terms.every(t=>x.key.includes(t)))continue
  if(m.season&&!(x.seasons??=seasonOf([...r.slice(0,3),x.notes.join(', '),...r.slice(4)])).includes(m.season))continue
  let k=!key||x.name===key||x.short===key?0:x.name.startsWith(key)||x.short.startsWith(key)?1:terms.every(t=>x.title.includes(t))?2:3
  count++;if(buckets[k].length<m.start+30)buckets[k].push(r)
  }
- return ({seq:m.seq,count,out:buckets.flat().slice(m.start,m.start+30)})
+ return ({seq:m.seq,count,note,out:buckets.flat().slice(m.start,m.start+30)})
  }
  return {seq:m.seq,error:true}
  }catch(e){ready=null;return ({seq:m.seq,error:true})}

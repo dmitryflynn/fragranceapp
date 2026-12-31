@@ -8,7 +8,7 @@
 4. **Big numbers, small units.** Use `bigNumber`, with the unit in `<small>`.
 5. **Color means something.** It belongs to photos and accord bars (`accordShade` in `public/detail.js`). Buttons are never blue. The main one is near black in light mode and soft white in dark (`--selected`). A choice already made, like Sample ✓, stays gray beside it.
 6. **Quiet buttons** (`chip`) are white on the page and gray inside a card, so they always show.
-7. **Controls answer a finger.** They go down at once and come back with a little spring (`--spring`). Scrolling down folds the tabs into one button and brings in Ask KOLONE. Scrolling up unfolds them. The highlight slides, on the tabs and on every switch. The header stays, blurs what passes under it, and takes the page's title once that has scrolled away. Glass is only for what floats, never for cards.
+7. **Controls answer a finger.** They go down at once and come back with a little spring (`--spring`). Scrolling down folds the tabs into one button and brings in Ask KOLONE. Scrolling up unfolds them. The fold only moves and fades finished layers (transform and opacity), never a width or a blur, because it runs while the page scrolls. The highlight slides, on the tabs and on every switch. The header stays, blurs what passes under it, and takes the page's title once that has scrolled away. Glass is only for what floats, never for cards.
    **Motion is otherwise small.** Bars fill once. A new pick settles onto the water once. Cards give slightly under a finger. All of it stops when the phone asks for less motion.
 8. **The background runs to the very top of the phone**, behind the clock. iPhone decides this when the icon is added, from a tag set in `public/index.html` and `vercel/install.mjs`. The tag has to be in the page as it is served. An icon added without it shows a flat strip there, so `html[data-clock=strip]` fades the page out of the strip's color. Anything pinned to the top needs `env(safe-area-inset-top)`.
 9. **Premium stays quiet** until it is opened. See `PREMIUM.md`.
@@ -30,6 +30,8 @@ To add a new kind of card, add its class to the first list in `calm.css`.
 21. **Bottles stand on one line.** On Discover and the shelf each bottle is cut out, trimmed and set on a photographer's paper sweep: neutral, one soft light, no floor line, only a breath of the bottle's own color. Never a pastel tile. A photo that can't be cut out keeps the studio light.
 
 22. **Tools are quick.** The bottle scan and the scent map open on the camera with one plain tray, no intro. The scent map (`public/scentmap.js`) shows today's scents where they were sprayed. A tap anywhere on the skin places a scent exactly there, a drag or another tap moves it, and there are no preset places on the camera. The camera picture never leaves the phone and is never saved, only the name of the place and where on it. Without a camera the places are picked by name.
+23. **A chosen note is a filter, not a search.** `exactNote` in `public/app.js` keeps scents made with that note, shows as the first chip on Discover and leaves the search box free to look inside it. Typing a note offers the same filter.
+24. **Say what a list holds.** "What to wear" is always from the shelf. "Try something new" never is. On the Add page, scents they already have come last.
 
 ## Keeping it smooth
 
