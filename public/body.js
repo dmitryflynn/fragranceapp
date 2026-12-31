@@ -1,5 +1,5 @@
-// Finds wrists, hands, elbows, neck, chest and shoulders in the live camera picture, so a
-// scent can stay marked where it was sprayed. Everything runs on the phone. No picture is
+// Finds arms, hands, neck, chest, legs and the rest in the live camera picture, so a scent can
+// stay marked on the exact skin it was sprayed on. Everything runs on the phone. No picture is
 // sent anywhere. Load it with import('/body.js') when the scent map opens, never before:
 // openTracker() then fetches about 17 MB from /body/, once.
 //
@@ -10,7 +10,8 @@
 // A spot is {x,y,size,angle,score,flip,side?}. `size` is about as wide as that body part.
 // `angle` points up the arm toward the elbow, or down the body. `flip` is 1 or -1 and says
 // which way "toward the thumb" (or the throat, or the outside) lies, so a mark keeps to its
-// own edge of the wrist on either hand and either side.
+// own edge of the wrist on either hand and either side. A forearm, upper arm, thigh and shin
+// also have `long`, from joint to joint: along those a mark keeps its share of the way.
 const HOLD=250
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n)),far=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 const mix=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t}),middle=(...p)=>({x:p.reduce((n,q)=>n+q.x,0)/p.length,y:p.reduce((n,q)=>n+q.y,0)/p.length})
@@ -18,7 +19,7 @@ const toward=(a,b)=>{const d=far(a,b)||1;return {x:(b.x-a.x)/d,y:(b.y-a.y)/d}}
 const move=(p,dir,n)=>({x:p.x+dir.x*n,y:p.y+dir.y*n}),side90=d=>({x:-d.y,y:d.x}),dot=(a,b)=>a.x*b.x+a.y*b.y
 const within=(p,w,h,room=0)=>p.x>=-room&&p.y>=-room&&p.x<=w+room&&p.y<=h+room
 const pixels=(points,w,h)=>points.map(p=>({x:p.x*w,y:p.y*h,v:p.visibility??1}))
-const spot=(at,size,dir,flip,score,side)=>({x:at.x,y:at.y,size,angle:Math.atan2(dir.y,dir.x),flip,score,...(side?{side}:{})})
+const spot=(at,size,dir,flip,score,side,long)=>({x:at.x,y:at.y,size,angle:Math.atan2(dir.y,dir.x),flip,score,...(side?{side}:{}),...(long?{long}:{})})
 // Which way the thumb lies, across the arm, seen from this side of this arm.
 const thumbSide=(right,inner)=>right===inner?-1:1
 
@@ -34,11 +35,12 @@ export function readHand(points,w,h){
 export function handSpots(hand,{right,inner,score=1,elbow},w,h){
  const L=right?'R':'L',{wrist,knuckles,cm}=hand,out={}
  // With the elbow in view the forearm is known. Otherwise it is taken to follow the hand.
- const dir=elbow&&far(elbow,wrist)>8*cm?toward(wrist,elbow):hand.dir
- const at=move(wrist,dir,2*cm),flip=thumbSide(right,inner)
- if(within(at,w,h))out['wrist'+L]=spot(at,6*cm,dir,flip,score,inner?'inner':'back')
- const back=mix(wrist,knuckles,.6)
- if(!inner&&within(back,w,h))out['hand'+L]=spot(back,8*cm,hand.dir,flip,score,'back')
+ const known=elbow&&far(elbow,wrist)>8*cm,dir=known?toward(wrist,elbow):hand.dir
+ const at=move(wrist,dir,2*cm),flip=thumbSide(right,inner),side=inner?'inner':'back'
+ if(within(at,w,h))out['wrist'+L]=spot(at,6*cm,dir,flip,score,side)
+ if(within(wrist,w,h))out['fore'+L]=spot(wrist,7*cm,dir,flip,score,side,known?far(elbow,wrist):24*cm)
+ const palm=mix(wrist,knuckles,.6)
+ if(within(palm,w,h))out['hand'+L]=spot(palm,8*cm,hand.dir,flip,score,side)
  return out
 }
 // The body model always answers with a whole body, also for a lone arm. Only believe it when
@@ -61,7 +63,7 @@ export function poseSpots(points,w,h,shown){
  if(cm*34<.08*w)return null
  // Facing us, their left is on the right of the picture. From behind, no front to mark.
  const front=dot(side90(down),left)<0
- const add=(name,at,size,dir,flip,score,side)=>{if(within(at,w,h))out[name]=spot(at,size,dir,flip,score,side)}
+ const add=(name,at,size,dir,flip,score,long)=>{if(within(at,w,h))out[name]=spot(at,size,dir,flip,score,'',long)}
  for(const [k,s,shoulder,ear,out1] of [['L',1,L,earL,left],['R',-1,R,earR,{x:-left.x,y:-left.y}]]){
   const outer=s===1?-1:1,shape=front?1:-1,right=k==='R'
   if(shoulder.v>=.6)add('shoulder'+k,move(shoulder,down,1*cm),11*cm,down,outer*shape,shoulder.v)
@@ -73,24 +75,44 @@ export function poseSpots(points,w,h,shown){
   const [e,wr]=right?[p[14],p[16]]:[p[13],p[15]],[ei,wi]=right?[14,16]:[13,15]
   const arm=Math.max(cm*.8,far(e,wr)/25)
   const clear=(i,name,least)=>sure(i)&&p[i].v>=least-(shown&&name+k in shown?.2:0)
-  if(clear(ei,'elbow',.8)&&front)add('elbow'+k,e,8*arm,wr.v>=.5?toward(wr,e):toward(e,shoulder),thumbSide(right,true),e.v)
+  // Up the upper arm, because the forearm comes and goes from view and would swing it around.
+  if(clear(ei,'elbow',.8)&&front)add('elbow'+k,e,8*arm,toward(e,shoulder),thumbSide(right,true),e.v)
   // The body model can't tell the inside of a wrist from the back, so no side here.
-  if(sure(ei)&&clear(wi,'wrist',.85))add('wrist'+k,move(wr,toward(wr,e),2*arm),6*arm,toward(wr,e),thumbSide(right,true),wr.v*.8)
+  if(sure(ei)&&clear(wi,'wrist',.85)){
+   add('wrist'+k,move(wr,toward(wr,e),2*arm),6*arm,toward(wr,e),thumbSide(right,true),wr.v*.8)
+   add('fore'+k,wr,7*arm,toward(wr,e),thumbSide(right,true),wr.v*.8,far(e,wr))
+  }
+  if(!front)continue
+  if(clear(ei,'upper',.8)&&shoulder.v>=.6)add('upper'+k,shoulder,10*cm,toward(shoulder,e),-outer,e.v,far(shoulder,e))
+  const [hip,knee,foot]=right?[24,26,28]:[23,25,27]
+  if(sure(hip)&&sure(knee)&&clear(knee,'thigh',.8))add('thigh'+k,p[hip],16*cm,toward(p[hip],p[knee]),-outer,p[knee].v,far(p[hip],p[knee]))
+  if(sure(knee)&&sure(foot)&&clear(foot,'shin',.8))add('shin'+k,p[knee],11*cm,toward(p[knee],p[foot]),-outer,p[foot].v,far(p[knee],p[foot]))
  }
+ if(front&&Math.min(earL.v,earR.v)>=.5)add('head',ears,16*cm,toward(ears,mid),-1,nose.v)
  if(front)add('chest',move(mid,down,11*cm),14*cm,down,-1,Math.min(L.v,R.v))
  return {spots:out,cm,wristL:p[15].v>=.5?p[15]:null,wristR:p[16].v>=.5?p[16]:null,elbowL:p[13].v>=.75?p[13]:null,elbowR:p[14].v>=.75?p[14]:null}
 }
 
-// How far from its spot a tap still counts, in spot sizes: [back, up the arm, across].
-const reach={wrist:[-.7,1.9,.8],hand:[-.8,.6,.75],elbow:[-.9,.9,.8],neck:[-.9,.9,.8],chest:[-.7,.9,.95],shoulder:[-.7,.8,.75]}
-const kind=name=>name.replace(/[LR]$/,'')
+// How far from its spot a tap still counts, in spot sizes: [back, onward, across], and how wide
+// that part is in centimeters. A long part counts from its middle, in shares of its length.
+const parts={
+ wrist:[-.7,1.2,.8,6],hand:[-1.7,.6,1.05,8],fore:[.55,.55,.85,7],elbow:[-.9,.9,.8,8],
+ upper:[.55,.5,.75,10],neck:[-1.4,.9,.8,6],chest:[-.9,3,1.6,14],shoulder:[-.7,.8,.75,11],
+ head:[-1.1,.6,.7,16],thigh:[.55,.55,.75,16],shin:[.55,.55,.75,11]}
+const kind=name=>name.replace(/[LR]$/,''),limb=/^(wrist|hand|fore|elbow|upper|shoulder)/
+// A tap anywhere on a body part belongs to the nearest spot, and `u` and `v` say how far from it.
+// An arm held in front of the body wins, since that is what the finger touches.
 export function place(tap,frame){
- let best=null,least=1
+ let best=null,least=1e9
  for(const [name,s] of Object.entries(frame?.spots||{})){
-  const dx=(tap.x-s.x)/s.size,dy=(tap.y-s.y)/s.size,c=Math.cos(s.angle),n=Math.sin(s.angle)
-  const u=dx*c+dy*n,v=(dy*c-dx*n)*s.flip,[a,b,across]=reach[kind(name)]
-  const off=Math.hypot(u/(u<0?a:b),v/across)
-  if(off<least){least=off;best={spot:name,u:+u.toFixed(3),v:+v.toFixed(3),...(s.side?{side:s.side}:{})}}
+  const dx=tap.x-s.x,dy=tap.y-s.y,c=Math.cos(s.angle),n=Math.sin(s.angle)
+  const u=(dx*c+dy*n)/(s.long||s.size),v=(dy*c-dx*n)/s.size*s.flip,[a,b,across,cm]=parts[kind(name)]
+  // Without the elbow in view the arm's direction is a guess, a little further off up the arm.
+  const off=s.long?Math.hypot((u-a)/b,v/(across+(s.side?.3*Math.max(u,0):0))):Math.hypot(u/(u<0?a:b),v/across)
+  // Fingers spread and wrists bend, so skin a little outside the usual shape counts as well.
+  if(off>=1&&Math.hypot(dx,dy)*(1-1/off)>3.5*s.size/cm)continue
+  const rank=off+(limb.test(name)?0:1)
+  if(rank<least){least=rank;best={spot:name,u:+u.toFixed(3),v:+v.toFixed(3),...(s.side?{side:s.side}:{})}}
  }
  return best
 }
@@ -98,10 +120,11 @@ export function project(mark,frame){
  const s=mark&&Object.hasOwn(frame?.spots||{},mark.spot)?frame.spots[mark.spot]:null
  // The inside of a wrist is out of sight while its back faces the camera.
  if(!s||mark.side&&s.side&&mark.side!==s.side)return null
- // Without knowing which side faces us, or faced us then, keep to the middle of the arm rather
- // than guess an edge. The body model always takes it for the inside.
- const v=mark.side&&!s.side||!mark.side&&s.side==='back'?0:mark.v*s.flip,c=Math.cos(s.angle),n=Math.sin(s.angle)
- return {x:s.x+(mark.u*c-v*n)*s.size,y:s.y+(mark.u*n+v*c)*s.size,size:s.size,score:s.score}
+ // The body model can't tell the sides and takes every arm for its inside. When only one of the
+ // two looks knew, the arm most likely hasn't turned, so the mark stays where it was touched.
+ const flip=(mark.side||'inner')===(s.side||'inner')?s.flip:-s.flip
+ const v=mark.v*flip*s.size,u=mark.u*(s.long||s.size),c=Math.cos(s.angle),n=Math.sin(s.angle)
+ return {x:s.x+u*c-v*n,y:s.y+u*n+v*c,size:s.size,cm:s.size/parts[kind(mark.spot)][3],score:s.score}
 }
 
 // One-euro filter: steady when still, quick when moving. Speeds are in spot sizes a second,
@@ -116,7 +139,7 @@ export function smoother({still=1.5,quick=3}={}){
   const step={x:(s.x-last.x)/s.size,y:(s.y-last.y)/s.size,a:turn,z:Math.log(s.size/last.size)}
   for(const k in step)speed[k]+=ease(2,dt)*(step[k]/dt-speed[k])
   const pace=Math.hypot(speed.x,speed.y),k=ease(still+quick*pace,dt),ka=ease(still+quick*Math.abs(speed.a),dt),kz=ease(still+quick*Math.abs(speed.z),dt)
-  last={...s,x:last.x+step.x*s.size*k,y:last.y+step.y*s.size*k,angle:last.angle+step.a*ka,size:last.size*Math.exp(step.z*kz)}
+  last={...s,x:last.x+step.x*s.size*k,y:last.y+step.y*s.size*k,angle:last.angle+step.a*ka,size:last.size*Math.exp(step.z*kz),...(s.long?{long:last.long+(s.long-last.long)*kz}:{})}
   return last
  }
  return Object.assign(run,{speed:()=>speed})
@@ -169,8 +192,11 @@ export function fusion(){
    }
    known=next
    if(next.length){handAt=t;handCm=Math.max(...next.map(x=>x.cm))}
-   // A hand that turned over has no back to show, which isn't the same as losing sight of it.
-   for(const L of 'LR')if(spots['wrist'+L]?.side==='inner')from.hand.delete('hand'+L)
+   // A hand that turned over took every part of its old side along.
+   for(const L of 'LR')for(const part of ['wrist','hand','fore']){
+    const side=(spots['hand'+L]||spots['wrist'+L]||spots['fore'+L])?.side
+    if(side&&!spots[part+L]&&from.hand.get(part+L)?.s.side!==side)from.hand.delete(part+L)
+   }
    store('hand',spots,t)
   },
   pose(result,a,b,t){
@@ -201,7 +227,7 @@ export function fusion(){
    // With crossed arms the body model puts both wrists on the one hand it sees.
    for(const [a,b] of [['wristL','wristR'],['wristR','wristL']]){
     const guess=spots[a],hand=spots[b]
-    if(guess&&hand&&hand.side&&!guess.side&&far(guess,hand)<1.6*hand.size)delete spots[a]
+    if(guess&&hand&&hand.side&&!guess.side&&far(guess,hand)<1.6*hand.size){delete spots[a];delete spots[a.replace('wrist','fore')]}
    }
    for(const k of [...smooth.keys()])if(!spots[k])smooth.delete(k)
    for(const [k,s] of Object.entries(spots)){
