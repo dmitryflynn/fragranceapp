@@ -26,7 +26,14 @@ Those with fewer than 20 votes in the source are marked as rare in `scripts/comp
 `newest.txt` lists scents that appeared on Fragrantica between September and December 31, 2026, after the release was gathered. All have an id, name and brand. Some also have a year, audience or notes. None have accords, so they are rare too and never offered as picks. A row stops counting once `more-*.b64` or `own.mjs` has the scent.
 
 - Ids, names and brands come from the history of two public feeds of new Fragrantica pages, [fragrantica-rss](https://github.com/mrs-baotus/fragrantica-rss) and [fragrantica-monitor](https://github.com/xiaomingzzmiu-sys/fragrantica-monitor), and from about 30 brand pages read on December 31, 2026, which also gave years and audiences. About 2,100 of the ids given out in that time are still unknown.
-- Notes for 431 of them come from [riechtteuer.com](https://github.com/vincent-vonberg-cloud/riechtteuer-data), release of December 29, 2026, CC BY 4.0. It reads them from shop and maker pages. Only scents with the same brand and exactly the same name were matched.
+- Notes for 1,083 of them, found without paying for data:
+  - 461 from [riechtteuer.com](https://github.com/vincent-vonberg-cloud/riechtteuer-data), release of December 29, 2026, CC BY 4.0. It reads them from shop and maker pages. 431 have the same brand and exactly the same name. 30 differ only in spelling and were matched by eye.
+  - 444 from the shops of the brands themselves, or a shop that sells them, read on December 31, 2026.
+  - 149 from single Fragrantica pages, for better-known brands, and from one shop page.
+  - 13 from a public [list of Muscent products](https://github.com/elifkaramehmeto/perfumatch), translated from Turkish. It names main notes only, so they sit in the heart.
+  - 16 are copies: a hair mist, body spray, solid or oil, or a festive edition, of a scent the catalog already has notes for. Extraits and reformulations are not copied.
+- Notes were put into the words the catalog already uses, so "Calabrian bergamot peel" is bergamot. Words with no match, such as waffle cone, were left out. A list with no top, heart and base goes in the heart.
+- 5,732 still have no notes. Most are from small brands without a readable shop. Reading them one Fragrantica page at a time works, but the reader limits how many.
 
 ## Added by hand
 
