@@ -118,7 +118,7 @@ async function findToBuy(ask,named=[],skip=[]){
   rows=(await Promise.all((d.out||[]).map(x=>loadRow(x.r[8]).catch(()=>x.r)))).filter(r=>fits(r)&&!ask.avoid.some(w=>hasScent(r,w)))
  }
  if(rows.length<3){
-  const d=await requestCatalog({mode:'find',want:ask.want,also:ask.also,avoid:ask.avoid,max:ask.max||0,gender,season:ask.season,taste,shelf:state.Shelf.slice(0,150),hidden,exclude:[...mine,...named],custom:[]})
+  const d=await requestCatalog({mode:'find',want:ask.want,also:ask.also,avoid:ask.avoid,max:ask.max||0,gender,season:ask.season,taste,shelf:ask.gift?[]:state.Shelf.slice(0,150),hidden,exclude:[...mine,...named],custom:[]})
   if(d.error&&!rows.length)throw Error('find')
   rows.push(...(d.out||[]).map(x=>x.r).filter(r=>!rows.some(o=>o[8]===r[8])))
  }

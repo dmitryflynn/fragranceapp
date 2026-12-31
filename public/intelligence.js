@@ -79,6 +79,18 @@ function tasteProfile(except='',seasonName=currentSeason(),mixedNotes){
  if(!tasteKept.has(key))tasteKept.set(key,readTaste(except,seasonName))
  return tasteKept.get(key)
 }
+// Points for a brand, from following it or from two or more ratings that agree. Small on
+// purpose: a brand says less than the scent does.
+function houseOpinions(except=''){
+ const sums=new Map(),out=new Map((state.houses||[]).map(name=>[name,3]))
+ for(const id of ratedIds()){
+  if(!map[id]||id===except)continue
+  const [n,sum]=sums.get(map[id][1])||[0,0]
+  sums.set(map[id][1],[n+1,sum+state['rating'+id]-3])
+ }
+ for(const [name,[n,sum]] of sums)if(n>1&&sum)out.set(name,Math.max(-6,Math.min(4,(out.get(name)||0)+2.5*sum/n)))
+ return [...out]
+}
 function readTaste(except,seasonName,mixedNotes){
  const stageVotes=new Map()
  let directCount=0
@@ -189,7 +201,7 @@ function readTaste(except,seasonName,mixedNotes){
  const stages=[...stageVotes].map(([k,[sum,count]])=>[k,sum/(count+.75)]).filter(x=>x[1]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,500)
  // Keep conflicts local so collectors can resolve them without sharing extra data.
  if(mixedNotes)mixedNotes.push(...conflicts.sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0]))
- return {weights,loves,avoids,lean:state.lean||[],support,stages,direct:directCount,season:seasonal?seasonName:'',counts:[...counts].filter(x=>x[1]>=2),
+ return {weights,loves,avoids,houses:houseOpinions(except),lean:state.lean||[],support,stages,direct:directCount,season:seasonal?seasonName:'',counts:[...counts].filter(x=>x[1]>=2),
   pairs:learned.sort((a,b)=>Math.abs(b[2])-Math.abs(a[2])).slice(0,180),
   examples:[...examples.filter(x=>x[0]>0).slice(0,8),...examples.filter(x=>x[0]<0).slice(0,8)]}
 }
@@ -411,10 +423,20 @@ const occasionFit={
  Evening:[/amber|vanilla|sweet|warm spicy|leather|\boud\b|tobacco|rum|cacao|coffee/,/citrus|aquatic|marine|green|ozonic/],
  Formal:[/woody|iris|leather|aromatic|powdery|earthy|white floral/,/fruity|sweet|aquatic|coconut|caramel/]
 }
-// From -1 to 1, how well a scent's character suits a kind of weather.
+// From -1 to 1, how well a scent's character suits a kind of weather, or a mix of kinds.
 function weatherSuits(r,kind){
- const scores=seasonScores(r),total=scores.reduce((n,x)=>n+x[1],0)
- return total?scores.reduce((n,[name,v])=>n+v/total*weatherFit[kind][name],0):0
+ const scores=seasonScores(r),total=scores.reduce((n,x)=>n+x[1],0),fit=typeof kind==='string'?weatherFit[kind]:kind
+ return total?scores.reduce((n,[name,v])=>n+v/total*fit[name],0):0
+}
+// What a day asks for. With the real temperature, 71° is a little warm and 90° is hot, and
+// 60° asks for something in between. Rain comes on top of the temperature, so a hot wet day
+// never asks for a winter scent. A plain "Warm", from someone's own words, counts in full.
+const mildFit={Spring:1,Fall:.5,Summer:.2,Winter:-.5}
+function dayWeather({weather,high}){
+ if(!Number.isFinite(high))return weatherFit[weather]&&{fit:weatherFit[weather],weight:30}
+ const heat=Math.max(-1,Math.min(1,(high-62)/20)),far=Math.abs(heat),wet=weather==='Rain'?.3:0,fit={}
+ for(const name of seasons)fit[name]=(1-wet)*(far*weatherFit[heat>0?'Warm':'Cool'][name]+(1-far)*mildFit[name])+wet*weatherFit.Rain[name]
+ return {fit,weight:18+12*far}
 }
 // Points for wearing a scent today, with the reasons people see.
 function dayFit(r){
@@ -423,10 +445,10 @@ function dayFit(r){
  let points=0
  if(total){
   // Real weather beats the calendar, which only nudges.
-  const now=currentSeason(),target=weatherFit[ctx.weather]
-  const suits=target?weatherSuits(r,ctx.weather):scores.reduce((n,[name,v])=>n+v/total*(name===now?1:name===oppositeSeason[now]?-1:0),0)
-  points+=(target?30:12)*suits
-  if(suits>.2)reasons.push(target?'Suits '+{Warm:'warm weather',Cool:'cool weather',Rain:'a rainy day'}[ctx.weather]:'Suits '+now.toLowerCase())
+  const now=currentSeason(),target=dayWeather(ctx)
+  const suits=target?weatherSuits(r,target.fit):scores.reduce((n,[name,v])=>n+v/total*(name===now?1:name===oppositeSeason[now]?-1:0),0)
+  points+=(target?.weight||12)*suits
+  if(suits>.2)reasons.push(target?{Warm:'Suits warm weather',Cool:'Suits cool weather',Rain:'Suits a rainy day'}[ctx.weather]||'Suits a mild day':'Suits '+now.toLowerCase())
  }
  const chosen=occasionFit[ctx.occasion]
  const [good,bad]=chosen||occasionFit[!plannedDay&&new Date().getHours()>=18?'Evening':'Casual']
@@ -639,7 +661,7 @@ function discoveryContext(r){
  const shelf=shelfCheck(r)
  const ctx=todayContext()
  // Speak about the day only once someone has said what it is like.
- const asked=!!(weatherFit[ctx.weather]||occasionFit[ctx.occasion]),reasons=asked?dayFit(r).reasons:[]
+ const asked=!!(dayWeather(ctx)||occasionFit[ctx.occasion]),reasons=asked?dayFit(r).reasons:[]
  if(!shelf.valid&&!asked)return ''
  const overlap=shelf.closest?Math.round(100*shelf.overlap.length/(distinctNotes(map[shelf.closest]).length+distinctNotes(r).length-shelf.overlap.length)):0
  return `<details class="signal discoveryContext"><summary>How it fits your day &amp; shelf</summary>

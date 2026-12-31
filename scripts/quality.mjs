@@ -331,6 +331,25 @@ assert(fs.existsSync('public/botanicals/oud.webp')&&fs.existsSync('public/botani
  const lead=(ctxValue)=>{ctx.__day=ctxValue;return run("(()=>{plannedDay=__day;const f=a=>dayFit(['x','y',2020,'','','','',a,'1']).points,n=f(['citrus','aquatic','fresh'])-f(['amber','vanilla','warm spicy']);plannedDay=null;return n})()")}
  assert(lead({weather:'Warm'})>20&&lead({weather:'Cool'})<-20)
  assert(lead({occasion:'Work'})>10&&lead({occasion:'Evening'})<-10)
+ // The temperature counts, not only the word for it, and rain doesn't turn summer into winter.
+ assert(lead({weather:'Rain',high:88})>10&&lead({weather:'Rain',high:35})<-10)
+ assert(lead({weather:'Warm',high:90})>lead({weather:'Warm',high:71}));assert(lead({weather:'Cool',high:30})<lead({weather:'Cool',high:54}))
+ {
+  // Two warm vanillas and a fresh one, all rated the same. After one vanilla, the other waits.
+  run("state={Shelf:['91','92','93'],Samples:[],Wishlist:[],custom:[],inventory:{},prefs:[],feedback:{},trials:{},wears:[]};for(const [id,n,a] of [['91','vanilla, tonka bean, amber',['vanilla','amber']],['92','vanilla, tonka bean, amber, musk',['vanilla','amber']],['93','iris, cedar, tea',['iris','woody']]])map[id]=['T'+id,'H'+id,'2020',n,'','','',a,id,'unisex']")
+  const order=wears=>{ctx.__w=JSON.stringify(wears);return JSON.parse(run("(()=>{state.wears=JSON.parse(__w);plannedDay={weather:'Cool'};try{return JSON.stringify(rotationOptions('2026-12-31',false).map(x=>[x.id,x.points]))}finally{plannedDay=null}})()"))},of=(list,id)=>list.find(x=>x[0]===id)[1]
+  const before=order([]),after=order([{id:'91',day:'2026-12-30'}])
+  assert(of(after,'92')<of(before,'92')-3&&of(after,'93')===of(before,'93'))
+  assert(of(order([{id:'91',day:'2026-12-26'}]),'92')===of(before,'92'),'it passes after a few days')
+  // "Not today" in the heat hardly counts on a cold day. At the same kind of plan it counts more.
+  const bad=weather=>of(order([{id:'91',day:'2026-12-01',feel:-1,weather}]),'91')
+  assert(bad('Warm')>bad('Cool'))
+  // A bottle without stars is judged by the ones that have them.
+  run("state.wears=[];map[94]=['T94','H94','2020','vanilla, tonka bean','','','',['vanilla','amber'],'94','unisex'];map[95]=['T95','H95','2020','iris, cedar','','','',['iris','woody'],'95','unisex'];Object.assign(state,{rating91:5,rating94:5,rating95:1,rating93:1})")
+  const guess=JSON.parse(run("JSON.stringify(['92'].map(likelyStars()))"));assert(guess[0]>.2,guess)
+  run("delete state.rating94;delete state.rating95;delete state.rating93");assert.equal(run("likelyStars()('92')"),0,'one rating is too few')
+  run("for(const id of ['91','92','93','94','95'])delete map[id]")
+ }
  ctx.__saved=kept;run('state=JSON.parse(__saved)')
 }
 {

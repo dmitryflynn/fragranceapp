@@ -30,8 +30,13 @@ const isWet=code=>['rain','storm'].includes(skyOf(code))
 const skyWeather=()=>autoWeather()||(weatherComing&&weatherPlace()?weatherNow:null)
 // What today is like: the real weather, and the next plan in their calendar.
 function todayContext(){
- const kind=dayKind(autoWeather()),plan=planAhead()
- return {...(weatherKinds.includes(kind)?{weather:kind}:{}),...(plan?{occasion:plan.kind}:{})}
+ const now=autoWeather(),kind=dayKind(now),plan=planAhead()
+ return {...(Number.isFinite(now?.high)?{high:now.high}:{}),...(weatherKinds.includes(kind)?{weather:kind}:{}),...(plan?{occasion:plan.kind}:{})}
+}
+// The same for a plan they ask about. The temperature only holds while the weather is today's.
+function dayWith(weather,occasion){
+ const now=todayContext(),kind=weather||now.weather
+ return {weather:kind,occasion,...(kind===now.weather&&now.high!==undefined?{high:now.high}:{})}
 }
 const degrees=high=>(defaultReminders().unit==='C'?Math.round((high-32)/1.8):Math.round(high))+'°'
 const skyPaths={

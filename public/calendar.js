@@ -81,9 +81,9 @@ const calendarTrouble={
 // What they'd wear to each plan that's left. A bottle is only used once, so the day has
 // some variety, until the shelf runs out.
 function planBottles(list){
- const used=new Set(),out=new Map(),weather=todayContext().weather
+ const used=new Set(),out=new Map()
  for(const p of list){
-  plannedDay={weather,occasion:p.kind}
+  plannedDay=dayWith('',p.kind)
   try{const options=rotationOptions().filter(x=>map[x.id]&&x.days!==0),pick=options.find(x=>!used.has(x.id))||options[0];if(pick){used.add(pick.id);out.set(p,pick.id)}}
   finally{plannedDay=null}
  }
