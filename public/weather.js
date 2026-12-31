@@ -106,7 +106,7 @@ async function useLocalWeather(){
  return found?'ok':'offline'
 }
 async function toggleWeather(button){
- if(weatherPlace()){rememberPlace(null);weatherNow=null;local.put('weather','');message('Local weather is off')}
+ if(weatherPlace()){rememberPlace(null);weatherNow=null;local.put('weather','');message('Local weather is off');refreshSea()}
  else{
   button.disabled=true
   const result=await useLocalWeather()

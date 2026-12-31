@@ -26,8 +26,9 @@ function present(d,kind='tray'){
    }else button.classList.add('trayClose')
   }
   d.addEventListener('close',markPaged)
-  // Leaving without saving means the next opening starts from what is saved.
-  d.addEventListener('close',()=>{for(const form of d.querySelectorAll('form')){form.reset();delete form.dataset.edited}})
+  // Leaving without saving means the next opening starts from what is saved. A reset is
+  // silent, so each box redraws what stands beside it, like how full the bottle is.
+  d.addEventListener('close',()=>{for(const form of d.querySelectorAll('form')){form.reset();delete form.dataset.edited;for(const box of form.elements)if(['range','number'].includes(box.type))box.oninput?.()}})
   d.addEventListener('cancel',e=>{if(e.target===d){e.preventDefault();dismiss(d)}})
   if(kind==='tray')d.addEventListener('click',e=>{if(e.target===d&&e.clientY<d.getBoundingClientRect().top)dismiss(d)})
   followFinger(d,kind==='tray')

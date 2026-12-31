@@ -722,6 +722,12 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  run('wearMoment=(...a)=>{globalThis.__moment=a}') // The film needs a real browser.
  run("globalThis.__go=go;go=()=>{};globalThis.__save=save;save=()=>{};create(__e);go=__go;save=__save")
  assert.equal(run('__moment[1]'),true,'adding a scent plays the moment')
+ // Adding by hand keeps the list it started from, on the way back and once it is saved.
+ run("globalThis.__r3=render;globalThis.__e3=enter;render=enter=()=>{};globalThis.scrollTo=()=>{};globalThis.scrollY=0;page='Home';detail='';go('Add','Wishlist');addCustom('Mine')");assert.match(run('custom()'),/Add to wishlist/)
+ run('leaveCustom()');assert.equal(run('page+addTo'),'AddWishlist')
+ run("addCustom('Mine');globalThis.__had=state.Shelf.length;globalThis.__save=save;save=()=>{};create(__e);save=__save")
+ assert(run('state.Shelf.length===__had&&state.Wishlist.includes(state.custom[0][8])&&page==="Wishlist"'))
+ run('page="Shelf";addCustom("Mine")');assert.match(run('custom()'),/Add to shelf/);run('render=__r3;enter=__e3')
  const made=run('JSON.stringify(state.custom[0])');assert.deepEqual(JSON.parse(made).slice(0,8),['Mine','Me','','','','','',[]]);assert(run('validState({...state,custom:state.custom})'))
  ctx.__saved=kept;ctx.__page=keep;run('state=JSON.parse(__saved);page=__page;deck=null;customName="";local.get=__local;local.put=__put')
  console.log('Home order, Discover landing, Settings groups and custom form passed')
@@ -834,7 +840,9 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  run("globalThis.__r2=render;globalThis.__h2=habitsChanged;globalThis.__drawn=0;globalThis.__told=0;render=()=>{__drawn++};habitsChanged=()=>{__told++};globalThis.scrollY=0;globalThis.scrollTo=()=>{};page='Home';detail='';dayShown='2000-01-01'")
  const looking=ctx.document.querySelector
  ctx.document.querySelector=()=>({});run('newDay()');assert.equal(run('__drawn'),0)
+ run("globalThis.__lw=loadWeather;globalThis.__lc=loadCalendar;globalThis.__asked=[];loadWeather=()=>{__asked.push(weatherTried)};loadCalendar=()=>{__asked.push(calendarTried)};weatherTried=calendarTried=Date.now()-86400000")
  ctx.document.querySelector=()=>null;run('newDay();newDay()');assert.equal(run('__drawn'),1)
+ assert.equal(run('__asked.join()'),'0,0','a new day asks for its own weather and plans, once');run('loadWeather=__lw;loadCalendar=__lc')
  // Every save updates the reminder lists, so a removed bottle isn't suggested.
  run("__told=0;save('')");assert.equal(run('__told'),1)
  // A note belongs to the scent it was written for, even if another page has opened.

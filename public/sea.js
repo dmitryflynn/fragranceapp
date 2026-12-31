@@ -58,6 +58,8 @@ function seaSky(kind){
   img.src='/sea-'+kind+'.webp'
  })
 }
+// The day sky that stands in for a lost one isn't kept, so the right one is asked for again.
+const keepSky=(kind,sky)=>{if(sky.src.includes('sea-'+kind+'.'))seaSkies[kind+'!']=sky}
 async function seaCut(img,key){
  if(seaCuts.has(key))return seaCuts.get(key)
  const bitmap=await cutOut(img,()=>img.isConnected,900,true)
@@ -174,7 +176,7 @@ function seaRest(s){s?.sized?.disconnect();s?.watched?.disconnect()}
 async function startSea(art,id,cut,fresh,arrive=fresh){
  const set=seaScene(new Date(),plainSea(art)),{kind}=set,known=seaSkies[kind+'!'],ready=seaPropsNow(set)
  const sky=known||await seaSky(kind),props=ready||await seaProps(set)
- seaSkies[kind+'!']=sky
+ keepSky(kind,sky)
  if(!art.isConnected)return
  const there=seaLive.get(art)
  if(there){if(cut&&!there.cut)landBottle(there,cut,arrive);return}
@@ -215,7 +217,7 @@ function refreshSea(){
   if(seaLook(next)===seaLook(s)||s.leaving||seaPassing(art))continue
   s.leaving=true
   Promise.all([seaSky(next.kind),seaProps(next)]).then(([sky])=>{
-   seaSkies[next.kind+'!']=sky
+   keepSky(next.kind,sky)
    if(!art.isConnected||seaLive.get(art)!==s)return
    seaRest(s);seaLive.delete(art)
    startSea(art,s.id,s.cut,false,false).then(()=>{
