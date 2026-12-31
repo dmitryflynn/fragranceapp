@@ -660,4 +660,4 @@ html body #rotation.wearing h2{margin-bottom:14px}
 /* Weather and occasion are part of the pick, so they are buttons on its card. */
 .dayChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0 4px}
 html[data-theme] body dialog .dayChoices button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:62px;border:0;border-radius:20px;background:var(--fill)!important;color:var(--text)!important;font-size:16px;font-weight:550;letter-spacing:-.02em}
-html[data-theme] body dialoghtml[data-theme] body dialog .dayChoices button[aria-pressed=true]{background:var(--text)!important;color:var(--page)!important}
+html[data-theme] body dialog .dayChoices button[aria-pressed=true]{background:var(--text)!important;color:var(--page)!important}

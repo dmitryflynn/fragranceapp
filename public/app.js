@@ -411,20 +411,25 @@ function custom(){return `<form class="panel customForm" onsubmit="create(event)
  <details><summary>Add notes and details</summary><p class=muted>Notes and accords let KOLONE score it. Separate them with commas.</p>
  ${customFields.map(([key,label,extra=''])=>`<label>${label}<input name=${key} maxlength=140 autocomplete=off ${extra}></label>`).join('')}
  <label>Made for<select name=audience><option value="">Not sure</option><option value=unisex>Everyone</option><option value=men>Men</option><option value=women>Women</option></select></label></details>
- <button class="pill wide">Add to shelf</button></form>`}
+ <button class="pill wide">Add to ${customList().toLowerCase()}</button></form>`}
+// It goes on the list they were adding to. From anywhere else, that is the shelf.
+const customList=()=>customFrom==='Add'?addTo:'Shelf'
 function addCustom(name=''){customName=name.trim().slice(0,140);go('Custom')}
 // Back to where they were. A search that found nothing should not be lost.
 let customSearch=null
 function leaveCustom(){
  const from=customFrom==='Custom'?'Shelf':customFrom,kept=customSearch
- go(from)
+ go(from,addTo)
  if(kept&&from===kept.page){({q,gender,season,family,exactNote}=kept.filter);render()}
 }
 function create(e){
  e.preventDefault()
  const f=e.target.elements,v=k=>f[k].value.trim()
  const r=[v('title'),v('house'),v('year'),v('top'),v('heart'),v('base'),v('perfumer'),v('accords').toLowerCase().split(',').map(x=>x.trim()).filter(Boolean),String(Date.now()),v('audience')]
- register(r);state.custom.unshift(r);state.Shelf.unshift(r[8]);customName='';save('');go('Shelf');wearMoment(r[8],true)
+ const list=customList()
+ register(r);state.custom.unshift(r);state[list].unshift(r[8]);customName=''
+ if(list!=='Shelf'){save('Added to '+list.toLowerCase());return go(list)}
+ save('');go('Shelf');wearMoment(r[8],true)
 }
 // Tapping a button on a phone doesn't take the cursor out of a text box, so what someone
 // just wrote is kept before the page changes. It always goes to the scent it was written for.

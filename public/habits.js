@@ -315,6 +315,10 @@ function newDay(){
  if(!dayShown||document.hidden||dayShown===localDay())return
  if(document.querySelector('dialog[open],.quickLayer,form[data-edited],textarea:focus,input:focus,select:focus'))return
  dayShown=localDay();askNow=false
+ // A new day has its own weather and plans, however recently yesterday's were read.
+ if(localDay(new Date(weatherTried))!==dayShown)weatherTried=0
+ if(localDay(new Date(calendarTried))!==dayShown)calendarTried=0
+ loadWeather();loadCalendar()
  if(map[detail]||!detail&&['Home','Profile'].includes(page)){const y=scrollY;deck=null;slide=0;rotationIndex=0;render();scrollTo(0,y)}
  planDrop().catch(()=>issue('Friday drop'));habitsChanged()
 }
