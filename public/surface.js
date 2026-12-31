@@ -10,8 +10,13 @@
 // showModal() itself, apart from the full-screen film rooms in moment.js and premium.js.
 const calmMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 const surfaceClose='.row>[aria-label^="Close"],.row>[aria-label="Cancel"],.row>.close,.row>[data-close],.lensHead>[aria-label="Close"],.viewerInfo>[aria-label^="Close"]'
-// Whether a full page is open, for the rule in calm.css that hides what's behind it.
-const markPaged=()=>document.documentElement.classList.toggle('paged',!!document.querySelector('dialog.page[open]'))
+// Whether anything is open over the app, so what's behind it can't scroll, and whether that
+// is a full page, for the rule in calm.css that hides what's behind it. These are classes
+// because a :has() on body made the phone look at the whole shelf again for every photo.
+const markPaged=()=>{const {classList}=document.documentElement;classList.toggle('covered',!!document.querySelector('dialog[open]'));classList.toggle('paged',!!document.querySelector('dialog.page[open]'))}
+document.addEventListener('close',markPaged,true)
+// Some screens take their dialog away without closing it first.
+if(globalThis.MutationObserver&&document.body)new MutationObserver(markPaged).observe(document.body,{childList:true})
 function present(d,kind='tray'){
  if(!d||d.open)return d
  if(!d.dataset.surface){
@@ -25,9 +30,9 @@ function present(d,kind='tray'){
     d.prepend(button)
    }else button.classList.add('trayClose')
   }
-  d.addEventListener('close',markPaged)
-  // Leaving without saving means the next opening starts from what is saved.
-  d.addEventListener('close',()=>{for(const form of d.querySelectorAll('form')){form.reset();delete form.dataset.edited}})
+  // Leaving without saving means the next opening starts from what is saved. A reset is
+  // silent, so each box redraws what stands beside it, like how full the bottle is.
+  d.addEventListener('close',()=>{for(const form of d.querySelectorAll('form')){form.reset();delete form.dataset.edited;for(const box of form.elements)if(['range','number'].includes(box.type))box.oninput?.()}})
   d.addEventListener('cancel',e=>{if(e.target===d){e.preventDefault();dismiss(d)}})
   if(kind==='tray')d.addEventListener('click',e=>{if(e.target===d&&e.clientY<d.getBoundingClientRect().top)dismiss(d)})
   followFinger(d,kind==='tray')

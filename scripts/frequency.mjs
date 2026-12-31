@@ -1,10 +1,12 @@
 import fs from 'node:fs'
 import vm from 'node:vm'
 const [words,items]=JSON.parse(fs.readFileSync('.compiled/data/index.json','utf8'))
+const canonicalNote=vm.runInNewContext(fs.readFileSync('public/model.js','utf8')+';canonicalNote')
 const frequency=new Map()
 for(const row of items)for(const [prefix,col] of [['a',5],['n',6]]){
- for(const i of new Set(row[col])){
- const feature=prefix+words[i]
+ // Counted under the one name the app matches by, or a split note would look rare.
+ for(const label of new Set(row[col].map(i=>prefix==='n'?canonicalNote(words[i]):words[i]))){
+ const feature=prefix+label
  frequency.set(feature,(frequency.get(feature)||0)+1)
  }
 }

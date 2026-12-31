@@ -117,6 +117,17 @@ assert.equal((await get('dan')).record.name,'Good')
 // Assets revalidate cheaply and unknown failures stay contained.
 const js=await as('ann','/app.js')
 assert.equal((await as('ann','/app.js',{headers:{'if-none-match':js.headers.get('etag')}})).status,304)
+// The app is one script and one style sheet. Their names change with what is in them, so they
+// are kept for good, and the offline copy holds the same ones.
+{
+ const home=await (await as('ann','/')).text(),sw=await (await as('ann','/sw.js')).text(),asked=[...home.matchAll(/<(?:script defer src|link rel=stylesheet href)=([^>]+)>/g)].map(m=>m[1])
+ assert.deepEqual(asked.map(n=>n.replace(/-[0-9a-f]{16}\./,'.')).sort(),['/app.css','/app.js','client-session.js'])
+ const shell=JSON.parse(sw.match(/const shell=(\[.*\])/)[1]),packed=shell.filter(n=>/-[0-9a-f]{16}\./.test(n))
+ assert.equal(packed.length,4);for(const n of asked.filter(n=>n[0]==='/'))assert(packed.includes(n))
+ for(const n of shell){const r=await as('ann',n);assert.equal(r.status,200,n);assert.equal(/immutable/.test(r.headers.get('cache-control')),packed.includes(n),n);assert((await r.arrayBuffer()).byteLength>50,n)}
+ const app=await (await as('ann',packed.find(n=>/app.*js$/.test(n)))).text()
+ for(const n of packed.filter(n=>/search|cutout/.test(n)))assert(app.includes(n)&&!(await (await as('ann',n)).text()).includes('importScripts('))
+}
 assert.equal((await as('ann','/',{method:'POST',body:'x'})).status,405)
 const quiet=console.error;console.error=()=>{}
 assert.equal((await worker.fetch(new Request(O+'/api/vault'),{ACCOUNT:'x',BUCKET:{get(){throw Error('down')}}},ctx)).status,500)
@@ -127,7 +138,7 @@ const bobCode=newCode(),code=newCode(),secret='s'.repeat(40),accounts='ann:'+has
 const app=createApp({worker,bucket,secret,accounts})
 const visit=(path,o={},target=app)=>target(new Request(O+path,{redirect:'manual',...o}))
 assert.equal((await visit('/')).headers.get('location'),'/login')
-for(const path of ['/app.js','/data/index.json','/data/0.json','/api/vault','/bottle/9828/128'])assert.equal((await visit(path,forged)).status,401)
+for(const path of ['/app.js',(await (await as('ann','/')).text()).match(/src=(\/app-\w+\.js)/)[1],'/data/index.json','/data/0.json','/api/vault','/bottle/9828/128'])assert.equal((await visit(path,forged)).status,401)
 assert.equal((await visit('/app.webmanifest')).status,200)
 // What the sign-in page shows is open to anyone. It is our own render and a free font.
 for(const path of ['/sea-day.webp','/sea-dusk.webp','/dm.woff2'])assert.equal((await visit(path)).status,200)
@@ -314,7 +325,7 @@ try{
  const run=(...args)=>execFileSync(process.execPath,args,{cwd:dir})
  run('scripts/catalog-update.mjs','patch.json','--apply');run('scripts/compile.mjs')
  const [,index]=JSON.parse(fs.readFileSync(join(dir,'.compiled/data/index.json')))
- assert.equal(index.length,42071)
+ assert.equal(index.length,42142)
  assert.equal(index.find(r=>r[0]==='105520')[1],'Corrected Name')
 }finally{fs.rmSync(dir,{recursive:true})}
 console.log('Supplemental catalog corrections passed')

@@ -102,7 +102,7 @@ function readTone(text,{refused=false,named=false}={}){
  return about||m.also.length||m.max!==null||m.gender||m.season||m.weather||m.like||m.web||m.one||plainNo.test(said)||/\b(pick|choose|recommend|suggest|surprise|something|anything|lighter|softer|quieter|subtle|bolder|stronger|heavier|louder|warmer|yes|yeah|sure|why|which|that|it|one|forg[oe]t)\b/.test(said)?'':'unclear'
 }
 // Whether a scent has a note or a leading accord they said no to.
-const hasScent=(r,word)=>r[7].slice(0,5).includes(word)||notesOf(r).some(n=>canonicalNote(n)===canonicalNote(word)||n===word||n.endsWith(' '+word))
+const hasScent=(r,word)=>r[7].slice(0,5).includes(word)||listsWord(notesOf(r),word)
 
 // Scents they don't own, best first. `named` is a scent to stay close to.
 async function findToBuy(ask,named=[],skip=[]){
@@ -128,7 +128,7 @@ async function findToBuy(ask,named=[],skip=[]){
 }
 // Why a found scent fits, from its listing alone.
 function findReason(id,ask){
- const r=map[id],lead=ask.want.filter(w=>r[7].slice(0,2).includes(w)),has=ask.want.filter(w=>!lead.includes(w)&&(r[7].includes(w)||notesOf(r).some(n=>canonicalNote(n)===canonicalNote(w)||n.endsWith(' '+w))))
+ const r=map[id],lead=ask.want.filter(w=>r[7].slice(0,2).includes(w)),has=ask.want.filter(w=>!lead.includes(w)&&(r[7].includes(w)||listsWord(notesOf(r),w)))
  const rest=r[7].filter(a=>!ask.want.includes(a)).slice(0,2),up=s=>s[0].toUpperCase()+s.slice(1)
  if(lead.length)return `${up(listed(lead))} ${lead.length>1?'lead':'leads'} it${rest.length?`, with ${listed(rest)} behind`:''}.`
  if(has.length)return `It has ${listed(has)}${rest.length?` in a mostly ${listed(rest)} scent`:''}.`

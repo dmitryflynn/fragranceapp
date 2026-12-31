@@ -1,7 +1,9 @@
 importScripts('frequency.js','model.js','stock.js')
 // Letters that no accent can be taken off, and the many ways to write "No 5".
 const plainLetters={'œ':'oe','æ':'ae','ø':'o','ß':'ss','ł':'l','đ':'d','ı':'i'}
-const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[œæøßłđı]/g,c=>plainLetters[c]).replace(/\bn[°º]/g,'no').replace(/[^\p{L}\p{N}]/gu,'')
+// Most names are plain letters, and those skip the slow part. It runs 84,000 times when the
+// catalog opens.
+const clean=s=>/^[\x00-\x7f]*$/.test(s)?s.toLowerCase().replace(/[^a-z0-9]+/g,''):s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[œæøßłđı]/g,c=>plainLetters[c]).replace(/\bn[°º]/g,'no').replace(/[^\p{L}\p{N}]/gu,'')
 let rows,ready
 function entry(r,notes=notesOf(r),perfumer=r[6]){
  const name=clean(r[0]),house=clean(r[1]),title=name+house
@@ -254,7 +256,7 @@ function findScents(m){
  for(const x of rows)if(skip.has(x.r[8]))owned.push(lineOf(x.r,x.notes))
  // What they turned down in words counts further down the list, as in hasScent.
  const refused=(m.avoid||[]).filter(w=>!want.includes(w)),avoid=new Set([...refused,...avoidedAccords(profile)].filter(w=>!want.includes(w))),avoidNotes=[...(m.avoid||[]),...avoidedNotes(profile)].filter(w=>!want.includes(w))
- const listsNote=(x,w)=>x.notes.some(n=>canonicalNote(n)===canonicalNote(w)||n.endsWith(' '+w))
+ const listsNote=(x,w)=>listsWord(x.notes,w)
  for(let i=0;i<rows.length;i++){
   const x=rows[i],r=x.r,id=r[8]
   if(skip.has(id)||hidden.has(id)||!r[7].length||!x.notes.length)continue
@@ -431,7 +433,7 @@ function matchLabel({brand='',name=''},extra){
     // The strength read off the bottle picks between siblings. One that isn't printed in
     // the catalog's name is not a mistake, as most names leave it out.
     const strength=label.strength===parts.strength?0:!label.strength?-.03:!parts.strength?-.02:-.09
-    const reissue=parts.year&&parts.year!==label.year?-.012:0
+    const reissue=parts.year&&parts.year!==label.year?-.034:0
     const quirk=/\b(limited|edition|collector|flacon|summer|mist|oil|deodorant|gel|lotion)\b/.test(simple(x.r[0]))&&n<1?-.03:0
     found.push({x,n,fit,strength:label.strength,core:label.core,score:n*.8+(fit||.55)*.2+strength+reissue+quirk+(x.ease??=shopEase(x.r))*.004})
    }

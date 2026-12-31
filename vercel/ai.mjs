@@ -33,7 +33,7 @@ const tidy=o=>Object.fromEntries(Object.entries(o).filter(([,v])=>v!==undefined&
 const count=v=>Number.isInteger(v)&&v>=0&&v<100000?v:undefined
 const scent=v=>v&&typeof v==='object'&&words(v.name,140)?tidy({
  id:/^[bi]\d{1,2}$/.test(v.id)?v.id:undefined,name:words(v.name,140),brand:words(v.brand,140),
- leans:list(v.leans,5,a=>words(a,40)),notes:list(v.notes,8,a=>words(a,40)),
+ leans:list(v.leans,5,a=>words(a,40)),notes:list(v.notes,12,a=>words(a,40)),
  stars:v.stars>=1&&v.stars<=5?count(v.stars):undefined,lastWorn:words(v.lastWorn,30),suits:list(v.suits,4,a=>words(a,40)),wears:count(v.wears),note:words(v.note,30),price:/^((under|over) )?\$\d{2,3}( to \$\d{2,3})?$/.test(v.price)?v.price:undefined,asked:v.asked===true||undefined,found:v.found===true||undefined
 }):null
 // From the calendar, only a word off KOLONE's own list and a time. Never an event's name.

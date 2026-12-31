@@ -4,6 +4,7 @@ import {createHash} from "node:crypto"
 import fs from 'node:fs'
 import {gzipSync} from 'node:zlib'
 import {appPolicy} from '../vercel/policy.mjs'
+import {pack} from './pack.mjs'
 let files={}
 function packed(type,bytes){return [type,gzipSync(bytes,{level:9}).toString('base64'),'"'+createHash('sha256').update(bytes).digest('hex').slice(0,20)+'"']}
 // Fail the build if the shared source moved, instead of shipping a broken backend.
@@ -20,8 +21,12 @@ for(let key of [...fs.readdirSync('public',{recursive:true}),...made]){
  if(!type)throw Error(key)
  files['/'+key]=packed(type,fs.readFileSync(path))
 }
+// Phones get the app as one script and one style sheet. See scripts/pack.mjs.
+const app=pack(name=>fs.readFileSync('public/'+name,'utf8'))
+for(const [name,text] of Object.entries(app.files))files['/'+name]=packed(name.endsWith('.css')?'text/css':'application/javascript',Buffer.from(text))
+files['/index.html']=packed(files['/index.html'][0],Buffer.from(app.html))
 const version=createHash("sha256").update(JSON.stringify(files)+appPolicy).digest("hex").slice(0,16)
-files["/sw.js"]=packed(files["/sw.js"][0],Buffer.from(swap(fs.readFileSync("public/sw.js","utf8"),"__BUILD__",version)))
+files["/sw.js"]=packed(files["/sw.js"][0],Buffer.from(swap(app.sw,"__BUILD__",version)))
 let ids=JSON.parse(fs.readFileSync('.compiled/data/index.json'))[1].map(x=>x[0])
 fs.mkdirSync('dist/server',{recursive:true})
 fs.mkdirSync('dist/.openai',{recursive:true})
@@ -43,8 +48,25 @@ const storePaths=Object.entries(storeMarks).map(([name,url])=>{
  return ['/brand-art/store/'+encodeURIComponent(name),url]
 })
 const backend=['const storeArt=new Map('+JSON.stringify(storePaths)+')','const brandArt=new Set('+JSON.stringify([...new Set(brandIds)])+')','const ingredients=new Set('+JSON.stringify([...new Set(ingredientIds)])+')',search,validation,read('worker/sync.js'),read('worker/account.js'),read('worker/habits.js'),read('worker/friends.js'),read('worker/index.js')].join('\n')
-const bundle=gateway=>'const trustGateway='+gateway+',files='+JSON.stringify(files)+';const valid=new Set('+JSON.stringify(ids)+');\n'+backend
+const bundle=(gateway,files,before='')=>before+'const trustGateway='+gateway+',files='+JSON.stringify(files)+';const valid=new Set('+JSON.stringify(ids)+');\n'+backend
 // Only the Sites build runs behind a gateway that sets the identity header.
-fs.writeFileSync('dist/server/index.js',bundle(true))
+fs.writeFileSync('dist/server/index.js',bundle(true,files))
 fs.mkdirSync('dist/vercel',{recursive:true})
-fs.writeFileSync('dist/vercel/worker.mjs',bundle(false))
+// Vercel starts this server again whenever nobody has used it for a while. With 15 MB of
+// files inside its code that start was slow, so there they sit beside it and are read one at
+// a time.
+let at=0
+const beside=[],places={}
+for(const [path,[type,encoded,etag]] of Object.entries(files)){
+ const bytes=Buffer.from(encoded,'base64')
+ beside.push(bytes);places[path]=[type,[at,bytes.length],etag];at+=bytes.length
+}
+fs.writeFileSync('dist/vercel/files.bin',Buffer.concat(beside))
+fs.writeFileSync('dist/vercel/worker.mjs',bundle(false,places,`import {openSync,readSync} from 'node:fs'
+const beside=openSync(new URL('./files.bin',import.meta.url))
+const fileBytes=([start,length])=>{
+ const bytes=new Uint8Array(length)
+ for(let done=0;done<length;){const n=readSync(beside,bytes,done,length-done,start+done);if(!n)throw Error('File cut short');done+=n}
+ return bytes
+}
+`))

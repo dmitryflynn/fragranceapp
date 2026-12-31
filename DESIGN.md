@@ -37,5 +37,6 @@ To add a new kind of card, add its class to the first list in `calm.css`.
 - Photos are cut out in `public/cutout.js`, off the main thread, and the shelf keeps its cut-outs for the next visit.
 - The scent map's models run in a worker (`public/body-worker.js`), because one look takes longer than a frame. Marks glide between looks. Only a phone that can't do that runs them on the page, with fewer looks.
 - Page changes use `element.animate`, so they keep moving while a page loads.
-- No `:has()` on `html`, or on `body` with everything under it. One of those restyled the whole app each time a photo arrived. `quality.mjs` checks this.
+- No `:has()` on `html`, `body` or a card. While one of those is there, every photo that arrives makes the phone look at the whole shelf again. Give the element a class instead. `quality.mjs` checks this.
+- The app ships as one script and one style sheet, named after what is in them (`scripts/pack.mjs`), so opening it doesn't ask for them again. `public/` stays the source.
 - No blur behind something solid.

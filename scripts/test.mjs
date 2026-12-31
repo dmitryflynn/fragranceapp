@@ -4,9 +4,9 @@ let worker=(await import('data:text/javascript;base64,'+fs.readFileSync('dist/se
 import {memoryBucket} from './memory-bucket.mjs'
 let env={BUCKET:memoryBucket()},db=env.BUCKET.data
 let url='https://accord.test',call=(path,opts)=>worker.fetch(new Request(url+path,opts),env,{waitUntil(){}})
-for(let path of ['/','/data/index.json','/icon.svg','/photos.js','/cutout.js','/dock.js']){
+for(let path of ['/data/index.json','/icon.svg','/photos.js','/cutout.js','/dock.js']){
  let res=await call(path)
- assert.deepEqual(Buffer.from(await res.arrayBuffer()),fs.readFileSync((path.startsWith('/data/')?'.compiled':'public')+(path==='/'?'/index.html':path)))
+ assert.deepEqual(Buffer.from(await res.arrayBuffer()),fs.readFileSync((path.startsWith('/data/')?'.compiled':'public')+path))
 }
 const jpg=Buffer.concat([Buffer.from([255,216,255]),Buffer.alloc(48)])
 const len=Buffer.alloc(4);len.writeUInt32BE(jpg.length)

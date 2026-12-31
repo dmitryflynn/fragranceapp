@@ -10,7 +10,7 @@ import vm from 'node:vm'
 import backend from '../dist/server/index.js'
 import {memoryBucket} from './memory-bucket.mjs'
 const src=p=>fs.readFileSync(p,'utf8')
-const files=[...src('public/index.html').matchAll(/<script[^>]* src=([^ >]+)/g)].map(m=>m[1]).filter(f=>!['client-session.js','dock.js','gsap.min.js'].includes(f))
+const files=[...src('public/index.html').matchAll(/<script[^>]* src=([^ >]+)/g)].map(m=>m[1]).filter(f=>!['client-session.js','dock.js'].includes(f))
 const scripts=files.map(f=>new vm.Script(src('public/'+f).replace('\nstart()',''),{filename:f}))
 const catalog=['472','6458','3865','33519','9828','27352','430','1825'].map(id=>JSON.parse(src('.compiled/data/'+Number(id)%128+'.json'))[id])
 const only=process.env.SEED,seeds=only?[Number(only)]:Array.from({length:Number(process.env.RUNS)||8},(_,i)=>i+1),steps=Number(process.env.STEPS)||160
