@@ -14,13 +14,14 @@ const put=(points,{x=360,y=700,turn=0,scale=1,mirror=false}={})=>points.map(([a,
  return {x:(x+m*c-b*s)/W,y:(y+m*s+b*c)/H}
 })
 const skin=([a,b],{x=360,y=700,turn=0,scale=1,mirror=false}={})=>{const c=Math.cos(turn)*scale,s=Math.sin(turn)*scale,m=mirror?-a:a;return {x:x+m*c-b*s,y:y+m*s+b*c}}
+const RIGHT=['wristR','foreR','handR']
 const named=(name,score=.98)=>[{categoryName:name,score}]
 const one=(points,name,t=0)=>{const f=fusion();f.hands({landmarks:[points],handedness:[named(name)]},W,H,t);return f.frame(t)}
 
 // Sides. A mirror image of a right palm is a left palm, and a back is the other hand's mirror.
 {
  let f=one(put(palm()),'Right')
- assert.deepEqual(Object.keys(f.spots),['wristR']);assert.equal(f.spots.wristR.side,'inner')
+ assert.deepEqual(Object.keys(f.spots),RIGHT);assert.equal(f.spots.wristR.side,'inner')
  near(f.spots.wristR.angle,Math.PI/2,.1,'the arm hangs down from a raised hand')
  near(f.spots.wristR.size,60,6)
  assert(f.spots.wristR.y>700,'below the crease of the wrist')
@@ -32,7 +33,7 @@ const one=(points,name,t=0)=>{const f=fusion();f.hands({landmarks:[points],hande
 // A mark stays on the same skin through moves, turns and distance, on either hand.
 for(const mirror of [false,true]){
  const name=mirror?'Left':'Right',spot='wrist'+name[0]
- for(const at of [[0,20],[18,30],[-20,45],[10,80]]){
+ for(const at of [[0,20],[18,30],[-20,15],[10,32]]){
   const mark=place(skin(at,{mirror}),one(put(palm(),{mirror}),name))
   assert.equal(mark.spot,spot);assert.equal(mark.side,'inner')
   assert(at[0]?Math.sign(mark.v)===Math.sign(at[0]):true,'positive is toward the thumb')
@@ -40,8 +41,11 @@ for(const mirror of [false,true]){
    const f=one(put(palm(),{mirror,...pose}),name),got=project(mark,f),want=skin(at,{mirror,...pose})
    near(Math.hypot(got.x-want.x,got.y-want.y)/got.size,0,.02,'drift');near(got.size,f.spots[spot].size,.001)
   }
-  // Placed when only the body model saw the arm, the edge is a guess, so it stays in the middle.
-  if(at[0]){const {side,...bare}=mark,back=one(put(palm(),{mirror:!mirror}),name),got=project(bare,back),mid=project({...bare,v:0},back);assert.deepEqual(got,mid)}
+  // Placed when only the body model saw the arm, or seen only by it now, it stays under the finger.
+  if(at[0]){
+   const {side,...bare}=mark,want=skin(at,{mirror}),now=one(put(palm(),{mirror}),name),{[spot]:{side:_,...plain}}=now.spots
+   for(const got of [project(bare,now),project(mark,{spots:{[spot]:plain}})])near(Math.hypot(got.x-want.x,got.y-want.y),0,1,'jumped')
+  }
   // The other side is out of sight.
   assert.equal(project(mark,one(put(palm(),{mirror:!mirror}),name)),null)
  }
@@ -53,14 +57,20 @@ for(const mirror of [false,true]){
  assert.deepEqual(JSON.parse(JSON.stringify(place({x:360,y:720},f))),place({x:360,y:720},f),'a mark can be saved')
 }
 
+// Anywhere on a hand or forearm: exactly under the finger, and it goes along.
+for(const [at,part] of [[[0,150],'fore'],[[25,200],'fore'],[[-20,90],'fore'],[[0,-50],'hand'],[[20,-160],'hand'],[[-30,-60],'hand'],[[0,15],'wrist']])for(const mirror of [false,true])for(const name of ['Right','Left']){
+ const mark=place(skin(at,{mirror}),one(put(palm(),{mirror}),name));assert.equal(mark?.spot,part+name[0],at+'')
+ for(const pose of [{},{x:260,y:500,turn:.7},{x:400,y:640,turn:-.5,scale:.7}]){const got=project(mark,one(put(palm(),{mirror,...pose}),name)),want=skin(at,{mirror,...pose});near(Math.hypot(got.x-want.x,got.y-want.y),0,2,part)}
+}
+for(const at of [[140,40],[-150,120],[120,-150]])assert.equal(place(skin(at),one(put(palm()),'Right')),null,'beside the arm is not on it')
 // A person facing the camera. Their left is on the right of the picture.
 const person=({turn=0,behind=false,x=360,y=600,k=5}={})=>{
  const at={0:[0,-26],7:[7,-28],8:[-7,-28],11:[17,0],12:[-17,0],13:[22,27],14:[-22,27],15:[24,51],16:[-24,51],23:[11,48],24:[-11,48]}
- return Array.from({length:33},(_,i)=>{let [a,b]=at[i]||[0,0];if(behind)a=-a;const c=Math.cos(turn)*k,s=Math.sin(turn)*k;return {x:(x+a*c-b*s)/W,y:(y+a*s+b*c)/H,visibility:.98}})
+ return Array.from({length:33},(_,i)=>{let [a,b]=at[i]||[0,0];if(behind)a=-a;const c=Math.cos(turn)*k,s=Math.sin(turn)*k;return {x:(x+a*c-b*s)/W,y:(y+a*s+b*c)/H,visibility:at[i]?.98:0}})
 }
 {
  const {spots:s}=poseSpots(person(),W,H)
- assert.deepEqual(Object.keys(s).sort(),['chest','elbowL','elbowR','neckL','neckR','shoulderL','shoulderR','wristL','wristR'])
+ assert.deepEqual(Object.keys(s).sort(),['chest','elbowL','elbowR','foreL','foreR','head','neckL','neckR','shoulderL','shoulderR','upperL','upperR','wristL','wristR'])
  for(const part of ['shoulder','neck','elbow','wrist'])assert(s[part+'L'].x>s[part+'R'].x,part)
  assert(s.neckL.y<s.shoulderL.y&&s.chest.y>s.shoulderL.y);assert.equal(s.wristL.side,undefined)
  const from=poseSpots(person({behind:true}),W,H).spots
@@ -78,6 +88,16 @@ const person=({turn=0,behind=false,x=360,y=600,k=5}={})=>{
   near(got.x,o.x+(.2*c-.1*n)*o.size,.5,name);near(got.y,o.y+(.2*n+.1*c)*o.size,.5,name)
  }
 }
+// Anywhere on a whole body, legs too, placed under the finger and kept there.
+{
+ const all=o=>{const p=person(o),{x=360,y=600,k=5,turn=0}=o||{},c=Math.cos(turn)*k,s=Math.sin(turn)*k;for(const [i,a,b] of [[25,10,90],[26,-10,90],[27,10,130],[28,-10,130]])p[i]={x:(x+a*c-b*s)/W,y:(y+a*s+b*c)/H,visibility:.98};return {spots:poseSpots(p,W,H).spots}}
+ const on=([a,b],{x=360,y=600,k=5,turn=0}={})=>({x:x+(a*Math.cos(turn)-b*Math.sin(turn))*k,y:y+(a*Math.sin(turn)+b*Math.cos(turn))*k})
+ for(const [at,part] of [[[23,39],'foreL'],[[-23,41],'foreR'],[[20,14],'upperL'],[[-19,12],'upperR'],[[6,14],'chest'],[[0,38],'chest'],[[-8,-13],'neckR'],[[1,-30],'head'],[[11,68],'thighL'],[[-10,112],'shinR'],[[23,51],'wristL']]){
+  const mark=place(on(at),all());assert.equal(mark?.spot,part,at+'')
+  for(const o of [{},{x:300,y:380,k:4,turn:.3},{x:380,y:420,k:4.5,turn:-.2}]){const got=project(mark,all(o)),want=on(at,o);near(Math.hypot(got.x-want.x,got.y-want.y),0,2.5,part)}
+ }
+ assert.equal(place(on([60,20]),all()),null);assert.equal(place(on([-60,-60]),all()),null)
+}
 // Both models together.
 {
  const f=fusion(),body={landmarks:[person()]}
@@ -93,13 +113,13 @@ const person=({turn=0,behind=false,x=360,y=600,k=5}={})=>{
  // A body read into a picture of a hand is much smaller than the hand.
  const g=fusion();g.hands({landmarks:[put(palm(),{scale:2})],handedness:[named('Right')]},W,H,0)
  for(const t of [33,66,99])g.pose({landmarks:[person({k:3})]},W,H,t)
- assert.deepEqual(Object.keys(g.frame(99).spots),['wristR'])
+ assert.deepEqual(Object.keys(g.frame(99).spots),RIGHT)
  // One wrong name in a moving picture changes nothing.
  const h=fusion();for(let i=0;i<10;i++)h.hands({landmarks:[put(palm())],handedness:[named(i===6?'Left':'Right')]},W,H,i*33)
- assert.deepEqual(Object.keys(h.frame(300).spots),['wristR'])
+ assert.deepEqual(Object.keys(h.frame(300).spots),RIGHT)
  // Two hands with one name can't both be theirs.
  const d=fusion();d.hands({landmarks:[put(palm(),{x:180}),put(palm(),{x:540,mirror:true})],handedness:[named('Right'),named('Right',.6)]},W,H,0)
- assert.deepEqual(Object.keys(d.frame(0).spots).sort(),['wristL','wristR'])
+ assert.deepEqual(Object.keys(d.frame(0).spots).filter(k=>/wrist/.test(k)).sort(),['wristL','wristR'])
  h.hands({landmarks:[]},H,W,400);assert.deepEqual(h.frame(400).spots,{},'turning the phone starts over')
 }
 // Arms the body model can't see are guesses, and guesses aren't shown.
