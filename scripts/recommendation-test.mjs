@@ -25,7 +25,7 @@ assert(drift.n>40000&&drift.worst<.001,JSON.stringify(drift))
 // People leave out the house, and write numbers and joined letters their own way.
 {
  const first=async q=>{const [r]=await ask({mode:'search',q,start:0});return r&&r[1]+' '+r[0]}
- for(const [q,want] of [['bloom','Gucci Gucci Bloom'],['No 5','Chanel Chanel No 5 Parfum'],['n° 5','Chanel Chanel No 5 Parfum'],['nº5','Chanel Chanel No 5 Parfum'],['coeur fou','Givenchy Cœur Fou'],['no 17 taurus','Scent of Stars Nº 17 Taurus Gold'],['212','Carolina Herrera 212'],['sauvage','Dior Sauvage']])assert.equal(await first(q),want)
+ for(const [q,want] of [['bloom','Gucci Gucci Bloom'],['No 5','Chanel Chanel No 5 Eau De Parfum'],['n° 5','Chanel Chanel No 5 Eau De Parfum'],['nº5','Chanel Chanel No 5 Eau De Parfum'],['coeur fou','Givenchy Cœur Fou'],['no 17 taurus','Scent of Stars Nº 17 Taurus Gold'],['212','Carolina Herrera 212'],['sauvage','Dior Sauvage']])assert.equal(await first(q),want)
  // "No citrus" holds further down the list too.
  for(const want of [[],['woody']])for(const x of await ask({mode:'find',want,also:[],avoid:['citrus'],taste:{}}))assert(!x.r[7].slice(0,5).includes('citrus'),x.r[0])
  // Two spellings of one note are one note, so avoiding it works on both.

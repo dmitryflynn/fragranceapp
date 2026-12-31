@@ -56,7 +56,7 @@ async function ask(m){await ctx.onmessage({data:{mode:'search',custom:[],q:'',st
  // Every brand's whole line can be looked up. The rare part of it is never offered as a pick.
  {
   const rare=new Set(items.filter(i=>i[10]).map(i=>i[0]))
-  assert(items.length>95000&&rare.size>30000&&rare.size<items.length/2)
+  assert(items.length>95000&&rare.size>30000&&items.length-rare.size>55000)
   const seen=new Set();for(const i of items){const k=[words[i[2]],i[1],i[3],i[0]].join('|');assert(!seen.has(i[0]),k);seen.add(i[0])}
   for(const [q,want] of [['le labo gaiac 10','Gaiac 10 Tokyo'],['chanel allure eau de parfum','Allure Eau de Parfum'],['serge lutens datura noir','Datura Noir'],['myslf mylk','MYSLF MYLK']])assert((await ask({q})).out.some(r=>r[0].toLowerCase()===want.toLowerCase()),q)
   const [id]=[...rare],own=row(id)
@@ -64,6 +64,16 @@ async function ask(m){await ctx.onmessage({data:{mode:'search',custom:[],q:'',st
   for(const taste of [{loves:['nvanilla'],support:1},{loves:['nagarwood (oud)','arose'],support:3}])for(let day=20000;day<20008;day++)
    for(const pick of (await ask({mode:'daily',taste,day,exclude:[],shelf:[]})).out)assert(!rare.has(pick),row(pick)[0])
   for(const x of (await ask({mode:'find',want:['vanilla'],taste:{},exclude:[]})).out)assert(!rare.has(x.r[8]))
+ }
+ // Scents known only by name can be found by it, and make no claim about how they smell.
+ {
+  const lines=fs.readFileSync('catalog/newest.txt','utf8').split('\n').filter(l=>/^\d/.test(l)).map(l=>l.split('\t'))
+  assert(lines.length>1000&&lines.every(l=>l.length===3&&l.every(Boolean)))
+  assert.equal(new Set(lines.map(l=>l[0])).size,lines.length)
+  const [id,name,brand]=lines.find(([id])=>!ctx.notesOf(row(id)).length)
+  assert((await ask({q:name+' '+brand})).out.some(r=>r[8]===id))
+  assert.deepEqual([...ctx.seasonOf(row(id))],[])
+  assert((await ask({q:'pineward'})).count>40)
  }
  const a=await ask({q:'creed aventus',gender:'men'}),id=a.out[0][8]
  assert.equal(row(id)[0],'Aventus')
