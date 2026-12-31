@@ -33,11 +33,11 @@ assert(drift.n>40000&&drift.worst<.001,JSON.stringify(drift))
 }
 // Printed labels find their bottle, however the photo was read. [brand, name, bottle]
 {
- const labels=[['CREED','AVENTUS EAU DE PARFUM','Aventus'],['Creed','Aventus Cologne','Aventus Cologne'],['Christian Dior','Sauvage Eau de Parfum','Sauvage Eau De Parfum'],['DIOR','SAUVAGE EDT','Sauvage'],['Dior','Sauvage Elixir','Sauvage Elixir'],['YSL','Y Eau de Parfum','Y Eau De Parfum'],['MFK','Baccarat Rouge 540','Baccarat Rouge 540'],['Maison Margiela Paris','Replica Jazz Club','Jazz Club'],['Hugo Boss','Bottled','Boss Bottled'],['Dolce & Gabbana','K','K By Dolce Gabbana'],['Rabanne','One Million','1 Million'],['Sauvage','Dior','Sauvage'],['','Creed Aventus','Aventus'],['Nautica','Voyage 100 ml 3.4 fl oz','Nautica Voyage'],['Lancôme','La Vie Est Belle','La Vie Est Belle']]
+ const labels=[['CREED','AVENTUS EAU DE PARFUM','Aventus'],['Creed','Aventus Cologne','Aventus Cologne'],['Christian Dior','Sauvage Eau de Parfum','Sauvage Eau De Parfum'],['DIOR','SAUVAGE EDT','Sauvage'],['Dior','Sauvage Elixir','Sauvage Elixir'],['YSL','Y Eau de Parfum','Y Eau De Parfum'],['MFK','Baccarat Rouge 540','Baccarat Rouge 540'],['Maison Margiela Paris','Replica Jazz Club','Jazz Club'],['Hugo Boss','Bottled','Boss Bottled'],['Dolce & Gabbana','K','K By Dolce & Gabbana'],['Rabanne','One Million','1 Million'],['Paco Rabanne','1 Million Parfum','1 Million Parfum'],['Viktor & Rolf','Spicebomb Extreme','Spicebomb Extreme'],['TOM FORD','Oud Wood','Oud Wood'],['Givenchy','L’Interdit','L’Interdit Eau De Parfum'],['Sauvage','Dior','Sauvage'],['','Creed Aventus','Aventus'],['Nautica','Voyage 100 ml 3.4 fl oz','Nautica Voyage'],['Lancôme','La Vie Est Belle','La Vie Est Belle']]
  const out=await ask({mode:'labels',labels:labels.map(([brand,name])=>({brand,name}))})
  labels.forEach(([brand,name,want],i)=>{assert.equal(out[i].rows[0]?.[0],want,brand+' '+name);assert(out[i].same,name+' is clear')})
  // These have more than one answer, or none. They are offered, never assumed.
- const unsure=[['Armani','Acqua di Gio','Acqua Di Gio'],['Dior','Sauvagc','Sauvage'],['Viktor & Rolf','Spicebomb Extreme','Spicebomb'],['Sol de Janeiro','Cheirosa 62','Cheirosa 67'],['Paco Rabanne','1 Million Parfum','1 Million'],['Kirkland','Laundry Soap'],['Creed','Zzyzx Moon'],['','Perfume'],['','']]
+ const unsure=[['Armani','Acqua di Gio','Acqua Di Gio'],['Dior','Sauvagc','Sauvage'],['Viktor & Rolf','Spicebomb Nocturne','Spicebomb'],['Sol de Janeiro','Cheirosa 62','Cheirosa 67'],['Paco Rabanne','1 Million Nocturne','1 Million'],['Kirkland','Laundry Soap'],['Creed','Zzyzx Moon'],['','Perfume'],['','']]
  const asked=await ask({mode:'labels',labels:unsure.map(([brand,name])=>({brand,name}))})
  unsure.forEach(([,name,want],i)=>{assert(!asked[i].same,name);assert.equal(asked[i].rows[0]?.[0],want,name)})
 }
@@ -136,5 +136,21 @@ console.log('Stage-aware score parity passed')
  // Fifty is average: about half of well-known scents land on each side.
  const share=vm.runInContext(`(()=>{const p=makeProfile({loves:['acitrus','nbergamot'],support:2});const s=stapleScents.map(([id])=>evaluateFit(scentVector(...[7].map(i=>rows.find(x=>x.r[8]===id).r[i]),rows.find(x=>x.r[8]===id).notes),p)?.value??50);return s.filter(v=>v>50).length/s.length})()`,c)
  assert(share>.3&&share<.65,'Scores lean one way: '+share)
+}
+// One material under two names or a wrong spelling is still one note, and a part of a plant isn't its fruit.
+{
+ const has=(notes,list)=>vm.runInContext('hasNote('+JSON.stringify(notes)+','+JSON.stringify(list)+')',c)
+ for(const [note,word] of [['vanille','vanilla'],['green apple','apple'],['cassis','black currant'],['cedarwood','cedar'],['agarwood','agarwood (oud)'],['black tea','tea'],['green mandarin','mandarin'],['frankincense','olibanum'],['tunisian orange blossom','orange blossom']])assert(has([note],[word]),note+' is '+word)
+ for(const [note,word] of [['apple blossom','apple'],['tea rose','tea'],['ginger lily','ginger'],['prickly pear','pear'],['pink pepper','pepper'],['orange blossom','orange'],['lily-of-the-valley','lily'],['mandarin orange','orange']])assert(!has([note],[word]),note+" isn't "+word)
+ assert(vm.runInContext("listsWord(['white musk'],'musk')&&listsWord(['cherry blossom'],'blossom')&&!listsWord(['baie rose'],'rose')",c))
+ // Nothing in the catalog is misspelled any more, and no corrected name needs correcting again.
+ assert.equal(vm.runInContext('rows.filter(x=>x.notes.some(n=>Object.hasOwn(misspelledNotes,n))).length',c),0)
+ assert(vm.runInContext('Object.values(noteSpellings).every(n=>canonicalNote(n)===n)',c))
+ // Scents nearly everyone wears in the heat or in the cold.
+ const first=id=>vm.runInContext(`(()=>{const x=rows.find(x=>x.r[8]==='${id}');return seasonOf([...x.r.slice(0,3),x.notes.join(', '),...x.r.slice(4)])[0]})()`,c)
+ const warm=['410','485','507','276','899','12192','15261','720','721','153','1068','5585','10314','3865','74041','53947','55785'].filter(id=>!/Spring|Summer/.test(first(id)))
+ const cold=['1825','704','25324','3747','13857','33519','39314','75805','62615','53','40816','18021','15294','57384','31623','1018','219','30499','2762','430','61856'].filter(id=>!/Fall|Winter/.test(first(id)))
+ assert(warm.length+cold.length<=1,'Seasons read wrong: '+[...warm,...cold])
+ for(const [q,id] of [['santal 33','12201'],['oud wood','1826'],['ombre nomade','49755'],['spicebomb extreme','30499'],['hermes h24','65147'],['dolce gabbana the one','698']])assert((await ask({mode:'search',q,start:0})).slice(0,3).some(r=>r[8]===id),q)
 }
 console.log('Weekly rest, findable mix, known comparisons and centered scores passed')

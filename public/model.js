@@ -15,7 +15,13 @@ const nameRules=[
  // A lone S after a word is a possessive, unless initials follow, as in S T Dupont.
  [/(?<!\bTre|\bVal)([a-z]) S(?=\s|$)(?! [B-Z](\s|$))/g,'$1’s'],
  [/\b(Don|Can|Won|Isn|Doesn|Didn|Ain) T\b/g,'$1’t'],
- [/\bI M\b/g,'I’m'],[/\b(You|We|They) Re\b/g,'$1’re'],[/\b(I|You|We|They) Ll\b/g,'$1’ll'],[/\b(I|You|We|They) Ve\b/g,'$1’ve']
+ [/\bI M\b/g,'I’m'],[/\b(You|We|They) Re\b/g,'$1’re'],[/\b(I|You|We|They) Ll\b/g,'$1’ll'],[/\b(I|You|We|They) Ve\b/g,'$1’ve'],
+ // It lost the "and" sign and accents in brands too, and lowercased short names.
+ [/\b(Dolce) (Gabbana)\b|\b(Viktor) (Rolf)\b|\b(Bath) (Body Works)\b|\b(Abercrombie) (Fitch)\b|\b(Van Cleef) (Arpels)\b|\b(Marks) (Spencer)\b|\b(Crabtree) (Evelyn)\b|\b(Roger) (Gallet)\b|\b(Zadig) (Voltaire)\b|\b(Pull) (Bear)\b|\b(Goldfield) (Banks)\b/g,(...m)=>m.slice(1,-2).filter(Boolean).join(' & ')],
+ [/\bHermes\b/g,'Hermès'],[/\bLancome\b/g,'Lancôme'],[/\bEstee Lauder\b/g,'Estée Lauder'],[/^Chloe$/,'Chloé'],[/\bComme Des Garcons\b/g,'Comme Des Garçons'],[/^Frederic Malle$/,'Frédéric Malle'],[/^Matiere Premiere$/,'Matière Première'],
+ [/\bAngels Share\b/g,'Angels’ Share'],
+ [/\b(Ck|Dkny|Vip|Nyc|Usa|Xj|Edp|Edt|Dna|Ii|Iii|Vii|Viii)\b/g,t=>t.toUpperCase()],
+ [/\b(\d+)(Th|St|Nd|Rd)\b/g,(t,n,end)=>n+end.toLowerCase()],[/\b(\d+)(Am|Pm)\b/g,(t,n,end)=>n+end.toUpperCase()]
 ]
 const tidied=new Map()
 function tidyName(name){
@@ -29,19 +35,21 @@ function tidyName(name){
  return out
 }
 // It also lost some accents in perfumers' names. Only names we are sure of are here.
-const lostAccents=[['Aure?Lien Guichard','Aurélien Guichard'],['Myle?Ne Alran','Mylène Alran'],['Ste?Phanie De Bruijn','Stéphanie de Bruijn'],['Gökhan ?Im?Ek','Gökhan Şimşek'],['Hüseyin Erdo?Mu?','Hüseyin Erdoğmuş']]
+const lostAccents=[['Aure?Lien Guichard','Aurélien Guichard'],['Myle?Ne Alran','Mylène Alran'],['Ste?Phanie De Bruijn','Stéphanie de Bruijn'],['Gökhan ?Im?Ek','Gökhan Şimşek'],['Hüseyin Erdo?Mu?','Hüseyin Erdoğmuş'],['Liesma Oše (Pr?Se)','Liesma Oše']]
 const tidyNose=nose=>nose.includes('?')?lostAccents.reduce((text,[from,to])=>text.replace(from,to),nose):nose
 function notesOf(r){return [...new Set(r.slice(3,6).flatMap(v=>v.toLowerCase().split(',').map(n=>n.trim())).filter(n=>n&&n!=='unknown'))]}
 const seasons=['Spring','Summer','Fall','Winter']
-const seasonCues=[/floral|rose|jasmine|green|violet|\btea\b|iris|peony|lily|lavender/,/citrus|bergamot|orange|lemon|aquatic|marine|fresh$|mint|grapefruit|lime/,/woody|wood|patchouli|spicy|vetiver|cedar|leather|\bfig\b|earthy|tobacco/,/amber|vanilla|\boud\b|sweet|cinnamon|tonka|resin|incense|balsamic|caramel|cacao/]
-// Main accords count three times as much as a single note.
+const seasonCues=[/floral|\brose\b|jasmine|green|violet|\btea\b|\biris\b|peony|\blily\b|lily-of-the-valley|lavender|hyacinth|lilac|freesia/,/citrus|bergamot|\b(?<!sweet )orange\b|lemon|mandarin|yuzu|aquatic|marine|ozonic|salty|sea |fresh$|\bmint\b|grapefruit|\blime\b|coconut|tropical|neroli|\bfig\b|cucumber|melon/,/\bwoody\b|wood\b|patchouli|(?<!fresh )\bspicy\b|vetiver|\bcedar\b|leather|earthy|tobacco|\bmoss|\bsmoky\b|coffee|whiskey/,/\bamber\b|vanilla|\boud\b|^sweet$|cinnamon|tonka|resin|incense|balsamic|caramel|cacao|chocolate|coffee|\brum\b|honey|smoky|tobacco|warm spicy|benzoin|cognac/]
+// The accords count more than single notes, and the first ones most. Nearly every scent
+// is a little woody, so that alone says less about when to wear it.
+const accordWeight=[5,4,3,2,2]
 function seasonScores(r){
  const profile=[...r[7],...distinctNotes(r)]
- return seasonCues.map((rx,i)=>[seasons[i],profile.reduce((s,v,j)=>s+(rx.test(v)?(j<r[7].length?3:1):0),0)]).sort((a,b)=>b[1]-a[1])
+ return seasonCues.map((rx,i)=>[seasons[i],profile.reduce((s,v,j)=>s+(rx.test(v)?(j<r[7].length?accordWeight[j]??1:1)*(/^woody( notes)?$/.test(v)?.5:1):0),0)]).sort((a,b)=>b[1]-a[1])
 }
 function seasonOf(r){
  const scores=seasonScores(r)
- return scores.filter(x=>x[1]>0&&x[1]>=scores[0][1]*.55).slice(0,2).map(x=>x[0])
+ return scores.filter(x=>x[1]>0&&x[1]>=scores[0][1]*.4).slice(0,2).map(x=>x[0])
 }
 // Accords come first, then notes that don't just repeat one.
 function seasonReasons(r,name){
@@ -50,27 +58,39 @@ function seasonReasons(r,name){
  return out.slice(0,3)
 }
 
+// The catalog spells some notes wrong or in another language. compile.mjs corrects them,
+// and saved scents and saved taste are corrected here as they are read.
+const misspelledNotes={vanille:'vanilla',vanila:'vanilla',myrhh:'myrrh',hiacynth:'hyacinth',sandalowood:'sandalwood',sandal:'sandalwood',vetyver:'vetiver',rhuburb:'rhubarb',cinammon:'cinnamon',cardamon:'cardamom',graperfuit:'grapefruit',marshamallow:'marshmallow',camelia:'camellia','white camelia':'white camellia','tyger lily':'tiger lily','coton candy':'cotton candy','gaiac wood':'guaiac wood',gaiac:'guaiac wood','kashmir wood':'cashmere wood','cashmir wood':'cashmere wood',cashmirwood:'cashmere wood','white tabacco':'white tobacco',civetta:'civet',massioa:'massoia',liatrix:'liatris','karo-korund':'karo karounde','copahu balm':'copaiba balm','hazel bloosom':'hazel blossom','corall orchid':'coral orchid','rumenian tagetes':'romanian tagetes',anemona:'anemone','columbian coffee':'colombian coffee','mirabella plum':'mirabelle plum','gurjun balsam':'gurjan balsam','canada balsam':'canadian balsam','acácia':'acacia','apple licor':'apple liqueur','lime (linden blossom)':'lime (linden) blossom'}
+// Two names for one material. The catalog's own word stays on the page, and matching treats them as one.
+const noteSpellings={...misspelledNotes,agarwood:'oud','agarwood (oud)':'oud',tonka:'tonka bean','lily of the valley':'lily-of-the-valley',orris:'iris','orris root':'iris','oak moss':'oakmoss',blackcurrant:'black currant',cassis:'black currant','ylang ylang':'ylang-ylang','passion fruit':'passionfruit',clove:'cloves',cedarwood:'cedar','virginian cedar':'virginia cedar',mandarin:'mandarin orange',litchi:'lychee',cocoa:'cacao',frankincense:'olibanum',juniper:'juniper berries','juniper berry':'juniper berries',ambrette:'ambrette (musk mallow)','musk mallow':'ambrette (musk mallow)',cypriol:'cypriol oil or nagarmotha','cypriol oil':'cypriol oil or nagarmotha',nagarmotha:'cypriol oil or nagarmotha',hinoki:'hinoki wood','violet leaves':'violet leaf',resin:'resins','woodsy notes':'woody notes','watery notes':'water notes','white wood':'white woods',storax:'styrax','rose de mai':'may rose','elemi resin':'elemi','tropical fruit':'tropical fruits'}
+const canonicalNote=n=>Object.hasOwn(noteSpellings,n)?noteSpellings[n]:n
 // Bulgarian rose is still rose. Each variant also counts toward its plain note.
 const kinFamilies=['rose','vetiver','patchouli','musk','jasmine','lavender','cedar','sandalwood','vanilla','amber','oud','bergamot','iris','leather','violet','tobacco','cardamom','lemon','grapefruit','coffee','incense'].map(n=>[n,new RegExp('\\b'+n+'\\b')])
-const noteSpellings={vetyver:'vetiver',agarwood:'oud',tonka:'tonka bean','lily of the valley':'lily-of-the-valley',orris:'iris','orris root':'iris','oak moss':'oakmoss',blackcurrant:'black currant','ylang ylang':'ylang-ylang','passion fruit':'passionfruit','cashmir wood':'cashmirwood','lime (linden blossom)':'lime (linden) blossom'}
-const canonicalNote=n=>Object.hasOwn(noteSpellings,n)?noteSpellings[n]:n
+// These lend their name to things that are nothing like them, so apple blossom isn't
+// apple, a prickly pear isn't a pear and ginger lily isn't ginger.
+const otherPart=/\b(blossom|flower|flowers|petals|leaf|leaves|tree|wood|root|lily|mint|skin|rose)\b|^(prickly pear|rose apple|star apple|custard apple|lily-of-the-valley|iris butter)$/
+const plainFamilies=[...['apple','pear','peach','plum','cherry','raspberry','strawberry','blackberry','pineapple','mango','melon','lime','coconut','almond','hazelnut','pistachio','honey','caramel','chocolate','cinnamon','ginger','nutmeg','saffron','tea','rum','whiskey','basil','myrrh','benzoin','labdanum','tuberose','gardenia','magnolia','peony','freesia','osmanthus','neroli','geranium','carnation','ylang-ylang'].map(n=>[n,new RegExp('\\b'+n+'\\b')]),
+ ['cloves',/\bcloves?\b/],['mandarin orange',/\bmandarin\b/],['orange',/^(?!mandarin|mock).*\borange\b/],['pepper',/^(black|white|madagascar|bourbon|indian|peruvian) pepper$/]]
 function distinctNotes(r){return [...new Set(notesOf(r).map(canonicalNote))]}
 function excludedByTaste(r,user){
  return leadsWith(r[7],user.avoid)||hasNote(notesOf(r),user.avoidedNotes)
 }
 const featureKey=k=>k.startsWith('n')?'n'+canonicalNote(k.slice(1)):k
-const unrelatedRose=/^(baie rose|rock rose|rose geranium|rose hip|rose hips|rose pepper|rose wood|rose leaf)$/
+const unrelatedRose=/^(baie rose|rock rose|rose geranium|rose hip|rose hips|rose pepper|rose wood|rose leaf|rose apple|rose mallow)$/
 const kinCache=new Map()
 function noteKin(label){
  let kin=kinCache.get(label)
  if(kin===undefined){
-  kin=unrelatedRose.test(label)?null:kinFamilies.find(([n,rx])=>n!==label&&rx.test(label))?.[0]||null
+  const family=([n,rx])=>n!==label&&rx.test(label)
+  kin=unrelatedRose.test(label)?null:(/\borange (blossom|flower)\b/.test(label)&&label!=='orange blossom'?'orange blossom':kinFamilies.find(family)?.[0]||!otherPart.test(label)&&plainFamilies.find(family)?.[0])||null
   if(kinCache.size>20000)kinCache.clear()
   kinCache.set(label,kin)
  }
  return kin
 }
 const hasNote=(notes,list)=>!!list?.length&&notes.some(n=>list.some(v=>canonicalNote(v)===canonicalNote(n)||canonicalNote(v)===noteKin(n)))
+// Someone's own word for a scent, as in Ask KOLONE. "Musk" finds white musk and "blossom" finds any blossom.
+const listsWord=(notes,word)=>hasNote(notes,[word])||notes.some(n=>n.endsWith(' '+word)&&!unrelatedRose.test(n))
 // An avoided accord rules a scent out only when it leads the blend.
 const LEADING=2
 const leadsWith=(accords,list)=>!!list?.length&&accords.slice(0,LEADING).some(a=>list.includes(a))

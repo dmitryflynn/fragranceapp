@@ -15,11 +15,14 @@ const result=update(dir,{source:'ledecanteur September 2026',rightsReference:'ca
 console.log('Compiled',result.total,'fragrances including',records.length,'supplemental records')
 update(dir,{source:'Added by hand',rightsReference:'catalog/own.mjs',records:ownRecords.filter(r=>!original.has(r[8]))},true)
 // Older snapshots split a few multi-name ingredients at commas or periods.
-const fixes=[],{tidyName,tidyNose}=vm.runInNewContext(fs.readFileSync('public/model.js','utf8')+';({tidyName,tidyNose})')
+const fixes=[],{tidyName,tidyNose,misspelledNotes}=vm.runInNewContext(fs.readFileSync('public/model.js','utf8')+';({tidyName,tidyNose,misspelledNotes})')
+const spelled=n=>Object.hasOwn(misspelledNotes,n)?misspelledNotes[n]:n
 for(let i=0;i<128;i++){
  for(const row of Object.values(JSON.parse(fs.readFileSync(dir+'/'+i+'.json')))){
-  const before=row.slice(2,7).join('|')
+  const before=[row[0],...row.slice(2,7)].join('|')
   row[6]=tidyNose(row[6].normalize('NFC'))
+  // The 1957 original has the plain name, but a bottle that just says L'Interdit today is the 2018 one.
+  if(row[8]==='4695')row[0]='L Interdit 1957'
   // A cut off year, like "20", says nothing.
   if(!/^(1[7-9]|20)\d\d$/.test(row[2]))row[2]=''
   for(let j=3;j<=5;j++){
@@ -29,13 +32,14 @@ for(let i=0;i<128;i++){
     .replace('sideritis, mountain tea','mountain tea')
     .replace('ishpink, ocotea quixos','ocotea quixos')
     .replace('cupuacu, cupuassu, copoasu','cupuacu')
-   row[j]=row[0]==='Yaken'&&clean==='st'?"st. john's wort":[...new Set(clean.split(', '))].join(', ')
+   row[j]=row[0]==='Yaken'&&clean==='st'?"st. john's wort":[...new Set(clean.split(', ').map(n=>spelled(n.toLowerCase())===n.toLowerCase()?n:spelled(n.toLowerCase())))].join(', ')
   }
-  if(row.slice(2,7).join('|')!==before)fixes.push(row)
+  if([row[0],...row.slice(2,7)].join('|')!==before)fixes.push(row)
  }
 }
 update(dir,{source:'Normalized tier labels',rightsReference:'catalog/README.md',records:fixes},true)
 const prominence=JSON.parse(gunzipSync(Buffer.from(fs.readFileSync('catalog/prominence.b64','utf8'),'base64')))
+for(const id in prominence)prominence[id]=[...new Set(prominence[id].map(spelled))]
 const [words,index]=JSON.parse(fs.readFileSync(dir+'/index.json'))
 for(const row of index){
  const pick=prominence[row[0]]

@@ -19,7 +19,9 @@ async function askServer(job,input,signal){
 }
 const agoWords=days=>days===0?'today':days===1?'yesterday':timeAgo(days)+' ago'
 // What the AI is told about a bottle. Facts only, with a short id in place of the real one.
-const describe=(id,extra={})=>{const r=map[id];return {name:r[0],brand:r[1],leans:r[7].slice(0,4),notes:notesOf(r).slice(0,6),...(state['rating'+id]?{stars:state['rating'+id]}:{}),...extra}}
+// Notes from the top, heart and base in turn, so a long top can't push out the base.
+const spreadNotes=r=>{const tiers=r.slice(3,6).map(v=>notesOf(['','','',v]));return [...new Set(Array.from({length:12},(_,i)=>tiers.map(t=>t[i])).flat().filter(Boolean))].slice(0,12)}
+const describe=(id,extra={})=>{const r=map[id];return {name:r[0],brand:r[1],leans:r[7].slice(0,4),notes:spreadNotes(r),...(state['rating'+id]?{stars:state['rating'+id]}:{}),...extra}}
 const partOfDay=(h=new Date().getHours())=>h<5?'late night':h<12?'morning':h<17?'afternoon':h<21?'evening':'night'
 
 // ---------- Each tool's answer ----------
@@ -123,7 +125,7 @@ function talkFacts(turns,{ask,plan,named,buy,shown,search,barred,tone},looked){
   const ready=rotationOptions().filter(x=>x.days!==0&&!barred(x.id)),fits=new Set(ready.map(x=>x.id))
   const last=new Map();for(const w of state.wears)if(!last.has(w.id)||last.get(w.id)<w.day)last.set(w.id,w.day)
   const rest=state.Shelf.filter(id=>map[id]&&!fits.has(id))
-  bottles=[...ready.map(x=>[x.id,'']),...rest.map(id=>[id,barred(id)?'they said no':last.get(id)===today?'worn today':state.inventory[id]?.left===0?'empty':state['rating'+id]<3?'rated low':'not for this season'])].slice(0,24).map(([id,note])=>{
+  bottles=[...ready.map(x=>[x.id,'']),...rest.map(id=>[id,barred(id)?'they said no':last.get(id)===today?'worn today':state.inventory[id]?.left===0?'empty':state['rating'+id]<3?'rated low':excludedByTaste(map[id],state)?'has something they avoid':'not for this season'])].slice(0,24).map(([id,note])=>{
    const days=last.has(id)?daysApart(today,last.get(id)):null,wears=state.wears.filter(w=>w.id===id).length
    return give(id,'b',{...(days===null?{}:{lastWorn:agoWords(days)}),...(wears?{wears}:{}),suits:dayFit(map[id]).reasons.map(v=>v.toLowerCase()),...(note?{note}:{})})
   })
