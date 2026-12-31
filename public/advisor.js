@@ -12,7 +12,7 @@ const aiReady=()=>!!globalThis.koloneSession?.ai&&navigator.onLine!==false
 async function askServer(job,input,signal){
  if(!aiReady())return {answer:null,reason:'off'}
  try{
-  const late=AbortSignal.timeout({scan:38000,letter:28000,chat:input.search?17000:12500}[job]||9500)
+  const late=AbortSignal.timeout({scan:52000,letter:28000,chat:input.search?17000:12500}[job]||9500)
   const r=await fetch('/api/ai',{method:'POST',headers:apiHeaders,body:JSON.stringify({job,input}),cache:'no-store',signal:signal?AbortSignal.any?.([signal,late])??late:late})
   return r.ok?await r.json():{answer:null,reason:'down'}
  }catch(e){return {answer:null,reason:e?.name==='TimeoutError'?'slow':'down'}}
