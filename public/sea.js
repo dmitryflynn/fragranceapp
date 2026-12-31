@@ -25,23 +25,21 @@ const planScenes={
  work:['city'],meeting:['city'],school:['city'],game:['stadium'],workout:['peaks'],trip:['island','plane'],
  brunch:['sails'],lunch:['sails'],coffee:['sails'],'time with friends':['sails']
 }
-const handScenes={Work:['city'],Casual:['sails'],Evening:['city','candles'],Formal:['lanterns']}
 // Discover and Profile are not about tonight, so they only get the sky (`plain`).
 const plainSea=art=>!!art.closest('.leadPick,.tasteLead')
 // Everything the picture depends on. The hour is the plan's own once there is one, because
 // that is when the bottle will be worn.
 function seaScene(now=new Date(),plain=false){
- const ctx=todayContext(),auto=skyWeather(),byHandWeather=byHand(),plan=plain||occasionByHand()?null:planAhead(),chosen=!plain&&occasionByHand()?ctx.occasion:''
+ const ctx=todayContext(),auto=skyWeather(),plan=plain?null:planAhead()
  let hour=now.getHours()+now.getMinutes()/60
  if(plan&&plan.at!==null&&plan.at/60>hour)hour=plan.at/60
- if(chosen==='Evening'||chosen==='Formal')hour=hour<5?hour:Math.max(hour,20)
  const [rise,set]=auto?.sun?.map(m=>m/60)||[6.5,18]
  const phase=hour<rise-.75||hour>=set+1.25?'night':hour<rise+.9?'dawn':hour>=set-1?'dusk':'day'
- const seen=byHandWeather?{Rain:'rain',Warm:'clear',Cool:'overcast'}[ctx.weather]||'':auto?.sky?skyOf(auto.sky[Math.floor(hour)%24]):ctx.weather==='Rain'?'rain':''
+ const seen=auto?.sky?skyOf(auto.sky[Math.floor(hour)%24]):ctx.weather==='Rain'?'rain':''
  // An open sky shows the hour itself. A closed one keeps its weather and only gets darker.
  const kind=seaShut.has(seen)?seen:phase!=='day'?phase:seen||'day'
- const extras=plan?planScenes[plan.what]||[]:handScenes[chosen]||[]
- return {kind,phase,extras,wind:!byHandWeather&&auto?.wind?.[Math.floor(hour)%24]>=22,night:kind==='night'||phase==='night'}
+ const extras=plan?planScenes[plan.what]||[]:[]
+ return {kind,phase,extras,wind:auto?.wind?.[Math.floor(hour)%24]>=22,night:kind==='night'||phase==='night'}
 }
 // The top of every page takes its tint from the same sky.
 function setAir(){

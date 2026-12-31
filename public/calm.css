@@ -354,7 +354,6 @@ html[data-theme] body main #rotation .wearTop h2{margin:0;font:570 17px/1.2 DM,s
 .wearName{display:block;width:100%;text-align:left}
 html[data-theme] body main .wearName h3{margin:12px 0 0;font:570 clamp(30px,9vw,36px)/1.04 DM,system-ui,sans-serif;letter-spacing:-.05em;text-wrap:balance;color:var(--text)}
 html[data-theme] body main .wearName p{margin:7px 0 0;font-size:16px;letter-spacing:-.02em;color:var(--quiet)!important}
-html[data-theme] body main #rotation .conditions{margin-top:18px}
 html[data-theme] body main #rotation .wearBody>.pill{margin-top:10px;min-height:54px;font-size:17px}
 html[data-theme] body main #rotation .wearLinks{margin-top:18px}
 html[data-theme] body main #rotation .wearLinks .chip{justify-content:center;min-height:48px;text-transform:none}
@@ -464,12 +463,7 @@ html[data-theme] body dialog .planList .art.bottle{flex:none;width:64px;height:7
 html[data-theme] body dialog .planNone{margin:18px 0 34px;font:450 18px/1.45 DM,system-ui,sans-serif;color:var(--quiet)!important}
 html[data-theme] body dialog .planBody button:disabled{opacity:.45}
 /* The plan at the top of "Where are you going?" opens the whole day. */
-html[data-theme] body dialog .planNow{width:100%;min-height:56px;padding:0;border:0!important;background:none!important;box-shadow:none!important;text-align:left}
-.planNow span{white-space:nowrap}
-.planNow svg{flex:none;margin-left:auto;align-self:center;color:var(--quiet)}
-html[data-theme] body main .conditions button:last-child>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rowEnd{display:inline-flex;align-items:center;gap:10px;color:var(--quiet);font-weight:450}
-.whereSheet>.pill,.whereSheet>.chip{margin-top:6px}
 
 /* Full pages carry their own color past the bottom edge, for when iPhone slides them up. */
 html[data-theme] body dialog.page{box-shadow:0 100vh 0 0 var(--page)!important}
@@ -707,3 +701,9 @@ html[data-theme=Dark] body main .scentMeta .rateNow button{color:#61788b!importa
 html[data-theme] body main .wearLinks{grid-template-columns:1.25fr 1fr .8fr}
 html[data-theme] body main .wearLinks .chip{min-width:0;padding-inline:4px;white-space:nowrap}
 @media(max-width:350px){html[data-theme] body main .wearLinks .chip{font-size:13px;letter-spacing:-.03em}}
+/* What the pick was chosen for. Nothing to set, so it reads as words. */
+.dayLine{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px;min-height:44px;margin:10px 0 0}
+.dayLine:has(.chip){margin:14px 0 6px}
+html[data-theme] body main .dayLine .dayFact{display:inline-flex;align-items:center;gap:7px;min-height:44px;margin:0;padding:0;border:0;background:none;font:530 15px DM,system-ui,sans-serif;letter-spacing:-.02em;color:var(--text)}
+html[data-theme] body main .dayLine .chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:0;padding:0 16px;font-size:15px;text-transform:none}
+.dayLine svg{flex:none;color:var(--quiet)}

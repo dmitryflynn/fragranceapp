@@ -283,11 +283,6 @@ function contextKeys(){
  const base=new Date().getHours()>=18?['amber','woody','vanilla']:['fresh','citrus','green']
  return [...base,...({Warm:['citrus','fresh','aquatic','green'],Cool:['amber','woody','vanilla','spicy'],Rain:['green','woody','aromatic']}[current.weather]||[]),...({Work:['fresh','musky','powdery'],Casual:['citrus','green','fruity'],Evening:['amber','vanilla','woody'],Formal:['leather','woody','floral']}[current.occasion]||[])]
 }
-function setContext(k,v){
- state.context={...(state.context?.date===localDay()?state.context:{}),date:localDay(),[k]:v}
- save('Today’s pick updated');rotationIndex=0;updateRotation()
- planDaily().catch(()=>issue('Daily picks'))
-}
 // Reuse one search index when the network is unavailable.
 let offlineWorker,requestId=0
 const pendingQueries=new Map()

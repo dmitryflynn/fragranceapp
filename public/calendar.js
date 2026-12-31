@@ -3,14 +3,13 @@
 // The server reads the calendar and sends back only a kind of plan, a plain word like
 // "dinner" and a time. This phone keeps today's list and nothing older. The link or the
 // Google sign-in lives in a locked cookie that this page can't read.
-// An occasion picked by hand always wins for that day, the same as the weather.
 const calendarReady=()=>premiumVisible()&&!!globalThis.koloneSession?.calendar
 let calendarNow=stored('calendar'),calendarTried=0
 const calendarOn=()=>calendarReady()&&!!calendarNow?.on
 const plansToday=()=>calendarOn()&&calendarNow.day===localDay()?calendarNow.events:[]
 function minutesNow(d=new Date()){return d.getHours()*60+d.getMinutes()}
 const planTime=at=>{const h=Math.floor(at/60)%24,m=at%60;return (h%12||12)+(m?':'+String(m).padStart(2,'0'):'')+(h<12?' AM':' PM')}
-// Short enough for the button on Home.
+// Short enough for the line on Home.
 const planName=p=>({'time with friends':'Friends','formal event':'Formal event'})[p.what]||(p.what?p.what[0].toUpperCase()+p.what.slice(1):p.kind)
 // The next thing worth dressing for. Something at 8 PM shouldn't choose a morning scent,
 // so Home only looks a few hours ahead.
@@ -35,7 +34,6 @@ const underway=p=>p.at!==null&&p.at<=minutesNow()
 const planLabel=p=>planName(p)+(p.at===null||underway(p)?'':' '+planTime(p.at))
 // The same thing for the AI, which only ever gets these words.
 const planPhrase=p=>p&&p.what?p.what+(p.at===null?' today':underway(p)?' now':' at '+planTime(p.at)):''
-const occasionByHand=()=>state.context?.date===localDay()&&'occasion' in state.context
 function keepCalendar(r){
  calendarNow=r?.on?{on:r.on,day:r.day,events:r.events||[]}:null
  local.put('calendar',calendarNow?JSON.stringify(calendarNow):'')
