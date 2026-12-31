@@ -1,5 +1,6 @@
 Listed on Fragrantica between September and December 31, 2026, after the source data was gathered.
-Only the id, name and brand are known, with tabs between them. A row stops counting once complete.py brings the scent with its notes.
+Fields, with tabs between them: id, name, brand, year, audience, top, heart, base. Most have only the first three.
+A row stops counting once complete.py brings the scent with its accords.
 
 142879	Lil Miss Wonderful	Fenty
 142880	Diorama (2026)	Dior
@@ -20,13 +21,13 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 142899	Musc Pétille	Contrapposto
 142900	Her Secret Privé	Antonio Banderas
 142901	Intoxicated Peach Leather	The Dua Brand
-142902	Gold Fluid Of Goddess Within Her	The Dua Brand
-142903	A Night In Purple 1992	The Dua Brand
-142904	The Paramount Of Leather	The Dua Brand
+142902	Gold Fluid Of Goddess Within Her	The Dua Brand			cacao, lavender, vanilla	coriander, ginger
+142903	A Night In Purple 1992	The Dua Brand			mandarin	jasmine, tuberose	patchouli, tobacco
+142904	The Paramount Of Leather	The Dua Brand				cypriol, iris	musk
 142905	Not In Cage	WRDÊVE
-142906	Karak Darkness	The Dua Brand
-142907	Stronger With Dua Spices	The Dua Brand
-142908	Pandan Dessert	The Dua Brand
+142906	Karak Darkness	The Dua Brand			cardamom, coffee	black tea, saffron	amberwood, oud
+142907	Stronger With Dua Spices	The Dua Brand			black pepper		amberwood
+142908	Pandan Dessert	The Dua Brand				rice powder, sugar, white flowers	sandalwood
 142909	Drippin' Pumpkin	The Dua Brand
 142910	Imperial Red	Salon de Nevaeh
 142911	Frozen Blossom	Salon de Nevaeh
@@ -53,7 +54,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 142932	Before Sunrise	Bujairami
 142933	Huangshan	Peak Love
 142934	Blue Serenade	Bujairami
-142935	Glossed	Bujairami
+142935	Glossed	Bujairami			bergamot, lychee, osmanthus	freesia, jasmine, orange blossom, peony	moss, musk, sandalwood
 142936	Astro	Bujairami
 142937	Vampyr	Statik Olfactive
 142938	Secret in Midnight	EVOY
@@ -61,8 +62,8 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 142940	Dolce Ud	EVOY
 142941	Stalker	EVOY
 142942	Coconut Fantasy	Body Fantasies
-142943	Hard Wood	Fragrance World
-142944	Intense Man Deluxe Edition	Fragrance World
+142943	Hard Wood	Fragrance World			cardamom, cinnamon, grapefruit, nutmeg	coumarin, lavender, vanilla	amber, licorice, patchouli, vetiver
+142944	Intense Man Deluxe Edition	Fragrance World			basil, lavender	floral notes, honey	cypress, labdanum, sandalwood, tobacco
 142945	Bunch of Flower	Khalis
 142946	Sandal 33	Khalis
 142947	Twist of Flora	Khalis
@@ -74,53 +75,53 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 142953	Покрова	Siordia Parfums
 142954	Маяковский	Siordia Parfums
 142955	Чехов	Siordia Parfums
-142956	Knight's Tour	Mind Games
-142957	Arabian Mate	Mind Games
+142956	Knight's Tour	Mind Games			citron, nutmeg, saffron	cedar, gardenia, lavender	benzoin, cashmeran, oakmoss, vetiver
+142957	Arabian Mate	Mind Games			bergamot, cardamom, lemon	guaiac wood, jasmine, oud, patchouli, rose	sandalwood, vanilla
 142958	Mo Suo Gu Niang	Cinojad
 142959	Yan Qi Dian Xia	Cinojad
 142960	Yue Tan Li Yuan	Cinojad
 142961	Hua Qiang Ye Meng	Cinojad
 142962	Mu Ye Cang Xia	Cinojad
-142963	Moana	Disney
-142964	Be Seduced	Geparlys Parfums
-142965	Si Belle	Geparlys Parfums
-142966	Musk Al Aroos	Lattafa Perfumes
+142963	Moana	Disney			apple, banana, pear, watermelon	strawberry, white flowers	musk, peach blossom
+142964	Be Seduced	Geparlys Parfums		women
+142965	Si Belle	Geparlys Parfums		women
+142966	Musk Al Aroos	Lattafa Perfumes		women	ambroxan, lemon	sandalwood, white musk	amber, cedar, vanilla
 142967	Dueto	Brasco
 142968	Rave Nora	RAVE
-142969	Simply Oud	Lattafa Perfumes
+142969	Simply Oud	Lattafa Perfumes		unisex
 142970	Pomar	Brasco
 142972	Nosso Wood	Brasco
 142973	Big Waves Coconut, Vanilla and Sea Salt Hair Mist	Pacifica
-142974	Gentleman	Police
-142975	Mayfair	Mykonos
+142974	Gentleman	Police			bergamot, cardamom, cedar, grapefruit, mandarin	cinnamon, geranium, saffron	vetiver
+142975	Mayfair	Mykonos			bergamot, orange, raspberry	caramel, jasmine, lavender	leather, patchouli, sandalwood, woody notes
 142976	Brasa	Brasco
 142977	Delicious All American Apple Body Mist	Gale Hayman
 142978	Delicious Cool Caribbean Coconut Body Mist	Gale Hayman
 142979	Delicious Mad About Mango Body Mist	Gale Hayman
 142980	Delicious Warm Mixed Berry Body Mist	Gale Hayman
-142981	Powdered Roses	The Dua Brand
-142982	Cologne Carda-Mim	The Dua Brand
-142983	Steel Phantom	The Dua Brand
+142981	Powdered Roses	The Dua Brand			jasmine, rose, ylang-ylang	tonka bean	heliotrope, musk
+142982	Cologne Carda-Mim	The Dua Brand			cardamom	heliotrope, mimosa	sandalwood, tonka bean
+142983	Steel Phantom	The Dua Brand			bergamot, blackcurrant, saffron	rose	leather, musk, oakmoss, oud, sandalwood
 142984	Caramel Meow	The Dua Brand
-142985	Strawberry Cheesecake Bliss	The Dua Brand
-142986	Aromatic King's Elixir	The Dua Brand
+142985	Strawberry Cheesecake Bliss	The Dua Brand			strawberry	hazelnut, milk	vanilla
+142986	Aromatic King's Elixir	The Dua Brand			incense		guaiac wood
 142987	Jafra	Ateneo dell'Olfatto
 142988	Uji Matcha	Becquer
 142989	Orient Express	Becquer
 142990	Reine des Glaces Underclover	Martine Cosmetics
 142991	Reine de Glaces Mission Sam	Martine Cosmetics
 142992	Reine de Glaces Team Alex	Martine Cosmetics
-142993	Tuareg Gin	Syrok
-142994	Sorbet Oud	Syrok
-142995	Herculean Leather	Maison Alhambra
-142996	Green Phantom	Bharara
+142993	Tuareg Gin	Syrok			cinnamon, ginger, mandarin	akigalawood, juniper berries, mint	patchouli
+142994	Sorbet Oud	Syrok			bergamot, grapefruit, lime	oakmoss, rose	cedar, musk, oud
+142995	Herculean Leather	Maison Alhambra			cardamom, leather, saffron	cumin, patchouli, vetiver	bergamot, musk
+142996	Green Phantom	Bharara		unisex
 142997	MIKKO Lovely Kitten	Miniso
-142998	Mandarin Souk	Syrok
+142998	Mandarin Souk	Syrok			clove	cinnamon, nutmeg	ambroxan
 142999	Kadilo	MUTABOR
-143000	Camel Cassata	Syrok
+143000	Camel Cassata	Syrok			bitter almond, ginger	orange blossom	ambroxan, musk, vanilla
 143001	Дивная сирень (Divine Lilac)	Новая Заря (Novaya Zarya – The New Dawn)
 143002	Very Purple	Perry Ellis
-143003	Desert Iris	Syrok
+143003	Desert Iris	Syrok			lavender	iris, vetiver	ambroxan
 143004	Джиоконда (Gioconda)	Новая Заря (Novaya Zarya – The New Dawn)
 143005	Идеалъ (Ideal)	Новая Заря (Novaya Zarya – The New Dawn)
 143006	Москвичка (Moscow Woman)	Новая Заря (Novaya Zarya – The New Dawn)
@@ -135,7 +136,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 143015	Freyja	ALMA
 143016	White Andara	Niccolo Pasqualetti
 143017	Blue Andara	Niccolo Pasqualetti
-143018	Stardust	Afnan
+143018	Stardust	Afnan		unisex	bergamot, mandarin, grapefruit, orange, aldehydes	caramel, cinnamon, cognac
 143019	Alessa	Boshara
 143020	Alora	Boshara
 143021	Carmela	Boshara
@@ -177,31 +178,31 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 143057	XX	Ayham Perfumes
 143058	V Honey	Ayham Perfumes
 143059	XIX Marijuana	Ayham Perfumes
-143060	Nawaem	Zimaya
-143061	Rawaan	Zimaya
+143060	Nawaem	Zimaya		women	peach, pear	jasmine, ylang-ylang	musk, patchouli
+143061	Rawaan	Zimaya		unisex
 143062	Camille	Maison Alhambra
-143063	Flint	Maison Alhambra
-143064	Glacier Heaven	Maison Alhambra
-143065	Infini Intoxicating Cherry	Maison Alhambra
-143066	Jean Lowe Fraiche	Maison Alhambra
-143067	Luminous Warm Sage	Maison Alhambra
-143068	Game of Spades Bluff	Jo Milano Paris
-143069	Moondrift Blue Intense	Maison Alhambra
-143070	Oasis	Maison Alhambra
-143071	Opulence Leather	Maison Alhambra
-143072	Roman VII	Maison Alhambra
+143063	Flint	Maison Alhambra			lemon, mandarin, pine	jasmine, lavender, tea	musk, sandalwood, tonka bean
+143064	Glacier Heaven	Maison Alhambra			citrus	spicy notes	musk, woody notes
+143065	Infini Intoxicating Cherry	Maison Alhambra			black pepper, cherry, pink pepper	cognac, jasmine	tobacco, vanilla
+143066	Jean Lowe Fraiche	Maison Alhambra			labdanum, patchouli, sandalwood	ginger, jasmine, melon, nutmeg	amber, cedar
+143067	Luminous Warm Sage	Maison Alhambra			bergamot, green apple, tangerine	cashmere wood, cedar, petitgrain, violet	amberwood, musk, oakmoss, patchouli
+143068	Game of Spades Bluff	Jo Milano Paris			bergamot, mandarin, pink pepper	blackcurrant, clary sage	tonka bean, vetiver
+143069	Moondrift Blue Intense	Maison Alhambra			artemisia, bergamot, pink pepper	iris, lavender, saffron, sage, suede	caramel, haitian vetiver, musk, patchouli
+143070	Oasis	Maison Alhambra			lotus, sea notes	jasmine, lily of the valley	amber, sandalwood, vanilla
+143071	Opulence Leather	Maison Alhambra			cardamom	leather, jasmine sambac	amber, moss, patchouli
+143072	Roman VII	Maison Alhambra			apple, bergamot, cinnamon	lavender, lily of the valley, orange blossom	amber, patchouli, tobacco, tonka bean, vanilla
 143073	Smoky	Maison Alhambra
-143074	Smoky Touch	Maison Alhambra
+143074	Smoky Touch	Maison Alhambra			saffron, thyme	incense, jasmine, raspberry, woody notes, leather
 143075	Summit Elixir	Maison Alhambra
-143076	The Memory of Oud	Maison Alhambra
-143077	Winsome	Maison Alhambra
-143078	Trajan Noir	Electimuss
+143076	The Memory of Oud	Maison Alhambra			fruity notes, passion fruit, saffron, turkish rose	benzoin, oud, patchouli leaf	akigalawood, amber, labdanum, leather, vanilla
+143077	Winsome	Maison Alhambra			bergamot, coriander, violet leaf	black pepper, lily of the valley, rose	ambergris, patchouli, vanilla
+143078	Trajan Noir	Electimuss			bergamot, blood orange, lemon, mandarin	lavender, saffron, sage	ambergris, cedar, oakmoss
 143079	Fiora Rehhan	Ruhliane
 143080	Layal Oriyen	Ruhliane
 143081	Let Me Sail	Blu Vele
 143082	Let Me Dream	Blu Vele
 143083	Falj Fel X 7Scents	Sylhouette Parfums
-143084	Silent Surge	MAISON ASRAR
+143084	Silent Surge	MAISON ASRAR			bergamot, mandarin	coconut	amber
 143086	Zeus	Parfum Büro | M-collections
 143087	Poseidon	Parfum Büro | M-collections
 143088	Apollo	Parfum Büro | M-collections
@@ -220,14 +221,14 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 143104	Dignity	Boshara
 143105	Dignity II	Boshara
 143106	Fortune 7	Zahire Fragrances
-143107	You Are My Gem	Hekayat Attar
+143107	You Are My Gem	Hekayat Attar			davana, pineapple	coconut, ice cream, orange blossom	amber, coumarin, musk, tonka bean, vanilla
 143108	Lure Risk	Assaf
 143109	Aura Blue	Assaf
 143110	Inferno Doom - Damascus	Carpenter
 143111	Over the Top - Mogador	Carpenter
 143112	Feminine Ego - Messena	Carpenter
 143113	Vanille Astrale	Christian Provenzano Parfums
-143114	Andraste	Boadicea The Victorious
+143114	Andraste	Boadicea The Victorious			bergamot, elemi, eucalyptus, lemon, saffron, thyme	honeysuckle, iris, jasmine, rose, wisteria	ambrette, guaiac wood, incense, leather, musk, oak, vetiver
 143115	Alone in Babylon	Stephane Humbert Lucas 777
 143116	Sa Majeste Yuzu	Henry Jacques
 143117	Cèdre Raffi	We Pink
@@ -249,7 +250,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 143133	Artistic Lady	Bujairami
 143134	The Vanille	Bujairami
 143135	Taurus	Tiziana Terenzi
-143136	Cloud 9	Gulf Orchid
+143136	Cloud 9	Gulf Orchid			aldehydes, bergamot	lily of the valley, orange blossom	cedar, musk
 143137	Assoluto 1966	LabSolue
 143138	Miracolo	OZMÉ
 143139	Auré	OZMÉ
@@ -293,10 +294,10 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 143179	Chic	Gulf Orchid
 143180	Amour	Gulf Orchid
 143181	Mr Carter	Thomson Carter
-143182	Amber Radiance	Narcotica
+143182	Amber Radiance	Narcotica			lemon	amber, orange blossom, rum	ambergris, madagascar vanilla, musk
 143183	Dolce Arctica x Gents	Profumum Roma
 143184	Cherry Chocolate Honey Infused Hair Perfume	Gisou
-143185	Ebene	Laurent Mazzone Parfums
+143185	Ebene	Laurent Mazzone Parfums			black pepper, grapefruit	cinnamon	patchouli, vetiver
 143186	Oh My!	Baruti
 143188	Café M	J.F. Schwarzlose Berlin
 143189	So.36	J.F. Schwarzlose Berlin
@@ -309,13 +310,13 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 143196	Muse / Desire	La Maison de Janus
 143197	Whisper / Echo	La Maison de Janus
 143198	Dark Shadows	Lost Tribe
-143199	Pearl Musk	Reef Perfumes
+143199	Pearl Musk	Reef Perfumes			orange blossom	cinnamon	amber, musk, praline
 143200	Australian Tonka	Bujairami
 143201	Aurora	Bujairami
 143202	Porcelain Dreams	Bujairami
 143203	A Soft Whisper	Janua
 143204	Obsessed with You	Janua
-143205	Evermore	Bujairami
+143205	Evermore	Bujairami			bergamot, pear	peony, ylang-ylang	amber, musk, tonka bean
 143206	Shining Soul	Janua
 143207	Forget Me Not	Janua
 143208	La La Rosie	Janua
@@ -336,7 +337,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 143223	The Making	Santimento
 143224	Santo	Santimento
 143225	The Tear	Santimento
-143226	Infusion de Cèdre	Prada
+143226	Infusion de Cèdre	Prada			cedar	mandarin	benzoin
 143227	Oud Chaotique	Katana Parfums
 143228	Tabac Mystique	Katana Parfums
 143229	Symphonie de Vanille	Katana Parfums
@@ -439,15 +440,15 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 143341	Giglio Lily	L Erbolario
 143342	Desert Fire	Day Three
 143343	Lemon On Cloud Nine	The Dua Brand
-143344	Tonka Reverie	The Dua Brand
-143345	Art Of Vanilla	The Dua Brand
-143346	Tobacco Smoke	The Dua Brand
-143347	Cocoa Pear Midnight	The Dua Brand
-143348	Sweet Mischief Elixir	The Dua Brand
-143349	Daylight Drift	The Dua Brand
+143344	Tonka Reverie	The Dua Brand			cinnamon, elemi, geranium	clary sage, incense, tobacco	tonka bean
+143345	Art Of Vanilla	The Dua Brand			neroli, pink pepper	lavender, orange blossom	tonka bean
+143346	Tobacco Smoke	The Dua Brand				birch	benzoin, tonka bean
+143347	Cocoa Pear Midnight	The Dua Brand			pear, tangerine	orange blossom	ambroxan, benzoin, cashmeran, vanilla
+143348	Sweet Mischief Elixir	The Dua Brand			freesia	brown sugar	vanilla
+143349	Daylight Drift	The Dua Brand			bergamot, peach
 143350	Maple Pancakes	The Dua Brand
 143351	Midnight Legacy	Eden Legacy
-143352	Vantage	Rayhaan
+143352	Vantage	Rayhaan			cardamom, bergamot, pink pepper	frankincense, myrrh, juniper berries	cedar, patchouli
 143353	Amber Tuberose & Cashmere	BaoBath
 143354	Black Plum & Vanilla	BaoBath
 143355	Freesia & Cedarwood	BaoBath
@@ -489,12 +490,12 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 143391	Inari	Forfolks
 143392	Kuju	Forfolks
 143393	Ursa Major	Forfolks
-143394	Endless Craving	The Dua Brand
+143394	Endless Craving	The Dua Brand			coconut	caramel, iris, musk, ylang-ylang	patchouli, sandalwood, vanilla
 143395	Forever Candy Hearts	The Dua Brand
-143396	Vintage Ginger Brew	The Dua Brand
-143397	Floral Explosion Of Peonies	The Dua Brand
-143398	Voyage Into Wilderness	The Dua Brand
-143399	Berry Bliss	The Dua Brand
+143396	Vintage Ginger Brew	The Dua Brand			ginger, lemon	amyris, cinnamon	oak, vetiver, white musk
+143397	Floral Explosion Of Peonies	The Dua Brand			strawberry	peony	musk, vanilla
+143398	Voyage Into Wilderness	The Dua Brand			bergamot, ginger	akigalawood, cedar	musk, tonka bean, vetiver
+143399	Berry Bliss	The Dua Brand			blueberry, lime, raspberry		vanilla
 143400	Kate	Maya Massafera
 143401	Rosa Imperial	Paixão
 143402	Go! Pink	Ricca
@@ -523,13 +524,13 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 143425	Qismet	NBDY
 143426	Prima Facie	NBDY
 143427	Matcha Woodoo	Anomalia Paris
-143428	Bianco Canto	Sospiro Perfumes
+143428	Bianco Canto	Sospiro Perfumes			bergamot, cardamom, coconut	freesia, iris, jasmine, rose	amber, musk, patchouli, sandalwood, tonka bean, vanilla
 143429	Vibrato Nero	Sospiro Perfumes
-143430	Lunar Reverie	Reinvented
+143430	Lunar Reverie	Reinvented			bergamot, cardamom, saffron	cinnamon, licorice, plum	amber, incense, musk, suede, tonka bean
 143431	Topaz	Parfumane
 143432	Burgundy Walls 1982	David Walker
 143433	Unsung	Aroma Concepts
-143434	Honeyash	Hekayat Attar
+143434	Honeyash	Hekayat Attar			chocolate, cinnamon	caramel, myrrh, orris, tobacco, vanilla, honey	amber, sandalwood, tonka bean, woody notes
 143435	Bruno Gold Overdose	Mad Parfumeur
 143436	Amur bin Nasser Anniversary Edition	Hajri
 143437	Pink Vanilla	Pink Babol
@@ -543,7 +544,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 143445	Rossoveleno	Pink Babol
 143446	Taxi Blue	Cofinluxe
 143447	Taxi Gold	Cofinluxe
-143448	Musk Noemie	Loui Martin
+143448	Musk Noemie	Loui Martin			bergamot, cardamom, ginger	damask rose, incense	fir, labdanum, musk, tonka bean
 143449	Sweet Peach	Loui Martin
 143450	Odyssey Mango	Loui Martin
 143451	Matcha Me	Being Frenshe
@@ -561,7 +562,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 143463	Oud Symphony	George Mové
 143464	Hawas Blanche	Imrasasi by Rasasi
 143465	Hawas Crystelle	Imrasasi by Rasasi
-143466	Skara	Pana Dora
+143466	Skara	Pana Dora			bergamot, lily of the valley	blackcurrant, cherry, green notes, peach, peony	patchouli, vanilla, white musk
 143467	004 Shanghai	Cottee
 143468	003 Bangkok	Cottee
 143469	001 Tana Island	Cottee
@@ -576,7 +577,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 143478	Fortius	Soma Parfums
 143479	Oblivion	Soma Parfums
 143480	Billie	Jordache
-143481	Frankie	Jordache
+143481	Frankie	Jordache					jasmine, orange, patchouli, vetiver
 143482	Indigo	Jordache
 143483	Stone	Jordache
 143484	It’s Just Life	September 28th
@@ -657,7 +658,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 143579	Galant	Monsieur Arsène
 143580	1873 Vetiver	Monsieur Arsène
 143581	Roi du Hoggar	Monsieur Arsène
-143582	Musky Orris	Dossier
+143582	Musky Orris	Dossier				orris, violet
 143583	Musky Another	Dossier
 143584	Gourmand Latte	Dossier
 143585	Plumeria Rosa	Daar of Vanilla
@@ -692,8 +693,8 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 143615	Vert	Lelas
 143616	Zarya	NBDY
 143617	Oh My Shisha!	Azman
-143618	Shaghaf Oud Marine	Swiss Arabian
-143619	Echoes of St. Moritz	Swiss Arabian
+143618	Shaghaf Oud Marine	Swiss Arabian			bergamot, black pepper, sea notes	geranium, mahonial, petalia	akigalawood, amber, oud
+143619	Echoes of St. Moritz	Swiss Arabian			bergamot, grapefruit	blackcurrant, elemi	amber, leather, moss, musk, patchouli, vanilla
 143620	Lemon and Oud	Inayaa Perfumes
 143637	Camouflage	Vego The Bohemian
 143638	Charming	Vego The Bohemian
@@ -704,7 +705,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 143643	Individuation	Vego The Bohemian
 143644	Inner Peace	Vego The Bohemian
 143645	Internal Collapse	Vego The Bohemian
-143646	Ameer	MAISON ASRAR
+143646	Ameer	MAISON ASRAR			bergamot, cardamom, pink pepper, saffron	atlas cedar, incense, lily of the valley, myrrh, rose	moss, musk, patchouli, vanilla
 143647	Life is a Dance	Vego The Bohemian
 143648	Listening to the Unconscious	Vego The Bohemian
 143649	Magnificent	Vego The Bohemian
@@ -744,13 +745,13 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 143685	Perla	Miraj
 143686	Crisp Morning	Smell Frankly
 143687	Bon Voyage	Maison Violet
-143688	All About U	Jo Milano Paris
+143688	All About U	Jo Milano Paris			bitter orange, lemon	frangipani	benzoin, labdanum, madagascar vanilla
 143689	I Adore U	Jo Milano Paris
-143690	Hawas Boa	Rasasi
-143691	Elixir Dao	Atralia
+143690	Hawas Boa	Rasasi			grapefruit, green apple, orange blossom	driftwood, incense, tonka bean	sandalwood, vanilla, vetiver
+143691	Elixir Dao	Atralia			cardamom, saffron	chestnut, lavender	cedar, musk, sandalwood, vanilla
 143692	Golden Elixir Crimson	Riiffs Perfumes
 143693	The Ice Between Us	Naseem
-143694	Xtasy	Ahmed Al Maghribi
+143694	Xtasy	Ahmed Al Maghribi			lavender, lemon, peony, turkish rose	incense, sandalwood, white flowers	amber, guaiac wood, musk, oakmoss
 143695	Extract Kiss	Extract
 143696	Brave	Extract
 143697	Aura	Extract
@@ -764,15 +765,15 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 143705	Bergamot Wood	Extract
 143706	Chocolate Spicy	Extract
 143707	Oud Magna	Quint
-143708	Hold Me Closer	Nishane
+143708	Hold Me Closer	Nishane			angelica, pink pepper	chamomile, hawthorn	papyrus, tonka bean
 143709	Serpent	Miraj
-143710	Blue Oud Elixir	Lattafa Perfumes
+143710	Blue Oud Elixir	Lattafa Perfumes		unisex	bergamot	lavender	amber, oud, patchouli
 143711	Lush Layal	Aroma Concepts
 143712	Divine Gold	Volaré
 143713	Omnia	Spirit Of Kings
 143714	Bliss	Spirit Of Kings
 143715	Glacia Frost	Shaikh Saeed Perfumes
-143716	Glacia Icefall	Shaikh Saeed Perfumes
+143716	Glacia Icefall	Shaikh Saeed Perfumes			clove, lemon, nutmeg	geranium, lavender, rosemary, sandalwood	cedar, leather, patchouli
 143717	ACE	Asad Siddiki
 143718	Rubedo	Asad Siddiki
 143719	Afternight	Asad Siddiki
@@ -784,10 +785,10 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 143725	After Midnight	Tokyo Milk Parfumerie Curiosite
 143726	Hardcore	Tokyo Milk Parfumerie Curiosite
 143727	Lost Paradise	Tokyo Milk Parfumerie Curiosite
-143728	La Rosa Gold Edition	Armaf
+143728	La Rosa Gold Edition	Armaf		unisex	aldehydes, bergamot, mandarin	lavender, orange blossom	amber, coumarin, vanilla
 143729	Matcha Mood	Clean
 143730	Hazy Blue Extrait de Parfum	ELOREA | 향수
-143731	Cinderella Pink	Disney
+143731	Cinderella Pink	Disney			neroli, raspberry	jasmine, orange blossom	heliotrope, marshmallow, sandalwood, vanilla
 143732	Girls - Green	LC Waikiki
 143733	Girls - Rose	LC Waikiki
 143734	Boys - Black	LC Waikiki
@@ -795,11 +796,13 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 143736	Nicomedia	Royal Platinum
 143738	The Seventh Leaf	Asad Siddiki
 143740	Pecan Praline	Zara
+143742	Rome Pour Homme Intense	Bharara		men
+143743	Rome Lucky	Bharara		men
 143744	Consanguine	Hunayn
 143758	Seraj	Ghalati
 143759	Jolie Cashmere	Le Bonheur Perfumes
-143760	Jolie Étoile	Le Bonheur Perfumes
-143761	Black Cavalier Emerald	Le Bonheur Perfumes
+143760	Jolie Étoile	Le Bonheur Perfumes			bergamot, blackcurrant, geranium	jasmine, rose	cashmeran, musk, vanilla
+143761	Black Cavalier Emerald	Le Bonheur Perfumes			bergamot, ginger, pink pepper	lavender, rose, white flowers	musk, patchouli, woody notes
 143762	Gladiator	Le Bonheur Perfumes
 143763	Own Me Gravity	Le Bonheur Perfumes
 143764	Own Me Static	Le Bonheur Perfumes
@@ -816,22 +819,22 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 143783	Nuran Mango	Almas
 143784	Haneen Marshmallow	Almas
 143785	Tragedy	Almas
-143786	Radiant	Almas
-143787	Aristocrat	Almas
+143786	Radiant	Almas			mandarin, pineapple, red fruits	freesia, jasmine, jasmine sambac	amber, cedar
+143787	Aristocrat	Almas			bergamot, cardamom, lemon	cedar, cinnamon, lavender	amber, patchouli, vanilla
 143788	Novelty Men	Almas
 143789	Novelty Women	Almas
-143790	Wow Pistachio	Almas
+143790	Wow Pistachio	Almas			almond, bergamot, pistachio	caramel, jasmine, white flowers	sandalwood, tonka bean, vanilla
 143791	Pure Bakhour	Almas
-143792	Musk Al Ruman	Almas
+143792	Musk Al Ruman	Almas			peach	freesia, iris, jasmine, lily of the valley	amber, patchouli, sandalwood, tonka bean
 143793	Musk Khas	Almas
 143794	Musk Marshmallow	Almas
 143795	Tuwaiq	Almas
 143796	Kuwaiti	Almas
-143797	Ashek Al Oud	Almas
+143797	Ashek Al Oud	Almas			bergamot, pink pepper	amber, oud	leather, musk
 143798	Ameer Al Oud	Almas
 143799	Ameer Al Oud Black Intense	Almas
 143800	Ameer Al Oud Special Edition	Almas
-143801	Strawberry Pop	Gulf Orchid
+143801	Strawberry Pop	Gulf Orchid			lemon, nectarine	caramel, marshmallow, orange blossom	ambergris, musk, vanilla
 143802	Yuzu Gummy	Gulf Orchid
 143803	Bonbon Boom	Gulf Orchid
 143804	Fallen Milk	Anomalia Paris
@@ -872,18 +875,18 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 143840	Sisterland Delicious Crush	Benetton
 143841	Sisterland Sweet Drama	Benetton
 143842	Midnight Gold	English Laundry
-143843	Candied Date Delight	The Dua Brand
+143843	Candied Date Delight	The Dua Brand				orris	madagascar vanilla
 143844	Creamery Craving	The Dua Brand
 143845	Frosted with Sprinkles	The Dua Brand
 143846	Floral Mist	Sand + Fog
 143847	Lilac Wine	Sand + Fog
-143849	Tenfold	Bujairami
+143849	Tenfold	Bujairami			bergamot, blackcurrant, gardenia, jasmine, lemon, mandarin, ylang-ylang	fruity notes, lotus, orchid, spices	amber, incense, patchouli, sandalwood, vanilla, vetiver, white musk
 143850	Dragonfly	Bujairami
 143851	Blue Heat	Bujairami
 143852	Bad Romance	Bujairami
 143853	Muse X	Bujairami
 143854	Dahlea Regia	NBDY
-143855	Habano Puro	M Micallef
+143855	Habano Puro	M Micallef			bergamot, davana, honey, labdanum, saffron	ginger, praline, sandalwood	musk, patchouli, tonka bean, vanilla
 143856	Liagora	Albin du Roy
 143857	Royale D'or Premiere	Touti
 143858	Desire	Touti
@@ -924,10 +927,10 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 143893	Wild Luxury	Luxe Aura Fragrance
 143894	Oud Asaf	Luxe Aura Fragrance
 143895	Majesty	Luxe Aura Fragrance
-143897	A’Ayan	Asdaaf
-143898	Farfasha	Asdaaf
-143899	Atlas Canyon	Lattafa Perfumes
-143900	Atlas Glacial Valley	Lattafa Perfumes
+143897	A’Ayan	Asdaaf			mandarin, peach, pear, rum	jasmine, tuberose	musk, sandalwood, vanilla, vetiver
+143898	Farfasha	Asdaaf			citrus	white flowers	musk, woody notes
+143899	Atlas Canyon	Lattafa Perfumes		unisex	bergamot, ginger, lemon	lily of the valley	ambroxan, musk, oakmoss, patchouli
+143900	Atlas Glacial Valley	Lattafa Perfumes		unisex	fig, mint, pineapple	jasmine, patchouli, sea salt	amber, moss, musk, vanilla
 143901	Pulsions	Puccini Paris
 143902	Beehive Yourself	Fugazzi
 143903	Vanilla Scotch	Jo Malone London
@@ -938,23 +941,23 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 143908	Solar Oud	Ggema
 143909	Golden Trail	Ggema
 143910	Soleil Rose	Ggema
-143911	Sunken Tobacco	Beaufort London
+143911	Sunken Tobacco	Beaufort London			cardamom, incense, saffron	clove, juniper, myrrh, orris	ambergris, birch, cedar, cypriol, guaiac wood, labdanum, oakmoss, oak, seaweed, vetiver
 143912	Baccarat Oud	Bujairami
-143913	Baddie	Bujairami
+143913	Baddie	Bujairami			lavender, raspberry	vanilla	suede
 143914	Bad N Boujee	Bujairami
 143915	Baked Bliss	Bujairami
 143916	Encore	Bujairami
 143917	Banana Booz	Bujairami
 143918	Bare Oud	Bujairami
-143919	Ballerina	Bujairami
+143919	Ballerina	Bujairami			apple, blackcurrant, coconut, grapefruit	heliotrope, jasmine, rose	amber, musk, raspberry, vanilla
 143920	Be Happy	Bujairami
 143921	Barrel Breeze	Bujairami
 143922	Banger	Bujairami
 143923	Beach Vibe	Bujairami
-143924	Beautiful Lady	Bujairami
+143924	Beautiful Lady	Bujairami			lavender, mandarin, orange blossom	blackcurrant, jasmine, ylang-ylang	amber, cedar, vanilla
 143925	Beauty and the Beast	Bujairami
-143926	Onyx Galaxy	Khadlaj Perfumes
-143927	Panache Eleganza	Khadlaj Perfumes
+143926	Onyx Galaxy	Khadlaj Perfumes			bergamot, blood orange, lemon, mandarin	frangipani, white flowers	musk, sandalwood, vanilla
+143927	Panache Eleganza	Khadlaj Perfumes			bergamot	jasmine	sandalwood, toffee, vanilla
 143929	Private	Atyab Gallery
 143930	200	Atyab Gallery
 143931	OUdict	NFFADH Perfumes
@@ -995,7 +998,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 143968	Belissimo	Bujairami
 143969	Pretty Reckless	DeFacto
 143970	Gold Sparkle	DeFacto
-143971	Bee Sting	Bujairami
+143971	Bee Sting	Bujairami			beeswax, ginger, orange	broom, heliotrope, mimosa, orange blossom	benzoin, labdanum, musk, sandalwood, tonka bean, vanilla
 143972	Vanilla Cloud	DeFacto
 143973	Tuscan Kiss	Bujairami
 143974	Marine Spice	DeFacto
@@ -1004,7 +1007,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 143977	Gorgeous Chaos	DeFacto
 143978	Self Made	Bujairami
 143979	Skin Musk	DeFacto
-143980	Billion Dollar	Bujairami
+143980	Billion Dollar	Bujairami			lemon, orange, pink pepper	cacao, cardamom, rum	patchouli, sandalwood, vanilla
 143981	Billionaires Club Intense	Bujairami
 143982	Belle	Bujairami
 143983	Benzo	Bujairami
@@ -1126,7 +1129,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 144103	Izora	Al Asrar
 144104	Leil	Al Asrar
 144105	Rouh	Al Asrar
-144108	Angel Fluid	Lpdo
+144108	Angel Fluid	Lpdo			cognac	cinnamon, tonka bean	praline, sandalwood, vanilla, white musk
 144109	Oud Athar	ALQÉMI
 144110	Riot	Bujairami
 144111	Sonaty Blue	LAB 8
@@ -1187,7 +1190,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 144166	Valeur I	Mehas
 144167	Valeur II	Mehas
 144168	Inspire	Kenneth Cole
-144169	Iconic Queen	Paris Hilton
+144169	Iconic Queen	Paris Hilton			bergamot, blackcurrant, mandarin	jasmine, lily of the valley, orange blossom	amber, musk, vanilla
 144170	Vanilla Dusk	Lee
 144171	Urban Black	Lee
 144173	Bleeding Heart	Parfums Quartana
@@ -1198,15 +1201,15 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 144178	Bostonita	Sólem
 144179	Naked	Sólem
 144180	Smudged Iris	The Dua Brand
-144181	Chess Queen's White Milk	The Dua Brand
-144182	Workshop Of Veneto	The Dua Brand
-144183	A Devil's Dance	The Dua Brand
-144184	Midnight Rodeo	The Dua Brand
-144185	A Shot of Oud	The Dua Brand
-144186	Coconut Beach Escape	The Dua Brand
+144181	Chess Queen's White Milk	The Dua Brand			apple, caramel, cypress	coumarin, honey, orris, rum, saffron	coconut, white musk
+144182	Workshop Of Veneto	The Dua Brand			bergamot, pink pepper	jasmine	leather, oakmoss, patchouli
+144183	A Devil's Dance	The Dua Brand			rhubarb, bergamot, peppermint, blood orange	orange blossom, blackcurrant	georgywood, akigalawood, ambroxan, musk, tonka bean
+144184	Midnight Rodeo	The Dua Brand			rosemary	absinthe	patchouli, vetiver
+144185	A Shot of Oud	The Dua Brand				orange blossom, rose, violet	benzoin, birch, cashmeran, cedar, cinnamon, coconut, cypriol, leather, milk, musk, patchouli, pistachio, saffron, sandalwood, tonka bean, vanilla
+144186	Coconut Beach Escape	The Dua Brand			bergamot, lemon, pink pepper	coconut milk, heliotrope, ylang-ylang	cedar, white musk
 144187	Tibi	Abel
-144188	Forest Sounds	Liis
-144189	Hawas Ice Freeze	Rasasi
+144188	Forest Sounds	Liis			ozonic notes, yuzu	green leaves	vetiver, woody notes
+144189	Hawas Ice Freeze	Rasasi	2026		bergamot, mandarin, orange	ginger, lily of the valley, mint	ambergris, musk, sandalwood
 144190	Rainy Day In Seoul	HB;RN
 144191	Autumn	BLK Cosmetics
 144192	Winter	BLK Cosmetics
@@ -1238,11 +1241,11 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 144219	Sovereign Duchess	Niche House
 144220	Sovereign Duke	Niche House
 144221	Sovereign Monarch	Niche House
-144222	Ancient Vanilla Woods	The Dua Brand
-144223	The Solo Performance	The Dua Brand
+144222	Ancient Vanilla Woods	The Dua Brand			pink pepper, ylang-ylang	tonka bean	amber, sandalwood, white musk
+144223	The Solo Performance	The Dua Brand			amber, patchouli	cumin, labdanum
 144224	Greek Fig Grove	The Dua Brand
-144225	Steeped In The Starlight	The Dua Brand
-144226	Stories Of Amber	The Dua Brand
+144225	Steeped In The Starlight	The Dua Brand			bergamot, cardamom	black tea, white tea	blonde woods
+144226	Stories Of Amber	The Dua Brand			moss, orange blossom	orris	ambergris, labdanum
 144227	Sovereign Regina	Niche House
 144228	Coralline Azéline	Niche House
 144229	Coralline Miralyn	Niche House
@@ -1286,17 +1289,17 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 144268	MATERIAL NO.247	UNDER THE PERGOLA
 144269	Arabesque	Majouri
 144270	Couture Woods	Majouri
-144271	Dark Velvet	Morph
+144271	Dark Velvet	Morph			bergamot, eucalyptus, pink pepper	georgywood, lily of the valley, vetiver	akigalawood, ambroxan
 144272	Fatal Bloom	Morph
 144273	Iconic Bloom Innocent Azure	Jill Stuart
 144274	Iconic Bloom Eau de Parfum	Jill Stuart
 144275	Iconic Bloom Vestiges of Us	Jill Stuart
-144276	Amor Lacteo	MOIRÉ
-144277	Cherry On Top	MOIRÉ
+144276	Amor Lacteo	MOIRÉ			blood orange, peach	apricot	toffee, vanilla
+144277	Cherry On Top	MOIRÉ			freesia	orange blossom	vanilla
 144278	Lemonude	MOIRÉ
-144279	Candynude	MOIRÉ
-144280	Bake My Cherry	MOIRÉ
-144281	Lickorice	MOIRÉ
+144279	Candynude	MOIRÉ			apple, lemon	marshmallow, orange blossom, raspberry	musk
+144280	Bake My Cherry	MOIRÉ			cherry, pear	peony	akigalawood, vanilla
+144281	Lickorice	MOIRÉ			pink pepper	leather, saffron	cashmeran, oud
 144282	Encens Libre	Gervais Chardin
 144283	Oranger Souverain	Gervais Chardin
 144284	OP-03 Imbuia de Contenção	K-R-V-A
@@ -1321,13 +1324,13 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 144303	Habibi	Al Ambra
 144304	Attrait Charm	FARiiS
 144305	Paper Musk	Montblanc
-144306	Insomnia	Francesca Bianchi
+144306	Insomnia	Francesca Bianchi			bergamot, black pepper	jasmine, ylang-ylang	cedar, cypriol, patchouli, sandalwood, tonka bean
 144307	Voile de Santal	Goutal
 144308	Become Odyssey	Bentley
 144309	Iris Tannat	Danner & Flemming
 144310	Blanc Bloom	Bujairami
 144311	Wall Street	Bujairami
-144312	Miss Vanilla	Bujairami
+144312	Miss Vanilla	Bujairami			jasmine, vanilla orchid	brown sugar, tonka bean	amber, amberwood, musk, patchouli
 144313	Desert Dune	Bujairami
 144314	Pure Vibe	Bujairami
 144315	Purple Haze	Bujairami
@@ -1402,7 +1405,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 144387	Musk Shiny	Giverny
 144388	Desert Flower White	Giverny
 144389	Qawi	Giverny
-144390	Essentials Blue	Davidoff
+144390	Essentials Blue	Davidoff			citrus, lavender, mint	basil, jasmine, patchouli	amber, cedar, musk
 144391	Las Vegas	Aroma di Lamore
 144392	New York	Aroma di Lamore
 144393	Cukur	Aroma di Lamore
@@ -1531,10 +1534,10 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 144910	White Tea Del Mar	HOUSE OF ZIGGIMAY
 144911	Oud Absolu	HOUSE OF ZIGGIMAY
 144912	New Wave	Merit
-144913	Dark Choco Tobacco	The Dua Brand
-144914	Gone Swimming In Tobacco Of The Royals	The Dua Brand
-144915	Her Harmony 41	The Dua Brand
-144916	Fire God s Pomme Trempee	The Dua Brand
+144913	Dark Choco Tobacco	The Dua Brand				peru balsam	tobacco
+144914	Gone Swimming In Tobacco Of The Royals	The Dua Brand			anise, basil, bergamot, cardamom, elemi, mandarin, orange	ginger, lavender, orange blossom, osmanthus, rose	ambergris, benzoin, birch tar, guaiac wood, labdanum, madagascar vanilla, musk, myrrh, peru balsam, tonka bean, vetiver
+144915	Her Harmony 41	The Dua Brand			cinnamon, incense, saffron	benzoin, geranium	labdanum, leather, patchouli, vanilla
+144916	Fire God s Pomme Trempee	The Dua Brand			mango, lemon, ginger, apple, rum, sugar, plum	jasmine, smoke	oud, musk, amber, vanilla, labdanum, ambroxan
 144917	Cotton Candy Marshmallow s Circus Sun Vanilla Musk Phero Moan	The Dua Brand
 144918	Citrus Marina	The Dua Brand
 144919	Sugared Milk Cream	The Dua Brand
@@ -1630,14 +1633,14 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 145010	Petit Amis	House of Iyrah
 145011	OudRoza Alba	L'Atelier Mobius 莫比乌斯
 145012	Ophelia	L'Atelier Mobius 莫比乌斯
-145013	Iridescent Jewel	The Dua Brand
-145014	Stay In Sunday	The Dua Brand
-145015	Snow Island	The Dua Brand
-145016	Pistachio Reverie	The Dua Brand
-145017	Celsius Absolute	The Dua Brand
+145013	Iridescent Jewel	The Dua Brand			rhubarb	rose, vetiver	benzoin
+145014	Stay In Sunday	The Dua Brand			aldehydes, lily of the valley, pear	iris, orange blossom, rose	ambrette, patchouli, white musk
+145015	Snow Island	The Dua Brand			bergamot, hedione, peppermint	lily of the valley, pear, rose	ambroxan, cardamom, cashmeran, cypress, musk, orris, rhubarb, brazilian rosewood, sandalwood
+145016	Pistachio Reverie	The Dua Brand			cardamom, cinnamon, pistachio	milk, plum	musk, tonka bean, vanilla
+145017	Celsius Absolute	The Dua Brand			violet	myrrh	incense, oud
 145018	Peach Debutante	The Dua Brand
-145019	Delightful Paris	The Dua Brand
-145020	Neon Groove	The Dua Brand
+145019	Delightful Paris	The Dua Brand			lemon, neroli, orange	amber, coconut, jasmine	benzoin, vanilla
+145020	Neon Groove	The Dua Brand			iso e super	ambroxan	cashmeran
 145021	Otimismo	O Boticario
 145022	Euforia	O Boticario
 145023	Amor	O Boticario
@@ -1652,8 +1655,10 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 145032	Leather Solaris	MÁNO x MNRL
 145033	Tabac L'Amant	MÁNO x MNRL
 145034	Bourbon Dusk	MÁNO x MNRL
-145035	Equinox	Rayhaan
+145035	Equinox	Rayhaan			grapefruit, orange blossom	jasmine sambac	sandalwood, vanilla
 145038	Inferno	Desiros
+145041	Declare River	Laverne	2026	unisex
+145042	Declare Odyssey	Laverne	2026	unisex
 145048	Empire	Atelier de Paris
 145049	Poudre	Atelier de Paris
 145050	Vendôme	Atelier de Paris
@@ -1706,7 +1711,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 145097	Soft Caramel	Spirit
 145098	Bloodline	Bujairami
 145099	Blood Suede	Bujairami
-145100	Blue Knights	Bujairami
+145100	Blue Knights	Bujairami			blackcurrant, mandarin, pink pepper	amber, incense	leather, oak, patchouli, sandalwood
 145101	Bloom	Bujairami
 145102	Finesse	Bujairami
 145103	Blossom	Bujairami
@@ -1717,7 +1722,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 145108	Rendezvous	Bujairami
 145109	Любимый букет императрицы (The Empress’s Favorite Bouquet)	Brocard
 145110	Petit Bonbon	Zarkoperfume
-145111	Escapade Gourmande Grand Cru	Maison Mataha
+145111	Escapade Gourmande Grand Cru	Maison Mataha			peru balsam, vanilla	sugar, tonka bean	musk
 145112	Aura	Parfums Absoluta
 145113	Black Oud	Parfums Absoluta
 145114	Bleu Absolu	Parfums Absoluta
@@ -1783,13 +1788,13 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 145176	Crimson Alibi	XYRCLE
 145178	Royal Velvet	Jupilò
 145179	Vanille des Roches	Goutal
-145180	Nohiba	L T Piver
+145180	Nohiba	L T Piver			cinnamon, mandarin	incense, leather, rose	amber, papyrus, vanilla
 145181	Le Gant Blanc	Eight Bob
 145182	Velvet Coffee	David Beckham
 145183	Warm Indigo	David Beckham
 145184	Bombshell	Bujairami
 145185	Bohemien	Bujairami
-145186	Blush	Bujairami
+145186	Blush	Bujairami			bergamot, bitter almond	peony, ylang-ylang	coumarin, vanilla
 145187	Blue Voyage	Bujairami
 145188	Boss Lady	Bujairami
 145189	Bottled Paradise	Bujairami
@@ -1826,7 +1831,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 145220	Charis	Gist Beauty
 145221	Unravel	Gist Beauty
 145222	After Seven	Les Soeurs de Noe
-145224	Rich Guy Platinum	Police
+145224	Rich Guy Platinum	Police			bergamot, cardamom, lemon	geranium, mint, orange blossom	cacao, patchouli, vetiver
 145225	Rich Girl Platinum	Police
 145227	Bleu Nuit	Couleurs
 145228	Cyan Brûlant	Couleurs
@@ -1854,7 +1859,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 145250	Midnight Frost Eclipse	Anfar London
 145251	Bombay Nights	Anfar 1950
 145252	Phantom	Gulf Orchid
-145253	Vortex	Gulf Orchid
+145253	Vortex	Gulf Orchid			grapefruit	jasmine, patchouli, tonka bean	amber, vanilla
 145254	Tanger	Astier de Villatte
 145255	Almond Cherry	Menahra
 145257	Bellatrix	Menahra
@@ -1864,17 +1869,17 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 145261	Blue Bloom	Flor de Mayo
 145262	Ice Cream Vainilla	Flor de Mayo
 145263	Cosmos	Memo Paris
-145264	Gourmand Marshmallow	Dossier
-145265	Musky Lily of the Valley	Dossier
-145266	Woody Cypress	Dossier
-145267	Woody Maracuja	Dossier
-145268	Saint Petal	Borntostandout
+145264	Gourmand Marshmallow	Dossier				marshmallow, brown sugar, vanilla
+145265	Musky Lily of the Valley	Dossier				mandarin, lily-of-the-valley
+145266	Woody Cypress	Dossier				cypress, cedar
+145267	Woody Maracuja	Dossier				marshmallow, brown sugar, vanilla
+145268	Saint Petal	Borntostandout			bergamot, cumin, orange blossom	akigalawood, coffee, incense, jasmine sambac, violet leaf	amyris, labdanum, leather, oud, vetiver
 145269	Thornapple	Heretic Parfums
 145270	Pinehurst	Maison d'ETTO
 145271	Moss & Moonlight	Stardust & Stems
 145272	Moonwitch Milk	Stardust & Stems
 145273	Flor de Pereira e Cardamomo	Essências de Portugal
-145274	New Journalist Fresh Ink	Michael Malul London
+145274	New Journalist Fresh Ink	Michael Malul London		unisex
 145275	Néctar De Amor Tulum	PROFUMO LABO
 145276	Perla Del Sol	PROFUMO LABO
 145277	Néctar De Amor	PROFUMO LABO
@@ -1895,44 +1900,44 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 145292	Baby Tous Pink	Tous
 145293	Snowfall Tea	Flower Knows
 145294	Halloween 2026	The Dua Brand
-145295	Gone Swimming Mandarin Musk Phero'Moan™	The Dua Brand
+145295	Gone Swimming Mandarin Musk Phero'Moan™	The Dua Brand			bergamot, mandarin, orange	ginger	ambergris
 145296	Peach Glace	Flower Knows
-145297	Banana Seashell	The Dua Brand
-145298	Bleu De Savage Elixir Citrus Musk Phero'Moan™	The Dua Brand
-145299	Pink Euphoria	The Dua Brand
-145300	Stellar Alpha	The Dua Brand
-145301	Smoky Passage	The Dua Brand
+145297	Banana Seashell	The Dua Brand			ginger, rhubarb	tuberose	ambergris
+145298	Bleu De Savage Elixir Citrus Musk Phero'Moan™	The Dua Brand			bergamot, grapefruit, lemon, mint, pepper, pink pepper	elemi, geranium, ginger, iso e super, jasmine, lavender, nutmeg, sichuan pepper	ambroxan, cedar, incense, labdanum, patchouli, sandalwood, vetiver, white musk
+145299	Pink Euphoria	The Dua Brand			cherry blossom, red currant	aldehydes, heliotrope, lily of the valley, musk, orris	vanilla
+145300	Stellar Alpha	The Dua Brand			bergamot, lavender	pistachio	amber, coffee, cognac, rum, woody notes
+145301	Smoky Passage	The Dua Brand			black pepper, peach, pineapple, plum	heliotrope, pine	guaiac wood, leather, oak, patchouli, sandalwood
 145302	Pink Tropics	The Dua Brand
 145303	Milky Vanilla	Lime
 145304	Hazel Cream	Lime
 145305	Cathedral of Ruins	Fulton & Roark
 145306	Smoke of the Warrior	Battle Scent
-145307	Bella In Paris	Franck Olivier
+145307	Bella In Paris	Franck Olivier			lemon, lychee, raspberry	lily of the valley, turkish rose	amber, musk, vetiver
 145308	Take Off	Assaf
-145309	Frankel Ascot	Assaf
+145309	Frankel Ascot	Assaf			bergamot, blackcurrant, ginger, grapefruit	cardamom, cinnamon, lavender, pineapple, saffron	birch, labdanum, musk, oud, patchouli, vetiver
 145310	Bella Baila	Franck Olivier
 145312	Challenge Blue	Assaf
-145313	Sparkling Final Move	The Dua Brand
-145314	Garnet Blossom	The Dua Brand
-145315	Warmth Of Vanilla	The Dua Brand
-145316	Femme Élégance	The Dua Brand
+145313	Sparkling Final Move	The Dua Brand			champagne, davana	magnolia
+145314	Garnet Blossom	The Dua Brand					cedar, tonka bean
+145315	Warmth Of Vanilla	The Dua Brand			pink pepper	bamboo	ambroxan, cedar, vanilla bean
+145316	Femme Élégance	The Dua Brand			clementine, peony, orchid	vanilla, magnolia, ylang ylang	musk, amber, benzoin
 145317	Cinnamon Cookie Twist	The Dua Brand
 145318	Kati Ruam Mitr	Mith
 145319	Absolutely Musk	Franck Olivier
 145320	Malika	Marc Gebauer
 145321	Absolutely Blush	Franck Olivier
-145322	Azul Absolu	Franck Olivier
-145323	Havana Gold	Franck Olivier
-145324	Nuit Luxury	Franck Olivier
-145325	Sun Java Rose Oud	Franck Olivier
+145322	Azul Absolu	Franck Olivier			coconut, grapefruit, lemon, mandarin, pineapple	black pepper, patchouli	chocolate, musk, vanilla
+145323	Havana Gold	Franck Olivier			orange, rum	apple, cinnamon, jasmine	ambroxan, chocolate, iris, musk, myrrh, sandalwood, tonka bean, vanilla
+145324	Nuit Luxury	Franck Olivier			black pepper, cardamom, cinnamon	chocolate, iris, lavender	benzoin, patchouli, tonka bean
+145325	Sun Java Rose Oud	Franck Olivier			bergamot, caramel, orange	patchouli, rose	ambergris, vanilla
 145326	Oud Paradise	Franck Olivier
 145327	Mascara Tears	CELESTO
-145328	Fabulous	Franck Olivier
+145328	Fabulous	Franck Olivier			bitter almond, cherry	jasmine, plum, rose	amber, tonka bean, vanilla
 145329	Oasis	CELESTO
 145330	Celebrity Overnight	CELESTO
 145334	Tobacco	Malin+Goetz
 145335	Grapefruit Hair Mist	Jo Loves
-145336	Amalfi Viola	Jo Milano Paris
+145336	Amalfi Viola	Jo Milano Paris			cardamom	coconut, lavender	amberwood
 145337	Amalfi Viola Pour Homme	Jo Milano Paris
 145338	Sweet Apple	Jo Milano Paris
 145339	Sweet Marshmallow	Jo Milano Paris
@@ -1960,7 +1965,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 145367	Etesian 19	Kyma Parfums
 145368	Solaris 38	Kyma Parfums
 145369	Sacred Leather 25	Kyma Parfums
-145371	Arrogate Pink Diva	Assaf
+145371	Arrogate Pink Diva	Assaf			berries, orange, peach	gardenia, iris, rose	musk, patchouli, sandalwood
 145372	Patchouly	Eminence Parfums
 145373	Patchouly Noir	Eminence Parfums
 145374	Deep Night	Eminence Parfums
@@ -2035,7 +2040,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 145444	Trident	Bujairami
 145445	Caramelle	Bujairami
 145446	Pure Desire Gold	RAVE
-145447	Royal Supreme Noble	RAVE
+145447	Royal Supreme Noble	RAVE			orange, red fruits	jasmine, lily of the valley	musk, oakmoss, vanilla
 145448	IL Arte	ILMIN Parfums
 145449	Il Bee	ILMIN Parfums
 145450	Il Monastery	ILMIN Parfums
@@ -2136,7 +2141,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 145545	Moon Landing	Salfa Perfumes
 145546	Greek Echoes	Salfa Perfumes
 145547	Pharaonic Era	Salfa Perfumes
-145548	Blue Laverne Bakhur Jaguar	Laverne
+145548	Blue Laverne Bakhur Jaguar	Laverne	2026	unisex
 145549	Tyrant Marine	Laverne
 145550	01 FUJI	Kinkuma Perfume
 145551	02 SAKURA FUGAKU	Kinkuma Perfume
@@ -2169,7 +2174,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 145578	Oud Sellier	Po ONE
 145579	Black Mango - Vetiver	Scents Of Wood
 145580	Iyokan	Tada Parfumeur
-145581	Amjad Honour	FAAN
+145581	Amjad Honour	FAAN			cardamom, elemi, incense, lemon, sichuan pepper	geranium, orange blossom, patchouli, rose, saffron	amber, ambergris, benzoin, oud, vanilla
 145582	Sky	Regalien
 145583	Clove	Boca Fragrances
 145584	Sugidama	Tada Parfumeur
@@ -2191,7 +2196,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 145600	Fleur de Boa	Boa Paris
 145601	Ghost Story	Indicia Perfume Co.
 145602	Leather Vanilla	Alyssa Ashley
-145603	Ambre Blanc	Alyssa Ashley
+145603	Ambre Blanc	Alyssa Ashley			tiare flower	jasmine, ylang-ylang	amber, musk, vanilla
 145604	Oud Patchouli	Alyssa Ashley
 145605	Obsid Ember	Hetkinen
 145606	Equilibrium	Hetkinen
@@ -2225,10 +2230,10 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 145634	Al Kindi — Atarasia x Elixir Attar	Atarasia
 145635	Ballad of Oud — Atarasia x Hunayn	Atarasia
 145636	Silk Twilight — Atarasia × Spirituscents	Atarasia
-145637	Omahata Love	Montale
+145637	Omahata Love	Montale			blackcurrant, lychee, raspberry	cashmeran, rose, suede
 145638	Dark Souls	Alejandro Acosta
 145639	La Candelaria	Alejandro Acosta
-145640	Eden Chic	Atralia
+145640	Eden Chic	Atralia			aldehydes, bergamot	lily of the valley, orange blossom	cedar, white musk
 145641	El Indiano	Alejandro Acosta
 145642	Sekhmet	Alejandro Acosta
 145643	Tobacco Macaco	Alejandro Acosta
@@ -2274,7 +2279,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 145684	London Eye	Tha Beauty
 145685	Tropic Sun	Barbour’s Beauty
 145686	Lovemonger	Alendor Perfumes
-145687	Last Night in Miami	Maison Alhambra
+145687	Last Night in Miami	Maison Alhambra			cardamom, rum	cinnamon, nutmeg	amber, tobacco, tonka bean, vanilla
 145688	God's Chillin'	Alendor Perfumes
 145689	Majesté	Atelier Rebul
 145690	CHArisma MeUnder — 茶不思·游思	To Define 寓义
@@ -2286,27 +2291,27 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 145696	I Stay — 如约	To Define 寓义
 145697	Echo — 余温	To Define 寓义
 145698	Becoming — 将熟	To Define 寓义
-145699	Madagascar	Bujairami
+145699	Madagascar	Bujairami			spices	opoponax, vanilla	amber, musk
 145700	Orbit	Bujairami
 145701	Sandy Shores	Bujairami
-145702	Burnt Sugar	Bujairami
+145702	Burnt Sugar	Bujairami			apricot, peach	plum	almond, caramel, vanilla, white musk
 145703	Vanilla Static	Bujairami
 145704	Belgravia	Wecord
 145705	Covent Garden	Wecord
-145706	Oasis	Bujairami
+145706	Oasis	Bujairami			bergamot, pink pepper	blackcurrant, geranium, rose	amberwood, cedar, vetiver
 145707	Isla Del Caribe	Maiora Parfum
 145708	Primo Battito	Maiora Parfum
 145709	Vanilla Burn	Aleka
 145710	Apple Vice	Aleka
 145711	Bloom Vibes	Aleka
-145712	Rabwa	Rasasi
-145713	Oudh Al Abiyad	Rasasi
+145712	Rabwa	Rasasi			bergamot, citrus, saffron	amber, rose, sandalwood	musk
+145713	Oudh Al Abiyad	Rasasi			bergamot, geranium, rose	cedar, lily of the valley, sandalwood, woody notes	amber, moss, musk
 145714	Flaunt Rouge	Joseph Prive
 145715	Flaunt Eau de Parfum	Joseph Prive
-145716	Flaunt Seduction	Joseph Prive
+145716	Flaunt Seduction	Joseph Prive			citrus	floral notes	amber, musk, vanilla
 145717	Flaunt Floral	Joseph Prive
 145718	Tequila Pour Femme	Tequila
-145719	Delice Poudre	Johan B
+145719	Delice Poudre	Johan B		women
 145720	Territoire Cobalt	Territoire
 145721	Territoire Noir	Territoire
 145722	Desire	Territoire
@@ -2341,11 +2346,11 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 145751	Luneor	Memento Mori
 145752	Luxury NY Way	Luxury Perfumes
 145753	Luxury Light Blue	Luxury Perfumes
-145754	Vanilla Vibe	Rayhaan
+145754	Vanilla Vibe	Rayhaan			freesia, plum	madagascar vanilla, tuberose	amber, cashmere wood, labdanum, oud
 145755	Luxury Bleu de Luxury	Luxury Perfumes
 145756	Luxury Vertus	Luxury Perfumes
 145757	Luxury Vertus Absolu	Luxury Perfumes
-145758	Salwa	Nusuk
+145758	Salwa	Nusuk			lychee, raspberry, violet leaf	jasmine, peony	musk, vanilla
 145759	Luxury Incento Shine	Luxury Perfumes
 145760	Luxury Shine Crystal	Luxury Perfumes
 145761	Luxury Flora Fabulous Garden	Luxury Perfumes
@@ -2353,7 +2358,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 145763	Luxury Flora Fabulous Garden Intense	Luxury Perfumes
 145764	Luxury Flora Fabulous Jasmine	Luxury Perfumes
 145765	Luxury Ladies Intrigue	Luxury Perfumes
-145766	Rohit Verde	Bharara
+145766	Rohit Verde	Bharara		unisex
 145767	Luxury Di Gio	Luxury Perfumes
 145768	Luxury Adore Homme	Luxury Perfumes
 145769	Luxury Vibrate	Luxury Perfumes
@@ -2366,8 +2371,8 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 145776	Luxury Ombra Leather	Luxury Perfumes
 145777	Layali Oud Blend	Volaré
 145778	Tropical Wave	Ahmed Al Maghribi
-145779	Layali Classic Pistachio	Volaré
-145780	Layali Amber Lychee	Volaré
+145779	Layali Classic Pistachio	Volaré			bergamot, cardamom, hazelnut	geranium, jasmine, lily of the valley, peach, pear, raspberry	cedar, cotton candy, marshmallow, sandalwood, tonka bean
+145780	Layali Amber Lychee	Volaré			fruity notes, lychee	floral notes, rose	amber, musk, woody notes
 145781	DAWN ROSE	Osaji
 145782	Poise Amber	Osaji
 145783	CALM MOSS	Osaji
@@ -2415,7 +2420,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 145826	Morning Dew	Bujairami
 145827	Way 2 Sexy	Bujairami
 145828	Buzzin	Bujairami
-145829	With Love	Fred Hayman
+145829	With Love	Fred Hayman			bergamot, mandarin, peach	cyclamen, rose, violet	cedar, musk, vanilla
 145830	In From the Cold	Pictura Fragrans
 145831	III PM	Opal Perfume
 145832	The Sky	Perfume Explosion
@@ -2423,7 +2428,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 145834	The Universe	Perfume Explosion
 145835	Eulalie	Moro Dabron
 145836	Aurum	Moro Dabron
-145837	Club de Nuit Intense Man Eau de Parfum	Armaf
+145837	Club de Nuit Intense Man Eau de Parfum	Armaf		men
 145838	Lorant Floral	Faiz Niche
 145839	Noctura Woody	Faiz Niche
 145840	Aromatic F1003	Faiz Niche
@@ -2453,7 +2458,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 145864	Calida	Mhuar Parfum
 145865	SIWAH	Mhuar Parfum
 145866	Muhajir	Mhuar Parfum
-145867	Love Addict	Ajmal
+145867	Love Addict	Ajmal			apple, bergamot, lemon, pear	carnation, freesia, lavender, lily of the valley	amber, musk
 145868	Vanilla Mania Desert	Helan
 145869	Alkout NG Limited Edition	Electimuss
 145870	Vanilla Mania Jungle	Helan
@@ -2488,9 +2493,9 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 145900	GF Absolute Oud	Gianfranco Ferre
 145901	GF Midnight Pour Signature	Gianfranco Ferre
 145902	Rice and Shine	Mirisanno Parfums
-145903	Tropical Oud	Dossier
-145904	Oud de Rose	Dossier
-145905	Golden Amber Oud	Dossier
+145903	Tropical Oud	Dossier				mango, guava, oud
+145904	Oud de Rose	Dossier				rose, saffron, oud
+145905	Golden Amber Oud	Dossier				honey, oud, amber
 145906	Cristal Poire	Le Monde Gourmand
 145907	10021	Fleurit Parfums
 145908	À L'EST	Fleurit Parfums
@@ -2504,28 +2509,28 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 145916	Profumo Intensity Homme	VÛRV
 145917	Victorieux Homme	VÛRV
 145918	Malaki Turquoise	Sahari
-145919	Oh Tiara Zircon	Rue Broca
+145919	Oh Tiara Zircon	Rue Broca			mandarin, wild berries	caramel, gardenia, jasmine	amber, honeysuckle, vanilla
 145920	Vanguard Command	Rue Broca
 145921	Acqua di Parisis Magic Red	Reyane Tradition
-145922	Acqua di Parisis Porto Fino	Reyane Tradition
+145922	Acqua di Parisis Porto Fino	Reyane Tradition			blackcurrant, pear, raspberry	iris, osmanthus	amber, patchouli, vanilla, white musk
 145923	Gentle Elsatys	Reyane Tradition
-145924	Back to Black	Rayhaan
-145925	Bluetiful	Rayhaan
-145926	Floriana	Rayhaan
-145927	Pretty In Pink	Rayhaan
+145924	Back to Black	Rayhaan			bergamot, pear	jasmine sambac, orange blossom, tuberose	ambroxan, patchouli, vanilla, vetiver
+145925	Bluetiful	Rayhaan			citrus, freesia, green notes, mandarin, sage	carnation, jasmine, lily, lily of the valley, marigold, narcissus, rose, violet	amber, heliotrope, musk, patchouli, sandalwood
+145926	Floriana	Rayhaan			bergamot, orange blossom	ambergris, amberwood, tuberose	madagascar vanilla, white musk
+145927	Pretty In Pink	Rayhaan			blackcurrant	freesia, rose de mai	ambroxan, patchouli, vanilla, woody notes
 145928	Ana Al Awwal For Men	Nusuk
 145929	Ana Al Awwal For Women	Nusuk
 145930	Black Is Black Superior	Nu Parfums
-145931	Black Is Black	Nu Parfums
-145932	Ghinwa	Lattafa Perfumes
+145931	Black Is Black	Nu Parfums			basil, bergamot, grapefruit, lavender, lemon, licorice, tangerine	jasmine, rose	amber, musk, tonka bean, vanilla
+145932	Ghinwa	Lattafa Perfumes		unisex	fruity notes	cedar, jasmine	ambergris, oakmoss, woody notes
 145933	Brilliance	Osmassino
-145934	Smoked Hotness Of White Milk	The Dua Brand
+145934	Smoked Hotness Of White Milk	The Dua Brand			caramel, cinnamon	coumarin, honey, tobacco	patchouli, vanilla, white musk
 145935	She Is Power of Poudre de Vanille Extrait	The Dua Brand
 145936	Musa Level 12	The Dua Brand
-145937	Pear From Eden	The Dua Brand
-145938	Berry Leather Noir	The Dua Brand
-145939	Love In Bloom	The Dua Brand
-145940	Black Cherry Opening	The Dua Brand
+145937	Pear From Eden	The Dua Brand			bergamot, mandarin	freesia, gardenia, lily of the valley, orange blossom	sandalwood
+145938	Berry Leather Noir	The Dua Brand			pink pepper, raspberry, saffron	iris, leather	atlas cedar, vanilla
+145939	Love In Bloom	The Dua Brand			raspberry	freesia	musk, sandalwood, vanilla
+145940	Black Cherry Opening	The Dua Brand			black pepper, black tea, cherry	davana, rose	leather, oak, patchouli
 145941	Dewy Orchid Paradise	The Dua Brand
 145942	Night De Paris Gold	L'Orientale Fragrances
 145943	Night De Paris Milano	L'Orientale Fragrances
@@ -2535,8 +2540,8 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 145947	Ahal Al Fakhar	Asdaaf
 145948	Al Awwal	Asdaaf
 145949	Al Laila Ghair	Asdaaf
-145950	Musk Code	Asdaaf
-145953	Galatea	Pantheon Roma
+145950	Musk Code	Asdaaf			ambrette	amber, citrus, labdanum, tonka bean	leather
+145953	Galatea	Pantheon Roma	2026		apricot, mandarin, pink pepper	jasmine sambac, magnolia, orange blossom	amber, musk, vanilla
 145955	Fame Gummies Citrus Sweety	Paco Rabanne
 145957	Nosy Vanilla	Noble Heritage
 145958	Golden	Firestone Sisters
@@ -2577,7 +2582,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 145994	Khadlaj 25 Integrity	Khadlaj Perfumes
 145995	Lara Green	Atyaab
 145996	Lara Purple	Atyaab
-145997	Tyrant Marine	Laverne
+145997	Tyrant Marine	Laverne	2026	unisex
 145998	Crème de Pistache	Maison Aljazi
 145999	Crème de Mango	Maison Aljazi
 146000	Crème de Chocolat	Maison Aljazi
@@ -2589,11 +2594,11 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 146006	Cocoa Sunset Cozy Blanket	Zara
 146007	Cocoa Sunset Après-Ski	Zara
 146008	Cocoa Sunset Alpine Village	Zara
-146009	Citrus Resin Glow	The Dua Brand
+146009	Citrus Resin Glow	The Dua Brand			ginger	akigalawood, mahonial, orange blossom, praline	cypriol, oud, vanilla
 146010	Violet Coast	The Dua Brand
 146011	Cold Metal Rose	The Dua Brand
-146012	Leather Whisper	The Dua Brand
-146013	Mémoire de Tabac	The Dua Brand
+146012	Leather Whisper	The Dua Brand			cedar	white flowers
+146013	Mémoire de Tabac	The Dua Brand			saffron	iris	tobacco leaf
 146014	Su Magnolia Snow No.A13	ChuJian 初柬
 146015	Orange Life Cycle No.A11	ChuJian 初柬
 146016	Velvet Heart	Rituals
@@ -2618,7 +2623,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 146035	La Primavera	Margessa
 146036	Napoleon L Empereur	Margessa
 146037	DIAMANT	Margessa
-146038	Blanc Nomad	Reef Perfumes
+146038	Blanc Nomad	Reef Perfumes			ambergris, pink pepper, saffron	patchouli, rose	cedar, vetiver
 146040	Dear Lulu	Sensxsent Parfums
 146041	Eau de Hanoi	Maison Ric Paris
 146042	Dakao District 1	Maison Ric Paris
@@ -2632,7 +2637,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 146050	Coma Or Gasm	Maison Ric Paris
 146051	Blanc d’Armagnac	Maison Ric Paris
 146052	Golden Fish Золотая рыбка	Ladanika
-146053	City Life	Bujairami
+146053	City Life	Bujairami			caramel, labdanum, peach, strawberry	amber, ginger, leather, rose, saffron	benzoin, vanilla
 146054	Heritage	Grande
 146055	Plasma	Narici Milano
 146056	Pandoro	Narici Milano
@@ -2641,16 +2646,16 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 146059	Praize Matchae	FAAN
 146060	Praize Her	FAAN
 146061	Praize Tendree	FAAN
-146062	Qasida Senses	FAAN
+146062	Qasida Senses	FAAN			bergamot, jasmine, pear, pink pepper, raspberry, red berries	damask rose, iris, lily of the valley, mahonial, peony, petalia, vanilla	patchouli, sandalwood, white musk, woody notes
 146063	Qasida Sahm	FAAN
 146064	Qasida Purity	FAAN
-146065	Qasida Dunes	FAAN
+146065	Qasida Dunes	FAAN			incense	cypriol, leather	labdanum, sandalwood
 146066	Highness Noble	FAAN
 146067	Highness Marino	FAAN
 146068	Highness Flame	FAAN
-146069	Amjad Mystery	FAAN
-146070	Amjad Kingdom	FAAN
-146071	Amjad Coral	FAAN
+146069	Amjad Mystery	FAAN			hazelnut, pear	jasmine sambac, osmanthus, rose, saffron	akigalawood, ambergris, sandalwood, vanilla
+146070	Amjad Kingdom	FAAN			ambrette, elemi, hibiscus, vetiver	amber, benzoin, styrax, violet	ambergris, labdanum, musk
+146071	Amjad Coral	FAAN			bergamot, ginger, mandarin, pear	georgywood, orange blossom	akigalawood, ambroxan, cedar, musk
 146072	Pumpkin Spice	Giò Rocca Profumi
 146073	Black Cherry	Shiro
 146074	Layering Fig	Shiro
@@ -2658,12 +2663,12 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 146085	Peach, Passion Fruit, Musk	Zielinski Rozen
 146093	Again + Again	Dyad
 146094	Regalis – The Key of Memory	MATCA
-146095	Sea Breeze	Ibrahim Al Qurashi
-146096	Chasing Waves	Ibrahim Al Qurashi
-146097	Riviera Sunset	Ibrahim Al Qurashi
-146098	Ocean Whisper	Ibrahim Al Qurashi
-146099	Sunrise Melody	Ibrahim Al Qurashi
-146100	Red Coral	Ibrahim Al Qurashi
+146095	Sea Breeze	Ibrahim Al Qurashi			damask rose	cashmeran, sandalwood	amber, musk
+146096	Chasing Waves	Ibrahim Al Qurashi			bergamot, cardamom, lavender	black pepper, cinnamon, vetiver	cedar, tonka bean, vanilla
+146097	Riviera Sunset	Ibrahim Al Qurashi			grapefruit, mandarin, mint	cinnamon, rose, spices	amber, leather, patchouli, woody notes
+146098	Ocean Whisper	Ibrahim Al Qurashi			peach, rose	amber, musk	patchouli, sandalwood
+146099	Sunrise Melody	Ibrahim Al Qurashi			bitter orange, blackcurrant, citrus, mandarin	jasmine, lavender, orange blossom	amber, cedar, musk, vanilla
+146100	Red Coral	Ibrahim Al Qurashi			coriander, jasmine, mandarin, peach, rose	clove, orange blossom	sandalwood, vanilla, white musk
 146101	Saffron Gold	Kuumba Made
 146102	Sandalwood	Ameenah
 146103	Aura	E.G.O
@@ -2688,11 +2693,11 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 146132	Jawhara Royale	Al-A'raaf
 146133	Iconic Glam Shimmer	Victoria S Secret
 146134	Zhèng Hé Sillage/Adventurous Attar 七航遗香	Ricardo Ramos Perfumes De Autor
-146135	Rifaaqat Ume	Paris Corner
-146136	Cloud Born	Paris Corner
-146137	Nawal	Paris Corner
-146138	Nilgiris Silent Peaks	Paris Corner
-146139	Nilgiris Mistvale	Paris Corner
+146135	Rifaaqat Ume	Paris Corner			bergamot, cinnamon	jasmine, ylang-ylang	amber, cedar, sandalwood, tonka bean, vanilla
+146136	Cloud Born	Paris Corner			aldehydes, bergamot, pear	lily of the valley, orange blossom, rose	ambergris, cedar, moss, musk, tonka bean
+146137	Nawal	Paris Corner			broom, pear	freesia, orange blossom, rose	amber, musk, patchouli, vetiver
+146138	Nilgiris Silent Peaks	Paris Corner			bergamot, blackcurrant, orange	green tea, lily of the valley, peony, violet	amber, cedar, musk
+146139	Nilgiris Mistvale	Paris Corner			bergamot, blackcurrant, caraway, lavender, nutmeg	jasmine, rose, tea, thyme, tuberose	amber, musk, oakmoss
 146140	АМЕН (AMEN)	Религия Парфюма (Perfume Religion)
 146141	Церемония (Ceremony)	Религия Парфюма (Perfume Religion)
 146142	Свобода (Freedom)	Религия Парфюма (Perfume Religion)
@@ -2709,32 +2714,32 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 146153	Paris Très Chic Paris en Rose	Avon
 146155	Paris Très Chic Caramel Rouge	Avon
 146183	Buona Fortuna	Granado
-146199	Maison L'Or Noir	Khadlaj Perfumes
+146199	Maison L'Or Noir	Khadlaj Perfumes			raspberry, rose	incense	vanilla
 146200	Malika Red	Khadlaj Perfumes
 146201	Nagham	Khadlaj Perfumes
-146202	Ombre Notes	Khadlaj Perfumes
+146202	Ombre Notes	Khadlaj Perfumes			bergamot	caramel, geranium, musk	amber, cedar, vanilla
 146203	Oud & Musk	Khadlaj Perfumes
 146204	Oud Pour Klassik	Khadlaj Perfumes
 146205	Raniya	Khadlaj Perfumes
-146206	Rasayel Shagaf	Khadlaj Perfumes
-146207	Rasayel Vid	Khadlaj Perfumes
+146206	Rasayel Shagaf	Khadlaj Perfumes			bergamot, grapefruit	apple, lavender, rose	cedar, tonka bean
+146207	Rasayel Vid	Khadlaj Perfumes			orange	gardenia, rose, white musk	amber, musk, sandalwood
 146208	Rasha	Khadlaj Perfumes
-146209	Rimaal Brown	Khadlaj Perfumes
+146209	Rimaal Brown	Khadlaj Perfumes			bergamot, cinnamon, saffron	cashmeran, patchouli	oud, sandalwood
 146210	Cucumber Reverie 装睡的黄瓜	NarriScent 选叙
 146211	Divine Wreath 神的花环	NarriScent 选叙
 146212	Roohi Wa Roohak Gold	Khadlaj Perfumes
 146213	Litsea Essence 木姜精粹	NarriScent 选叙
 146214	Chypre Delight 欢愉西普	NarriScent 选叙
 146215	Safari Gold	Khadlaj Perfumes
-146216	Shamookh Gold	Khadlaj Perfumes
+146216	Shamookh Gold	Khadlaj Perfumes			hyacinth, jasmine, rhubarb	amber, lily of the valley, white musk	musk, tonka bean
 146217	Odyssey 失路之人	NarriScent 选叙
 146218	Kiss Me 拥吻我	NarriScent 选叙
 146219	Shamookh Silver	Khadlaj Perfumes
 146220	Year After Year 年年	NarriScent 选叙
-146221	Strawberry Shake	Khadlaj Perfumes
-146222	Valor Honor	Khadlaj Perfumes
-146223	Valor Mystique	Khadlaj Perfumes
-146224	Wow Oud	Khadlaj Perfumes
+146221	Strawberry Shake	Khadlaj Perfumes			pink pepper, strawberry	jasmine, milk, rose	amber, musk, sandalwood, vanilla
+146222	Valor Honor	Khadlaj Perfumes			bergamot, lemon	patchouli	moss
+146223	Valor Mystique	Khadlaj Perfumes			cardamom, cypress, saffron	jasmine, rose	amber, musk, woody notes
+146224	Wow Oud	Khadlaj Perfumes			saffron	orris, rose	leather, oud, vanilla
 146225	Le Nuvole Passages Clavis Universalis	Anne Rose Profumalchemico
 146226	Osmanthus Oolong Tea 桂花乌龙	Chasense
 146227	Orchid Guanyin 素兰观音	Chasense
@@ -2770,7 +2775,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 146257	Lunea	Infinity Scent
 146258	Orion	Infinity Scent
 146259	Epifania	Infinity Scent
-146260	Black Symphony	Zimaya
+146260	Black Symphony	Zimaya		men	juniper berries, lemon, saffron	amber, leather	cashmere wood, raspberry, vetiver
 146261	Eau de Cologne	Boots
 146262	Бархатцы (Чорнобривцы)	Lviv Perfume Factory - Львівська парфумерна фабрика
 146263	Paradiso Extrait	Pigmentarium
@@ -2796,13 +2801,16 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 146283	Eclat Rouge Solid Perfume	By Islamov
 146284	Crimean Breeze Solid Perfume	By Islamov
 146285	Celeste Dore Solid Perfume	By Islamov
+146294	Odyssey Ring My Bell	Armaf		men
+146295	Odyssey Bloody Hot	Armaf		men
+146296	Odyssey Jalapeach O	Armaf		men
 146297	Black ĞÅĻÃ	House Of Bo
 146298	White ĞÅĻÃ	House Of Bo
 146299	Affinity Privée	Vivamor Parfums
 146300	Uguisu	One Day
 146301	Enji	One Day
 146302	Incantu	ADAR
-146303	Paris Chéri Montmartre	Astrophil Stella
+146303	Paris Chéri Montmartre	Astrophil Stella			apple, bergamot, cardamom	iris, lily of the valley	ambroxan, tonka bean
 146304	Mou - Caramello Salato	Bio Boutique La Rosa Canina
 146305	Biscotto	Bio Boutique La Rosa Canina
 146306	Mont Blanc	Bio Boutique La Rosa Canina
@@ -2817,14 +2825,14 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 146315	Pineapple Tea	Rirana Parfume
 146316	Cuirasse de Feu	Agathe Kattegat
 146317	Nuit du Destin	Agathe Kattegat
-146318	D’or the Oud	Ahmed Al Maghribi
+146318	D’or the Oud	Ahmed Al Maghribi			almond, bergamot, cinnamon, elemi resin, grapefruit, mango	cedar, jasmine, lily of the valley, milk, orris, saffron	ambergris, coconut, leather, oakmoss, sandalwood, vanilla
 146319	Flower Gris	Ahmed Al Maghribi
 146320	Azteka Ki	Pisello Parfum
 146321	Silent Flame	Pañpuri
 146322	Maple Ki	Pisello Parfum
 146323	Liberty Ki	Pisello Parfum
 146324	Sandal Oud & Cardamone	BaoBath
-146325	Chocolate	Bharara
+146325	Chocolate	Bharara		unisex	bergamot, cardamom, cinnamon	cognac, praline, tuberose	benzoin, musk, oud, tonka bean, vanilla
 146326	Affinity Privée	Vivamor Parfums
 146327	Cell Jr 6	Pisello Parfum
 146328	Cell Jr 7	Pisello Parfum
@@ -2835,7 +2843,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 146333	Cell Jr 5	Pisello Parfum
 146334	Lumière	Duale
 146335	Gincenso 2026 Remix	Mixologist
-146336	Asmira Rouge	Naseem
+146336	Asmira Rouge	Naseem			bergamot, passion fruit	jasmine, rose, ylang-ylang	saffron, sandalwood, white musk
 146337	Fang and Feather	Alkemia Perfumes
 146338	Cherie	Alkemia Perfumes
 146339	Dark	Al Majed Oud
@@ -2852,10 +2860,10 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 146350	13:50	CALENUIT
 146351	19:47	CALENUIT
 146352	Peccato Medievale	Dede Arte Profumata
-146353	Aspen	Urthy
-146354	Charleston	Urthy
+146353	Aspen	Urthy	2026	unisex
+146354	Charleston	Urthy	2026	unisex
 146355	The Irreverents Extrait	Ex Nihilo
-146358	Mais	Urthy
+146358	Mais	Urthy	2026	unisex
 146359	Essence D’iris XV	Samam
 146360	Flora V	Samam
 146361	Mambo XII	Samam
@@ -2885,8 +2893,8 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 146385	P.18 Blank Page Edition	Xerjoff
 146386	P.70 Blank Page Edition	Xerjoff
 146387	Game of Spades Rouge Extrait	Jo Milano Paris
-146388	Game of Spades Full House Refresh	Jo Milano Paris
-146389	Game of Spades Trick	Jo Milano Paris
+146388	Game of Spades Full House Refresh	Jo Milano Paris			bergamot, cucumber, ginger, nutmeg	caramel, jasmine, tonka bean, vanilla, violet	ambergris, guaiac wood, incense, white musk
+146389	Game of Spades Trick	Jo Milano Paris			mate	lemongrass	bergamot
 146391	Caviar	Noùmeno
 146392	Pink Obsession	Noùmeno
 146393	Hanayir	Adil Qadri
@@ -2898,11 +2906,11 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 146399	Kasturi Musk	Adil Qadri
 146400	Bosphorus	Royal Platinum
 146401	Brown Mountain	Royal Platinum
-146402	Nantucket	Urthy
-146403	Napa	Urthy
-146404	New York	Urthy
-146405	Palm Springs	Urthy
-146406	Sedona	Urthy
+146402	Nantucket	Urthy	2026	unisex
+146403	Napa	Urthy	2026	unisex
+146404	New York	Urthy	2026	unisex
+146405	Palm Springs	Urthy	2026	unisex
+146406	Sedona	Urthy	2026	unisex
 146407	Angel Dust Red Gold	Fugazzi
 146417	Strawberries In Champagne	Serge Dumonten
 146419	The Best Of The Best	Новая Заря (Novaya Zarya – The New Dawn)
@@ -2950,62 +2958,62 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 146469	Tuhfa Noir	Le Falconé Perfumes
 146470	Tuhfa Nude	Le Falconé Perfumes
 146472	Pumpkin	The Body Shop
-146473	360° Midnight Cherry	Perry Ellis
-146474	Praline Oudh	The Dua Brand
+146473	360° Midnight Cherry	Perry Ellis			cherry, citrus, plum, red berries	floral notes, spicy notes	amber, musk, vanilla
+146474	Praline Oudh	The Dua Brand			bergamot	black pepper, praline	cedar, guaiac wood, oud, sandalwood, vanilla
 146475	Cèdre Couture's Champagne Cream	The Dua Brand
-146476	Tailored Iris	The Dua Brand
+146476	Tailored Iris	The Dua Brand			absinthe, bergamot, cardamom, pink pepper	violet leaf	amberwood, ambrette
 146477	Gentleman's Club Sport	The Dua Brand
 146478	Candyland Rush	The Dua Brand
 146479	Energizing Spell	The Dua Brand
-146480	Beneath The Manor	The Dua Brand
-146481	Elements Of Amber 114	The Dua Brand
+146480	Beneath The Manor	The Dua Brand			bergamot, cardamom, tonka bean	cashmeran, haitian vetiver	amber, oakmoss, patchouli
+146481	Elements Of Amber 114	The Dua Brand			nutmeg, thyme	cedar, geranium, patchouli, rose, sandalwood, vetiver	amber, benzoin, musk, tonka bean, vanilla
 146482	The Midnight Diner	Sorce
-146483	Ahlaamak	Ard Al Zaafaran
-146484	Ahlam Al Khaleej	Ard Al Zaafaran
-146485	Ajeeb	Ard Al Zaafaran
-146486	Akhbar Al Ushaq	Ard Al Zaafaran
-146487	Akhbar Al Ushaq Rouge	Ard Al Zaafaran
+146483	Ahlaamak	Ard Al Zaafaran			bergamot, galbanum, mandarin	guaiac wood, nutmeg	leather, tobacco, tonka bean
+146484	Ahlam Al Khaleej	Ard Al Zaafaran			pineapple, plum, saffron	carnation, jasmine, lavender	amber, leather, musk, oakmoss, patchouli, sandalwood
+146485	Ajeeb	Ard Al Zaafaran			bergamot, black pepper, lemon, pineapple		cedar, patchouli
+146486	Akhbar Al Ushaq	Ard Al Zaafaran			apple, grapefruit, raspberry, strawberry	coconut, vanilla, woody notes	freesia, lily, rose
+146487	Akhbar Al Ushaq Rouge	Ard Al Zaafaran			saffron	jasmine, rose	bergamot
 146488	Al Fares	Ard Al Zaafaran
-146489	Al Ghala	Ard Al Zaafaran
-146490	Al Ghawas	Ard Al Zaafaran
-146491	Al Ghazal	Ard Al Zaafaran
-146492	Al Hur So Intense	Ard Al Zaafaran
-146493	Al Hur So Wild	Ard Al Zaafaran
-146494	Al Qannas	Ard Al Zaafaran
+146489	Al Ghala	Ard Al Zaafaran			aldehydes, floral notes	leather, vanilla, white musk	ambergris, woody notes
+146490	Al Ghawas	Ard Al Zaafaran			fig leaf, grapefruit	ambroxan, black pepper, papyrus, patchouli	incense, musk, saffron, tonka bean
+146491	Al Ghazal	Ard Al Zaafaran			apple, lavender	caramel, tuberose	vanilla
+146492	Al Hur So Intense	Ard Al Zaafaran			black pepper, pineapple, tobacco	coffee, iris, patchouli	amber, benzoin, labdanum, vanilla
+146493	Al Hur So Wild	Ard Al Zaafaran			lavender, lemon, mandarin, pink pepper	geranium, plum	cedar, oakmoss, vetiver
+146494	Al Qannas	Ard Al Zaafaran			bergamot, black pepper, grapefruit		incense, musk, patchouli
 146495	Albaz	Ard Al Zaafaran
-146496	Amal	Ard Al Zaafaran
-146497	Amiral	Ard Al Zaafaran
-146498	Amsyaat	Ard Al Zaafaran
+146496	Amal	Ard Al Zaafaran			bergamot, orange	jasmine sambac, tuberose	jasmine, vanilla, white musk
+146497	Amiral	Ard Al Zaafaran			apple, grapefruit, lemon, pink pepper	orchid	amber, moss, musk, sandalwood, tonka bean
+146498	Amsyaat	Ard Al Zaafaran			bergamot, blackcurrant, mandarin, pear	orange blossom, peach, rose	patchouli, sandalwood, tonka bean, vanilla
 146499	Areej	Ard Al Zaafaran
-146500	Aroob	Ard Al Zaafaran
+146500	Aroob	Ard Al Zaafaran			apple, blackcurrant, pear	orange blossom, rose, tuberose	musk, sandalwood, vanilla
 146501	Downtown Parfum	Day Three
 146502	Osmanthia	Providence Perfume Co
 146503	0.4 Fuoco	03_Studio
 146504	Diriyahs Nektar	Inhale
-146505	Bab Al Hamra	Ard Al Zaafaran
-146506	Bab Al Wardi	Ard Al Zaafaran
-146507	Baini Wa Bainak	Ard Al Zaafaran
+146505	Bab Al Hamra	Ard Al Zaafaran			bergamot, pink pepper		musk, vanilla
+146506	Bab Al Wardi	Ard Al Zaafaran			bergamot, lychee, pear	jasmine, lily of the valley, rose	amber, musk, patchouli, pink pepper
+146507	Baini Wa Bainak	Ard Al Zaafaran			peony, rhubarb, strawberry	orange blossom, plum, tuberose	amber, sandalwood, vanilla
 146508	Bashaara	Ard Al Zaafaran
 146509	Crystal Ahlaam	Ard Al Zaafaran
-146510	Crystal Black	Ard Al Zaafaran
+146510	Crystal Black	Ard Al Zaafaran			bergamot, cardamom, ginger	nutmeg, rose, sage	amber, cedar, musk
 146513	Цветочный одеколонъ - Floral Eau de Cologne	Брокаръ и Ко (Brocard & Cie)
 146514	Настоящая персидская сирень - True Persian Lilac Brocard	Брокаръ и Ко (Brocard & Cie)
 146515	Любимый букет императрицы - Lе Bouquet Favori de L’Impératrice	Брокаръ и Ко (Brocard & Cie)
 146516	Incense Reverie	The Dua Brand
-146517	Lavender Steel	The Dua Brand
-146518	Lingering Memory	The Dua Brand
-146519	Midnight Carnival	The Dua Brand
-146520	Omen Of Night	The Dua Brand
-146521	The Scent Of Silence	The Dua Brand
+146517	Lavender Steel	The Dua Brand			lavender	cashmeran	musk
+146518	Lingering Memory	The Dua Brand				orange blossom	white musk
+146519	Midnight Carnival	The Dua Brand				gourmand accord, rum, smoke, spices, tobacco
+146520	Omen Of Night	The Dua Brand			iris, mandarin, saffron	cashmeran, leather, sandalwood, violet	moss, musk, patchouli
+146521	The Scent Of Silence	The Dua Brand			davana, freesia		dates, oak, patchouli, vetiver
 146522	Cherry Eclipse Lullaby	The Dua Brand
 146523	Cream Lemonade	The Dua Brand
-146524	Make Your Move	The Dua Brand
-146525	Crystal White	Ard Al Zaafaran
-146526	Daareen	Ard Al Zaafaran
-146527	Daloate Ana	Ard Al Zaafaran
+146524	Make Your Move	The Dua Brand			green apple, hazelnut	bulgarian rose	amber
+146525	Crystal White	Ard Al Zaafaran			bergamot, blackcurrant, mandarin, pear	cashmere wood, jasmine, lily of the valley, rose	amber, musk, tonka bean
+146526	Daareen	Ard Al Zaafaran			cherry, lemon, mandarin	mango, orchid, raspberry	amber, cashmere wood, musk, vanilla
+146527	Daloate Ana	Ard Al Zaafaran			apricot, vetiver	tuberose, white flowers	musk, patchouli
 146529	Chérie Bloom	Imprime
 146530	Muse Intense	Imprime
-146531	Moi Non Plus	Fine Scents
+146531	Moi Non Plus	Fine Scents			clove, mandarin	lily of the valley, patchouli, rose, vanilla	cashmeran
 146532	New Wave	Summer House
 146533	Bark O' Clock	Söppö
 146534	Pain Couture	Söppö
@@ -3040,7 +3048,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 146563	V 10 Frisson	Map Of The Heart
 146564	10 2 Sphinxyness	Pierre Guillaume Paris
 146565	Era Tutto Cosi Semplice	Filippo Sorcinelli
-146580	La Dolce Vita di Bacchus	Argos
+146580	La Dolce Vita di Bacchus	Argos			coffee, juniper, pink pepper	davana, jasmine	benzoin, musk, sandalwood, styrax
 146581	Geum	Hulyss
 146582	Shoten	Hulyss
 146583	Haite	Hulyss
@@ -3059,9 +3067,13 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 146596	Majorelle	Maison Délire
 146597	Vanillart	Maison Délire
 146598	Bloomer	Maison Délire
+146606	Ocean Sea Salt	Urthy	2022	unisex
+146607	Warm Sands	Urthy	2022	unisex
 146608	DO · Neroli 2026	Spezieria Siciliana
 146616	Adrenalin	MISK Paris
 146617	Zàgara Eau de Parfum	Esselle
+146618	Wild Indigo	Urthy	2022	unisex
+146619	Eternal Zen	Urthy	2023	unisex
 146620	Zàgara Intense Eau de Parfum	Esselle
 146621	Ancora Uno Bianco	Esselle
 146622	Ancora Uno Fondente	Esselle
@@ -3071,57 +3083,57 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 146626	Soyayya	Scent Of Africa
 146627	Upendo	Scent Of Africa
 146628	Simunye	Scent Of Africa
-146638	Huroof	Ard Al Zaafaran
-146639	Intesaar	Ard Al Zaafaran
-146640	Jalsaat	Ard Al Zaafaran
+146638	Huroof	Ard Al Zaafaran			cinnamon, pepper, saffron	geranium, rose	amber, musk, vanilla
+146639	Intesaar	Ard Al Zaafaran			bergamot, orange blossom	oakmoss, orris	musk, sandalwood, tonka bean
+146640	Jalsaat	Ard Al Zaafaran			apple, bergamot, pineapple	birch	amber, leather, musk, oakmoss
 146641	Kalimat La Tansa Silver	Ard Al Zaafaran
-146642	Laila	Ard Al Zaafaran
-146643	Layalina	Ard Al Zaafaran
+146642	Laila	Ard Al Zaafaran			bergamot, caramel, grapefruit, lemon, nutmeg, rhubarb	jasmine, lily of the valley, rose	ambergris, cashmere wood, musk, tonka bean, vanilla, vetiver
+146643	Layalina	Ard Al Zaafaran			lavender, mandarin	oakmoss, orange blossom, tobacco	amber, musk, vanilla
 146644	Lil Shabab Faqat	Ard Al Zaafaran
-146645	Majd Al Shabab	Ard Al Zaafaran
-146646	Majd Al Shabab Sport	Ard Al Zaafaran
+146645	Majd Al Shabab	Ard Al Zaafaran			lemon, sage	freesia, incense	cedar, musk, patchouli
+146646	Majd Al Shabab Sport	Ard Al Zaafaran			bergamot, lime, neroli	apple, rose	labdanum, musk, vanilla
 146647	Malik Al Lail	Ard Al Zaafaran
-146648	Malik	Ard Al Zaafaran
-146649	Malikah	Ard Al Zaafaran
-146650	Manasib	Ard Al Zaafaran
+146648	Malik	Ard Al Zaafaran			grapefruit, sea notes	jasmine	ambergris, guaiac wood, moss, patchouli
+146649	Malikah	Ard Al Zaafaran			aldehydes, floral notes, fruity notes	leather, oud	musk, patchouli
+146650	Manasib	Ard Al Zaafaran			passion fruit, peach, raspberry, saffron	blackcurrant, jasmine	amber, musk, oakmoss, sandalwood
 146651	Mood for Peace Man	Annayake
 146652	Mood For Peace Woman	Annayake
 146653	Iconic Lion	MCM - Mode Creation Munich
 146654	Cannes	Maison Scandinave
 146655	Le Fantôme	Maison Scandinave
 146656	Silence Éternel	Maison Scandinave
-146657	Maraseem	Ard Al Zaafaran
+146657	Maraseem	Ard Al Zaafaran			apple, peach, pineapple	orange blossom, rose, vanilla	amber, patchouli, sandalwood
 146658	Fleur d’Amour	Maison Scandinave
 146659	Maraseem For Men	Ard Al Zaafaran
 146660	Blond Oud	Maison Scandinave
 146661	Hypnose	Maison Scandinave
 146662	Le Noir	Maison Scandinave
-146663	Mushrif	Ard Al Zaafaran
-146664	Musk Mutheer	Ard Al Zaafaran
+146663	Mushrif	Ard Al Zaafaran				geranium, lavender, orange blossom	amber, praline, sandalwood, tonka bean, vetiver
+146664	Musk Mutheer	Ard Al Zaafaran			bergamot	jasmine, rose	amber, cedar, musk, oud, sandalwood, vanilla
 146665	Naqeeb	Ard Al Zaafaran
 146666	Oud Abiyed Special Edition	Ard Al Zaafaran
 146667	Oud Ahlam Al Arab	Ard Al Zaafaran
 146668	Oud Al Shams	Ard Al Zaafaran
 146669	Oud Al Sultan Exclusive Oud	Ard Al Zaafaran
-146670	Oud Al Turas	Ard Al Zaafaran
-146671	Oud Fazza	Ard Al Zaafaran
-146677	Romancea	Ard Al Zaafaran
+146670	Oud Al Turas	Ard Al Zaafaran			oud, brazilian rosewood, sandalwood	cardamom, pink pepper	amber, tonka bean, vanilla
+146671	Oud Fazza	Ard Al Zaafaran			bergamot, cinnamon, pear, rose, saffron, ylang-ylang	caramel, cardamom, jasmine, oud, patchouli	amber, ambergris, musk, oakmoss, sandalwood, vanilla
+146677	Romancea	Ard Al Zaafaran			mandarin	caramel, jasmine	musk, vanilla
 146678	Desert Cold	AIM
-146679	Rose Paris	Ard Al Zaafaran
-146680	Rose Paris In Bloom	Ard Al Zaafaran
-146681	Rose Paris Night	Ard Al Zaafaran
-146682	Safeer Al Hub Brown	Ard Al Zaafaran
-146683	Safeer Al Hub Everlasting	Ard Al Zaafaran
-146684	Safeer Al Oud	Ard Al Zaafaran
-146685	Saher Al Layali	Ard Al Zaafaran
-146686	Shahrazad	Ard Al Zaafaran
+146679	Rose Paris	Ard Al Zaafaran			bergamot, lemon, orange	freesia, rose	musk, sandalwood
+146680	Rose Paris In Bloom	Ard Al Zaafaran			bergamot, mandarin, orange	gardenia, orange blossom	musk, sandalwood, tonka bean, vanilla
+146681	Rose Paris Night	Ard Al Zaafaran			bergamot, lemon, orange	apple, cherry, peach	amber, vanilla, white musk
+146682	Safeer Al Hub Brown	Ard Al Zaafaran			bergamot, nutmeg, orange	lily of the valley, orange blossom, orchid, orris, violet	amber, musk
+146683	Safeer Al Hub Everlasting	Ard Al Zaafaran			bergamot, lemon, spices	cinnamon, jasmine, rose	amber, musk, sandalwood
+146684	Safeer Al Oud	Ard Al Zaafaran			rose, saffron	patchouli, sandalwood, oud	cedar, incense
+146685	Saher Al Layali	Ard Al Zaafaran			apple, pink pepper	lavender, pineapple, tonka bean	amber, leather, patchouli, vanilla
+146686	Shahrazad	Ard Al Zaafaran			ozonic notes	freesia, heliotrope, iris, jasmine	amber, leather, musk, tonka bean, vanilla
 146687	Sheik Al Oud	Ard Al Zaafaran
 146688	Sheik Al Shabab	Ard Al Zaafaran
 146689	Silk Mood	Ard Al Zaafaran
 146690	Sultan Al Quloob Intense Gold	Ard Al Zaafaran
-146691	Sultan Al Shabab	Ard Al Zaafaran
-146692	Taj Al Malik	Ard Al Zaafaran
-146693	Thahira	Ard Al Zaafaran
+146691	Sultan Al Shabab	Ard Al Zaafaran			bergamot, mandarin, pineapple	amber, patchouli	cedar, musk, oakmoss, vanilla
+146692	Taj Al Malik	Ard Al Zaafaran			bergamot, cypress, lavender	geranium, juniper berries	cedar, patchouli, vetiver
+146693	Thahira	Ard Al Zaafaran			berries, magnolia	cedar, patchouli, vetiver	coriander, nutmeg
 146695	Yaa Qamar	Ard Al Zaafaran
 146696	Yara Roll On Perfume Oil	Ard Al Zaafaran
 146697	Yara Eau de Parfum	Ard Al Zaafaran
@@ -3129,7 +3141,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 146699	Taylor	Aura & Moniker
 146700	Evangeline	Aura & Moniker
 146701	Louis	Aura & Moniker
-146702	Marshmallow Mood	Dossier
+146702	Marshmallow Mood	Dossier				marshmallow, bergamot, vanilla
 146703	Stand By	Assaf
 146704	Glow Zoe	Giovanna Baby
 146705	Glow Noa	Giovanna Baby
@@ -3158,13 +3170,13 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 146732	Inochi	Federico Renzi
 146733	Caraml	Federico Renzi
 146734	God is Back	Federico Renzi
-146735	Lady Dahlia	Urthy
-146736	Native Ink	Urthy
-146737	Starry Night	Urthy
-146738	Coco Loco	Urthy
+146735	Lady Dahlia	Urthy	2023	unisex
+146736	Native Ink	Urthy	2023	unisex
+146737	Starry Night	Urthy	2023	unisex
+146738	Coco Loco	Urthy	2024	unisex
 146739	Vancopam	Coqui Coqui
-146740	Radiant	Urthy
-146741	Oaken Heir	Urthy
+146740	Radiant	Urthy	2024	unisex
+146741	Oaken Heir	Urthy	2024	unisex
 146742	Pistachio Matcha Latte	Elysian
 146743	Make My Heart Sing	Floraiku
 146744	Citric Twist	Atelier Recharis
@@ -3196,8 +3208,8 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 146770	Quê Nhà - Hometown	LONGTIEN
 146771	Chợ Gạo - Rice Market	LONGTIEN
 146772	Thành Phố - City	LONGTIEN
-146773	Lovers Alchemy For Him	Liu Jo
-146774	Lovers Alchemy For Her	Liu Jo
+146773	Lovers Alchemy For Him	Liu Jo			bergamot, saffron	cypriol, jasmine	amber, patchouli
+146774	Lovers Alchemy For Her	Liu Jo			freesia, lemon, strawberry	caramel, marshmallow, orange blossom	amber, ambergris, benzoin, cedar, vanilla
 146775	Sortilege L Essence	Le Galion
 146776	Chypre Inferno	Nocturne Perfumery
 146777	Hekau	Nocturne Perfumery
@@ -3221,13 +3233,18 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 146801	Lime e Vetiver	Antica Spezieria Monastero Domenicano Santa Maria della Neve
 146802	Rosa Toscana	Antica Spezieria Monastero Domenicano Santa Maria della Neve
 146803	Profumo Verbena	Antica Spezieria Monastero Domenicano Santa Maria della Neve
-146805	Black Flannel	Urthy
-146836	Dirty Birch	Urthy
-146837	Woodlander	Urthy
+146805	Black Flannel	Urthy	2024	unisex
+146836	Dirty Birch	Urthy	2024	unisex
+146837	Woodlander	Urthy	2024	unisex
+146838	Abundant Soul	Urthy	2025	unisex
 146839	Клематис (Clematis)	Iren Adler
+146840	Ever Moon	Urthy	2025	unisex
+146841	Wildborne	Urthy	2025	unisex
 146842	Сакура (Sakura)	Iren Adler
 146843	Сирень (Lilac)	Iren Adler
+146844	Velvet Vanilla	Urthy	2025	unisex
 146845	Ландыш (Lily of the Valley)	Iren Adler
+146846	Yuzu Crush	Urthy	2026	unisex
 146858	CARDAMOME & AMBRE	Poèmes de Provence
 146859	SAGE & MUSK	Poèmes de Provence
 146860	COCO & CEDRE	Poèmes de Provence
@@ -3249,11 +3266,11 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 146882	Smoked Cedar	Hooga
 146883	Aged Amber	Hooga
 146884	Santal Haze	Hooga
-146885	Evergreens	Urthy
-146886	Cabin Embers	Urthy
-146887	Pumpkin Crema	Urthy
-146888	Dirty Chai	Urthy
-146889	Salted Caramel	Urthy
+146885	Evergreens	Urthy	2022	unisex
+146886	Cabin Embers	Urthy	2024	unisex
+146887	Pumpkin Crema	Urthy	2024	unisex
+146888	Dirty Chai	Urthy	2025	unisex
+146889	Salted Caramel	Urthy	2026	unisex
 146890	Aura Alexandria	L'Haya
 146891	Aura Himalaya	L'Haya
 146892	Aura Samarkand	L'Haya
@@ -3288,15 +3305,15 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 146924	1000g	Gamine
 146925	Altered States	Gamine
 146926	Rose Très Rose 2025	Henry Jacques
-146927	Nawal Tanzanite	Al Wataniah
+146927	Nawal Tanzanite	Al Wataniah			black currant, mandarin orange, pear	rose, jasmine, plum, mandarin	white musk, raspberry, musk, amber
 146928	Warm Butter Cookie	Bath Body Works
 146929	Heaven V	We Pink
-146930	Sahriya Black Wardrobe	Amaran
+146930	Sahriya Black Wardrobe	Amaran			mandarin, pink pepper, raspberry, strawberry	orange blossom, rose, tuberose	musk, sandalwood, tonka bean, vanilla
 146931	Sahriya Red Wardrobe	Amaran
-146932	Solo Exotic Vibe	Amaran
-146933	Solo Intoxicated	Amaran
-146934	Solo Tropical Skin	Amaran
-146935	Sugar Rush It's Bliss	Amaran
+146932	Solo Exotic Vibe	Amaran			cardamom, guava, mandarin	geranium, peony, rose	amber, cypriol, patchouli
+146933	Solo Intoxicated	Amaran			cinnamon, rum, sugar, vanilla	coffee, labdanum	cacao, cashmere wood, tonka bean
+146934	Solo Tropical Skin	Amaran			mango, orange	pineapple, tolu balsam, vanilla	cypriol, leather, oud, sandalwood
+146935	Sugar Rush It's Bliss	Amaran			cherry, strawberry	ice cream, milk	tuberose, vanilla
 146936	Sugar Rush Sprinkle Joy	Amaran
 146937	Sugar Rush Sugary Fusion	Amaran
 146938	Sugar Rush Sweetness Overload	Amaran
@@ -3362,7 +3379,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 147007	Bigarade	Laurent Mazzone Parfums
 147008	A Thousand Wishes Granted	Bath Body Works
 147009	Cashmere Frost	Phlur
-147011	Odyssey Soda Pop Orange	Armaf
+147011	Odyssey Soda Pop Orange	Armaf		unisex
 147012	Amalfi Blue	Lucce Parfums
 147013	Cashmere First Snow 羊绒衫 初雪	Aromag 岩兰
 147014	GIT (깃) Extrait de Parfum	ELOREA | 향수
@@ -3376,7 +3393,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 147022	Rencontre à Paris	Maison JOARD
 147023	Baiser Solaire	Maison JOARD
 147024	Envie d'Ailleurs	Maison JOARD
-147025	Aryam	Widian
+147025	Aryam	Widian			bergamot, cardamom, saffron	hedione, iris, peach	akigalawood, amber, patchouli
 147026	Horizon By Nature	Linea De Bella
 147027	Moonlight By Nature	Linea De Bella
 147028	Highland Her Elixir	Linea De Bella
@@ -3404,13 +3421,13 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 147055	Crisp Orchard	Oakcha
 147056	Anthem Noir EDP	Linea De Bella
 147057	Into Red Immortal Vanilla	Zara
-147058	Fragaria Script	Oakcha
+147058	Fragaria Script	Oakcha			blackcurrant, plum, strawberry	apple blossom, lily	amber, sugar, tonka bean
 147059	Santal Wood EDP	Linea De Bella
 147060	Velvet Crème	Being Frenshe
 147061	Shamanilla Sense	Zara
 147062	Amber Amour	Being Frenshe
 147063	Caramel Bourbon	Mix:Bar
-147064	Rey de Reyes Yellow	Bharara
+147064	Rey de Reyes Yellow	Bharara		unisex	bergamot, cardamom, mandarin	cinnamon, cypriol, davana	leather, patchouli, tonka bean
 147065	Violette	GRANHAND
 147066	Perilla Peach & Ginger	Nu Wilds
 147067	Veiled Ambergris	Nu Wilds
@@ -3456,7 +3473,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 147112	Sarang	Tha Beauty
 147113	Lover	Tha Beauty
 147114	Seoul Bloom	Tha Beauty
-147115	So Glam Rouge Intense	Maison Alhambra
+147115	So Glam Rouge Intense	Maison Alhambra			bergamot, cardamom, pear, red berries	jasmine, orange blossom, rose, ylang-ylang	amber, musk, vanilla, woody notes
 147116	Quasar Blue	O Boticario
 147117	L.you	We Pink
 147118	Self Gold Edition	Stella Dustin
@@ -3616,7 +3633,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 147320	Incontro	PR Secret Elixirs
 147321	Senza Paura	PR Secret Elixirs
 147322	Тагоръ (Tagore)	Брокаръ и Ко (Brocard & Cie)
-147326	Molten Nights	Maryaj
+147326	Molten Nights	Maryaj			blackcurrant, lemon	lavender, pepper	cedar, sandalwood
 147327	Nocturne Peak	Komorebi Parfums
 147338	Rosa Minimale	Ettore Vico
 147339	Rose Panther	Fluez
@@ -3680,7 +3697,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 147416	Nectar Blanc	Antidote Parfums Paris
 147417	Tropical Tango	Antidote Parfums Paris
 147418	Vanilla's Touch	Orebella
-147419	Blodwode	Heretic Parfums
+147419	Blodwode	Heretic Parfums			cinnamon	jasmine	patchouli
 147420	Werwulf	Heretic Parfums
 147421	Wode Hath Teth	Heretic Parfums
 147422	First Waltz	Le Persona
@@ -3826,8 +3843,8 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 147777	Freedom	Parisis
 147778	In The Air	Parisis
 147779	Voyage	Parisis
-147780	Daarej Verve	Rasasi
-147781	Daarej Aurelia	Rasasi
+147780	Daarej Verve	Rasasi			bergamot, mandarin, pink pepper	cedar, iris	patchouli, amber, vanilla
+147781	Daarej Aurelia	Rasasi			bergamot, blackcurrant, mandarin, peach	bulgarian rose, cherry blossom, lily of the valley, rose	ambroxan, cashmere wood, musk, vanilla
 147782	Opus Brasilis Rio	FELISA
 147783	Opus Brasilis Sertão	FELISA
 147784	Opus Brasilis Amazônia	FELISA
@@ -3972,7 +3989,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 147947	Urban Homme	Barbour’s Beauty
 147948	Hared	Le Botanic
 147949	Whisper Breeze	Enigma
-147950	Exotic Hibiscus	Nuancielo
+147950	Exotic Hibiscus	Nuancielo	2026	unisex
 147951	Champion (2015)	Alain Delon
 147952	Champion Aqua	Alain Delon
 147953	Linen Salt	Enigma
@@ -3997,7 +4014,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 147972	Frozen Pineapple	OrdioLab
 147973	Casper	Xyrena
 147974	Aurea	Parfums d'Elmar
-147975	Ocean Eyes	Bujairami
+147975	Ocean Eyes	Bujairami			mandarin, pear	ambrette	benzoin, musk
 147976	Sunflower v.1	d.grayi
 147977	Desert Bone	Pearfat Parfum
 147978	Grey Stone	Maryaj
@@ -4007,7 +4024,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 147982	Rizz	Bujairami
 147983	Baklava	Kinana
 147984	Eau Lithique	Cépages Parfums
-147985	Hawas Born in Dubai	Rasasi
+147985	Hawas Born in Dubai	Rasasi			bergamot	cedar, vetiver	violet
 147986	Italian Oud	Lion of Porches
 147987	Citrus Splash	Lion of Porches
 147988	Elegant Sea	Lion of Porches
@@ -4044,7 +4061,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 148019	Palace Nomade	The Royal Oil
 148020	Royal Cherry	The Royal Oil
 148021	Royal Evening	The Royal Oil
-148022	Ameerat Al Arab	Ard Al Zaafaran
+148022	Ameerat Al Arab	Ard Al Zaafaran			musk, oud, woody notes	incense, jasmine	amber, lily
 148023	Royal Naxos	The Royal Oil
 148024	Royals Sandal	The Royal Oil
 148025	Tuscan Bianco Coffee	The Royal Oil
@@ -4068,20 +4085,20 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 148050	Soft Fire	Bujairami
 148051	When in Rome	Bujairami
 148052	Coastal Mist	Bujairami
-148053	Chroma	Bujairami
+148053	Chroma	Bujairami			apple, bergamot, ginger	geranium, juniper berries, sage	amberwood, cedar, incense, tonka bean, vetiver
 148054	Sakura Flowers	Enigma
 148055	Mrs. Perfect	Next Generation
 148056	Phenom	Next Generation
 148057	Elinne	Next Generation
 148058	Crystal Pink	Next Generation
-148059	Di Parma	Emmir
-148060	Kingdelary	Emmir
-148061	Napoli	Emmir
-148062	Palermo	Emmir
-148063	Reggio	Emmir
-148064	Sanremo	Emmir
-148065	Sorrento	Emmir
-148066	Toscana	Emmir
+148059	Di Parma	Emmir	2024	unisex
+148060	Kingdelary	Emmir	2026	unisex
+148061	Napoli	Emmir	2025	unisex
+148062	Palermo	Emmir	2024	unisex
+148063	Reggio	Emmir	2025	unisex
+148064	Sanremo	Emmir	2025	unisex
+148065	Sorrento	Emmir	2024	unisex
+148066	Toscana	Emmir	2025	unisex
 148067	Zhor N°1	The Merchant Of Venice
 148068	Zhor N°2	The Merchant Of Venice
 148069	Zhor N°3	The Merchant Of Venice
@@ -4151,9 +4168,9 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 148135	Perle de Nuit	Stellary
 148136	Fleur de Soleil	Stellary
 148137	Oud Mystique	Stellary
-148184	Tonka Royale	Mahdi Perfumes
-148185	Mousse Royale	Mahdi Perfumes
-148186	Bourbon Noire X	Mahdi Perfumes
+148184	Tonka Royale	Mahdi Perfumes	2026	unisex
+148185	Mousse Royale	Mahdi Perfumes	2026	unisex
+148186	Bourbon Noire X	Mahdi Perfumes	2026	unisex
 148187	Anna Maria	Kaiser Perfumes
 148188	Erbe	Kaiser Perfumes
 148189	Cocoon	Kaiser Perfumes
@@ -4173,11 +4190,11 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 148203	Vanilla Snowcap	Bath Body Works
 148204	Pink Fairy Gumdrop	Bath Body Works
 148205	Home Sweet Gingerbread	Bath Body Works
-148207	Gold Chypre	Mahdi Perfumes
-148208	Green Spell	Mahdi Perfumes
+148207	Gold Chypre	Mahdi Perfumes	2026	unisex
+148208	Green Spell	Mahdi Perfumes	2026	unisex
 148209	Sublime Instant	In Senso
-148210	Oud Luwak	Mahdi Perfumes
-148211	Narcotique X	Mahdi Perfumes
+148210	Oud Luwak	Mahdi Perfumes	2026	unisex
+148211	Narcotique X	Mahdi Perfumes	2026	unisex
 148212	Nude	SEI LI
 148213	La Source	SEI LI
 148214	Osmanthus	SEI LI
@@ -4264,22 +4281,37 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 148313	Angelita	Cellée
 148314	Raiar	Sete Versos
 148315	Petals On Linen	The Dua Brand
-148316	Tropical Haze	The Dua Brand
+148316	Tropical Haze	The Dua Brand				ambroxan, blonde woods, kumquat, pineapple, raspberry
 148317	Pineapple Mojito 2.0	The Dua Brand
 148318	Treasure Femme Rouge Drama	The Dua Brand
-148319	Lychee Petal Charm	The Dua Brand
-148320	Scarlet Rider: Private Red	The Dua Brand
+148319	Lychee Petal Charm	The Dua Brand				jasmine, orange blossom
+148320	Scarlet Rider: Private Red	The Dua Brand			bergamot, ginger	iris, orange blossom	leather, patchouli, vanilla
 148321	Enchanted Frosted Cake	The Dua Brand
-148322	Sacred Vanilla	The Dua Brand
+148322	Sacred Vanilla	The Dua Brand			vanilla, vanilla orchid	madagascar vanilla	white musk
 148324	Cours Saleya	Alexandra Lind Perfumes
 148325	Moroccan Mint	Alexandra Lind Perfumes
 148326	Night Of Nordlys	Alexandra Lind Perfumes
 148327	Tallinn	Alexandra Lind Perfumes
-148334	Vanilla Wood N°2	Mirage
-148336	Amber Saffron N°3	Mirage
-148392	Rose Pale	Nonfiction
+148330	Sandal Musk N°1	Mirage	2024	unisex
+148334	Vanilla Wood N°2	Mirage	2024	unisex
+148336	Amber Saffron N°3	Mirage	2024	unisex
+148337	Citrus N°4	Mirage	2026	unisex
+148338	Plum Oud	Mirage	2026	unisex
+148339	Vanilla Peel	Mirage	2026	unisex
+148340	Pomelo Breeze	Mirage	2026	unisex
+148341	Boozy Tonka	Mirage	2026	unisex
+148342	Cassis Nectar	Mirage	2026	unisex
+148343	Cherry Milk	Mirage	2026	women
+148344	Peach Silk	Mirage	2026	women
+148345	Floral Haze	Mirage	2026	women
+148346	Bourbon Oud	Mirage	2026	women
+148347	Coconut Cloud	Mirage	2026	women
+148348	Blanche Cream Limited Edition Alicia Andritschke	Mirage	2026	unisex
+148392	Rose Pale	Nonfiction	2024	unisex
 148394	Diaveu14	BiBiANG
 148395	Hwiamo17	BiBiANG
+148408	Voile Blanc	Nuancielo	2026	unisex
+148409	Manrē	Nuancielo	2026	unisex
 148412	Verde Jasmim	Perfumistta
 148413	Pera Serena	Perfumistta
 148414	Flor de Seda	Perfumistta
@@ -4322,51 +4354,67 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 148478	Unlimited Blue	Bugatti
 148479	Elly	Elizabeth Arden
 148480	Arden	Elizabeth Arden
-148482	Palawan	Rayhaan
+148482	Palawan	Rayhaan			grapefruit, mandarin, pineapple		amber, sandalwood, white musk
 148488	Monastic Flower	Tuckson
 148489	Woodland Sanctum	Tuckson
 148490	Umber	Tuckson
 148491	Hot	Artifact
 148492	Neo	Artifact
-148495	Alioth	Star de Night
-148500	Dubhe	Star de Night
-148502	Megrez	Star de Night
-148503	Merak	Star de Night
-148504	Mizar	Star de Night
-148506	Phecda	Star de Night
-148516	Manifest Ink	Volaré
+148493	Alcor	Star de Night	2025	unisex
+148494	Alina	Star de Night	2025	women
+148495	Alioth	Star de Night	2024	men
+148496	Altair of Star	Star de Night	2025	men
+148497	Bella Alina	Star de Night	2025	women
+148498	Deneb	Star de Night	2025	women
+148499	Dubai Star	Star de Night	2025	unisex
+148500	Dubhe	Star de Night	2024	men
+148501	Medellin Star	Star de Night	2025	unisex
+148502	Megrez	Star de Night	2024	unisex
+148503	Merak	Star de Night	2024	men
+148504	Mizar	Star de Night	2024	unisex
+148505	Orion	Star de Night	2026	unisex
+148506	Phecda	Star de Night	2024	unisex
+148507	Sirius	Star de Night	2025	unisex
+148508	Venus	Star de Night	2025	women
+148509	Atlas	Star de Night	2026	unisex
+148510	Izar	Star de Night	2026	unisex
+148511	Mercury	Star de Night	2026	unisex
+148512	Mimosa	Star de Night	2026	unisex
+148513	Nash	Star de Night	2026	women
+148514	Nihal	Star de Night	2026	unisex
+148516	Manifest Ink	Volaré			bergamot, black pepper	incense, iris, rose	amber, leather, musk, sandalwood
 148530	Blue for Men	Eternal Love
-148531	Sunlit Poplin	The Dua Brand
+148531	Sunlit Poplin	The Dua Brand			apricot	mimosa	white musk
 148532	Double Threat	The Dua Brand
 148533	Silken Vanilla	The Dua Brand
-148534	Banana Walnut Sandal	The Dua Brand
-148535	Saffron Milk	The Dua Brand
-148536	Around The Clock	The Dua Brand
+148534	Banana Walnut Sandal	The Dua Brand			coconut	vanilla	ambroxan, australian sandalwood, guaiac wood, white musk
+148535	Saffron Milk	The Dua Brand			caramel, mahonial, saffron	ambroxan	leather, oud
+148536	Around The Clock	The Dua Brand				amber, musk, vanilla
 148537	Blue for Women	Eternal Love
-148538	Rose On Fire	The Dua Brand
-148539	Cyan Sapphire	The Dua Brand
+148538	Rose On Fire	The Dua Brand			bergamot, peach, pink pepper	rose	benzoin, sandalwood, tonka bean
+148539	Cyan Sapphire	The Dua Brand			davana, pineapple, rum, saffron	musk, rose de mai, seaweed	amber, moss, sandalwood, vanilla
 148540	Thanksgiving 2026	The Dua Brand
-148541	Cognac Vanilla Roast	The Dua Brand
+148541	Cognac Vanilla Roast	The Dua Brand				oak	vanilla
 148542	Crafted Orris	The Dua Brand
-148543	Florence Belle	The Dua Brand
-148544	Halo Of Jasmine	The Dua Brand
-148545	King Of Blue 15	The Dua Brand
-148546	Milk Of Amber	The Dua Brand
-148547	Pastry Love Affair	The Dua Brand
-148548	Vetiver Untamed	The Dua Brand
+148543	Florence Belle	The Dua Brand				apple, plum, rose	white musk
+148544	Halo Of Jasmine	The Dua Brand				jasmine	honey
+148545	King Of Blue 15	The Dua Brand			blackcurrant, mandarin, pink pepper	amber, incense	leather, oak, patchouli, sandalwood
+148546	Milk Of Amber	The Dua Brand			almond milk	benzoin, tonka bean, vanilla, white musk	akigalawood, ambroxan, georgywood, sandalwood
+148547	Pastry Love Affair	The Dua Brand			milk	hazelnut, praline	caramel, vanilla
+148548	Vetiver Untamed	The Dua Brand					cypriol, tonka bean, vetiver
 148549	Nighttime for Men	Eternal Love
 148550	Error 448	The Dua Brand
-148551	Man In Indigo	The Dua Brand
-148552	Soft White Musk For Her	The Dua Brand
-148553	Fire God's Violet Elegance	The Dua Brand
+148551	Man In Indigo	The Dua Brand			sea notes	iris	leather, woody notes
+148552	Soft White Musk For Her	The Dua Brand			jasmine, orange blossom	ylang-ylang
+148553	Fire God's Violet Elegance	The Dua Brand			mango, ginger, cardamom, cinnamon, lemon, pink pepper	jasmine, nutmeg, sage, violet, cashmeran	oud, amber, benzoin, cedar, moss, musk, tobacco
 148554	Honeyed Peach Delight	The Dua Brand
 148555	Golden Spoonful of Cereal	The Dua Brand
 148556	Nighttime for Women	Eternal Love
 148557	Indecent for Men	Eternal Love
 148558	Indecent for Women	Eternal Love
 148559	That Apple	Victoria S Secret
-148560	Pharazon	Nuancielo
-148561	Real King Cologne	Nuancielo
+148560	Pharazon	Nuancielo	2026	men
+148561	Real King Cologne	Nuancielo	2026	men
 148562	Thone	Thera Cosmeticos
 148563	Black	d.grayi
 148564	Road Trip	Pearfat Parfum
@@ -4381,8 +4429,8 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 148573	Floral Pears	Basmni Perfumes
 148574	Ivory Kiss	Basmni Perfumes
 148575	Modern Honor	Basmni Perfumes
-148587	Alpha Blanche	Nuancielo
-148588	Mondé Parallèle	Nuancielo
+148587	Alpha Blanche	Nuancielo	2024	men
+148588	Mondé Parallèle	Nuancielo	2024	men
 148604	First Class	Maison Chanceux
 148605	Aqua Ultra	Roelen
 148606	Fruit of Gold	Maison Chanceux
@@ -4452,8 +4500,8 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 148690	Eden Salam	Mawwal Arabia
 148691	Kingdom Faris	Mawwal Arabia
 148692	Confidential Hamsa	Mawwal Arabia
-148693	Rome Ivory	Bharara
-148694	Rome Pink PP Vanille	Bharara
+148693	Rome Ivory	Bharara		women
+148694	Rome Pink PP Vanille	Bharara		women	bergamot, blackcurrant, pink pepper	jasmine, rose, violet	amber, cashmere wood, guaiac wood, musk, vanilla
 148695	Cacao Vert	Contrapposto
 148696	Q.M.P.	Contrapposto
 148697	Wirikuta	Perfumérica
@@ -4547,7 +4595,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 148823	Spiderman	Disney
 148824	Kuromi	Disney
 148826	Minecraft	Disney
-148827	Stitch Angel	Disney
+148827	Stitch Angel	Disney			bergamot, blackberry, grapefruit, orange, raspberry, red currant	jasmine, peony, rose, violet, white flowers	cacao, cedar, musk, patchouli, praline, sandalwood, tonka bean, vanilla
 148828	Gabby's Dollhouse	Disney
 148829	Begum Stone Label Pure Perfume	Xerjoff
 148830	Cuide-se Bem Suspiros de Amor	O Boticario
@@ -4589,7 +4637,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 148866	Berry Rush	O Boticario
 148867	Honey Craving	O Boticario
 148868	Vanilla Delight	O Boticario
-148869	The One Cheetah	Laverne
+148869	The One Cheetah	Laverne	2026	women
 148870	Bayan	Dar El Ward
 148871	Captain II	Dar Al-Misk
 148872	Prestige La Homme	Dar Al-Misk
@@ -4627,7 +4675,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 148909	Noche Zambra	Patio De Los Perfumes
 148910	Noche Cuero	Patio De Los Perfumes
 148911	Cèdre d'Orange	Patio De Los Perfumes
-148912	Inevitabile	CHEIZZOS
+148912	Inevitabile	CHEIZZOS	2017	men
 148913	Diet Purple	Strangers Parfumerie
 148914	Löyly	Shamal Scent
 148915	Al-Wahda	Olmas
@@ -4735,10 +4783,17 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 149024	Nephele	SOULS Fragrances
 149026	Lemon Eyes, You're Mine!	House of Ether
 149031	Cuir Moderne	PK Perfumes
-149035	Lay Dinapanda +J	CHEIZZOS
-149085	Kaptan	HSI
-149086	Mapulon	HSI
-149087	Dumangan	HSI
+149035	Lay Dinapanda +J	CHEIZZOS	2020	women
+149036	Tia do Doce	CHEIZZOS	2025	unisex
+149078	Aring Sinukuan	HSI	2025	unisex
+149080	Bathala	HSI	2025	unisex
+149081	Mayari	HSI	2025	unisex
+149082	Ikapati	HSI	2026	unisex
+149083	Apo Laki	HSI	2025	unisex
+149084	Dumakulem	HSI	2026	unisex
+149085	Kaptan	HSI	2025	men
+149086	Mapulon	HSI	2026	men
+149087	Dumangan	HSI	2026	men
 149088	Ardiente Apasionado	Fragattel
 149089	Celia	Sekega
 149090	Zenith	Sekega
@@ -4757,22 +4812,23 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 149104	Claro	Nilafar Du Nil
 149105	Maraj	Nilafar Du Nil
 149106	VANILLE D'OR	Bold Label
-149107	Boba Secret	Auralia Perfume
-149108	Nouralia	Auralia Perfume
-149109	Monaya	Auralia Perfume
-149110	Na Doo	Auralia Perfume
-149111	No Ja Na	Auralia Perfume
-149112	Dark Reserve	Auralia Perfume
-149113	Amber Tobacco	Auralia Perfume
-149114	Night of Oud Platinum I	Auralia Perfume
-149115	Ya Sany 2 Platinum II	Auralia Perfume
-149116	Eternal Amber	Auralia Perfume
-149117	Soft Smile	Auralia Perfume
-149118	Disappear	Auralia Perfume
-149119	Sun Stone	Auralia Perfume
-149120	Corner of Feeling	Auralia Perfume
-149121	Relic I	Auralia Perfume
-149163	Alkaid	Star de Night
+149107	Boba Secret	Auralia Perfume	2025	women
+149108	Nouralia	Auralia Perfume	2025	women
+149109	Monaya	Auralia Perfume	2025	women
+149110	Na Doo	Auralia Perfume	2025	women
+149111	No Ja Na	Auralia Perfume	2025	women
+149112	Dark Reserve	Auralia Perfume	2025	men
+149113	Amber Tobacco	Auralia Perfume	2025	men
+149114	Night of Oud Platinum I	Auralia Perfume	2025	unisex
+149115	Ya Sany 2 Platinum II	Auralia Perfume	2025	unisex
+149116	Eternal Amber	Auralia Perfume	2025	unisex
+149117	Soft Smile	Auralia Perfume	2025	unisex
+149118	Disappear	Auralia Perfume	2025	unisex
+149119	Sun Stone	Auralia Perfume	2025	unisex
+149120	Corner of Feeling	Auralia Perfume	2025	unisex
+149121	Relic I	Auralia Perfume	2025	unisex
+149162	Alioth Absolu	Star de Night	2025	men
+149163	Alkaid	Star de Night	2024	unisex
 149171	Rosa	Bugatti
 149191	Smoked Latte	Aetherii Fragrance
 149192	Nº 90 Urbi et Orbi	ROSETO 1927
@@ -4822,25 +4878,35 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 149245	Velvet Allure	Mansourique
 149246	Nuit Céleste	Mansourique
 149247	Tropical Passion	Mansourique
-149253	Aura	Bergamot Paris
-149254	Charm	Bergamot Paris
-149255	La Tosca	Bergamot Paris
-149257	Moonlight	Bergamot Paris
-149258	Black Sapphire	Bergamot Paris
-149265	Voyage	Bergamot Paris
-149266	Aventador	Bergamot Paris
-149267	Black Line	Bergamot Paris
-149268	Breeze	Bergamot Paris
-149269	Brook	Bergamot Paris
-149270	Castillo	Bergamot Paris
-149271	Lava	Bergamot Paris
-149272	Lilac	Bergamot Paris
-149273	Mayfair	Bergamot Paris
-149274	Lip Stick	Assaf
+149250	Lusso	Bergamot Paris	2026	unisex
+149251	Napoli	Bergamot Paris	2026	unisex
+149252	Verona	Bergamot Paris	2026	unisex
+149253	Aura	Bergamot Paris	2024	unisex
+149254	Charm	Bergamot Paris	2024	women
+149255	La Tosca	Bergamot Paris	2024	women
+149256	Lover Forever	Bergamot Paris	2026	unisex
+149257	Moonlight	Bergamot Paris	2024	unisex
+149258	Black Sapphire	Bergamot Paris	2023	unisex
+149259	Aqua Tonka	Bergamot Paris	2025	unisex
+149260	Horizon	Bergamot Paris	2025	unisex
+149261	Raymond	Bergamot Paris	2025	unisex
+149262	Royal Blend	Bergamot Paris	2026	unisex
+149263	The Noble	Bergamot Paris	2025	unisex
+149264	Verano	Bergamot Paris	2026	unisex
+149265	Voyage	Bergamot Paris	2025	unisex
+149266	Aventador	Bergamot Paris	2025	unisex
+149267	Black Line	Bergamot Paris	2024	men
+149268	Breeze	Bergamot Paris	2024	men
+149269	Brook	Bergamot Paris	2024	men
+149270	Castillo	Bergamot Paris	2025	men
+149271	Lava	Bergamot Paris	2024	men
+149272	Lilac	Bergamot Paris	2026	women
+149273	Mayfair	Bergamot Paris	2025	unisex
+149274	Lip Stick	Assaf			apple, cinnamon, pear, pink pepper	apricot, jasmine, orange blossom, peach, rose, white flowers	guaiac wood, patchouli, vanilla, vetiver
 149275	Ceremonial	Labyrinth & Co.
-149276	Legacy Green	Izod
+149276	Legacy Green	Izod			juniper, nutmeg, sichuan pepper	cypress, geranium, lavender	ambroxan, vetiver
 149277	Himalayan Echo	Eze
-149278	Tobacco Gourmand	Fragrance World
+149278	Tobacco Gourmand	Fragrance World			citrus, peach, plum	honey, smoke	amber, tobacco, tobacco leaf
 149279	Pragma	Jinx Smells
 149280	Skype	Unjust
 149281	Frutiger Aero	Unjust
@@ -4888,8 +4954,8 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 149325	Midnight Velvet	MYOP
 149326	The Valentine	MYOP
 149327	High On You	MYOP
-149328	Ward	Touch Of Oud
-149329	A.K.M.	New Notes
+149328	Ward	Touch Of Oud			cinnamon, red berries, saffron	benzoin, clove, rose	amber, oud, patchouli, vanilla
+149329	A.K.M.	New Notes			apple, mandarin, passion fruit, raspberry	freesia, jasmine, lily of the valley	woody notes
 149330	Friends To Lovers	Stardust & Stems
 149331	Happily Ever After	Stardust & Stems
 149332	Meet Cute	Stardust & Stems
@@ -4916,7 +4982,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 149353	Tilleul de Mai	Parasol 1936
 149354	Safran Rutilus	Parasol 1936
 149355	Tabac Velours	Parasol 1936
-149356	Roots	Bujairami
+149356	Roots	Bujairami			coriander, ginger, lime	cedar, sandalwood	amberwood, musk, vanilla
 149357	Leather Oud	Oudh Al Anfar
 149358	THEŌSIS	Zaharoff
 149359	Jannat Legend Musk	Future Style
@@ -4935,8 +5001,8 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 149380	Vanilla Bise	Moza Isack
 149381	Ren	Maison POLONI
 149382	Velvet Fig	Moza Isack
-149383	Lunar Pulse	Riiffs Perfumes
-149384	Ayra Fiore	Athoor Al Alam
+149383	Lunar Pulse	Riiffs Perfumes			bergamot, grapefruit, guava, pear, pineapple	cardamom, cedar	akigalawood, iso e super, musk
+149384	Ayra Fiore	Athoor Al Alam			bergamot, orange blossom, peach	jasmine, tuberose, violet leaf	cedar, vanilla, white musk
 149385	Inayaa Riviera	Inayaa Perfumes
 149386	Sanzu	Ataraxia Perfumery
 149387	Vintage	Vizzari Collection
@@ -4954,66 +5020,67 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 149399	Gardenia	Vizzari Collection
 149400	Sugar Fleur	Vizzari Collection
 149401	Diamond Attar	Al Haramain Perfumes
-149402	Craft Stone	Jo Milano Paris
-149403	Amazonica	Rayhaan
+149402	Craft Stone	Jo Milano Paris			bergamot, cardamom, elemi, lemon, sichuan pepper	anise, coriander, cumin, geranium, orange blossom, patchouli, rose, saffron, incense	amber, ambergris, benzoin, birch, labdanum, musk, opoponax, oud, vanilla
+149403	Amazonica	Rayhaan			bergamot, grapefruit	ginger, patchouli	amber, ambroxan, musk, vetiver
 149405	Bleu Sweet Tabacum Attar	The Dua Brand
 149406	Violet Leather	The Dua Brand
-149407	Smoked Pineapple Oudh	The Dua Brand
-149408	Champion's Light	The Dua Brand
-149409	Error 452	The Dua Brand
-149410	Contemporary Celebration	The Dua Brand
-149411	Error 451	The Dua Brand
-149412	Crimson Liqueur	The Dua Brand
+149407	Smoked Pineapple Oudh	The Dua Brand			oud, pineapple, saffron	birch, cinnamon, leather	coconut, vanilla, white musk
+149408	Champion's Light	The Dua Brand			bergamot, mandarin, pink pepper	cedar, orange blossom	tonka bean, vetiver
+149409	Error 452	The Dua Brand				benzoin	patchouli
+149410	Contemporary Celebration	The Dua Brand			black pepper, nutmeg	geranium, lavender	cedar, leather
+149411	Error 451	The Dua Brand			violet leaf	blackberry	sandalwood
+149412	Crimson Liqueur	The Dua Brand			bergamot, cinnamon, davana, galbanum, orange, peach, rose	amyris, hay, lavender, orris, patchouli, saffron, tonka bean	ambergris, labdanum, musk, oakmoss, oud, sandalwood, vetiver
 149413	Calamitica	Pinalli
 149414	Gerbeaud	Viktoria Minya
 149415	Gerbeaud Lemon Tart	Viktoria Minya
 149416	Gerbeaud Cherry Cognac	Viktoria Minya
-149420	Lighthouse Of Camarat	The Dua Brand
-149421	Dark Vanilla Leather	The Dua Brand
+149420	Lighthouse Of Camarat	The Dua Brand				vanilla, ylang-ylang
+149421	Dark Vanilla Leather	The Dua Brand			vanilla	leather
 149422	Confidential Rose	The Dua Brand
-149423	Rose Princess	The Dua Brand
+149423	Rose Princess	The Dua Brand			rose	hyacinth, passion fruit	patchouli, sandalwood
 149424	Dulce Banana Cream	The Dua Brand
 149425	Green Samurai	The Dua Brand
-149426	Soul Of Wood	The Dua Brand
-149427	Passion Of Velvet Oudh	The Dua Brand
+149426	Soul Of Wood	The Dua Brand			pink pepper, raspberry	cedar, incense	benzoin, musk, sandalwood, vanilla
+149427	Passion Of Velvet Oudh	The Dua Brand			passion fruit	rose, saffron	oud
 149428	Whisper In The Dark	The Dua Brand
-149429	Royal Patchouli	The Dua Brand
-149430	Reserved Charm	The Dua Brand
+149429	Royal Patchouli	The Dua Brand			bergamot, mandarin	cinnamon, coriander, rose	amber, benzoin, cedar, patchouli, sandalwood, smoke, tonka bean, vanilla
+149430	Reserved Charm	The Dua Brand			orange blossom, pink pepper	cinnamon, cypriol, jasmine sambac	cedar, labdanum, patchouli, tonka bean, vanilla
 149431	Green Incense Veil	The Dua Brand
-149432	Silver Saffron Oud	The Dua Brand
-149433	Oman Imperial	The Dua Brand
+149432	Silver Saffron Oud	The Dua Brand			davana, nutmeg, saffron	osmanthus, rose de mai	amber, sandalwood
+149433	Oman Imperial	The Dua Brand			bergamot, grapefruit, lemon, raspberry	ambroxan, oud	amber, cashmeran, incense, patchouli
 149434	Sacred Peony Light	The Dua Brand
 149435	Sahara Smoke	The Dua Brand
-149436	Casino Elixir Mandarin Musk Phero'Moan™	The Dua Brand
+149436	Casino Elixir Mandarin Musk Phero'Moan™	The Dua Brand			bergamot, hedione, lemon	pink pepper	birch, patchouli, saffron
 149437	Salted Plum Dessert	The Dua Brand
-149438	Floral Frequency	The Dua Brand
+149438	Floral Frequency	The Dua Brand			pink pepper	orris	ambroxan
 149439	Error 454	The Dua Brand
-149440	Duagasm 30	The Dua Brand
-149441	Duagasm 11	The Dua Brand
-149442	Dearest Silk	The Dua Brand
+149440	Duagasm 30	The Dua Brand			coffee, pink pepper, saffron	incense, sandalwood	tonka bean
+149441	Duagasm 11	The Dua Brand			mate	cinnamon, incense, jasmine, orris	sandalwood
+149442	Dearest Silk	The Dua Brand			bergamot		ambroxan
 149443	Banoffee Afterglow	The Dua Brand
 149444	Sweet, Steamed & Sugared Warm Milk	The Dua Brand
-149445	Café Caramelo	The Dua Brand
+149445	Café Caramelo	The Dua Brand			caramel	brown sugar	tonka bean, vanilla
 149446	Milky Crunch	The Dua Brand
 149447	Lavender Pine Retreat	The Dua Brand
-149448	Taste Of Grandeur	The Dua Brand
-149449	Taboo Games 2026	The Dua Brand
-149450	Sweet Voltage	The Dua Brand
-149451	Solar Uplift	The Dua Brand
-149452	Moon Altar Bloom	The Dua Brand
-149453	Minted Dunes	The Dua Brand
+149448	Taste Of Grandeur	The Dua Brand			apricot, rum, tobacco	jasmine sambac, leather, saffron	amber, musk, sandalwood
+149449	Taboo Games 2026	The Dua Brand			blackcurrant, cinnamon, honey, peach	jasmine	madagascar vanilla, opoponax
+149450	Sweet Voltage	The Dua Brand			coconut, lavender	praline, rum	ambroxan, cashmeran, vanilla
+149451	Solar Uplift	The Dua Brand			bergamot, ylang-ylang	magnolia	musk, vanilla
+149452	Moon Altar Bloom	The Dua Brand			black pepper, pink pepper	hedione, ylang-ylang	ambroxan, incense, musk, suede
+149453	Minted Dunes	The Dua Brand			cardamom, pink pepper, plum	jasmine, rose	cedar, musk, vetiver
 149454	ALPHA NOIR HOMME	PASSIONATY
 149455	Unda Tertia Mimosa	Unda Prisca
 149456	Unda Secunda Incense	Unda Prisca
 149457	Unda Quarta Jasmine	Unda Prisca
-149521	Life is Life	PANTAMOLLE
-149522	Dreams for Dreamers	PANTAMOLLE
+149520	Keep on Chasing	PANTAMOLLE		unisex
+149521	Life is Life	PANTAMOLLE		unisex
+149522	Dreams for Dreamers	PANTAMOLLE		unisex
 149523	Unstoppable Hong Kong	ELIVI PARFUMS
 149524	Sibora	ELIVI PARFUMS
 149525	Ville de Genève	ELIVI PARFUMS
 149526	Sweet London	ELIVI PARFUMS
-149527	Zurich in Blossom	ELIVI PARFUMS
-149528	Magical Mia	ELIVI PARFUMS
+149527	Zurich in Blossom	ELIVI PARFUMS			bergamot, bitter orange, lemon, orange	peach, strawberry	amber, benzoin, caramel, tonka bean, vanilla, white musk
+149528	Magical Mia	ELIVI PARFUMS			orange, peach	jasmine, lily of the valley	amber, cedar, chocolate, patchouli, vanilla, white musk
 149529	Giardino Romano	ELIVI PARFUMS
 149530	Marbella	ELIVI PARFUMS
 149531	Roses Parisien	ELIVI PARFUMS
@@ -5035,10 +5102,10 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 149559	Verlande	Gillette
 149560	YOIN	FreeShape Milano
 149561	Maya	FreeShape Milano
-149562	Terrawood	Oakcha
-149563	Verdant	Oakcha
+149562	Terrawood	Oakcha			cedar, coriander, galbanum, geranium, moss, sandalwood	hyacinth, violet
+149563	Verdant	Oakcha			mandarin	bamboo	cedar, musk, vetiver
 149564	Malaki Ambre Oud	Sahari
-149565	Black Voltage	Alexandria Fragrances
+149565	Black Voltage	Alexandria Fragrances			musk	patchouli, rose	leather
 149566	Beijing Morning Tea	Origen
 149567	As I Am	Dias de Aroma Parfums
 149568	Éden Lane	Dias de Aroma Parfums
@@ -5210,28 +5277,44 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 149771	Berry Puff	Vierro
 149772	Sérénité	Cayumas
 149773	Le Jardin Parfait	Cayumas
-149869	L'Appel du Vide	Nook Hill
-149870	FRUIT & CANNABIS	Black Heart
-149872	KING OF SPIRIT	Black Heart
-149874	AMAZING ECSTASY	Black Heart
-149875	MYSTICAL WOOD	Black Heart
-149877	HESOYAM MATTERS	Black Heart
-149881	KALI ZEN	Black Heart
-149884	JUICY ICEBERG	Black Heart
-149887	TENDER KISS	Black Heart
-149891	SLOW MOTION	Black Heart
-149895	GOLDEN PEPPER	Black Heart
-149903	Royal Eagle Prestige	Stefano Ricci
-149907	Royal Eagle Oud	Stefano Ricci
-149911	New York	Stefano Ricci
-149913	Luxor	Stefano Ricci
-149914	Beverly Hills	Stefano Ricci
+149857	Solo	Nook Hill	2026	unisex
+149860	VANILLA CHROME	Black Heart		unisex
+149861	Riccio	Nook Hill	2026	unisex
+149863	TAIPAN	Black Heart		unisex
+149864	Cafuné	Nook Hill	2026	unisex
+149865	Bright Heart	Nook Hill	2024	unisex
+149866	IRBIS	Black Heart		unisex
+149867	Daddy	Nook Hill	2024	unisex
+149868	CALUMMA	Black Heart		unisex
+149869	L'Appel du Vide	Nook Hill	2024	unisex
+149870	FRUIT & CANNABIS	Black Heart		unisex
+149871	Tuffet	Nook Hill	2026	unisex
+149872	KING OF SPIRIT	Black Heart		unisex
+149873	Chill	Nook Hill	2026	unisex
+149874	AMAZING ECSTASY	Black Heart		unisex
+149875	MYSTICAL WOOD	Black Heart		unisex
+149877	HESOYAM MATTERS	Black Heart		unisex
+149881	KALI ZEN	Black Heart		unisex
+149884	JUICY ICEBERG	Black Heart		unisex
+149887	TENDER KISS	Black Heart		unisex
+149891	SLOW MOTION	Black Heart		unisex
+149895	GOLDEN PEPPER	Black Heart		unisex
+149897	S.O.R	Nook Hill	2026	unisex
+149898	Lovey	Nook Hill	2025	unisex
+149900	White Noise	Nook Hill	2026	unisex
+149903	Royal Eagle Prestige	Stefano Ricci		men
+149904	Astrologer	Nook Hill	2026	unisex
+149907	Royal Eagle Oud	Stefano Ricci		men
+149909	Friends	Nook Hill	2026	unisex
+149911	New York	Stefano Ricci		men
+149913	Luxor	Stefano Ricci		men
+149914	Beverly Hills	Stefano Ricci		men
 149916	White Sarandeeb	Aldur Almanthoor
-149917	SR Eight Blue	Stefano Ricci
+149917	SR Eight Blue	Stefano Ricci		men
 149918	Black Sarandeeb	Aldur Almanthoor
-149919	SR Eight Black Edition	Stefano Ricci
+149919	SR Eight Black Edition	Stefano Ricci		men
 149920	Havoc de Parfum	Vierro
-149921	Cobalt Blue	Stefano Ricci
+149921	Cobalt Blue	Stefano Ricci		men
 149923	Chaos de Parfum	Vierro
 149926	Nostalgia de Parfum	Vierro
 149927	Topaz	Aldur Almanthoor
@@ -5315,7 +5398,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 150044	Mejara Gold	ZakariyaNur
 150045	Spectral Flora	Afower
 150048	Tough Girl	Nazareno Gabrielli
-150049	Eternal Bois	Lpdo
+150049	Eternal Bois	Lpdo			black pepper, clove	jasmine, lily of the valley, rose	patchouli, tonka bean, vetiver
 150050	Bouquet Privé	Lpdo
 150051	Shabakia Sunset	Wrong Side of Customs
 150052	Ghazali	Wrong Side of Customs
@@ -5324,40 +5407,52 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 150055	Naima	Wrong Side of Customs
 150069	#follow the heart	Esotiq
 150070	#follow the night	Esotiq
-150079	Alchimie Rare	KKuny Perfumes
+150077	Adronitis	KKuny Perfumes	2025	unisex
+150078	Ambedo	KKuny Perfumes	2025	unisex
+150079	Alchimie Rare	KKuny Perfumes	2024	unisex
+150080	Serghina Sacra	KKuny Perfumes	2026	unisex
+150081	Khaima's Union	KKuny Perfumes	2026	unisex
+150082	Avenoir	KKuny Perfumes	2025	unisex
+150083	Exulansis	KKuny Perfumes	2025	unisex
+150084	Jouska	KKuny Perfumes	2025	unisex
+150085	Kenopsia	KKuny Perfumes	2025	unisex
+150086	Liberosis	KKuny Perfumes	2025	unisex
+150087	Lutalica	KKuny Perfumes	2025	unisex
+150088	Opia	KKuny Perfumes	2025	unisex
+150089	Silience	KKuny Perfumes	2025	unisex
 150102	Mandarin Infused Saffron	The Dua Brand
-150103	Golden Vanilla Essence	The Dua Brand
-150104	Maharaja's Jaipur	The Dua Brand
+150103	Golden Vanilla Essence	The Dua Brand			apple, lemon, orange	ambrette, cashmere wood	amber, musk, sandalwood, vanilla
+150104	Maharaja's Jaipur	The Dua Brand			bergamot, cardamom, lemon, lime	carnation, cinnamon, jasmine, rose	benzoin, cedar, patchouli, tonka bean
 150105	Her Guilt Absolu	The Dua Brand
 150106	Dua's Elixir Scent For Him	The Dua Brand
-150107	Ginger Tea Time	The Dua Brand
-150108	Jasmine Plum	The Dua Brand
-150109	Ruby Royalty	The Dua Brand
-150110	Celestial Saffron	The Dua Brand
+150107	Ginger Tea Time	The Dua Brand			bergamot, tea	cinnamon, ginger	amber, cacao, honey, patchouli, pepper
+150108	Jasmine Plum	The Dua Brand			honeysuckle, sweet pea	freesia	iris, sandalwood
+150109	Ruby Royalty	The Dua Brand			blood orange, incense, pink pepper	cherry, jasmine	amber, cedar, balsam fir, woody notes
+150110	Celestial Saffron	The Dua Brand			pear, saffron	benzoin, cypriol, iris	musk, patchouli, vanilla bean
 150111	Cotton Candy Christmas Night	The Dua Brand
-150112	A DUA Christmas: 2026	The Dua Brand
+150112	A DUA Christmas: 2026	The Dua Brand			powdery notes	pine, lavender, cardamom, honey, cacao	vanilla, benzoin
 150113	Devious Witch	Noxnoire
 150114	Aura Obscura	Witch New York
 150115	Tropical Sun	Real Time
-150116	Warm Lavender	Dossier
-150117	Warm Vanilla	Dossier
+150116	Warm Lavender	Dossier				lavender, vanilla, tonka bean
+150117	Warm Vanilla	Dossier				opoponax, vanilla, tonka bean
 150118	Cathedral Incense	Noxnoire
 150119	Amalfi Bianco Pour Femme	Jo Milano Paris
 150120	Amalfi Bianco Pour Homme	Jo Milano Paris
-150121	Game of Spades Face Card	Jo Milano Paris
-150122	Game of Spades Blue Sapphire	Jo Milano Paris
+150121	Game of Spades Face Card	Jo Milano Paris			bergamot, juniper, lemon	cypress, geranium, lavender, nutmeg	patchouli, sandalwood
+150122	Game of Spades Blue Sapphire	Jo Milano Paris			chamomile, lemon, marigold, saffron, sage	magnolia, rose	citrus, patchouli
 150123	Crystal Ball	Noxnoire
-150124	Game of Spades Deuce	Jo Milano Paris
-150125	Game of Spades Green Sapphire	Jo Milano Paris
-150126	Notes 1 Beat	Jo Milano Paris
+150124	Game of Spades Deuce	Jo Milano Paris			bergamot, cardamom, mandarin	cinnamon, cypriol, davana	leather, patchouli, tonka bean, vanilla bean
+150125	Game of Spades Green Sapphire	Jo Milano Paris			bergamot, pink pepper	blackcurrant, geranium, rose	amberwood, cedar, vetiver
+150126	Notes 1 Beat	Jo Milano Paris			bergamot, cardamom, ginger	floral notes, orange blossom	patchouli
 150127	Notes 1/2 Beats	Jo Milano Paris
 150128	Notes 2 Beat	Jo Milano Paris
 150129	Terracotta Beige	Jo Milano Paris
-150130	Luminous Gris	Maison Alhambra
+150130	Luminous Gris	Maison Alhambra			bergamot, ginger, grapefruit	black pepper, neroli, rose	akigalawood, benzoin, sandalwood
 150131	Headless Horseman	Noxnoire
-150132	Vanilla Blush	Maison Alhambra
-150133	Comus	Velixir
-150134	Ether	Velixir
+150132	Vanilla Blush	Maison Alhambra			bitter almond	floral notes, vanilla	sandalwood, tonka bean
+150133	Comus	Velixir			bergamot, blackcurrant, lemon	musk, praline, violet	cedar, vetiver
+150134	Ether	Velixir			aldehydes, neroli	jasmine, rose, violet	ambroxan, cashmeran, musk
 150135	Sweet Talisman	Noxnoire
 150136	Cyprinum	Unda Prisca
 150137	Myrtinum	Unda Prisca
@@ -5372,7 +5467,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 150146	Afterglow	Alkemia Perfumes
 150147	Voyage Nova	QAWAFI
 150148	Divine Hero	Caline
-150149	Imperia Intense	Rayhaan
+150149	Imperia Intense	Rayhaan			cypress, pepper, tangerine	incense, lavender, orange blossom, vetiver	cashmere wood, musk, sandalwood, vanilla
 150150	Baby Baphomet	Söppö
 150167	MMXIV for Her	Rue21
 150168	Preziose	Verset Parfums
@@ -5420,9 +5515,11 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 150225	Summer Mood	Lr
 150226	Bloomy Heaven	Nocibé
 150227	Yozakura	RADSKY
-150248	Alya	Hope Istanbul by Serimu Kozmetiк
-150249	Wild Patchouli	Hope Istanbul by Serimu Kozmetiк
-150250	Echo Of Blue	Hope Istanbul by Serimu Kozmetiк
+150246	Passion Of Sun	Hope Istanbul by Serimu Kozmetiк	2026	unisex
+150247	Spice Soul	Hope Istanbul by Serimu Kozmetiк	2026	unisex
+150248	Alya	Hope Istanbul by Serimu Kozmetiк	2026	unisex
+150249	Wild Patchouli	Hope Istanbul by Serimu Kozmetiк	2026	unisex
+150250	Echo Of Blue	Hope Istanbul by Serimu Kozmetiк	2026	unisex
 150251	Rich Passion	The Leader's Note
 150252	Wisdom Aura	The Leader's Note
 150253	Refresh	The Leader's Note
@@ -5444,7 +5541,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 150273	Krampus	Xyrena
 150274	Chypre d’Or	KAID by Mohammed Alhajri
 150275	Baunilha Dourada	Ô Médina Perfumery
-150276	Matryosha	Antonelli Ki Parfums
+150276	Matryosha	Antonelli Ki Parfums	2023	women
 150277	Eau Marine	Les Copains
 150278	Late Checkout	Tulpa Club
 150279	Pistachio Dream	Tutti Délices
@@ -5671,8 +5768,8 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 150574	Fantôme	Nose of Gatsby
 150575	Nashat	Paris Corner
 150576	Aseerah	Paris Corner
-150577	Raabta Mango Matcha	Paris Corner
-150578	Raabta Strawberry Matcha	Paris Corner
+150577	Raabta Mango Matcha	Paris Corner			mandarin, pink pepper	neroli, rose	heliotrope
+150578	Raabta Strawberry Matcha	Paris Corner			orange	caramel, lily of the valley	musk, vanilla
 150579	Idol	LOVE HYGGE
 150580	Succumb To Paris	LOVE HYGGE
 150581	Scarlet Rhubarb	LOVE HYGGE
@@ -5766,10 +5863,10 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 150669	Nocturne 1.618	ERYON
 150670	Vert Noir	ERYON
 150672	Frostbite	Gabe Gordon
-150673	Still	Y25
-150674	Sol	Y25
-150675	Ash	Y25
-150676	Suimon	Y25
+150673	Still	Y25	2026	unisex
+150674	Sol	Y25	2026	unisex
+150675	Ash	Y25	2026	unisex
+150676	Suimon	Y25	2026	unisex
 150702	Exotic No3	Al-Maham
 150703	Explosion of Vanilla	Al-Maham
 150704	Sadan Mist	KSV
@@ -5817,22 +5914,29 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 150747	Force	Dkhoni
 150748	Desire	Dkhoni
 150749	JOTA	Dkhoni
-150773	Top Collection Imagine	Markat
-150774	Top Collection La Bella	Markat
-150775	Lara	Markat
-150776	Top Collection Nighty	Markat
-150777	Top Collection Oros	Markat
-150778	Top Collection Qissah	Markat
-150779	Top Collection Voyage	Markat
-150780	Top Collection You	Markat
-150781	Top Collection Desire	Markat
-150782	Tune of Apple	Markat
-150783	Tune of Candy	Markat
-150784	Tune of Fleur	Markat
-150785	Tune of Lychee	Markat
-150786	Tune of Marshmallow	Markat
-150787	Tune of Vanilla	Markat
-150788	Impact	Laverne
+150765	Alwan Horizon	Markat	2026	unisex
+150766	Alwan Immense	Markat	2026	men
+150767	Alwan Mirage	Markat	2026	men
+150768	Alwan Ombre	Markat	2026	unisex
+150769	Alwan Reves	Markat	2026	women
+150770	Alwan Waves	Markat	2026	unisex
+150772	Top Collection Candle	Markat	2026	women
+150773	Top Collection Imagine	Markat	2026	men
+150774	Top Collection La Bella	Markat	2026	women
+150775	Lara	Markat	2026	women
+150776	Top Collection Nighty	Markat	2026	men
+150777	Top Collection Oros	Markat	2026	men
+150778	Top Collection Qissah	Markat	2026	unisex
+150779	Top Collection Voyage	Markat	2026	men
+150780	Top Collection You	Markat	2026	men
+150781	Top Collection Desire	Markat	2026	men
+150782	Tune of Apple	Markat	2026	unisex
+150783	Tune of Candy	Markat	2026	women
+150784	Tune of Fleur	Markat	2026	women
+150785	Tune of Lychee	Markat	2026	women
+150786	Tune of Marshmallow	Markat	2026	women
+150787	Tune of Vanilla	Markat	2026	unisex
+150788	Impact	Laverne	2026	unisex
 150789	Antares	Ramon Molvizar
 150790	Bois Regale	Ramon Molvizar
 150791	Fortuna Blue	Bugatti Fashion
@@ -5943,12 +6047,12 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 150927	Last Call	Pyre & Mane
 150928	Tears of Memories	Pierangelo Dal Ben
 150929	Sweet Confessions	Habibi Ny
-150930	Pink Lady	Assaf
+150930	Pink Lady	Assaf			bergamot	orange blossom, white flowers	patchouli, vanilla
 150931	Satin Kiss	Mazalle Elite
-150932	Heavenly Loaf’s Fluff Of Sweetness	The Dua Brand
-150933	White Choco Milk & Macadamia Cookies	The Dua Brand
-150940	Phangan	Antonelli Ki Parfums
-150941	Soblazn	Antonelli Ki Parfums
+150932	Heavenly Loaf’s Fluff Of Sweetness	The Dua Brand			cotton candy, marshmallow	vanilla	musk
+150933	White Choco Milk & Macadamia Cookies	The Dua Brand			caramel, sea salt	coumarin, honey	tonka bean, vanilla, white musk
+150940	Phangan	Antonelli Ki Parfums	2023	unisex
+150941	Soblazn	Antonelli Ki Parfums	2023	women
 150993	Latina Tabaccum	Al-Maham
 150994	Latte Pacifique (hybrid)	Al-Maham
 150995	Afrodite Mystic Garden	Yasmin Beauty
@@ -6085,17 +6189,21 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 151158	Atheer Al Oud	AZALI
 151159	Mukhallat Al Qamar	AZALI
 151160	Oud Al Qamar	AZALI
-151161	0° Along Zero	Allso Beauty
-151162	13°S Beneath the Petals	Allso Beauty
-151163	20°S Off Limits	Allso Beauty
-151164	22°N Lost in Bazaar	Allso Beauty
-151165	45°N Afterlight	Allso Beauty
+151161	0° Along Zero	Allso Beauty	2026	unisex
+151162	13°S Beneath the Petals	Allso Beauty	2026	unisex
+151163	20°S Off Limits	Allso Beauty	2026	unisex
+151164	22°N Lost in Bazaar	Allso Beauty	2026	unisex
+151165	45°N Afterlight	Allso Beauty	2026	unisex
+151166	Bold Knight	Allso Beauty		men
+151167	Twilight Garden	Allso Beauty		women
+151168	Dark Temptation	Allso Beauty		women
+151169	Bold Girl	Allso Beauty		women
 151204	Elegance Fragrance Mist	Yardley
-151205	English Dahlia	Yardley
+151205	English Dahlia	Yardley			apple, citrus, floral notes, green notes, neroli	peony, rose	cedar, musk, patchouli
 151206	English Fine Cologne	Yardley
 151207	English Herbal Cologne	Yardley
 151208	English Spring Flowers	Yardley
-151209	Equity	Yardley
+151209	Equity	Yardley			bergamot, mandarin	jasmine, violet	amber, musk, sandalwood, vanilla
 151210	ESP Stayfast	Yardley
 151211	Feather Woman	Yardley
 151212	Feather Eternal	Yardley
@@ -6214,33 +6322,34 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 151332	Yardley Musk For Men	Yardley
 151333	Yardley Original 1979	Yardley
 151334	You're the Fire Musk	Yardley
-151364	Addax	House Of Watan
-151365	Solitude	House Of Watan
-151366	Veritas Classic Brown	House Of Watan
-151367	Veritas Black	House Of Watan
-151368	Veritas Red	House Of Watan
-151369	Veritas Blue	House Of Watan
-151370	Layan	House Of Watan
-151371	Nourin	House Of Watan
-151372	Juicy Muse	House Of Watan
-151373	Frost Bloom	House Of Watan
-151374	Ivory Alba	House Of Watan
-151375	Lavender Whisper	House Of Watan
-151376	Breeze	House Of Watan
-151377	Elixir	House Of Watan
-151378	Mango	House Of Watan
-151379	Velvet	House Of Watan
-151380	Solare	House Of Watan
-151381	Noctis	House Of Watan
-151382	Nord Bleu	House Of Watan
-151383	Momentum	House Of Watan
-151384	Silent Storm	House Of Watan
-151385	Sleek	House Of Watan
-151386	Icy	House Of Watan
-151387	Oceanum Rare	House Of Watan
-151388	Elara	House Of Watan
-151389	Opaline	House Of Watan
-151390	Metaphor	House Of Watan
+151363	Haven	House Of Watan	2025	unisex
+151364	Addax	House Of Watan	2025	unisex
+151365	Solitude	House Of Watan	2025	unisex
+151366	Veritas Classic Brown	House Of Watan	2025	unisex
+151367	Veritas Black	House Of Watan	2025	unisex
+151368	Veritas Red	House Of Watan	2026	unisex
+151369	Veritas Blue	House Of Watan	2026	unisex
+151370	Layan	House Of Watan	2025	unisex
+151371	Nourin	House Of Watan	2025	unisex
+151372	Juicy Muse	House Of Watan	2025	unisex
+151373	Frost Bloom	House Of Watan	2025	unisex
+151374	Ivory Alba	House Of Watan	2025	unisex
+151375	Lavender Whisper	House Of Watan	2025	unisex
+151376	Breeze	House Of Watan	2026	unisex
+151377	Elixir	House Of Watan	2026	unisex
+151378	Mango	House Of Watan	2026	unisex
+151379	Velvet	House Of Watan	2026	unisex
+151380	Solare	House Of Watan	2026	unisex
+151381	Noctis	House Of Watan	2026	unisex
+151382	Nord Bleu	House Of Watan	2026	unisex
+151383	Momentum	House Of Watan	2026	unisex
+151384	Silent Storm	House Of Watan	2026	unisex
+151385	Sleek	House Of Watan	2026	unisex
+151386	Icy	House Of Watan	2026	unisex
+151387	Oceanum Rare	House Of Watan	2026	unisex
+151388	Elara	House Of Watan	2026	unisex
+151389	Opaline	House Of Watan	2026	unisex
+151390	Metaphor	House Of Watan	2026	women
 151391	Amor Solis	Clytia
 151392	Venus	Clytia
 151393	Jupiter	Clytia
@@ -6249,45 +6358,45 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 151396	Collision Fresh Forest & Graffiti	Axe
 151397	Collision Wasabi & Fresh Linen	Axe
 151398	АКС На Пляже	Axe
-151404	Hamilton	Denver
-151405	Caliber	Denver
-151406	Pride	Denver
-151407	Imperial	Denver
-151408	Honour	Denver
-151409	Sporting Club Victor	Denver
-151410	Forest Wood	Denver
-151411	Regal Musk	Denver
-151412	Ultra Noir	Denver
-151413	Intense Oud	Denver
-151414	White Leather	Denver
-151415	Mystic Ocean	Denver
-151416	Sun Vibe	Denver
-151417	Rizz God	Denver
-151418	Game Face	Denver
-151419	Black.code	Denver
-151420	Black.code GOAT	Denver
-151421	Monday Magnet	Denver
-151422	Wicked Wednesday	Denver
-151423	Saturday Sunset	Denver
+151404	Hamilton	Denver		men
+151405	Caliber	Denver		men
+151406	Pride	Denver		men
+151407	Imperial	Denver		men
+151408	Honour	Denver		men
+151409	Sporting Club Victor	Denver		men
+151410	Forest Wood	Denver		men
+151411	Regal Musk	Denver		men
+151412	Ultra Noir	Denver		men
+151413	Intense Oud	Denver		men
+151414	White Leather	Denver		men
+151415	Mystic Ocean	Denver		men
+151416	Sun Vibe	Denver		men
+151417	Rizz God	Denver		men
+151418	Game Face	Denver		men
+151419	Black.code	Denver		men
+151420	Black.code GOAT	Denver		men
+151421	Monday Magnet	Denver		men
+151422	Wicked Wednesday	Denver		men
+151423	Saturday Sunset	Denver		men
 151466	Strawberry Float	Al-Maham
 151467	Strength Wind	Al-Maham
 151468	Stronger Than U	Al-Maham
 151469	Succulent	Al-Maham
 151470	Sugar Rush	Al-Maham
 151471	Sulpice	Al-Maham
-151472	Chief	Denver
+151472	Chief	Denver		men
 151473	Sweet Tension	Al-Maham
 151474	Sweetie	Al-Maham
 151475	Talismaan	Al-Maham
-151476	Golden Sands	Denver
+151476	Golden Sands	Denver		men
 151477	Talismaan Extrait	Al-Maham
 151478	Tealogy	Al-Maham
 151479	Tendresse	Al-Maham
 151480	The Althair Has Landed	Al-Maham
 151481	The Apollo	Al-Maham
-151482	Royal Oud	Denver
+151482	Royal Oud	Denver		men
 151483	The Beach Side	Al-Maham
-151484	Regal Dunes	Denver
+151484	Regal Dunes	Denver		men
 151485	The Bois	Al-Maham
 151486	The Bois Aoud	Al-Maham
 151487	The Candylicious	Al-Maham
@@ -6308,23 +6417,35 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 151502	Indigo	Muscent
 151503	Emerald	Muscent
 151504	Fumée	Muscent
-151528	Santorini 14	Santorini Parfum
-151529	Santorini 15	Santorini Parfum
-151530	Santorini 16	Santorini Parfum
-151531	Santorini 17	Santorini Parfum
-151532	Santorini 07	Santorini Parfum
-151533	King's Shadow	Auralia Perfume
-151534	Velvet Shot	Auralia Perfume
-151535	Coco Cigar	Auralia Perfume
-151536	Bob Tonka	Auralia Perfume
-151537	Relic III	Auralia Perfume
-151538	Frankfurt	Auralia Perfume
-151539	Al Azhar	Auralia Perfume
-151540	Cairo	Auralia Perfume
-151541	BAKA	Auralia Perfume
-151542	The Vetiver Axis	Auralia Perfume
-151543	Al-Quds	Auralia Perfume
-151544	Smoky Leather	Auralia Perfume
+151516	Santorini 01	Santorini Parfum	2026	unisex
+151517	Santorini 02	Santorini Parfum	2026	unisex
+151518	Santorini 03	Santorini Parfum	2026	unisex
+151519	Santorini 04	Santorini Parfum	2026	unisex
+151520	Santorini 05	Santorini Parfum	2026	unisex
+151521	Santorini 06	Santorini Parfum	2026	unisex
+151522	Santorini 08	Santorini Parfum	2026	unisex
+151523	Santorini 09	Santorini Parfum	2026	unisex
+151524	Santorini 10	Santorini Parfum	2026	unisex
+151525	Santorini 11	Santorini Parfum	2026	unisex
+151526	Santorini 12	Santorini Parfum	2026	unisex
+151527	Santorini 13	Santorini Parfum	2026	unisex
+151528	Santorini 14	Santorini Parfum	2026	unisex
+151529	Santorini 15	Santorini Parfum	2026	unisex
+151530	Santorini 16	Santorini Parfum	2026	unisex
+151531	Santorini 17	Santorini Parfum	2026	unisex
+151532	Santorini 07	Santorini Parfum	2026	unisex
+151533	King's Shadow	Auralia Perfume	2026	unisex
+151534	Velvet Shot	Auralia Perfume	2026	unisex
+151535	Coco Cigar	Auralia Perfume	2026	unisex
+151536	Bob Tonka	Auralia Perfume	2026	unisex
+151537	Relic III	Auralia Perfume	2026	unisex
+151538	Frankfurt	Auralia Perfume	2026	unisex
+151539	Al Azhar	Auralia Perfume	2026	unisex
+151540	Cairo	Auralia Perfume	2026	unisex
+151541	BAKA	Auralia Perfume	2026	unisex
+151542	The Vetiver Axis	Auralia Perfume	2026	unisex
+151543	Al-Quds	Auralia Perfume	2026	unisex
+151544	Smoky Leather	Auralia Perfume	2026	men
 151545	The Fluffy Marshmallows	Al-Maham
 151546	The Fortune	Al-Maham
 151547	The Fougere	Al-Maham
@@ -6419,13 +6540,14 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 151683	Guava Tart	The Scent Baker
 151684	Fwala	Carpenter
 151685	Supreme Black Pour Homme	Amar Parfums
-151686	Tonight	Bergamot Paris
-151687	Aurum	Reef Perfumes
+151686	Tonight	Bergamot Paris	2026	unisex
+151687	Aurum	Reef Perfumes			apple, pineapple	caramel, jasmine	amber, cedar, musk
 151688	Infinite Celtic Gold	Charriol
 151689	Egeo Juicy Mood	O Boticario
 151690	Coffee Man Spicy	O Boticario
 151691	Coffee Woman Spicy	O Boticario
-151692	Ambrée	Cheramy
+151692	Ambrée	Cheramy		unisex
+151693	April Showers	Cheramy	1922	women
 151694	Baron Makkah	Makkah Perfumes
 151695	Misty Rose	Makkah Perfumes
 151696	Velvet Ceremony	Flormar
@@ -6449,38 +6571,68 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 151714	Vetiver Root	Le Botanic
 151715	Cashmere Sense	Le Botanic
 151716	Banana Paradise	Le Botanic
-151725	Baby Cologne Legere	Cheramy
-151726	Biarritz	Cheramy
-151727	Blue Skies	Cheramy
-151728	Bouquet	Cheramy
-151729	Cadore	Cheramy
-151730	Cappi	Cheramy
-151731	Carnation Floral Cologne	Cheramy
-151732	Chansonette	Cheramy
-151733	Chypre de Venise	Cheramy
-151734	Ciel Bleu	Cheramy
-151735	Cor d'Or	Cheramy
-151736	Dulcia	Cheramy
-151737	Dédicace	Cheramy
-151738	Eau Jeune	Cheramy
-151739	Espace	Cheramy
-151740	Espaces	Cheramy
-151741	Fausta	Cheramy
-151742	Festival	Cheramy
-151743	Fougère de la Forêt	Cheramy
-151744	Chypre Floral Cologne	Cheramy
-151745	Rose Floral Cologne	Cheramy
-151746	Le Jasmine Floral Cologne	Cheramy
-151747	Offrande Floral Cologne	Cheramy
-151748	Lavande Floral Cologne	Cheramy
-151749	Pois de Senteur Floral Cologne	Cheramy
+151724	April Showers - Frosty Bouquet	Cheramy		women
+151725	Baby Cologne Legere	Cheramy		unisex
+151726	Biarritz	Cheramy	1927	women
+151727	Blue Skies	Cheramy	1928	women
+151728	Bouquet	Cheramy		unisex
+151729	Cadore	Cheramy	1921	women
+151730	Cappi	Cheramy	1921	women
+151731	Carnation Floral Cologne	Cheramy	1929	women
+151732	Chansonette	Cheramy	1928	women
+151733	Chypre de Venise	Cheramy		unisex
+151734	Ciel Bleu	Cheramy	1925	women
+151735	Cor d'Or	Cheramy	1921	women
+151736	Dulcia	Cheramy	1928	women
+151737	Dédicace	Cheramy	1966	women
+151738	Eau Jeune	Cheramy		women
+151739	Espace	Cheramy		women
+151740	Espaces	Cheramy	1978	women
+151741	Fausta	Cheramy	1924	women
+151742	Festival	Cheramy	1925	women
+151743	Fougère de la Forêt	Cheramy		men
+151744	Chypre Floral Cologne	Cheramy	1929	women
+151745	Rose Floral Cologne	Cheramy	1929	women
+151746	Le Jasmine Floral Cologne	Cheramy	1929	women
+151747	Offrande Floral Cologne	Cheramy	1925	women
+151748	Lavande Floral Cologne	Cheramy	1929	women
+151749	Pois de Senteur Floral Cologne	Cheramy	1927	women
+151750	Chevrefeuille Floral Cologne	Cheramy	1928	women
+151751	Fougere Floral Cologne	Cheramy	1929	unisex
+151752	Lilas Floral Cologne	Cheramy	1929	women
+151753	Frolic	Cheramy	1922	women
+151754	Muguet Floral Cologne	Cheramy	1924	women
+151755	Girly Girly	Cheramy	1921	women
+151756	Gold For Men	Cheramy		men
+151757	Heliotrope	Cheramy		women
+151758	Jasmin	Cheramy		women
+151759	Jeu	Cheramy	1960	women
+151760	Joli Soir	Cheramy	1925	women
+151761	Ketty	Cheramy	1926	women
+151762	L'Œillet	Cheramy		women
+151763	Lido	Cheramy	1924	women
+151764	May Flowers	Cheramy	1933	women
+151765	Maïdorï	Cheramy	1978	women
+151766	Offrande	Cheramy	1925	women
+151767	Parfait Amour	Cheramy	1928	women
+151768	Pal	Cheramy	1921	women
+151769	Rose Bagatelle	Cheramy		women
+151770	Sanda	Cheramy	1970	women
+151771	Sandrine	Cheramy	1970	women
+151772	Venetia	Cheramy	1924	women
+151773	Violette d'Italie	Cheramy		unisex
+151774	Rose	Cheramy		unisex
+151775	Lov-Lor	Cheramy	1921	women
+151776	Myo-San	Cheramy	1921	women
+151777	Nuée d'Or	Cheramy	1921	women
+151778	Muguet de Chaville	Cheramy		women
 151779	Sunny Muse	CO:NEZ 꼬네
 151780	Le Vilain	CO:NEZ 꼬네
 151781	Sandelina	CO:NEZ 꼬네
 151782	Flamme	CO:NEZ 꼬네
 151783	Addiction	CO:NEZ 꼬네
 151784	Lorelei	CO:NEZ 꼬네
-151786	Hunter	Laverne
+151786	Hunter	Laverne	2026	unisex
 151821	Tabac	Maison Violet
 151822	Héliotrope	Maison Violet
 151823	Éternelle Chanson	Maison Violet
@@ -6524,7 +6676,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 151861	Tango Twist	Nikoui
 151862	Smoked Shadow	Nikoui
 151863	Зимний вечер (Winter Evening) Re-formulated	Харьковская парфюмерно-косметическая фабрика - Kharkov perfume factory
-151864	Tigris	Bujairami
+151864	Tigris	Bujairami			bergamot, grapefruit, lemon	ambrette, ginger	ambroxan, musk, patchouli, vetiver
 151865	Omar	Tahaara
 151866	Zahri	Tahaara
 151867	Saad	Tahaara
@@ -6549,7 +6701,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 151886	Nude Vanille	Curiosa
 151887	Boujee Lemon	Curiosa
 151888	Boujee Lemon	Curiosa
-151889	The Invitation	Bujairami
+151889	The Invitation	Bujairami			coffee, coriander, juniper, labdanum, lemon, pine, pink pepper	cedar, incense, patchouli	cypriol, musk, palo santo, vanilla
 151890	Blue Caviar Abyss	Syren Fragrances
 151891	Blue Caviar Atlantis	Syren Fragrances
 151892	L’Or du Pacte	YAMM Genève
@@ -6590,9 +6742,9 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 151968	Pure Powder	BE Parfum
 151969	Q	BE Parfum
 151970	Jazzab Elixir	Ard Al Zaafaran
-151971	Maram	Ard Al Zaafaran
-151972	Ehsaas Jameel	Ard Al Zaafaran
-151973	Saraab Al Asad	Ard Al Zaafaran
+151971	Maram	Ard Al Zaafaran			mandarin, pear	gardenia, jasmine, lily of the valley	amber, sandalwood
+151972	Ehsaas Jameel	Ard Al Zaafaran			mandarin	amber, cedar, orange blossom	cream, musk, patchouli
+151973	Saraab Al Asad	Ard Al Zaafaran			bergamot, cardamom, cinnamon, pineapple	cedar, violet	benzoin, leather, musk, tonka bean
 151974	Pour Mon Amour	Jean Jacques Vivier
 151975	Signora	Jean Jacques Vivier
 151976	Kiss	Jean Jacques Vivier
@@ -6610,7 +6762,7 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 151988	Vanilla Queen	Mauboussin
 151989	Majesty	KAID by Mohammed Alhajri
 151990	Purple Emperor Extrait de Parfum	Famory Paris
-151991	Hooked Intensely	Rue Broca
+151991	Hooked Intensely	Rue Broca			amber, juniper, pink pepper, violet	cinnamon, musk, sage, toffee	cedar, tonka bean, vanilla
 151992	Valentina Love Fiercely	Valentina by Guido Crepax
 151993	Parisian	Maison Henius
 151994	Oud Passion	Maison Henius
@@ -6623,7 +6775,9 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 152001	Encore	Maison Du Miel
 152002	Fée des Bois	Maison Du Miel
 152003	Musc d'Hiver	Maison Du Miel
-152006	Magnus	Denver
+152004	Elixir	Denver		men
+152005	Utopia	Denver		men
+152006	Magnus	Denver		men
 152007	Ambergris Oil	Jovan
 152008	Civet Oil	Jovan
 152009	Eau Fresh	Jovan
@@ -6634,10 +6788,10 @@ Only the id, name and brand are known, with tabs between them. A row stops count
 152015	Heat Man - Hot Bod Musk	Jovan
 152016	Rose 07	Swiss Arabian
 152017	J'Espère	Jovan
-152018	After Glow	Emari
-152019	Majesty	Emari
-152020	Signature	Emari
-152021	Solis	Emari
+152018	After Glow	Emari			heliotrope		amber, opoponax, palo santo, vanilla, white musk
+152019	Majesty	Emari			bergamot, blackcurrant, lemon, pineapple, saffron	jasmine, musk, praline, violet	cedar, oud, vetiver
+152020	Signature	Emari			grapefruit, mineral notes, salt	coconut, cypress, lavender	benzoin, cedar, moss
+152021	Solis	Emari			bergamot, mandarin	lavender, mahonial, rose	amber, caramel, musk
 152022	Lady	Jovan
 152023	Lilac	Jovan
 152024	Lily of the Valley	Jovan
