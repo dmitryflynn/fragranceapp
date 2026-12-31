@@ -508,7 +508,7 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  for(const key of ['loves','avoids']){
   const explicit=ctx.evaluateFit(vector,ctx.makeProfile({[key]:['asweet','nvanilla'],support:2}),true)
   assert.equal(explicit.parts.learned.points,0)
-  assert(Math.abs(explicit.parts.chosen.points+50-explicit.raw)<1e-8)
+  assert(Math.abs(explicit.parts.chosen.points+explicit.parts.average.points+50-explicit.raw)<1e-8)
  }
  const examples=[[.25,['sweet'],['vanilla'],[],'weak'],[1,['sweet'],['vanilla'],[],'strong'],[-.6,['sweet'],['vanilla'],[],'negative']]
  const match=ctx.evaluateFit(vector,ctx.makeProfile({examples,support:3}),true)
@@ -662,7 +662,7 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  assert.equal(of('nvetiver'),1);assert(of('nhaitian vetiver')===undefined)
  run("state.avoidedNotes=['haitian vetiver']");assert.equal(run("new Map(tasteWeights()).get('nhaitian vetiver')"),-1,'an explicit choice always stands')
  run('delete map.hv;delete map[99]')
- for(const [from,to] of [['J Adore','J’Adore'],['Terre D Hermes','Terre d’Hermes'],['L Aventure','L’Aventure'],['Victoria S Secret','Victoria’s Secret'],['Love Don T Be Shy','Love Don’t Be Shy'],['L A Glow','L A Glow'],['Kat Von D Everlasting','Kat Von D Everlasting'],['S T Dupont Blanc','S T Dupont Blanc'],['L Homme A La Rose','L’Homme A La Rose'],['Rock N Rose','Rock N Rose']])assert.equal(run('tidyName('+JSON.stringify(from)+')'),to)
+ for(const [from,to] of [['J Adore','J’Adore'],['Terre D Hermes','Terre d’Hermès'],['L Aventure','L’Aventure'],['Victoria S Secret','Victoria’s Secret'],['Love Don T Be Shy','Love Don’t Be Shy'],['L A Glow','L A Glow'],['Kat Von D Everlasting','Kat Von D Everlasting'],['S T Dupont Blanc','S T Dupont Blanc'],['L Homme A La Rose','L’Homme A La Rose'],['Rock N Rose','Rock N Rose'],['Dolce Gabbana','Dolce & Gabbana'],['K By Dolce Gabbana','K By Dolce & Gabbana'],['Dolce & Gabbana','Dolce & Gabbana'],['Viktor Rolf','Viktor & Rolf'],['Hermes','Hermès'],['Hermetica','Hermetica'],['Ck One','CK One'],['212 Vip','212 VIP'],['9Pm','9PM'],['5Th Avenue','5th Avenue'],['Angels Share','Angels’ Share']])assert.equal(run('tidyName('+JSON.stringify(from)+')'),to)
  // Combining two copies never loses anything.
  ctx.__a={Shelf:['1','2'],Samples:[],Wishlist:['3'],custom:[],prefs:['woody'],name:'',inventory:{1:{size:50}},wears:[{id:'1',day:'2026-12-01',name:'a',brand:'b'}],rating1:0,rating2:4,note1:'mine',lovedNotes:['oud']}
  ctx.__b={Shelf:['3'],Samples:['2'],Wishlist:[],custom:[],prefs:['citrus'],name:'Dima',inventory:{3:{size:9}},wears:[{id:'1',day:'2026-12-01',name:'a',brand:'b',feel:1},{id:'3',day:'2026-12-02',name:'c',brand:'d'}],rating1:5,rating2:1,avoidedNotes:['oud','rose'],avoid:['woody']}
@@ -950,8 +950,8 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
   const date=await say('what should i wear for my date tn');assert(date.ids.length===1&&run('state.Shelf').includes(date.ids[0])&&date.next,JSON.stringify(date))
   assert.equal((await say('should I buy Baccarat Rouge 540')).ids.length,1);const like=await say('something like Aventus but cheaper');assert(like.ids.length&&like.ids.every(id=>level(id)===1))
   const lost=await say('something that reminds me of camping');assert(!lost.ids.length&&lost.options.includes('Smoky'));const helped=await say('something that reminds me of camping',{who:'kolone',text:'x'},'Smoky');assert(helped.ids.length&&accords(helped.ids[0]).slice(0,2).includes('smoky'))
-  assert.deepEqual((await say('do I need Le Labo Santal 33')).ids,[],'a scent the catalog lacks is never swapped for another')
-  if(process.env.SHOW)for(const t of ['what cologne should I buy if i want a heavily coffee oriented scent','what should i wear for my date tn','something like Aventus but cheaper','should I buy Sauvage','how much is Sauvage right now','gift for my dad, he likes leather, under $150','a fresh one for summer to buy','I want to smell like a campfire','what should I buy next','do I need Le Labo Santal 33']){const r=await say(t);console.log('\n> '+t+'\n  '+r.say+' | '+r.next+' '+JSON.stringify(r.options)+'\n  '+r.ids.map(id=>{ctx.__id=id;return run("map[__id][0]+' / '+map[__id][1]+' '+priceLine(__id)")}).join(' | '))}
+  assert.deepEqual((await say('do I need Le Labo Poivre 23')).ids,[],'a scent the catalog lacks is never swapped for another')
+  if(process.env.SHOW)for(const t of ['what cologne should I buy if i want a heavily coffee oriented scent','what should i wear for my date tn','something like Aventus but cheaper','should I buy Sauvage','how much is Sauvage right now','gift for my dad, he likes leather, under $150','a fresh one for summer to buy','I want to smell like a campfire','what should I buy next','do I need Le Labo Poivre 23']){const r=await say(t);console.log('\n> '+t+'\n  '+r.say+' | '+r.next+' '+JSON.stringify(r.options)+'\n  '+r.ids.map(id=>{ctx.__id=id;return run("map[__id][0]+' / '+map[__id][1]+' '+priceLine(__id)")}).join(' | '))}
   // What the AI is given: what was found and a rough price. Never what they paid. It may ask
   // for one more look, and its words are searched in the real catalog.
   {

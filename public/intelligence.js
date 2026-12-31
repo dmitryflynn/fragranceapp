@@ -291,7 +291,7 @@ function fitCard(r){
 function contextKeys(){
  const current=todayContext()
  const base=new Date().getHours()>=18?['amber','woody','vanilla']:['fresh','citrus','green']
- return [...base,...({Warm:['citrus','fresh','aquatic','green'],Cool:['amber','woody','vanilla','spicy'],Rain:['green','woody','aromatic']}[current.weather]||[]),...({Work:['fresh','musky','powdery'],Casual:['citrus','green','fruity'],Evening:['amber','vanilla','woody'],Formal:['leather','woody','floral']}[current.occasion]||[])]
+ return [...base,...({Warm:['citrus','fresh','aquatic','green'],Cool:['amber','woody','vanilla','warm spicy'],Rain:['green','woody','aromatic']}[current.weather]||[]),...({Work:['fresh','musky','powdery'],Casual:['citrus','green','fruity'],Evening:['amber','vanilla','woody'],Formal:['leather','woody','floral']}[current.occasion]||[])]
 }
 // Reuse one search index when the network is unavailable.
 let offlineWorker,requestId=0
@@ -446,7 +446,7 @@ function contextBonus(r,intensity=projectionTaste()){
  const preferred=state.feedback?.[r[8]]?.seasons?.[currentSeason()]
  if(preferred===1)matches.unshift(currentSeason()+' favorite')
  if(strength)matches.push(projection+' projection'+(strength<0?' · less preferred':''))
- const boost=day.points+10*Math.tanh(strength)+(preferred===1?12:0)+(state.prefs.some(a=>r[7].includes(a))?4:0)+(notesOf(r).some(n=>state.lovedNotes?.includes(n))?5:0)
+ const boost=day.points+10*Math.tanh(strength)+(preferred===1?12:0)+(state.prefs.some(a=>r[7].includes(a))?4:0)+(hasNote(notesOf(r),state.lovedNotes)?5:0)
  return {boost,explanation:[...new Set(matches)].slice(0,2).join(' · ')}
 }
 function bottleStats(id){
