@@ -11,7 +11,9 @@
 // page, when the app is in the background, and for anyone who asked for less motion.
 // Each frame has to stay cheap, or scrolling and tapping wait for it. So everything that
 // doesn't move is painted once (see seaPlate), and a frame never asks the page for sizes.
-const seaHeroes='.wearPhoto .art.bottle,.portrait .art.bottle'
+// Only the photo on the page itself. The enlarged one is in a dialog inside .portrait, and water
+// there would hide its photo and never be drawn.
+const seaHeroes='.wearPhoto .art.bottle,.portrait>.art.bottle'
 const seaSkies={},seaCuts=new Map(),seaLive=new Map()
 const seaShut=new Set(['rain','storm','snow','fog','overcast'])
 // Open-Meteo's weather numbers as the skies we have.

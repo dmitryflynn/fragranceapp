@@ -301,6 +301,8 @@ html[data-theme] body dialog.lens :is(.lensArt,.lensArt .notePhoto){width:72px;h
 html[data-theme] body dialog#viewer[open]{display:flex;flex-direction:column;border-radius:0}
 html[data-theme] body dialog#viewer .surfaceBack{align-self:flex-start;width:44px;border-radius:50%}
 html[data-theme] body dialog#viewer .art.bottle{flex:1;min-height:0;height:auto;width:100%;border-radius:28px}
+/* The page leaves room above its photo for the header. Here the bottle fills the frame, in the light. */
+html[data-theme] body main .detail .portrait #viewer .art.bottle img{inset:4% 3%;width:94%;height:92%;object-position:50% 58%}
 /* A memory is written the way it is read, in large type on the page. */
 html[data-theme] body dialog.memory textarea{min-height:38dvh;margin:10px 0 0;padding:0;border:0!important;border-radius:0;background:none!important;box-shadow:none;resize:none;font:570 27px/1.24 DM,system-ui,sans-serif;letter-spacing:-.04em;color:var(--text)!important;outline:none}
 html[data-theme] body dialog.memory textarea::placeholder{color:var(--quiet);opacity:.6}
