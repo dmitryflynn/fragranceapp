@@ -65,6 +65,12 @@ async function ask(m){await ctx.onmessage({data:{mode:'search',custom:[],q:'',st
    for(const pick of (await ask({mode:'daily',taste,day,exclude:[],shelf:[]})).out)assert(!rare.has(pick),row(pick)[0])
   for(const x of (await ask({mode:'find',want:['vanilla'],taste:{},exclude:[]})).out)assert(!rare.has(x.r[8]))
  }
+ // One house, one name.
+ {
+  const plain=s=>s.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')
+  const houses=[...new Set(items.map(i=>words[i[2]]))]
+  assert.equal(new Set(houses.map(plain)).size,houses.length)
+ }
  // Scents known only by name can be found by it, and make no claim about how they smell.
  {
   const lines=fs.readFileSync('catalog/newest.txt','utf8').split('\n').filter(l=>/^\d/.test(l)).map(l=>l.split('\t'))
