@@ -101,7 +101,7 @@ has no test, so check it by eye.
 | Leaking account names | Friends know each other by random id only | `newPerson` |
 | Code hidden in a name | Control characters are dropped on the server. The app escapes every name and checks every id | `label`, `esc`, `wearingToday` |
 | Tracking location | Off unless asked for. Rounded to about 11 km on the phone and again on the server | `roughPlace`, `cleanSettings` |
-| Data left behind | Deleting online data, or the owner removing someone, also clears reminders and friends | `forgetPerson` |
+| Data left behind | Deleting online data, or the owner removing someone, also clears reminders and friends | `eraseOnline`, `forgetPerson` |
 | Secrets in logs | Log error types and status codes only. Never endpoints, names or codes | everywhere |
 
 Friends can see a display name, today's scent and up to 40 taste words. Adding a field

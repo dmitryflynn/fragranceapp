@@ -29,9 +29,12 @@ function invitePage(origin,people,{error,code,label}={}){
  return page('Invite friends','<h2>Invite friends</h2>'+(error?'<p role=alert>'+text(error)+'</p>':'')+
   (code?'<div class=new><p><strong>Link for '+text(label)+'</strong></p><p>Shown once. Only send it to '+text(label)+'.</p><input id=link readonly aria-label="Invite link" value="'+text(origin+'/signup#'+code)+'"><button id=share>Share link</button><p>Or type this code: '+code+'</p></div>':'')+
   '<form method=post action=/invites><input type=hidden name=action value=add><label>Name<input name=label maxlength=40 required autocomplete=off placeholder="Your friend’s name"></label><button>Create invite</button></form>'+
-  (people.length?'<h2>Invited</h2>'+people.map(p=>'<div class=person><strong>'+text(p.label)+'</strong>'+act(p,'renew','New link')+act(p,'remove','Remove')+'</div>').join('')+'<p>New link keeps their collection and signs out their old devices. Remove ends their access.</p>':'')+
+  (people.length?'<h2>Invited</h2>'+people.map(p=>'<div class=person><strong>'+text(p.label)+'</strong>'+act(p,'renew','New link')+act(p,'remove','Remove')+'</div>').join('')+'<p>New link keeps their collection and signs out their old devices. Remove ends their access and erases what they saved.</p>':'')+
   '<p><a href=/app>Back to KOLONE</a></p>',{status:error?400:200,script:code?shareLink:'',wide:true})
 }
+
+// Erasing can't be undone, so Remove asks once more.
+const removePage=person=>page('Remove','<h2>Remove '+text(person.label)+'?</h2><p>This ends their access and erases their online shelf, backups and photos. It can’t be undone. Copies on their own devices stay.</p><form method=post action=/invites><input type=hidden name=action value=remove><input type=hidden name=confirm value=yes><input type=hidden name=name value="'+text(person.name)+'"><button>Remove and erase</button></form><p><a href=/invites>Cancel</a></p>',{wide:true})
 
 async function small(req,most=2000){
  let text=''
@@ -161,9 +164,20 @@ export function createApp({worker,internal,bucket,secret,accounts,push={},ai={},
    if(body===null)return plain(413)
    const form=new URLSearchParams(body),action=form.get('action')
    if(!['add','renew','remove'].includes(action))return plain(400)
+   if(action==='remove'){
+    const person=(await guests.people()).find(p=>p.name===form.get('name'))
+    if(!person||!guest(person.name))return invitePage(url.origin,await guests.people(),{error:'That person is no longer on the list.'})
+    if(!internal)return plain(503)
+    if(form.get('confirm')!=='yes')return removePage(person)
+    // Erase while they are still listed. If storage fails halfway, Remove can be tried again.
+    await internal.erase(bucket,person.name)
+    await guests.remove(person.name)
+    // Once more, for anything their phone was still sending.
+    await internal.erase(bucket,person.name)
+    await internal.dropMark(bucket,person.name)
+    return invitePage(url.origin,await guests.people())
+   }
    const result=await guests[action](form.get(action==='add'?'label':'name'))
-   // Someone who is removed leaves nothing behind that others can see.
-   if(action==='remove'&&guest(form.get('name'))&&internal)await internal.forget(bucket,form.get('name'))
    return invitePage(url.origin,await guests.people(),result)
   }
   // The AI is only for the owner while it runs on a free testing service.
