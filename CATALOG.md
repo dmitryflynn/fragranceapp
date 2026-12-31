@@ -6,7 +6,7 @@ Source snapshot from https://github.com/MartinCarossino/analisis-perfumes-fragra
 
 Rebuild with Python 3 using `python build_catalog.py path/to/fra_cleaned.csv` from the project root. Run `node test-catalog.cjs` before publishing the generated dist directory together. Preserve existing numeric Fragrantica IDs and retain retired IDs so saved bottles continue to resolve.
 
-The index encodes repeated strings as dictionary references. Detail records are partitioned by ID modulo 128. Fields in order are name, brand, year, top, heart, base, perfumer, accords, ID, audience, rating and rating count. Custom entries can omit trailing fields.
+The rest of each brand's line comes from `catalog/complete.py`, explained in [catalog/README.md](catalog/README.md). The index encodes repeated strings as dictionary references. Detail records are partitioned by ID modulo 128. Fields in order are name, brand, year, top, heart, base, perfumer, accords, ID, audience, rating and rating count. Custom entries can omit trailing fields.
 
 The browser worker handles search and recommendation messages. Results are paginated, but the worker still loads the complete compact index and scans it for text search. Measure memory and search latency on target phones as the catalog grows. For larger catalogs move query processing behind a paginated search API retaining the worker response shape. The private prototype stores the shelf, wishlist, custom entries and notes in browser storage. Cross-device synchronization requires a separate authenticated persistence layer.
 
@@ -50,7 +50,7 @@ The profile compares opposite ratings against up to 32 examples per side and red
 
 ## Recommendations
 
-Ranking uses notes, accords and the collector's own ratings, shelf, wears and feedback. It does not read crowd ratings, vote counts or community standouts, so a replacement catalog needs only names, houses, notes and ordered accords. Related notes share a family in `public/model.js`. An avoided note removes a scent. An avoided accord removes it only when it is one of the first two, and otherwise counts against it. Reissues are hidden when normalized names match within a house and at least 35% of the smaller note list overlaps. Missing note lists fall back to names. Daily picks use bounded variation, with the fourth slot rotating among alternatives within ten adjusted points. These are ranking heuristics, not validated probabilities.
+Ranking uses notes, accords and the collector's own ratings, shelf, wears and feedback. It does not read crowd ratings, vote counts or community standouts. Votes only decide which scents are too rare to offer at all (see `rare` in `scripts/compile.mjs`), so a replacement catalog needs only names, houses, notes and ordered accords. Related notes share a family in `public/model.js`. An avoided note removes a scent. An avoided accord removes it only when it is one of the first two, and otherwise counts against it. Reissues are hidden when normalized names match within a house and at least 35% of the smaller note list overlaps. Missing note lists fall back to names. Daily picks use bounded variation, with the fourth slot rotating among alternatives within ten adjusted points. These are ranking heuristics, not validated probabilities.
 
 Hosted and offline search score from flat arrays in `public/search.js`. That arithmetic must match `evaluateFit`, and `scripts/recommendation-test.mjs` checks both.
 

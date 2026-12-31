@@ -13,6 +13,14 @@ Run npm test to build the checked-in data and verify it. To regenerate from the 
 
 Retain previously issued IDs when upgrading snapshots. Before switching hosts, export the collection on the original host and verify a restore on the new one. Device storage is origin-specific. Photo uploads are separate from collection exports.
 
+## The rest of every brand
+
+`select.py` stopped at 18,000 scents and skipped every one whose notes are published as one flat list. On December 31, 2026 `complete.py` compared all 3,224 of our brands with the full release and added the 52,885 scents they still lacked, in `more-*.b64`. It reads the compact copy of the same release in [almanac](https://github.com/davidbeck45/almanac), under the same CC BY-NC-SA 4.0 license.
+
+Those with fewer than 20 votes in the source, 38,555 of them, are marked as rare in `scripts/compile.mjs`. Search, brand pages and the bottle scan find them. Daily picks, similar scents and Ask KOLONE never offer them, and they stay out of the counts behind fit scores.
+
+Not covered: about 2,800 scents the source lists without accords, brands we do not carry, and scents released after September 2026 other than the ones in `own.mjs`.
+
 ## Added by hand
 
 `own.mjs` holds scents that neither source has, such as Hawthorne Work and Play. Add one there with its published notes, then run `npm test`.

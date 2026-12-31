@@ -94,3 +94,74 @@ ownRecords.push(...flat(`
 57924|Reptile|Celine|2019|unisex||woody, mossy, fresh spicy, leather, musky|cedar, pepper, tree moss, leather, musk
 12928|Oud Bergamot|Jo Malone London|2010|unisex|Christine Nagel|citrus, oud, woody, fresh spicy, aromatic|agarwood (oud), bergamot, virginia cedar, orange, amalfi lemon
 61928|Cypress Grapevine Cologne Intense|Jo Malone London|2020|unisex|Sophie Labbé|woody, aromatic, green, fresh spicy|cypress, woody notes, vine`))
+// Released after the September 2026 data was gathered. Read from each scent's Fragrantica
+// page on December 31, 2026, for the best known brands. The notes are top, heart and base.
+// A flat list sits in the heart slot, as above.
+const tiered=text=>text.trim().split('\n').map(line=>{
+ const [id,name,brand,year,gender,nose,accords,top,heart,base]=line.split('|').map(v=>v.trim())
+ return [name,brand,year,top,heart,base,nose,accords.split(', '),id,gender,'','']
+})
+ownRecords.push(...tiered(`
+150046|Les Exclusifs de Chanel Aubazine|Chanel|2027|unisex|Olivier Polge|rose, aromatic, woody, soft spicy, warm spicy||pink pepper, rose, spices, cedar, thyme|
+143767|Paris – Saint-Moritz|Chanel|2026|unisex|Olivier Polge|musky, fruity, amber, sweet, powdery|pear|rose|musk, amber
+146835|Modern Tropic|Tom Ford|2027|unisex|Anne Flipo|sweet, fruity, vanilla, green, musky|banana, banana leaf, green notes|vanilla, turmeric, vetiver|musk, olibanum, patchouli, sinfonide
+148804|Eau de Soleil Bronze|Tom Ford|2026|unisex||floral, rum, tropical, coconut, cacao||rum, frangipani, cacao, coconut, yuzu|
+143839|Tobacco Vanille Parfum|Tom Ford|2026|unisex|Shyamala Maisondieu, Rodrigo Flores-Roux|tobacco, vanilla, woody, whiskey, sweet|tobacco leaf, bitter orange|vanilla, ginger|whiskey, oak, ambrofix™
+146286|Café 32|Le Labo|2026|unisex||amber, coffee, warm spicy, rose, fresh spicy||olibanum, coffee, damask rose, vanilla, labdanum, cedar|
+145226|Gaultier Divine Collector Edition 2026|Jean Paul Gaultier|2026|women|Quentin Bisch|white floral, citrus, woody, yellow floral, patchouli|bergamot, calypsone, red berries|jasmine, lily, ylang-ylang|patchouli, musk, meringue
+151200|Gaultier Divine Couture Elixir|Jean Paul Gaultier|2026|women||sweet, amber, fruity, warm spicy, powdery|raspberry|marshmallow|benzoin
+145223|Le Male Collector Edition 2026|Jean Paul Gaultier|2026|men||lavender, aromatic, fresh spicy, vanilla, herbal|mint|lavender|vanilla
+151400|Le Male Platinum|Jean Paul Gaultier|2026|men||green, aromatic, fresh spicy, lavender, herbal|lemon zest, salt|peppermint, mint, spearmint, lavender, sage, geranium|vanillin, ambrofix™
+146416|Scandal Extase|Jean Paul Gaultier|2026|women||amber, warm spicy, vanilla, balsamic, fruity|apricot|benzoin|patchouli
+146423|Scandal Pour Homme Extase|Jean Paul Gaultier|2026|men||citrus, caramel, musky, sweet, powdery|mandarin orange|caramel|musk
+146574|Crécy|Parfums De Marly|2026|men||amber, woody, rose, iris, fruity|black currant, lavender|iris, rose|ambroxan, woody notes, benzoin
+150750|Troubled Midnight|Prada|2026|unisex||sweet, patchouli, musky, warm spicy, amber|musk, incense|patchouli|dates
+144107|Valentino Donna Born in Roma Rendez-Vous Ruby|Valentino|2026|women||fruity, white floral, sweet, vanilla, floral|strawberry|jasmine sambac|bourbon vanilla
+144106|Valentino Born in Roma Rendez-Vous Ruby|Valentino|2026|men||sweet, fruity, lavender, aromatic, woody|raspberry, bergamot|lavender, gourmand accord, sage|woody notes, amber
+150443|Terre d’Hermès Eau Absolue|Hermes|2027|men|Christine Nagel|woody, citrus, mineral, fresh spicy, aromatic|grapefruit|cedar|cedar, flint, mineral notes
+143187|Ambrosia del Deserto|Gucci|2026|unisex|Nadège Le Garlantezec|sweet, fruity, rose, citrus, warm spicy|apricot, blood orange, angelica, cinnamon|rose, dates, immortelle, davana, pomarose|vanillin, patchouli, siam benzoin
+149404|Mandarino Assoluto|Gucci|2026|unisex|Alberto Morillas|citrus, fruity, sweet, oud, woody|green mandarin|fig|agarwood (oud)
+148785|Fame Pink|Paco Rabanne|2026|women|Alexandra Monet, Fabrice Pellegrin, Marie Salamagne|sweet, fruity, floral, musky, rose|raspberry, blackberry, pink pepper|peony, rose, violet|musk, cotton candy, ambrette (musk mallow), sandalwood
+148787|Phantom Rock|Paco Rabanne|2026|men|Alexandra Carlin, Juliette Karagueuzoglou|aromatic, citrus, green, fresh spicy, lavender|lemon peel, bergamot, eucalyptus|rhubarb, lavender, geranium|sandalwood, vanilla
+147888|Oud Montaigne Extrait|Paco Rabanne|2026|unisex|Fabrice Pellegrin|leather, oud, fruity, animalic, vanilla||leather, agarwood (oud), plum liquor, vanilla, patchouli|
+149754|Idôle Berry Latte|Lancome|2026|women||fruity, rose, sweet, vanilla, lactonic|blackberry, raspberry|iris butter, may rose|bourbon vanilla, ube, milk
+148932|Sauvage Special Reserve|Dior|2026|men|Francis Kurkdjian|woody, whiskey, warm spicy, fresh spicy, amber||whiskey, oak, spices, amber, calabrian bergamot, lavender, aromatic notes, pepper|
+150432|Addict Vanilla Glow|Dior|2027|women|Francis Kurkdjian|vanilla, sweet, white floral, citrus, lactonic|candied lemon, orange|neroli, vanilla flower, jasmine|whipped cream, biscuit, shortcrust pastry, vanilla, tonka bean
+149752|Dior Bohème|Dior|2026|unisex|Francis Kurkdjian|warm spicy, patchouli, woody, tropical, fruity||patchouli, passionfruit, saffron, mandarin orange|
+143766|00:00|Byredo|2026|unisex|Fanny Bal|woody, musky, white floral, citrus, fresh spicy|bergamot, rosemary|gardenia, moss|white musk, akigalawood, georgywood
+143757|Havana Tonka|Byredo|2026|unisex|Jérôme Epinette|amber, vanilla, sweet, musky, warm spicy|rum, pink pepper, bergamot|tobacco, white suede, cashmere wood, violet|tonka bean, benzoin, musk, skin, patchouli
+145677|Yum Vanilla Cupcake 108|Kayali Fragrances|2026|unisex|Clement Gavarry, Gabriela Chelariu|sweet, vanilla, soft spicy, citrus, powdery|pink pepper, sugar, lemon, sprinkles|buttercream, sweet milk, caramel, coconut|vanilla, frosting, white amber
+147248|Greenwood Getaway|Maison Martin Margiela|2026|unisex||woody, aromatic, fresh spicy, conifer, fresh||hinoki wood, balsam fir, georgywood, rosemary|
+143094|Letter Never Sent|Maison Martin Margiela|2026|unisex||aromatic, woody, musky, powdery, animalic|ink|virginia cedar|white musk
+144021|Primi Venti|Xerjoff|2026|unisex||white floral, fruity, sweet, vanilla, tuberose|black currant, blueberry, blackberry|white flowers, jasmine, cream, caramel, tuberose, iris|amber, white musk, patchouli, vanilla
+144020|Nero70|Xerjoff|2026|unisex||citrus, fresh spicy, lavender, aromatic, vanilla|bergamot, orange, lemon|lavender, rose, neroli|vanilla, amber, musk
+149008|Ubelia|Xerjoff|2026|unisex||floral, lactonic, powdery, vanilla, fresh|bergamot, ginger, pomarose, pink pepper|ube, milk, peony, mahonial, orris butter|madagascar vanilla, musk, virginia cedar
+143093|Velvet Amber Sage|Dolce Gabbana|2026|unisex|Jordi Fernández|amber, aromatic, cinnamon, warm spicy, sweet|clary sage, praline, bergamot|cinnamon, tonka bean, green notes, juniper|amber, cedar, vanilla
+148148|The One Elixir|Dolce Gabbana|2026|women|Quentin Bisch|white floral, sweet, fruity, amber, citrus|plum, mandarin orange, raspberry|jasmine sambac, orange blossom, patchouli|amber, vanilla
+148149|The One For Men Elixir|Dolce Gabbana|2026|men|Alex Lee, Jean-Christophe Hérault|woody, warm spicy, aromatic, whiskey, smoky|cardamom, lemon|whiskey, oak, smoke, patchouli, davana, clary sage, guaiac wood|leather, amber, tonka bean
+149313|Burberry Her Wisteria|Burberry|2026|women||fruity, musky, floral, sweet, fresh|blackberry, blueberry|wisteria, jasmine|musk
+146409|Cashmere Embrace|Burberry|2026|unisex|Yann Vasnier, Nisrine Bouazzaoui Grillié|woody, powdery, fresh spicy, musky, warm spicy|cashmeran|ginger, vetiver|sandalwood
+146408|Est. 1856|Burberry|2026|unisex|Florian Gallo|smoky, amber, woody, leather, balsamic|incense, longjing tea|cedar|leather
+146410|Gabardine|Burberry|2026|unisex|Nisrine Bouazzaoui Grillié, Yann Vasnier|white floral, musky, woody, fresh, powdery|fabric|jasmine sambac|musk, cedar
+146411|Garden Rain|Burberry|2026|unisex|Caroline Sabas|violet, powdery, woody, green, fresh|spearmint|violet|petrichor, driftwood
+146412|Kensington Trench|Burberry|2026|unisex|Meabh McCurtin|vanilla, powdery, woody, musky, balsamic|cotton flower|cashmere wood|vanilla, rain notes
+146413|Knight|Burberry|2026|unisex|Tanguy Guesnet|warm spicy, rose, oud, metallic, leather|berries|saffron, rose|white oud
+146414|London|Burberry|2026|unisex|Mathieu Nardin|soft spicy, woody, sweet, patchouli, balsamic|licorice|orange marmalade, patchouli|white woods
+146415|Open Skies|Burberry|2026|unisex|Violaine Collas|green, fresh, marine, salty, ozonic|sea notes, salt, mineral notes|ivy|vegetal notes, fir
+147288|Effortless Patchouli|Hugo Boss|2026|unisex||patchouli, woody, marine, warm spicy, earthy||patchouli, sea notes|
+147289|Uncompromising Lily|Hugo Boss|2026|unisex||white floral, soft spicy, animalic, green, aromatic||lily, sesame|
+150269|Cheirosa 62 Vanillamaxxing|Sol De Janeiro|2026|women||sweet, vanilla, caramel, powdery, floral|vanilla sugar, musk|vanilla bean, white orchid|vanilla ice cream, caramel
+148641|Black Opium Cream Rush|Yves Saint Laurent|2026|women||white floral, vanilla, sweet, citrus, lactonic|ginger, mandarin orange, pear|milk, orange blossom, jasmine|bourbon vanilla, caramel, coffee, benzoin, amberwood
+150047|Libre Nude Couture|Yves Saint Laurent|2027|women||citrus, musky, white floral, fresh, amber|tangerine, aldehydes, pear|lavender, jasmine sambac, orange blossom, lily-of-the-valley, orris|ambroxan, ambrette (musk mallow), white musk, vanilla
+146570|MYSLF MYLK|Yves Saint Laurent|2027|men||lactonic, woody, white floral, sweet, citrus|milk|orange blossom|aromatic notes, woodsy notes
+150272|Y Silver|Yves Saint Laurent|2026|men||aromatic, fresh spicy, citrus, lavender, herbal|lemon, caviar, lime|geranium, lavender, clary sage|vanilla, madagascar vanilla
+150271|Power of You Extremely|Giorgio Armani|2026|women||sweet, vanilla, tropical, caramel, fruity|passionfruit|vanilla absolute|caramel
+149745|Good Girl Blush Delight|Carolina Herrera|2026|women||sweet, floral, vanilla, fruity, fresh|whipped cream, strawberry, bergamot|peony, rosyfolia, ylang-ylang|milkshake, vanilla, musk
+150395|Bad Boy Green Addiction|Carolina Herrera|2026|men||lactonic, woody, lavender, aromatic, amber|lavender, clary sage, mandarin orange|milk, pistachio, coffee, cacao|amber, cashmere wood, vanilla
+150101|L’Homme Idéal Vert d’Amande|Guerlain|2026|men|Delphine Jelk|cacao, almond, nutty, sweet, warm spicy|almond, pistachio, bergamot|cacao, rose, patchouli|chocolate, vanilla, woody notes, amber
+147249|Myrrh & Oud|Jo Malone London|2026|unisex||amber, warm spicy, balsamic, sweet, oud||myrrh, tonka bean, incense, agarwood (oud), patchouli|
+143501|Club de Nuit Intenso Fuego|Armaf|2026|unisex||citrus, fruity, aromatic, musky, woody|pineapple, grapefruit, black currant, mandarin orange, terebinth tree, bergamot, pink pepper, plum|solar flowers, lavender, geranium|cedar, white musk, ambrettolide, vanilla, patchouli, tonka bean, honey
+144213|Club de Nuit Precieux II|Armaf|2026|unisex||warm spicy, woody, fresh spicy, aromatic, citrus|lavender, grapefruit, saffron, bergamot|cardamom, nutmeg, licorice, smoke|cedar, agarwood (oud), sandalwood, patchouli, amber, labdanum, caramel
+146694|Club de Nuit Timeless|Armaf|2026|unisex|Jordi Fernández|fresh spicy, warm spicy, woody, amber, vanilla|nutmeg, black pepper, hazelnut, bergamot|olibanum, cinnamon, lavender, rose, rosyfolia|vanilla, leather, tobacco, sandalwood, akigalawood
+151639|Club de Nuit Éternel Uomo|Armaf|2026|men||green, fruity, vanilla, powdery, sweet|lavender, apple, davana, green notes|damask rose, osmanthus, spicy notes, vanilla, cedar|vanilla absolute, tobacco, tonka bean, earthy notes, balsamic notes, powdery notes
+151195|Holly Wood|Givenchy|2027|unisex||vanilla, amber, woody, powdery, sweet||vanilla, amber, patchouli, woody notes|`))

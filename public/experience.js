@@ -80,7 +80,7 @@ async function checkOffline(){
  try{
  const cached=await caches.match('/data/index.json',{cacheName:offlineName})
  if(!label.isConnected||button.disabled)return
- label.textContent=cached?(Number(local.get('offlineCount'))===scentCounts.size?'Offline search ready. ':'Refresh for the latest fragrances. '):local.get('offlineDate')?'Download again for offline search. ':''
+ label.textContent=cached?(Number(local.get('offlineCount'))===scentCounts.total?'Offline search ready. ':'Refresh for the latest fragrances. '):local.get('offlineDate')?'Download again for offline search. ':''
  button.textContent=cached?'Refresh offline catalog':'Save catalog for offline search'
  }catch{label.textContent='Offline storage unavailable. '}
 }
