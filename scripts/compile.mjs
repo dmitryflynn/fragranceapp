@@ -21,12 +21,12 @@ const newest=[]
  const have=new Set([...original,...supplement.map(r=>r[8]),...ownRecords.map(r=>r[8])])
  const more=rest.filter(r=>!have.has(r[8]))
  for(const r of more)have.add(r[8])
- // Released since, and known only by name until the next data release brings the notes.
+ // Released since, and mostly known only by name until the next data release.
  for(const line of fs.readFileSync('catalog/newest.txt','utf8').split('\n').filter(l=>/^\d/.test(l))){
-  const [id,name,brand]=line.split('\t')
-  if(!have.has(id))more.push([name,brand,'','','','','',[],id,'','','']),newest.push(id)
+  const [id,name,brand,year='',audience='',top='',heart='',base='']=line.split('\t')
+  if(!have.has(id))more.push([name,brand,year,top,heart,base,'',[],id,audience,'','']),newest.push(id)
  }
- console.log('Compiled',update(dir,{source:'ledecanteur September 2026',rightsReference:'catalog/README.md',records:more},true).total,'fragrances including',more.length,'from the rest of each brand,',newest.length,'of them by name only')
+ console.log('Compiled',update(dir,{source:'ledecanteur September 2026',rightsReference:'catalog/README.md',records:more},true).total,'fragrances including',more.length,'from the rest of each brand,',newest.length,'of them newer than the source data')
 }
 // Someone who types the name of a rare scent finds it, but it is never offered as a pick:
 // few could try it. Fewer than 20 votes in the source counts as rare. It also stays out of
