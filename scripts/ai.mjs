@@ -71,6 +71,15 @@ assert(!cases.some(c=>/commission|affiliate|"store/i.test(JSON.stringify(c.input
   assert.equal((await run(async(u,o)=>says(await by(u,o)===eye?nothing:bottle),'scan',{photo})).model,other)
   assert.deepEqual((await run(async()=>says(nothing),'scan',{photo})).answer,{found:[]})
   assert.equal((await run(async()=>says('',500),'scan',{photo,small})).reason,'down')
+  // The first two never answer. The third still gets its turn, and the ones that start late get the small photo.
+  const sent=[],hang=o=>new Promise((_,no)=>o.signal.addEventListener('abort',()=>no(Error('stopped'))))
+  const stuck=await askModels('scan',{photo,small},{key:'k',timing,env:{NVIDIA_VISION_MODEL:'nvidia/fresh-super-vl'},send:async(u,o)=>{const b=JSON.parse(o.body);sent.push(b);return b.model===lineup('scan')[2]?says(bottle):hang(o)}})
+  assert.equal(stuck.model,lineup('scan')[2]);assert.deepEqual(sent.map(b=>b.messages[1].content[1].image_url.url.length),[photo.length,small.length,small.length])
+  assert(sent[0].response_format.json_schema.strict&&!sent[1].response_format&&!sent[2].response_format&&!sent[2].chat_template_kwargs)
+  assert(sent.slice(0,2).every(b=>b.chat_template_kwargs.enable_thinking===false));assert.match(stuck.trail,/super-vl\S* no reply, .*omni\S* no reply, minimax\S* ok \d+ms/)
+  // Refusing the answer shape doesn't cost the sharp photo or turn thinking on.
+  const asked=[];await askModels('scan',{photo,small},{key:'k',env:{NVIDIA_VISION_MODEL:'nvidia/strict'},send:async(_,o)=>{const b=JSON.parse(o.body);asked.push(b);return b.response_format?says('',400):says(bottle)}})
+  assert(asked.length===2&&asked[1].messages[1].content[1].image_url.url===photo&&asked[1].chat_template_kwargs.enable_thinking===false)
   assert(cleanInput('scan',{photo,small,name:'x'}).small&&!cleanInput('scan',{photo,name:'x'}).name);assert.equal(cleanInput('scan',{photo,small:jpg+'A'.repeat(300000)}),null)
  }
  // Only known fields are passed on, each cut to size. Events, names and notes are dropped.

@@ -13,14 +13,15 @@ import {searchWeb} from './web.mjs'
 import {schemas,systemPrompt,userMessage} from '../ai/prompt.mjs'
 
 const endpoint='https://integrate.api.nvidia.com/v1/chat/completions'
-// First choice, then the backup. NVIDIA retires models often, so either can be replaced
+// First choice, then the backups. NVIDIA retires models often, so either can be replaced
 // from Vercel with NVIDIA_MODEL or NVIDIA_VISION_MODEL, without touching the code.
 export const lineup=(job,env={})=>job==='scan'
- ?[env.NVIDIA_VISION_MODEL||'nvidia/nemotron-3.5-super-vl-120b-a12b','minimaxai/minimax-m3.1-flash']
+ ?[env.NVIDIA_VISION_MODEL||'nvidia/nemotron-3.5-super-vl-120b-a12b','nvidia/nemotron-3-nano-omni-30b-a3b-reasoning','minimaxai/minimax-m3.1-flash']
  :[env.NVIDIA_MODEL||'nvidia/nemotron-3.5-lightning-30b-a3b','minimaxai/minimax-m3.1-flash']
-// Milliseconds. If the first model hasn't answered by `backup`, the second starts too and
-// the first good answer wins. At `stop` the app gives up and uses its own rules.
-const pace={ask:{backup:3500,stop:8000},chat:{backup:4000,stop:11000},buy:{backup:3000,stop:6500},layer:{backup:3000,stop:6500},letter:{backup:12000,stop:25000},scan:{backup:14000,stop:30000}}
+// Milliseconds. If a model hasn't answered by `backup`, the next one starts too and the
+// first good answer wins. At `stop` the app gives up and uses its own rules. The scan's
+// stop has to stay under the app's own wait in askServer and Vercel's 60 seconds.
+const pace={ask:{backup:3500,stop:8000},chat:{backup:4000,stop:11000},buy:{backup:3000,stop:6500},layer:{backup:3000,stop:6500},letter:{backup:12000,stop:25000},scan:{backup:7000,stop:40000}}
 const room={ask:700,chat:600,buy:300,layer:300,letter:900,scan:1200}
 
 // ---------- What may be sent ----------
@@ -79,27 +80,32 @@ export function readJson(text){
 }
 const curl=s=>s.replace(/(\p{L})'(\p{L})/gu,'$1’$2')
 const dress=v=>typeof v==='string'?curl(v):Array.isArray(v)?v.map(dress):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,k==='id'?x:dress(x)])):v
-// Some models refuse the extra settings below. Remember which, so it costs one try.
-const simple=new Set()
+// Some models refuse a fixed answer shape. NVIDIA's pages say so for these two, and any
+// other is remembered after one try.
+const simple=new Set(['nvidia/nemotron-3-nano-omni-30b-a3b-reasoning','minimaxai/minimax-m3.1-flash'])
 // The same for models that refuse a large photo.
 const nearsighted=new Set()
-async function one(model,job,input,key,signal,send){
+async function one(model,job,input,key,signal,send,light=false){
  const system=systemPrompt(job)+'\nThe schema: '+JSON.stringify(schemas[job])
  const see=url=>[{type:'text',text:'Read the bottles in this photo.'},{type:'image_url',image_url:{url}}]
- const user=job==='scan'?see(input.small&&nearsighted.has(model)?input.small:input.photo):userMessage(input)
- const body={model,messages:[{role:'system',content:system},{role:'user',content:user}],max_tokens:room[job],temperature:job==='letter'?.6:job==='chat'?.5:.3,stream:false}
- const extra={response_format:{type:'json_schema',json_schema:{name:job,schema:schemas[job]}},...(model.startsWith('nvidia/')?{chat_template_kwargs:{enable_thinking:false}}:{})}
- const post=b=>send(endpoint,{method:'POST',signal,headers:{'Content-Type':'application/json',Accept:'application/json',Authorization:'Bearer '+key},body:JSON.stringify(b)})
- const first=()=>post(simple.has(model)?{...body,max_tokens:body.max_tokens+1200}:{...body,...extra})
- let r=await first()
+ let small=!!input.small&&(light||nearsighted.has(model)),plain=simple.has(model)
+ const post=()=>send(endpoint,{method:'POST',signal,headers:{'Content-Type':'application/json',Accept:'application/json',Authorization:'Bearer '+key},body:JSON.stringify({
+  model,messages:[{role:'system',content:system},{role:'user',content:job==='scan'?see(small?input.small:input.photo):userMessage(input)}],
+  max_tokens:room[job]+(plain?1200:0),temperature:job==='letter'?.6:job==='chat'?.5:.3,stream:false,
+  ...(plain?{}:{response_format:{type:'json_schema',json_schema:{name:job,strict:true,schema:schemas[job]}}}),
+  // Thinking first can take longer than anyone waits, so it stays off on every try.
+  ...(model.startsWith('nvidia/')?{chat_template_kwargs:{enable_thinking:false}}:{})
+ })})
+ let r=await post()
+ // It may not take a fixed answer shape. That is asked first, because it keeps the sharp photo.
+ if([400,422].includes(r.status)&&!plain){plain=true;r=await post();if(r.ok)simple.add(model)}
  // Perhaps the photo was too large for it.
- if(job==='scan'&&input.small&&!nearsighted.has(model)&&([400,413,422].includes(r.status)||r.status>=500)){
+ if(job==='scan'&&input.small&&!small&&([400,413,422].includes(r.status)||r.status>=500)){
   // A model that was only down for a moment still gets the sharp photo next time.
   const refused=r.status<500
-  body.messages[1].content=see(input.small);r=await first()
+  small=true;r=await post()
   if(r.ok&&refused)nearsighted.add(model)
  }
- if([400,422].includes(r.status)&&!simple.has(model)){simple.add(model);r=await post({...body,max_tokens:body.max_tokens+1200})}
  if(!r.ok)throw new Trouble(reasons[r.status]||'down')
  const answer=checkAnswer(job,readJson((await r.json()).choices?.[0]?.message?.content),input)
  if(!answer)throw new Trouble('blocked')
@@ -110,18 +116,21 @@ async function one(model,job,input,key,signal,send){
 
 // ---------- Two models, one answer ----------
 export async function askModels(job,input,{key,env={},send=fetch,timing=pace[job]}){
- const stop=new AbortController(),models=[...new Set(lineup(job,env))],started=Date.now()
+ const stop=new AbortController(),models=[...new Set(lineup(job,env))],started=Date.now(),trail=models.map(()=>'')
  return new Promise(done=>{
   let next=0,open=0,reason='slow',timer,empty=false
-  const finish=result=>{clearTimeout(timer);clearTimeout(end);stop.abort();done({...(empty&&!result.answer?{answer:{found:[]}}:result),ms:Date.now()-started})}
-  const start=()=>{
+  const finish=result=>{clearTimeout(timer);clearTimeout(end);stop.abort();done({...(empty&&!result.answer?{answer:{found:[]}}:result),ms:Date.now()-started,trail:trail.filter(Boolean).join(', ')})}
+  // A model that starts because the last one is slow gets the small photo, so a photo that
+  // is slow to take in can't hold up all of them.
+  const start=(late=false)=>{
    clearTimeout(timer)
    if(next>=models.length)return
-   const model=models[next++];open++
-   if(next<models.length)timer=setTimeout(start,timing.backup)
-   one(model,job,input,key,stop.signal,send).then(finish,e=>{
+   const at=next++,model=models[at],began=Date.now(),went=how=>{trail[at]=model.split('/').at(-1)+' '+how+' '+(Date.now()-began)+'ms'};open++
+   trail[at]=model.split('/').at(-1)+' no reply'
+   if(next<models.length)timer=setTimeout(start,timing.backup,true)
+   one(model,job,input,key,stop.signal,send,late).then(result=>{if(stop.signal.aborted)return;went('ok');finish(result)},e=>{
     if(stop.signal.aborted)return
-    open--;reason=e.reason||'down';empty||=reason==='empty'
+    open--;reason=e.reason||'down';went(reason);empty||=reason==='empty'
     // A bad key is bad for every model.
     if(reason!=='key'&&next<models.length)start()
     else if(!open||reason==='key')finish({answer:null,reason})
@@ -162,10 +171,10 @@ export function advisor({key='',env={},send=fetch,limit={minute:20,day:400}}={})
     sites=web?.map(({site,url})=>({site,url})).filter((s,i,all)=>all.findIndex(o=>o.site===s.site)===i).slice(0,2)
     console.log('Web',web?'ok':'none')
    }
-   const result=await askModels(body.job,input,{key,env,send})
+   const {trail,...result}=await askModels(body.job,input,{key,env,send})
    if(sites&&result.answer?.status==='answer')result.sites=sites
-   // What was asked and answered is never written down. Only how it went.
-   console.log('AI',body.job,result.answer?'ok':result.reason,result.model||'',result.ms+'ms')
+   // What was asked and answered is never written down. Only how it went, for each model.
+   console.log('AI',body.job,result.answer?'ok':result.reason,result.model||'',result.ms+'ms',body.job==='scan'||!result.answer?`(${trail})`:'')
    return reply(result)
   }
  }
