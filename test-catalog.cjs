@@ -49,6 +49,10 @@ async function ask(m){await ctx.onmessage({data:{mode:'search',custom:[],q:'',st
   assert(after===0)
  }
  const exact=await ask({q:'rose',exactNote:'rose'});assert(exact.out.length===30&&exact.out.every(r=>ctx.notesOf(row(r[8])).includes('rose')))
+ // A note filters by what a scent is made with, never by its name.
+ const mango=await ask({exactNote:'mango'}),named=await ask({q:'mango'})
+ assert(mango.count>30&&mango.out.every(r=>ctx.notesOf(row(r[8])).includes('mango'))&&named.note==='mango'&&named.count>=mango.count)
+ const both=await ask({q:'creed',exactNote:'rose'});assert(both.count>0&&both.out.every(r=>r[1]==='Creed'&&ctx.notesOf(row(r[8])).some(n=>/rose/.test(n))))
  const a=await ask({q:'creed aventus',gender:'men'}),id=a.out[0][8]
  assert.equal(row(id)[0],'Aventus')
  const b=await ask({season:'Summer',gender:'unisex',family:'citrus'})

@@ -138,6 +138,7 @@ Read the fragrance bottles in the photo.
 List each bottle you can see, left to right and top row first, in "found". For each one give "brand" and "name" exactly as printed, and "sure" as true only if you can read both on this bottle. If you recognize a shape but can't read it, give your best guess with "sure" false. If you can't tell, leave it out. Never add a bottle that isn't visible.
 
 - "brand" is the house, like Dior. "name" is the fragrance, like Sauvage. Don't put one in the other's place.
+- "sample" is true for a sample vial, a vial on a card, a miniature or a small travel spray, about 10 ml or less. It is false for a full bottle. Go by the shape, the cap or sprayer, any ml printed on it and the size of what is next to it. A full bottle that is only far away is not a sample. If you can't tell, say false.
 - When the strength or version is printed, keep it at the end of the name, like "Sauvage Elixir" or "Eros Eau de Parfum". They are different bottles. If you can't see one, don't add one.
 - Leave out sizes, "natural spray" and addresses.
 - Look at the back row, at bottles that lie down and at boxes too. A box with its bottle beside it counts once.
@@ -158,7 +159,7 @@ export const schemas={
  buy:object({why:text}),
  layer:object({why:text}),
  letter:object({lines:{type:'array',items:text}}),
- scan:object({found:{type:'array',items:object({brand:text,name:text,sure:{type:'boolean'}})}})
+ scan:object({found:{type:'array',items:object({brand:text,name:text,sure:{type:'boolean'},sample:{type:'boolean'}})}})
 }
 export const systemPrompt=job=>{
  if(!Object.hasOwn(jobs,job))throw Error('Unknown AI job')

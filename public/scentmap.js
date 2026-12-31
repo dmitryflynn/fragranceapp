@@ -56,7 +56,7 @@ function openScentMap(fresh=[]){
   else if(chosen)text=mark?name:`Where did you spray ${name}?`
   else text=todaySpots().length?'Pick another scent, or look around':'Pick a scent below'
   // What to do stands on the picture, where it is done.
-  const now=mode==='byName'?'':note&&performance.now()<noteTo?note:wait||(chosen?mark?'Tap or drag to move it':'Tap the exact spot on your skin':'')
+  const now=mode==='byName'?'':note&&performance.now()<noteTo?note:wait||(chosen?mark?'Tap or drag to move it':'Tap your skin where you sprayed it':'')
   if(now!==(cue.hidden?'':cue.textContent)){cue.hidden=!now;cue.textContent=now;room=now?cue.offsetHeight+54:34}
   if(mark){act='Remove';on=()=>{setSpot(chosen,null);chosen='';draw()}}
   if(hint.textContent!==text)hint.textContent=text
@@ -83,7 +83,8 @@ function openScentMap(fresh=[]){
   const id=chosen,next=mode==='byName'||!spotOf(id)?fresh.find(x=>x!==id&&map[x]&&!spotOf(x)):null
   setSpot(id,mark);chosen=next||(mode==='byName'?'':id)
   const at=list.scrollLeft;draw();list.scrollLeft=at
-  if(next)tell(`${map[id][0]}: ${placeName(mark).toLowerCase()}`)
+  if(!local.get('mapKnown')&&mode!=='byName'){local.put('mapKnown','1');noteTo=0;tell('Saved. Point the camera back any time today to see it.')}
+  else if(next)tell(`${map[id][0]}: ${placeName(mark).toLowerCase()}`)
  }
 
  // ----- The live picture -----

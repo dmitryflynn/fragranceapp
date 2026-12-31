@@ -134,8 +134,11 @@ function studio(r){
  const logged=state.wears?.some(x=>x.id===detail&&x.day===localDay())
  const owned=state.Shelf.includes(detail)
  const wear=`<button class="${logged?'chip active':'pill'}" aria-pressed="${!!logged}" onclick="logWear()">${logged?'Worn today ✓':'Wear today'}</button>`
- return `<section id=studio>${owned?`<div class="duo ownerActions">${wear}<button class=chip onclick="editBottle()">Edit bottle</button></div>`:
- `<div class="save saveBar"><button class=pill onclick="toggle('Shelf',detail)">+ Add to shelf</button><button class=chip aria-pressed="${state.Samples.includes(detail)}" onclick="toggle('Samples',detail)">${state.Samples.includes(detail)?'Sample ✓':'+ Sample'}</button>${heart(detail)}</div>`}</section>`
+ // One tap each way in. A sample can be worn too, and becomes a bottle when they buy it.
+ const buttons=owned?`<div class="duo ownerActions">${wear}<button class=chip onclick="editBottle()">Edit bottle</button></div>`
+  :state.Samples.includes(detail)?`<div class="duo ownerActions">${wear}<button class=chip onclick="toggle('Shelf',detail)">I bought it</button></div><p class=sampleLine>In your samples <button type=button class=link onclick="toggle('Samples',detail)">Remove</button></p>`
+  :`<p class=saveHead>Add to your shelf</p><div class="save saveBar"><button class=pill onclick="toggle('Shelf',detail)">Full bottle</button><button class=pill onclick="toggle('Samples',detail)">Sample</button>${heart(detail)}</div>`
+ return `<section id=studio>${buttons}</section>`
 }
 function pickSecond(){
  const id=detail
@@ -175,7 +178,7 @@ function refreshPresets(){
  if(!host||page!=='Discover')return
  const p=currentFilter(),list=state.presets||[]
  const i=list.findIndex(v=>JSON.stringify(v)===JSON.stringify(p))
- host.innerHTML=`<div class=presets>${Object.values(p).some(Boolean)?`<button class=chip onclick="saveFilter(${i})">${i<0?'+ Save search':'Remove saved search'}</button>`:''}${Object.values(p).some(Boolean)||browseAll?'<button class=chip onclick="useFilter(-1)">Clear</button>':''}${list.map((v,j)=>j===i?'':`<button class=chip onclick="useFilter(${j})">${icon('search',14)}${esc([v.q,v.gender,v.season,v.family].filter(Boolean).join(' · '))}</button>`).join('')}</div>`
+ host.innerHTML=`<div class=presets>${Object.values(p).some(Boolean)?`<button class=chip onclick="saveFilter(${i})">${i<0?'+ Save search':'Remove saved search'}</button>`:''}${Object.values(p).some(Boolean)||browseAll?'<button class=chip onclick="useFilter(-1)">Clear</button>':''}${list.map((v,j)=>j===i?'':`<button class=chip onclick="useFilter(${j})">${icon('search',14)}${esc([v.q===v.exactNote?'':v.q,v.exactNote,v.gender,v.season,v.family].filter(Boolean).join(' · '))}</button>`).join('')}</div>`
 }
 function saveFilter(i){
  const a=state.presets??=[]
@@ -185,6 +188,8 @@ function saveFilter(i){
 }
 function useFilter(i){
  ({q,gender,season,family,exactNote}=state.presets?.[i]||{q:'',gender:'',season:'',family:'',exactNote:''})
+ // Searches saved before a note was its own filter hold it as the words too.
+ if(q===exactNote)q=''
  browseAll=false;limit=30;render()
 }
 

@@ -304,7 +304,7 @@ function arrive(href=location.href){
 async function confirmWear(id){
  try{await loadRow(id)}catch{return message('Could not load that scent')}
  const worn=state.wears.some(w=>w.id===id&&w.day===localDay())
- const d=sheet('Today’s pick',`<div class=sheetScent>${bottleImage(id,map[id])}${scentRef(map[id])}</div><button class="pill wide" data-wear ${worn?'disabled':''}>${worn?'Already logged today':'Wear today'}</button><button class="chip wide" data-other>Pick something else</button>`)
+ const d=sheet('What to wear',`<div class=sheetScent>${bottleImage(id,map[id])}${scentRef(map[id])}</div><button class="pill wide" data-wear ${worn?'disabled':''}>${worn?'Already logged today':'Wear today'}</button><button class="chip wide" data-other>Pick something else</button>`)
  d.querySelector('[data-wear]').onclick=()=>{d.close();logWear(id)}
  d.querySelector('[data-other]').onclick=()=>{d.close();$('#rotation')?.scrollIntoView({block:'center'})}
 }

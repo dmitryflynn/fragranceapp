@@ -252,11 +252,11 @@ async function matchLabels(labels){
  if(error||!Array.isArray(out))throw scanTrouble('catalog')
  const seen=new Set(),found=[]
  for(const [i,{same,rows}] of out.entries()){
-  const {brand,name,sure}=labels[i],id=rows[0]?.[8]||'',key=id&&(same||sure)?id:'label '+[brand,name].join(' ').toLowerCase()
+  const {brand,name,sure,sample}=labels[i],id=rows[0]?.[8]||'',key=id&&(same||sure)?id:'label '+[brand,name].join(' ').toLowerCase()
   if(seen.has(key))continue
   seen.add(key)
   const options=(await Promise.all(rows.map(r=>loadRow(r[8]).then(()=>r[8],()=>null)))).filter(Boolean)
-  found.push({brand,name,id:options.includes(id)?id:options[0]||'',sure:same&&sure&&options[0]===id,options})
+  found.push({brand,name,id:options.includes(id)?id:options[0]||'',sure:same&&sure&&options[0]===id,sample:sample===true,options})
  }
  // The same bottle read twice, once clearly and once not, is one bottle.
  return found.filter((x,i)=>!x.id||x.sure||!found.some((y,j)=>j!==i&&y.id===x.id&&(y.sure||j<i)))
@@ -351,6 +351,13 @@ const askLine=()=>premiumVisible()&&state.Shelf.length?`<button type=button clas
 // Ideas for someone who doesn't know what to type. They sit above the text box until the
 // first message, and nobody has to use them.
 const askIdeas=['What should I wear tonight?','Find me something new','What do I seem to like?','Pick something I forgot about']
+// Before the first message their own bottles stand in the middle, with the ideas under them.
+const askHello=(hour=new Date().getHours())=>{
+ const ids=likelyWears().filter(id=>state.Shelf.includes(id)).slice(0,3),trio=ids.length===3?[ids[1],ids[0],ids[2]]:ids,name=(state.name||'').trim().split(/\s+/)[0].slice(0,20)
+ return `<div class="askTrio of${trio.length}" aria-hidden=true>${trio.map(id=>`<div class="tileImage scanShot">${bottleImage(id,map[id]).replace(/\/(768|128)\?/,'/384?')}</div>`).join('')}</div>
+ <h3>${hour<5||hour>=18?'Good evening':hour<12?'Good morning':'Good afternoon'}${name?', '+esc(name):''}</h3><p>Ask me anything about scent.</p>
+ <div class=askTiles role=group aria-label="Ideas">${askIdeas.map(say=>`<button type=button data-say="${esc(say)}">${esc(say)}</button>`).join('')}</div>`
+}
 // One conversation counts as one question, with room to talk it over. It stays open for two
 // hours if they close it, on this screen only. It is never saved.
 const talkLimit=12,talkLife=2*3600000
@@ -365,7 +372,7 @@ function openAsk(){
  const d=document.createElement('dialog'),gone=new AbortController()
  d.className='chat';d.setAttribute('aria-label','Ask KOLONE')
  d.innerHTML=`<div class=row><h2>Ask KOLONE</h2><button type=button data-close>Back</button></div><button type=button class="circle chatNew" data-new hidden aria-label="New chat">${icon('compose',22)}</button>
- <div class=chatThread role=log aria-live=polite></div><p class=chatHello>Ask me anything.</p>
+ <div class=chatThread role=log aria-live=polite></div><div class=chatHello></div>
  <div class=chatIdeas role=group aria-label="Quick replies"></div>
  <form class=chatBar><textarea rows=1 maxlength=240 enterkeyhint=send autocomplete=off aria-label="Message KOLONE" placeholder="Ask anything"></textarea><button aria-label=Send disabled>${icon('up',20)}</button></form>`
  const thread=d.querySelector('.chatThread'),field=d.querySelector('textarea'),sendButton=d.querySelector('.chatBar button'),ideas=d.querySelector('.chatIdeas')
@@ -384,11 +391,11 @@ function openAsk(){
   const turns=talk?.turns||[],full=turns.length>=talkLimit*2&&!waiting
   thread.innerHTML=turns.map(bubble).join('')+(waiting?`${bubble({who:'you',text:waiting})}<p class=chatWait role=status aria-label="Thinking">${premiumMark(20)}</p>`:'')+(full?'<button type=button class="chip wide" data-new>Start a new chat</button>':'')
   const started=!!(turns.length||waiting)
-  // Before the first message these are ideas. After that, quick replies to its question.
-  // Typing works either way.
-  const quick=started?waiting||full?[]:turns.at(-1)?.options||[]:askIdeas
+  // Quick replies to its question. Typing works either way.
+  const quick=started?waiting||full?[]:turns.at(-1)?.options||[]:[]
   ideas.innerHTML=quick.map(say=>`<button type=button class=chip data-say="${esc(say)}">${esc(say)}</button>`).join('');ideas.hidden=!quick.length;ideas.scrollLeft=0
-  d.querySelector('.chatHello').hidden=started;d.querySelector('.chatNew').hidden=!turns.length||busy;d.querySelector('.chatBar').hidden=full
+  const hello=d.querySelector('.chatHello');if(!started&&!hello.firstChild){hello.innerHTML=askHello();placeCuts()}
+  hello.hidden=started;thread.hidden=!started;d.querySelector('.chatNew').hidden=!turns.length||busy;d.querySelector('.chatBar').hidden=full
   settle();fresh()
  }
  const send=async text=>{
@@ -410,7 +417,7 @@ function openAsk(){
   finally{busy=false}
   if(!d.isConnected)return
   // Their words go back in the box, so nothing has to be typed twice.
-  if(missed){if(!field.value)field.value=missed;show();thread.insertAdjacentHTML('beforeend','<p class=chatMissed role=status>That didn’t go through. Try again.</p>');thread.scrollTop=thread.scrollHeight}
+  if(missed){if(!field.value)field.value=missed;show();thread.hidden=false;(thread.firstChild?thread:d.querySelector('.chatHello')).insertAdjacentHTML('beforeend','<p class=chatMissed role=status>That didn’t go through. Try again.</p>');thread.scrollTop=thread.scrollHeight}
   else show()
  }
  d.addEventListener('submit',e=>{e.preventDefault();send(field.value)})
@@ -517,7 +524,7 @@ async function openLayer(id=detail){
 }
 
 // ---------- Bottle scan ----------
-const scanRow=()=>premiumVisible()?`<button type=button class=premiumDoor onclick="openScan()">${premiumMark(14)}<span>Scan your bottles</span></button>`:''
+const scanRow=()=>premiumVisible()?`<button type=button class=addWay onclick="openScan()">${quickIcon('scan')}<span><strong>Scan</strong><small>Bottle or sample</small></span></button>`:''
 // What went wrong, and what to do. `again` means the photo was fine, so it is kept and one
 // tap tries it once more.
 const scanWords={
@@ -535,7 +542,7 @@ const scanWords={
 function openScan(){
  if(!mayUse('scan'))return
  if(!globalThis.koloneSession?.ai){
-  const d=sheet('The scan isn’t on yet','<p class=muted>You can still add bottles by name.</p><button type=button class="pill wide" data-search>Search the catalog</button>')
+  const d=sheet('The scan isn’t on yet','<p class=muted>You can still add scents by name.</p><button type=button class="pill wide" data-search>Search the catalog</button>')
   d.querySelector('[data-search]').onclick=()=>{d.close();addTo='Shelf';go('Add')}
   return
  }
@@ -595,27 +602,32 @@ function openScan(){
  const join=found=>{
   for(const x of found)if(!list.some(y=>x.id?y.id===x.id:!y.id&&label(y).toLowerCase()===label(x).toLowerCase()))list.push({...x})
  }
+ // A bottle they have as a sample can still come home. A sample of something they have can't.
+ const have=x=>has(x.id)||x.sample&&!!x.id&&state.Samples.includes(x.id)
  // Certain and not owned yet. The button adds exactly these.
- const wanted=()=>list.filter(x=>x.sure&&!has(x.id))
+ const wanted=()=>list.filter(x=>x.sure&&!have(x))
+ const tally=set=>{const s=set.filter(x=>x.sample).length,b=set.length-s,say=(n,w)=>n?`${n} ${w}${n===1?'':'s'}`:'';return [say(b,'bottle'),say(s,'sample')].filter(Boolean).join(' and ')}
  const plus='<svg width=20 height=20 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.7 stroke-linecap=round><path d="M12 5v14M5 12h14"/></svg>'
  // The bottle on its own, cut out of its photo. 384 because a 128 photo is too small to cut well.
  const small=id=>`<div class="tileImage scanShot">${bottleImage(id,map[id]).replace(/\/(768|128)\?/,'/384?')}</div>`
  const chevron=icon('right',18),cross='<svg width=18 height=18 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.7 stroke-linecap=round aria-hidden=true><path d="M6 6l12 12M18 6 6 18"/></svg>'
  const row=(x,i)=>{
   const r=map[x.id],name=r&&x.sure?r[0]:calmName(x.name||x.brand),house=r&&x.sure?tidyName(r[1]):calmName(x.name?x.brand:'')
-  return `<div class=scanRow><button type=button class=scanPick data-fix=${i}>${r?small(x.id):`<span class=scanBlank aria-hidden=true>${plus}</span>`}<span><strong>${esc(name)}</strong><small>${x.sure?esc(house)||'Added by name':r?'Tap to check':'Tap to find it'}</small></span>${x.sure?'':chevron}</button>${x.sure?`<button type=button class=scanDrop data-drop=${i} aria-label="Remove ${esc(name)}">${cross}</button>`:''}</div>`
+  return `<div class=scanRow><button type=button class=scanPick data-fix=${i}>${r?small(x.id):`<span class=scanBlank aria-hidden=true>${plus}</span>`}<span><strong>${esc(name)}</strong><small>${x.sure?esc(house)||'Added by name':r?'Tap to check':'Tap to find it'}</small></span>${x.sure?'':chevron}</button>${x.sure?`<button type=button class=scanKind data-kind=${i} aria-label="${esc(name)} is a ${x.sample?'sample':'full bottle'}. Change">${x.sample?'Sample':'Bottle'}</button><button type=button class=scanDrop data-drop=${i} aria-label="Remove ${esc(name)}">${cross}</button>`:''}</div>`
  }
  // One list of what will be added. Labels that need an answer wait below it, and bottles
  // they already own are only named.
  const review=()=>{
   if(!list.length)return start()
-  const all=list.map((x,i)=>[x,i]),ready=all.filter(([x])=>x.sure&&!has(x.id)),ask=all.filter(([x])=>!x.sure),owned=all.filter(([x])=>x.sure&&has(x.id)),n=ready.length
+  const all=list.map((x,i)=>[x,i]),ready=all.filter(([x])=>x.sure&&!have(x)),ask=all.filter(([x])=>!x.sure),owned=all.filter(([x])=>x.sure&&have(x)),n=ready.length
   const rows=set=>`<div class=scanList>${set.map(x=>row(...x)).join('')}</div>`
-  show(!n&&!ask.length?'You have all of these':`Found ${list.length===1?'1 bottle':list.length+' bottles'}`,`${n?rows(ready):''}
+  show(!n&&!ask.length?'You have all of these':`Found ${tally(list)}`,`${n?rows(ready):''}
   ${ask.length?`<h3 class=scanAsk>${ask.length===1?'Not sure about this one':`Not sure about these ${ask.length}`}</h3>${rows(ask)}`:''}
-  ${owned.length?`<p class="muted scanOwned">Already on your shelf: ${owned.map(([x])=>esc(map[x.id][0])).join(', ')}</p>`:''}
-  <div class=scanBar>${n?`<button type=button class="pill wide" data-add>Add ${n===1?'1 bottle':n+' bottles'} to your shelf</button>`:''}<div class=scanFoot>${n||owned.length?`<button type=button class=link data-try>${n?'Just trying them':'Put them on the map'}</button>`:''}<button type=button class=link data-more>Add another photo</button></div></div>`,'Has')
+  ${owned.length?`<p class="muted scanOwned">You already have ${owned.map(([x])=>esc(map[x.id][0])).join(', ')}</p>`:''}
+  <div class=scanBar>${n?`<button type=button class="pill wide" data-add>Add ${tally(ready.map(([x])=>x))}</button>`:''}<div class=scanFoot>${n||owned.length?`<button type=button class=link data-try>${n?'Just trying them':'Put them on the map'}</button>`:''}<button type=button class=link data-more>Add another photo</button></div></div>`,'Has')
   for(const b of d.querySelectorAll('[data-fix]'))b.onclick=()=>choose(Number(b.dataset.fix))
+  // The photo can fool it, so one tap turns a bottle into a sample and back.
+  for(const b of d.querySelectorAll('[data-kind]'))b.onclick=()=>{const at=d.scrollTop,i=Number(b.dataset.kind);list[i].sample=!list[i].sample;review();d.scrollTop=at;d.querySelector(`[data-kind="${i}"]`)?.focus({preventScroll:true})}
   for(const b of d.querySelectorAll('[data-drop]'))b.onclick=()=>{const at=d.scrollTop;list.splice(Number(b.dataset.drop),1);review();d.scrollTop=at}
   d.querySelector('[data-more]').onclick=()=>pick(false)
   const add=d.querySelector('[data-add]');if(add)add.onclick=()=>finish()
@@ -673,9 +685,11 @@ function openScan(){
   })
   d.close()
   if(trying===true){trySample(ids);save('');return openScentMap([...ids,...mapped])}
-  state.Shelf.unshift(...ids);for(const k of ['Samples','Wishlist'])state[k]=state[k].filter(id=>!ids.includes(id))
-  for(const id of ids)if(state.trials?.[id])state.trials[id].stage='Purchased'
-  invalidatePicks();save(ids.length===1?'Added to your shelf':`${ids.length} added to your shelf`);go('Shelf')
+  const samples=ids.filter((id,n)=>chosen[n].sample),bottles=ids.filter(id=>!samples.includes(id))
+  state.Shelf.unshift(...bottles);for(const k of ['Samples','Wishlist'])state[k]=state[k].filter(id=>!bottles.includes(id))
+  trySample(samples)
+  for(const id of bottles)if(state.trials?.[id])state.trials[id].stage='Purchased'
+  invalidatePicks();save('Added '+tally(chosen));go(bottles.length?'Shelf':'Samples')
  }
  pick(true)
 }

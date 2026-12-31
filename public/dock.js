@@ -1,9 +1,10 @@
 // The controls that stay on screen: the tab bar, the plus menu and the pinned header.
 // Scrolling down folds the tabs into one button and makes room for Ask KOLONE beside it.
-// Scrolling up, or a tap on that button, unfolds them. Plain elements, built once and then
+// Scrolling up, or a tap on that button, unfolds them. Both shapes are always there and only
+// fade and slide, because a bar that changes its width is laid out again on every frame. Plain elements, built once and then
 // only updated, so a tap never waits on a rebuild. Styles are at the end of calm.css.
 const dockTabs=['Home','Discover','Shelf','Profile']
-let dockTab='Home',dockBar,dockButtons,dockAsk
+let dockTab='Home',dockBar,dockButtons,dockAsk,dockFold
 const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 const canAsk=()=>premiumVisible()&&state.Shelf.length>0
 const findScent=()=>{go('Discover');document.querySelector('.finder input')?.focus()}
@@ -14,9 +15,10 @@ window.dock=(current,icon,go,openAdd)=>{
  if(!dockBar){
   const row=document.createElement('div');row.className='dockRow'
   row.innerHTML=`<div class="dockTabs glass" role=tablist aria-label="Main navigation"><i class=dockThumb aria-hidden=true></i>${dockTabs.map(name=>`<button type=button role=tab aria-label=${name}><span>${icon(name,22)}</span><span>${name}</span></button>`).join('')}</div>
+  <button type=button class="dockFold glass" aria-label="Show all tabs"></button>
   <button type=button class="dockAsk glass" tabindex=-1 aria-hidden=true></button>
   <button type=button class="dockAdd glass" aria-label=Add aria-haspopup=dialog aria-expanded=false>${icon('Add',26)}</button>`
-  dockBar=row.querySelector('.dockTabs');dockButtons=[...dockBar.querySelectorAll('button')];dockAsk=row.querySelector('.dockAsk')
+  dockBar=row.querySelector('.dockTabs');dockButtons=[...dockBar.querySelectorAll('button')];dockAsk=row.querySelector('.dockAsk');dockFold=row.querySelector('.dockFold')
   followTabs(go)
   // Left and right arrows move between tabs.
   dockBar.onkeydown=e=>{
@@ -27,6 +29,7 @@ window.dock=(current,icon,go,openAdd)=>{
    dockButtons[next].focus();go(dockTabs[next])
   }
   dockBar.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible'))tuck(false)})
+  dockFold.onclick=()=>{const keys=dockFold.matches(':focus-visible');closeQuick();tuck(false);if(keys)dockButtons[Math.max(0,dockTabs.indexOf(dockTab))].focus()}
   dockAsk.onclick=()=>{closeQuick();canAsk()?openAsk():findScent()}
   row.querySelector('.dockAdd').onclick=()=>document.querySelector('.quickLayer:not(.leaving)')?closeQuick():openQuick(openAdd)
   document.querySelector('nav').replaceChildren(row)
@@ -34,13 +37,14 @@ window.dock=(current,icon,go,openAdd)=>{
  }
  closeQuick()
  dockAsk.innerHTML=canAsk()?`${premiumMark(15)}<span>Ask KOLONE</span>`:`${icon('search',19)}<span>Find a scent</span>`
+ dockFold.innerHTML=icon(dockTab,24)
  pointThumb(dockTabs.indexOf(dockTab))
  dockButtons.forEach((button,i)=>{
   const on=dockTabs[i]===dockTab
   button.classList.toggle('on',on);button.setAttribute('aria-selected',String(on))
  })
 }
-const pointThumb=i=>dockBar.style.setProperty('--at',Math.max(0,i))
+const pointThumb=i=>dockBar.parentNode.style.setProperty('--at',Math.max(0,i))
 // A tap picks a tab. A finger that slides along the bar carries the highlight with it, and
 // the tab it lifts from opens.
 function followTabs(go){
@@ -64,10 +68,8 @@ function followTabs(go){
  })
  addEventListener('pointercancel',()=>{if(from<0)return;drop();const i=dockTabs.indexOf(dockTab);pointThumb(i);lit(i)})
  dockBar.addEventListener('click',e=>{
-  const name=dockTabs[dockButtons.indexOf(e.target.closest('button'))],nav=document.querySelector('nav')
+  const name=dockTabs[dockButtons.indexOf(e.target.closest('button'))]
   if(e.timeStamp-slid<400)return
-  // Folded, all of it is one button, its rim too.
-  if(nav.classList.contains('tucked')){closeQuick();return tuck(false)}
   if(!name)return
   closeQuick()
   // The tab someone is already on takes them back to the top first.
@@ -82,7 +84,8 @@ function followTabs(go){
 const quickIcons={
  bottle:'M9.5 2.8H14.5V6.2H9.5ZM11 6.2V9M13 6.2V9M7.5 9H16.5A2.2 2.2 0 0 1 18.7 11.2V18.8A2.2 2.2 0 0 1 16.5 21H7.5A2.2 2.2 0 0 1 5.3 18.8V11.2A2.2 2.2 0 0 1 7.5 9M9.3 13H14.7V17H9.3Z',
  scan:'M4 8V6A2 2 0 0 1 6 4H8M16 4H18A2 2 0 0 1 20 6V8M20 16V18A2 2 0 0 1 18 20H16M8 20H6A2 2 0 0 1 4 18V16M12 8.5A3.5 3.5 0 1 0 12 15.5A3.5 3.5 0 1 0 12 8.5',
- map:'M12 21C8 17.200 5.500 13.800 5.500 10A6.500 6.500 0 0 1 18.500 10C18.500 13.800 16 17.200 12 21ZM12 7.500A2.500 2.500 0 1 0 12 12.500A2.500 2.500 0 1 0 12 7.500'}
+ // An open hand, because this is about skin.
+ map:'M18 11V6A2 2 0 0 0 14 6V11M14 10V4A2 2 0 0 0 10 4V10M10 10.5V6A2 2 0 0 0 6 6V14M18 8A2 2 0 0 1 22 8V14A8 8 0 0 1 14 22H12C9.2 22 7.5 21.140 6.010 19.660L2.410 16.060A2 2 0 0 1 5.240 13.240L7 15'}
 const quickIcon=k=>`<svg width=25 height=25 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.7 stroke-linecap=round stroke-linejoin=round aria-hidden=true><path d="${quickIcons[k]}"/></svg>`
 function openQuick(openAdd){
  const ids=likelyWears().slice(0,4),nav=document.querySelector('nav')
@@ -90,13 +93,13 @@ function openQuick(openAdd){
  if(!ids.length)return go('Add')
  if(document.querySelector('dialog[open]'))return
  const worn=id=>state.wears.some(w=>w.id===id&&w.day===localDay())
- const acts=[['Log a wear',quickIcon('bottle'),openAdd],['Add a scent',icon('Add',25),()=>go('Add')],
-  ...premiumVisible()?[['Scan bottles',quickIcon('scan'),openScan]]:[],['Scent map',quickIcon('map'),()=>openScentMap()]]
+ const acts=[['Log a wear',quickIcon('bottle'),openAdd,'Today or earlier'],['Add a scent',icon('Add',25),()=>go('Add'),'Find it by name'],
+  ...premiumVisible()?[['Scan',quickIcon('scan'),openScan,'Bottle or sample']]:[],['Scent map',quickIcon('map'),()=>openScentMap(),'On your skin']]
  const box=document.createElement('section')
  box.className='quickLayer'
  box.innerHTML=`<div class=quickDim></div><div class="quick glass" role=dialog aria-label="Quick actions" tabindex=-1>
  <h2>Wearing today</h2><div class="quickWear logGrid">${ids.map(id=>`<button type=button data-id="${id}" aria-pressed="${worn(id)}" aria-label="${esc(map[id][0]+' by '+map[id][1])}"><div class=tileImage>${bottleImage(id,map[id])}</div><span>${esc(map[id][0])}</span></button>`).join('')}</div>
- <div class="quickActs of${acts.length}">${acts.map(([name,mark],i)=>`<button type=button data-act=${i} style="--n:${i+3}"><i>${mark}</i><span>${name}</span></button>`).join('')}</div></div>`
+ <div class="quickActs of${acts.length}">${acts.map(([name,mark,,line],i)=>`<button type=button data-act=${i} style="--n:${i+3}"><i>${mark}</i><span><strong>${name}</strong><small>${line}</small></span></button>`).join('')}</div></div>`
  const panel=box.querySelector('.quick')
  box.querySelector('.quickDim').onclick=()=>closeQuick()
  panel.onclick=e=>{

@@ -350,6 +350,10 @@ html[data-theme=Dark] body main .wearPhoto .art.bottle{background:linear-gradien
 .wearTop{position:absolute;z-index:2;top:12px;left:20px;right:12px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
 .wearTop>*{pointer-events:auto}.wearTop span{display:flex;gap:2px}
 html[data-theme] body main #rotation .wearTop h2{margin:0;font:570 17px/1.2 DM,system-ui,sans-serif;letter-spacing:-.03em}
+html[data-theme] body main .wearTop h2 small{display:block;margin-top:2px;font:450 14px/1.2 DM,system-ui,sans-serif;letter-spacing:-.015em!important;color:inherit;opacity:.78}
+html[data-theme] body main .coverHead{margin:30px 2px 14px}
+html[data-theme] body main .coverHead h2{margin:0;font:570 22px/1.15 DM,system-ui,sans-serif;letter-spacing:-.035em;color:var(--text)}
+html[data-theme] body main .coverHead p{margin:4px 0 0;font:450 15px/1.35 DM,system-ui,sans-serif;letter-spacing:-.015em;color:var(--quiet)}
 .wearBody{position:relative;padding:0 18px 10px}
 .wearName{display:block;width:100%;text-align:left}
 html[data-theme] body main .wearName h3{margin:12px 0 0;font:570 clamp(30px,9vw,36px)/1.04 DM,system-ui,sans-serif;letter-spacing:-.05em;text-wrap:balance;color:var(--text)}
@@ -400,7 +404,19 @@ html[data-theme] body dialog.chat>.row h2{font:570 17px/1.3 DM,system-ui,sans-se
 html[data-theme] body dialog .chatNew{position:absolute;top:calc(env(safe-area-inset-top) + 12px + var(--slid,0px));right:5%;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:0!important;border-radius:50%;background:var(--card)!important;box-shadow:var(--thumb);color:var(--text)!important}
 .chat [hidden]{display:none!important}
 .chatThread{flex:1;min-height:0;display:flex;flex-direction:column;gap:18px;overflow:hidden auto;overscroll-behavior:contain;padding:22px 5% 18px}
-html[data-theme] body dialog .chatHello{flex:none;margin:0;padding:0 5% 18px;font:570 clamp(30px,9vw,36px)/1.08 DM,system-ui,sans-serif;letter-spacing:-.05em;color:var(--text)!important}
+html[data-theme] body dialog .chatHello{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;overflow:hidden auto;padding:12px 5% 18px;text-align:center}
+.chatHello:before,.chatHello:after{content:'';flex:1}
+.askTrio{flex:none;display:flex;align-items:flex-end;justify-content:center;margin-bottom:26px}
+html body .askTrio .scanShot{position:relative;width:92px;height:128px;min-height:0;margin:0 -7px;border-radius:0;overflow:visible;background:none}
+html body .askTrio.of3 .scanShot:nth-child(2),html body .askTrio.of1 .scanShot{z-index:1;width:124px;height:172px}
+html[data-theme] body dialog .chatHello h3{margin:0;font:570 clamp(27px,8vw,32px)/1.1 DM,system-ui,sans-serif;letter-spacing:-.045em;color:var(--text)}
+html[data-theme] body dialog .chatHello>p{margin:8px 0 0;font:450 17px/1.35 DM,system-ui,sans-serif;letter-spacing:-.02em;color:var(--quiet)}
+.askTiles{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:440px;margin-top:26px}
+html[data-theme] body dialog .askTiles button{min-height:68px;margin:0;padding:12px 16px;border:0;border-radius:20px;background:var(--card);box-shadow:var(--lift);font:530 15px/1.3 DM,system-ui,sans-serif;letter-spacing:-.022em;text-align:left;color:var(--text)}
+html[data-theme=Dark] body dialog .askTiles button{background:var(--fill)}
+/* With the keyboard up there is only room for the words. */
+html.keyboard .askTrio,html.keyboard .askTiles{display:none}
+@media(max-height:700px){html body .askTrio .scanShot{width:66px;height:92px}html body .askTrio.of3 .scanShot:nth-child(2),html body .askTrio.of1 .scanShot{width:88px;height:122px}.askTrio{margin-bottom:16px}.askTiles{margin-top:18px}}
 html[data-theme] body dialog .chatYou{align-self:flex-end;max-width:82%;margin:0;padding:11px 17px;border-radius:23px 23px 7px 23px;background:var(--fill);font:450 17px/1.38 DM,system-ui,sans-serif;letter-spacing:-.02em;color:var(--text)!important;overflow-wrap:anywhere}
 html[data-theme=Light] body dialog .chatYou{background:#fff;box-shadow:var(--thumb)}
 html[data-theme] body dialog .chatReply p{margin:0;font:450 18px/1.45 DM,system-ui,sans-serif;letter-spacing:-.022em;color:var(--text)!important;text-wrap:pretty;overflow-wrap:anywhere}
@@ -573,27 +589,28 @@ html[data-theme=Dark]{--lift:inset 0 1px 0 #ffffff17,inset 0 0 0 .5px #ffffff0f;
 /* The tab bar */
 html[data-theme] body nav>.dockRow{position:relative;display:flex;align-items:stretch;gap:0;width:min(91%,480px);height:64px;margin:auto;padding:0;border:0;border-radius:0;background:none;box-shadow:none;pointer-events:none}
 .dockRow>*{pointer-events:auto}
-html[data-theme] body nav .dockTabs{flex:1 1 0;display:flex;min-width:64px;padding:5px;box-sizing:border-box;border-radius:32px;touch-action:none;-webkit-user-select:none;user-select:none;overflow:hidden}
+html[data-theme] body nav .dockTabs{flex:1 1 0;display:flex;min-width:64px;padding:5px;box-sizing:border-box;border-radius:32px;transform-origin:0 50%;touch-action:none;-webkit-user-select:none;user-select:none;overflow:hidden}
 html[data-theme] body nav .dockTabs button{flex:1 1 0;min-width:0;width:auto;height:54px;margin:0;padding:0;border-radius:27px;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;overflow:hidden;color:var(--quiet);font-weight:530}
 html[data-theme] body nav .dockTabs button.on{color:var(--text);font-weight:640}
 html[data-theme] body nav .dockTabs button span{white-space:nowrap;font-size:12px;color:inherit!important}
 @media(max-width:350px){html[data-theme] body nav .dockTabs button span{font-size:11px;letter-spacing:-.03em}}
-.dockThumb{position:absolute;top:5px;left:5px;width:calc((100% - 10px)/4);height:54px;border-radius:27px;background:var(--well);transform:translateX(calc(var(--at,0)*100%));transition:transform .5s var(--spring),opacity .2s,scale .25s}
+.dockThumb{position:absolute;top:5px;left:5px;width:calc((100% - 10px)/4);height:54px;border-radius:27px;background:var(--well);transform:translateX(calc(var(--at,0)*100%));transition:transform .5s var(--spring),scale .25s}
 .held .dockThumb{scale:1.06}
-html[data-theme] body nav .dockAsk{flex:0 1 0;min-width:0;max-width:none;display:flex;flex-direction:row;justify-content:flex-start;align-items:center;gap:11px;height:auto;margin:0;padding:0;border-radius:32px;overflow:hidden;opacity:0;visibility:hidden;font:530 17px/1 DM,system-ui,sans-serif;letter-spacing:-.025em;color:var(--quiet);white-space:nowrap}
+html[data-theme] body nav :is(.dockFold,.dockAsk){position:absolute;top:0;bottom:0;left:0;max-width:none;height:auto;margin:0;padding:0;border-radius:32px;opacity:0;visibility:hidden}
+html[data-theme] body nav .dockFold{width:64px;display:grid;place-items:center;color:var(--text);transform:translateX(calc(var(--at,0)*108%)) scale(.84)}
+html[data-theme] body nav .dockAsk{left:72px;right:72px;width:auto;display:flex;flex-direction:row;justify-content:flex-start;align-items:center;gap:11px;overflow:hidden;font:530 17px/1 DM,system-ui,sans-serif;letter-spacing:-.025em;color:var(--quiet);white-space:nowrap;transform:translateX(-26px) scale(.94);transform-origin:0 50%}
+/* See-through glass would blur the moving page behind it again on every frame. */
+html[data-theme] body nav .dockRow>.glass{-webkit-backdrop-filter:none;backdrop-filter:none;will-change:transform,opacity}
+html[data-theme=Light] .dockRow{--glass-fill:#f9fbfd}
+html[data-theme=Dark] .dockRow{--glass-fill:#1a222b}
 .dockAsk svg{flex:none;margin-left:22px;color:var(--text)}
 html[data-theme] body nav .dockAsk span{font-size:17px}
 html[data-theme] body nav .dockAdd{flex:none;display:grid;place-items:center;width:64px;max-width:none;height:64px;margin:0 0 0 8px;padding:0;border-radius:50%;background:var(--selected);color:var(--selected-ink);-webkit-backdrop-filter:none;backdrop-filter:none}
 html[data-theme=Light] body nav .dockAdd{background:#12191e}
 .dockAdd:before{opacity:.35}
 html[data-theme] body nav .dockAdd svg{color:var(--selected-ink)!important;stroke:var(--selected-ink)!important}
-html[data-theme] body nav.tucked .dockTabs{flex-grow:0;flex-basis:64px}
-html[data-theme] body nav.tucked .dockAsk{flex-grow:1;margin-left:8px;opacity:1;visibility:visible}
-html[data-theme] body nav.tucked .dockTabs button:not(.on){flex-grow:0;opacity:0;pointer-events:none}
-nav.tucked .dockThumb{opacity:0}
-nav .dockTabs button span{transition:opacity .16s,transform .4s var(--spring)}
-nav.tucked .dockTabs button span:first-child{transform:translateY(8px) scale(1.08)}
-nav.tucked .dockTabs button span:last-child{opacity:0}
+html[data-theme] body nav.tucked .dockTabs{opacity:0;visibility:hidden;pointer-events:none;transform:scale(.94)}
+html[data-theme] body nav.tucked :is(.dockFold,.dockAsk){opacity:1;visibility:visible;transform:none}
 
 /* The plus menu */
 .quickLayer{pointer-events:auto}
@@ -610,12 +627,14 @@ html[data-theme] body nav .quick button{display:block;flex-direction:column;alig
 html[data-theme] body nav .quick .quickWear span{display:block;width:100%;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:500 13px/1.3 DM,system-ui,sans-serif;letter-spacing:-.02em;color:var(--text)}
 html[data-theme] body nav .quickWear .tileImage{position:relative;width:100%;margin:0 0 7px;border-radius:20px;overflow:hidden}
 html[data-theme] body nav .quickWear .art.bottle{width:100%;height:auto;min-height:0;aspect-ratio:1/1.16;overflow:hidden;border:0;margin:0;border-radius:20px}
-.quickActs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 8px;margin-top:20px}
-.quickActs.of5{grid-template-columns:repeat(6,minmax(0,1fr))}.quickActs.of5 button{grid-column:span 2}.quickActs.of5 button:nth-child(4){grid-column:2/span 2}
-.quickActs.of4{grid-template-columns:repeat(4,minmax(0,1fr))}
-.quickActs i{display:grid;place-items:center;width:60px;height:60px;margin:0 auto 8px;border-radius:50%;background:var(--well);color:var(--text)}
-html[data-theme] body nav .quickActs span{display:block;font:500 14px/1.25 DM,system-ui,sans-serif;letter-spacing:-.02em;color:var(--text);white-space:nowrap}
-@media(max-width:350px){html[data-theme] body nav .quickActs span{font-size:12px;letter-spacing:-.03em}.quickActs{column-gap:2px}.quickActs i{width:54px;height:54px}}
+.quickActs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
+.quickActs.of3 button:last-child{grid-column:span 2}
+html[data-theme] body nav .quick .quickActs button{display:flex;flex-direction:row;align-items:center;gap:10px;min-height:66px;padding:10px 8px 10px 12px;border-radius:20px;background:var(--well);text-align:left}
+.quickActs i{flex:none;display:grid;place-items:center;width:26px;height:26px;color:var(--text)}
+html[data-theme] body nav .quickActs span{min-width:0;display:block}
+html[data-theme] body nav .quickActs strong{display:block;font:570 15px/1.2 DM,system-ui,sans-serif;letter-spacing:-.022em;color:var(--text);white-space:nowrap}
+html[data-theme] body nav .quickActs small{display:block;margin-top:3px;font:450 13px/1.2 DM,system-ui,sans-serif;letter-spacing:-.02em;text-transform:none;color:var(--quiet)}
+@media(max-width:350px){html[data-theme] body nav .quick .quickActs button{gap:7px;padding-inline:9px}html[data-theme] body nav .quickActs strong{font-size:14px}html[data-theme] body nav .quickActs small{font-size:12px}.quickActs i{width:22px}}
 nav.open .dockAdd svg{transform:rotate(45deg)}
 
 /* The header */
@@ -631,6 +650,10 @@ body>header.titled .logo{opacity:0;transform:translateY(-10px)}
 body>header.titled button[aria-label="KOLONE home"]{pointer-events:none}
 @media(max-height:720px){html[data-theme] body>header .barTitle{height:59px;line-height:59px}}
 html[data-theme] body main .finder{top:calc(env(safe-area-inset-top) + 64px)}
+/* Once it is pinned, the page fades out under the search bar instead of being cut off by it. */
+html[data-theme] body main .finder:before{content:'';position:absolute;z-index:-1;left:-4.5vw;right:-4.5vw;top:calc(-64px - env(safe-area-inset-top));bottom:-30px;background:linear-gradient(var(--page) calc(100% - 34px),transparent);opacity:0;pointer-events:none}
+html[data-theme] body:has(>header.titled) main .finder:before{opacity:1}
+body:has(main .finder)>header:before{bottom:0}
 
 /* Switches. The lit part is its own layer, so it can slide. */
 html[data-theme] body :is(main,dialog) .profileTabs button{position:relative;isolation:isolate}
@@ -639,10 +662,10 @@ html[data-theme] body :is(main,dialog) .profileTabs button[aria-pressed=true]:be
 html[data-theme=Dark] body :is(main,dialog) .profileTabs button[aria-pressed=true]:before{background:#36424d;box-shadow:inset 0 1px 0 #ffffff1f}
 
 @media(prefers-reduced-motion:no-preference){
- nav .dockTabs{transition:flex-grow .5s var(--spring),flex-basis .5s var(--spring)}
- nav .dockTabs button{transition:flex-grow .42s cubic-bezier(.32,.72,0,1),opacity .18s,color .2s}
- nav .dockAsk{transition:flex-grow .5s var(--spring),margin .3s,opacity .22s,visibility .22s}
+ html[data-theme] body nav :is(.dockTabs,.dockFold,.dockAsk){transition:transform .38s cubic-bezier(.32,.72,0,1),opacity .2s,visibility .2s}
+ nav .dockTabs button{transition:color .2s}
  .dockAdd svg{transition:transform .45s var(--spring)}
+ html[data-theme] body main .finder:before{transition:opacity .2s}
  body>header :is(.barTitle,.logo){transition:opacity .22s,transform .4s var(--spring),visibility .22s}
  .quick{animation:quickIn .46s var(--spring)}
  .quickDim{animation:dimIn .25s}
@@ -650,10 +673,9 @@ html[data-theme=Dark] body :is(main,dialog) .profileTabs button[aria-pressed=tru
  .quickLayer.leaving .quick{animation:none;transition:transform .2s cubic-bezier(.4,0,.8,.4),opacity .18s;transform:scale(.4);opacity:0}
  .quickLayer.leaving .quickDim{animation:none;transition:opacity .2s;opacity:0}
  /* Down at once, back with a little life. */
- html[data-theme] body :is(.pill,.chip,.circle,.heart,.dockAdd,.dockAsk,.quickActs button,.quickWear button){transition:transform .5s var(--spring),background-color .2s,opacity .2s}
- html[data-theme] body nav .dockAsk{transition:flex-grow .5s var(--spring),margin .3s,opacity .22s,visibility .22s,transform .5s var(--spring)}
- html[data-theme] body :is(.pill,.chip,.dockAsk):active{transform:scale(.965);transition-duration:var(--press)}
- html[data-theme] body :is(.circle,.heart,.dockAdd,.quickActs button,.quickWear button):active{transform:scale(.9);transition-duration:var(--press)}
+ html[data-theme] body :is(.pill,.chip,.circle,.heart,.dockAdd,.quickActs button,.quickWear button){transition:transform .5s var(--spring),background-color .2s,opacity .2s}
+ html[data-theme] body :is(.pill,.chip,nav.tucked .dockAsk,nav.tucked .dockFold,.quickActs button):active{transform:scale(.965);transition-duration:var(--press)}
+ html[data-theme] body :is(.circle,.heart,.dockAdd,.quickWear button):active{transform:scale(.9);transition-duration:var(--press)}
  html[data-theme] body nav .dockTabs button:active{transform:none}
 }
 @keyframes quickIn{from{opacity:0;transform:scale(.3)}}
@@ -687,8 +709,13 @@ html[data-theme] body #bottleForm .stepper button{display:grid;place-items:cente
 html[data-theme] body #bottleForm .stepper input{width:44px;height:44px;min-height:0;margin:0;padding:0;border:0;background:none!important;box-shadow:none;text-align:center;font-size:18px;font-weight:570}
 
 /* Adding: the two other ways share one row, so results start higher */
-.addWays{display:flex;justify-content:center;align-items:center;gap:26px;margin:4px 0}
-html[data-theme] body .addWays>button{width:auto;margin:0}
+.addWays{display:flex;gap:10px;margin:12px 0 18px}
+html[data-theme] body .addWays>.addWay{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:12px;min-height:66px;margin:0;padding:10px 14px;border:0;border-radius:20px;background:var(--card);box-shadow:var(--lift);color:var(--text);text-align:left}
+.addWay svg{flex:none;width:24px;height:24px}
+.addWay span{min-width:0}
+html[data-theme] body .addWay strong{display:block;font:570 16px/1.2 DM,system-ui,sans-serif;letter-spacing:-.024em;color:var(--text)}
+html[data-theme] body .addWay small{display:block;margin-top:3px;font:450 13px/1.2 DM,system-ui,sans-serif;letter-spacing:-.015em;text-transform:none;color:var(--quiet)}
+html[data-theme] body main .addHave{margin:30px 0 4px;font:570 20px/1.2 DM,system-ui,sans-serif;letter-spacing:-.035em;color:var(--text)}
 .wearName p,.ownedItem p,.tileCopy p{text-transform:none}
 :is(.wearName p,.tileCopy p):first-letter{text-transform:uppercase}
 /* The button in the row already shows the tick. */
@@ -707,3 +734,25 @@ html[data-theme] body main .wearLinks .chip{min-width:0;padding-inline:4px;white
 html[data-theme] body main .dayLine .dayFact{display:inline-flex;align-items:center;gap:7px;min-height:44px;margin:0;padding:0;border:0;background:none;font:530 15px DM,system-ui,sans-serif;letter-spacing:-.02em;color:var(--text)}
 html[data-theme] body main .dayLine .chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:0;padding:0 16px;font-size:15px;text-transform:none}
 .dayLine svg{flex:none;color:var(--quiet)}
+
+/* The heart. A fine line that fills with color from the middle, with one ring as it lands. */
+html[data-theme] body main button.wishAction{position:relative;overflow:visible}
+html[data-theme] body main .card>button.wishAction,html[data-theme] body main .leadPick>button.wishAction{position:absolute}
+html[data-theme] body main button.wishAction svg{overflow:visible;fill:none!important}
+.wishAction svg>*{transform-box:view-box;transform-origin:12px 12.500px}
+.heartLine{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}
+.heartFill{transform:scale(0);opacity:0}
+.heartRing{fill:none;stroke:#d6405a;stroke-width:1;opacity:0}
+.wishAction[aria-pressed=true] .heartFill{transform:none;opacity:1}
+.wishAction[aria-pressed=true] .heartLine{opacity:0}
+html[data-theme=Light] body main .saveBar button.wishAction[aria-pressed=true],html[data-theme=Light] body main .heroActions button.wishAction[aria-pressed=true]{background:#fff!important;border-color:#112a3c12!important}
+html[data-theme=Dark] body main .saveBar button.wishAction[aria-pressed=true],html[data-theme=Dark] body main .heroActions button.wishAction[aria-pressed=true]{background:var(--control)!important}
+@media(prefers-reduced-motion:no-preference){
+ .heartFill{transition:transform .16s ease-in,opacity .16s}
+ .heartLine{transition:opacity .16s}
+ .wishAction[aria-pressed=true] .heartFill{transition:transform .5s var(--spring),opacity .1s}
+ .wishAction.landed .heartRing{animation:heartRing .6s cubic-bezier(.16,.8,.3,1)}
+ @keyframes heartRing{from{transform:scale(.5);opacity:.7}to{transform:scale(1.75);opacity:0}}
+}
+/* The chosen note leads the filters, and tapping it lets go of it. */
+.filterRail .noteOn{display:inline-flex;align-items:center;gap:8px;padding-left:8px;text-transform:capitalize}

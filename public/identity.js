@@ -22,15 +22,17 @@ function decorateAccords(){
   if(!b.querySelector('img'))b.insertAdjacentHTML('afterbegin',familyArt(name))
  })
 }
+// These are scents to discover. What to wear, above them, comes from their own shelf.
+const coverHead=()=>`<div class=coverHead><h2>${state.Shelf.length?'Try something new':'Scents to try'}</h2><p>${state.Shelf.length?'Not on your shelf yet, picked for you':'Picked for you'}</p></div>`
 let deck=null,slide=0,touchX,touchY
 function cover(order){
  if(!order.length)return `<section class="signal noPick"><h2>Discover something new</h2><button class="pill wide" onclick="go('Discover')">Explore the catalog</button></section>`
  slide%=order.length
  const id=order[slide],r=map[id],match=fit(r)
  const slot=dailySet.indexOf(id)
- const purpose=['Today’s pick',match?'In your style':'Another pick',state.Shelf.length?'Explore beyond your shelf':'Explore a new scent','Unexpected discovery'][slot]||'Featured'
+ const purpose=['Top pick',match?'In your style':'Another pick',state.Shelf.length?'Explore beyond your shelf':'Explore a new scent','Unexpected discovery'][slot]||'Featured'
  if(slot>=0)watchPick(id,slot===0)
- return `<section class=campaign aria-label="Featured fragrances">
+ return coverHead()+`<section class=campaign aria-label="Featured fragrances">
  <button class=poster aria-label="Open ${esc(r[0])}" onclick="openItem('${id}')">${bottleImage(id,r,true)}</button>
  <small class=pick>${icon('star',16)} ${purpose}${match&&!learning()?' · '+match.score+'/100':slot>=0?' · '+(shopEase(r)?'Easy to find':'Discovery'):''}</small>
  ${state.Shelf.includes(id)?onShelf():''}

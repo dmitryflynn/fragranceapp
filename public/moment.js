@@ -347,5 +347,5 @@ function wearingCard(){
  // The evening question sits in this card, so one bottle never fills two.
  return `<section id=rotation class=wearing>${wearPhoto(w.id)}<div class=wearTop><h2>On you now</h2></div>
  <div class=wearBody><button class=wearName onclick="openItem('${w.id}')">${brandRef(r[1])}${scentTitle(r[0],r[1])}<p>${esc(w.line)}</p></button>${wearAsks()?`<div class=wearAsk role=group aria-label="How was ${esc(r[0])}?"><p>How was it?</p>${feelingButtons(openCheckin())}</div>`:''}
- <div class="duo wearLinks"><button class=chip onclick="openLogger()">Wear another</button><button class=chip onclick="openScentMap(['${w.id}'])">Scent map</button><button class=chip onclick="logWear('${w.id}','${localDay()}')">Undo</button></div>${askLine()}</div></section>`
+ <div class="duo wearLinks"><button class=chip onclick="openLogger()">Wear another</button><button class=chip onclick="openScentMap(['${w.id}'])">Mark on skin</button><button class=chip onclick="logWear('${w.id}','${localDay()}')">Undo</button></div>${askLine()}</div></section>`
 }

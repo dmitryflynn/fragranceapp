@@ -204,18 +204,24 @@ function results(){
  if(!host)return
  clearTimeout(searchTimer);serial++
  // The chips stay put while results change, so keep "All" honest here.
- const all=$('[data-family=""]');if(all){const on=!family&&!onLanding();all.classList.toggle('active',on);all.setAttribute('aria-pressed',String(on))}
+ const all=$('[data-family=""]');if(all){const on=!family&&!exactNote&&!onLanding();all.classList.toggle('active',on);all.setAttribute('aria-pressed',String(on))}
  if(onLanding())return showLanding(host)
  host.innerHTML='<div aria-label="Searching…" role=status><div class=skeleton></div><div class=skeleton></div><div class=skeleton></div></div>'
  searchTimer=setTimeout(()=>{if(!host.isConnected||$('.directory[open]'))return
  ask({mode:'search',skip:compareId,exactNote,q,family,gender,season,start:limit-30},d=>{
  if(d.error){host.innerHTML='<button class=chip onclick="results()">Retry search</button>';return}
- host.innerHTML=`<p role=status aria-live=polite class=muted>${d.count?`${d.count.toLocaleString()} fragrance${d.count===1?'':'s'}${limit>30?` · ${limit-29} to ${Math.min(limit,d.count)}`:''}${[gender,season].filter(Boolean).map(v=>' · '+v[0].toUpperCase()+v.slice(1)).join('')}`:'No matches. Check the spelling, or add it yourself.'}</p>${brandHit(d.out)}${d.out.map(r=>page==='Add'?addRow(r):preview(r)).join('')}<div class="row section">${limit>30?'<button class=chip onclick="paginate(-30)">Previous</button>':''}${limit<d.count?'<button class=pill onclick="paginate(30)">Next 30</button>':''}</div>${!d.count&&page!=='Add'?manual():''}`
+ host.innerHTML=`<p role=status aria-live=polite class=muted>${d.count?`${d.count.toLocaleString()} fragrance${d.count===1?'':'s'}${limit>30?` · ${limit-29} to ${Math.min(limit,d.count)}`:''}${exactNote?' with '+esc(exactNote):''}${[gender,season].filter(Boolean).map(v=>' · '+v[0].toUpperCase()+v.slice(1)).join('')}`:exactNote?`No matches${q.trim()?' for “'+esc(q.trim())+'”':''} with ${esc(exactNote)}.`:'No matches. Check the spelling, or add a custom scent.'}</p>${noteHit(d.note)}${brandHit(d.out)}${page==='Add'?addRows(d.out):d.out.map(r=>preview(r)).join('')}<div class="row section">${limit>30?'<button class=chip onclick="paginate(-30)">Previous</button>':''}${limit<d.count?'<button class=pill onclick="paginate(30)">Next 30</button>':''}</div>${!d.count&&page!=='Add'?manual():''}`
  if(!d.count)$('#presets [onclick^=saveFilter]')?.remove() // Nothing worth saving.
  if(offset){scrollTo(0,offset);offset=0}
  })
  },q?130:0)
 }
+// Typing a note finds every scent that mentions the word. This narrows it to scents made with it.
+function noteHit(note){
+ return note&&page==='Discover'&&!compareId&&limit<=30?`<button type=button class=toolRow data-note="${esc(note)}" onclick="q='';setNote(this.dataset.note)"><span>Only scents with ${esc(note)}</span>${icon('right',18)}</button>`:''
+}
+function setNote(note){exactNote=note;limit=30;railAt=0;render()}
+const noteChip=()=>exactNote?`<button type=button class="chip active noteOn" aria-label="Remove ${esc(exactNote)}" onclick="setNote('')">${noteArt(exactNote,24)}${esc(exactNote)}${icon('close',14)}</button>`:''
 // Typing a brand should lead to the brand, not only to its bottles.
 function brandHit(rows){
  const key=norm(q)
@@ -228,6 +234,11 @@ const addMark=has=>has?`<svg width=20 height=20 viewBox="0 0 24 24" fill=none st
 function addRow(r){
  const id=r[8],has=state[addTo].includes(id)
  return `<div class=addRow>${preview(r)}<button type=button class=addOne aria-pressed=${has} aria-label="${esc((has?'Added ':'Add ')+r[0]+' by '+r[1])}" onclick="quickAdd('${id}',this)">${addMark(has)}</button></div>`
+}
+// What they already have can't be added again, so it waits below the rest.
+function addRows(rows){
+ const have=r=>state[addTo].includes(r[8])||state.Shelf.includes(r[8]),mine=rows.filter(have)
+ return rows.filter(r=>!have(r)).map(addRow).join('')+(mine.length?`<h2 class=addHave>You already have</h2>${mine.map(addRow).join('')}`:'')
 }
 async function quickAdd(id,button){
  if(state[addTo].includes(id))return openItem(id)
@@ -260,7 +271,7 @@ function openFilters(){
   d.close();({gender,season}=pick);limit=30;render()
  }
 }
-function followNote(v,accord=false,exact=""){pending++;browseAll=false;offset=0;compareId="";exactNote=exact;page='Discover';trail=[];detail=gender=season='';limit=30;family=accord?v:'';q=family?'':v;render();scrollTo(0,0)}
+function followNote(v,accord=false,exact=""){pending++;browseAll=false;offset=0;compareId="";exactNote=exact;page='Discover';trail=[];detail=gender=season='';limit=30;family=accord?v:'';q=family||exact?'':v;railAt=0;render();scrollTo(0,0)}
 function rate(n){
  const key='rating'+detail;changeRating(detail,n)
  $('#tuneRating').innerHTML=feedbackPanel(detail,state[key]<=2)
@@ -332,7 +343,7 @@ function toggle(k,id,stay=false){
   document.querySelectorAll('[data-wish="'+id+'"]').forEach(el=>{
    el.setAttribute('aria-pressed',String(!has))
    el.setAttribute('aria-label',wishLabel(id))
-   el.innerHTML=icon('heart',21,!has)
+   el.classList.toggle('landed',!has)
   })
   return
  }
@@ -341,7 +352,12 @@ function toggle(k,id,stay=false){
 }
 const wishLabel=id=>(state.Wishlist.includes(id)?'Remove ':'Add ')+map[id][0]+(state.Wishlist.includes(id)?' from wishlist':' to wishlist')
 const onShelf=()=>`<span class=onShelf><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l4 4 8-8"/></svg>On shelf</span>`
-const heart=id=>state.Shelf.includes(id)?'':`<button class=wishAction data-wish="${id}" aria-label="${esc(wishLabel(id))}" aria-pressed="${state.Wishlist.includes(id)}" onclick="toggle('Wishlist','${id}')">${icon('heart',21,state.Wishlist.includes(id))}</button>`
+// Both looks are drawn at once, so a tap only has to change one into the other.
+const heartPath='M12 20.4C11.700 20.400 11.400 20.300 11.150 20.100C6.500 16.500 3 13.300 3 9.150C3 6.350 5.150 4.250 7.800 4.250C9.500 4.250 11.050 5.100 12 6.550C12.950 5.100 14.500 4.250 16.200 4.250C18.850 4.250 21 6.350 21 9.150C21 13.300 17.500 16.500 12.850 20.100C12.600 20.300 12.300 20.400 12 20.400Z'
+// Each has its own color. One shared by all would vanish with the first heart that is hidden.
+let hearts=0
+const heartMark=(n=++hearts)=>`<svg width=23 height=23 viewBox="0 0 24 24" aria-hidden=true><defs><linearGradient id=heartRed${n} x1=0 y1=0 x2=0 y2=1><stop offset=0 stop-color="#ee6076"/><stop offset=1 stop-color="#b3203f"/></linearGradient></defs><circle class=heartRing cx=12 cy=12.500 r=11 /><path class=heartLine d="${heartPath}"/><path class=heartFill fill="url(#heartRed${n})" d="${heartPath}"/></svg>`
+const heart=id=>state.Shelf.includes(id)?'':`<button class=wishAction data-wish="${id}" aria-label="${esc(wishLabel(id))}" aria-pressed="${state.Wishlist.includes(id)}" onclick="toggle('Wishlist','${id}')">${heartMark()}</button>`
 function art(id,row=map[id]){
  return bottleImage(id,row)
 }
@@ -367,7 +383,7 @@ const score=r=>evaluateFit(scentVector(r[7],notesOf(r)),profile,false,stageNotes
 const turn=Math.floor(Date.parse(localDay())/86400000)%4
  const fallback=featured.slice(turn).concat(featured.slice(0,turn)).sort((a,b)=>score(map[b])-score(map[a]))
  const order=availablePicks(deck?.length?deck:dailySet)
- if(!order.length&&!picksFailed){deck=null;return `<section class="campaign pickLoading" role=status aria-label="Finding your picks"><div class=poster></div><div class=caption><h2>Finding your picks</h2></div></section>`}
+ if(!order.length&&!picksFailed){deck=null;return coverHead()+`<section class="campaign pickLoading" role=status aria-label="Finding your picks"><div class=poster></div><div class=caption><h2>Finding your picks</h2></div></section>`}
  deck=order.length?order:availablePicks(fallback)
  return cover(deck)}
 const manual=()=>`<button class="chip wide" onclick="customSearch={page,filter:currentFilter()};addCustom(page==='Add'||page==='Discover'?q:'')">+ Add a custom fragrance</button>`
@@ -399,13 +415,13 @@ function selectFamily(button){
   chip.setAttribute('aria-pressed',String(chip===button))
  }
 }
-function browse(){return `<div class=panel><div class=discoverTitle><h1>${compareId?'Choose a scent':page==='Add'?'Add to '+addTo.toLowerCase():'Discover'}</h1></div>${compareBanner()}<div class=finder>${icon("search",20)}<input type=search placeholder="Fragrance, brand or note" aria-label="Search" value="${esc(q)}" oninput="exactNote='';q=this.value;limit=30;results()">${page==='Add'?'':filterButton()}</div>${page==='Add'?`<div class=addWays>${addTo==='Shelf'?scanRow():''}<button class="link addOwn" onclick="customSearch={page,filter:currentFilter()};addCustom(q)">${addTo==='Shelf'&&premiumVisible()?'Add it yourself':'Can’t find it? Add it yourself'}</button></div>`:`<div class="chips filterRail">${['',...(family&&!families.includes(family)?[family]:[]),...families].map(f=>`<button class="chip ${family===f?'active':''}" aria-pressed="${family===f}" data-family="${esc(f)}" onclick="family=this.dataset.family;browseAll=!family;limit=30;selectFamily(this);results()">${esc(f||'All')}</button>`).join('')}</div>`}<div id=presets></div><div id=results></div></div>`}
+function browse(){return `<div class=panel><div class=discoverTitle><h1>${compareId?'Choose a scent':page==='Add'?'Add to '+addTo.toLowerCase():'Discover'}</h1></div>${compareBanner()}<div class=finder>${icon("search",20)}<input type=search placeholder="${exactNote?'Search within '+esc(exactNote):'Fragrance, brand or note'}" aria-label="Search" value="${esc(q)}" oninput="q=this.value;limit=30;results()">${page==='Add'?'':filterButton()}</div>${page==='Add'?`<div class=addWays>${addTo==='Shelf'?scanRow():''}<button type=button class=addWay onclick="customSearch={page,filter:currentFilter()};addCustom(q)">${icon('Add',22)}<span><strong>Custom scent</strong><small>Not in the catalog</small></span></button></div>`:`<div class="chips filterRail">${noteChip()}${['',...(family&&!families.includes(family)?[family]:[]),...families].map(f=>`<button class="chip ${family===f?'active':''}" aria-pressed="${family===f}" data-family="${esc(f)}" onclick="family=this.dataset.family;browseAll=!family;if(!family&&exactNote)return setNote('');limit=30;selectFamily(this);results()">${esc(f||'All')}</button>`).join('')}</div>`}<div id=presets></div><div id=results></div></div>`}
 function profile(){return `<div class="panel personalpage">${personalPage()}</div>`}
 // Only the name and brand are needed. The rest helps scores and can wait, so it is
 // folded away. `create` reads fields by name, so their order here is free to change.
 const customFields=[['year','Year','inputmode=numeric pattern="[0-9]{4}" title="Four digits, like 2015"'],['top','Top notes'],['heart','Heart notes'],['base','Base notes'],['perfumer','Perfumer'],['accords','Accords','placeholder="woody, citrus"']]
 let customName=''
-function custom(){return `<form class="panel customForm" onsubmit="create(event)"><h1>Custom fragrance</h1>
+function custom(){return `<form class="panel customForm" onsubmit="create(event)"><h1>Custom scent</h1>
  <label>Name<input name=title maxlength=140 required pattern=".*\\S.*" autocomplete=off value="${esc(customName)}"></label>
  <label>Brand<input name=house maxlength=140 required pattern=".*\\S.*" autocomplete=off></label>
  <details><summary>Add notes and details</summary><p class=muted>Notes and accords let KOLONE score it. Separate them with commas.</p>

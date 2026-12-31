@@ -23,7 +23,7 @@ assert(checkAnswer('ask',{status:'pick',picks:[{id:'b1',why:'Easy company for Mi
 assert.deepEqual(checkAnswer('ask',{status:'care',picks:[{id:'b1',why:'x'}],say:'anything'},input),{status:'care',picks:[],say:''})
 assert.equal(checkAnswer('buy',{why:'There are deals at some stores.'},{}),null);assert(checkAnswer('buy',{why:'You own Aventus, which shares 6 of its 9 listed notes.'},{facts:{shared:6,listed:9}}))
 assert.equal(checkAnswer('letter',{lines:['Too short.','Really.']},{}),null)
-assert.deepEqual(checkAnswer('scan',{found:[{brand:'Creed',name:'Aventus',sure:'yes'},{brand:'<b>',name:'x',sure:true},null]}),{found:[{brand:'Creed',name:'Aventus',sure:false}]})
+assert.deepEqual(checkAnswer('scan',{found:[{brand:'Dior',name:'Sauvage',sure:true,sample:true},{brand:'Creed',name:'Aventus',sure:'yes',sample:'no'},{brand:'<b>',name:'x',sure:true},null]}),{found:[{brand:'Dior',name:'Sauvage',sure:true,sample:true},{brand:'Creed',name:'Aventus',sure:false}]})
 for(const bad of [null,'text',[],{},{status:'pick'}])assert.equal(checkAnswer('ask',bad,input),null)
 assert.equal(checkAnswer('constructor',{},{}),null);assert.throws(()=>systemPrompt('toString'))
 // Their words can't close the input early.

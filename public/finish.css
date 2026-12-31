@@ -116,12 +116,7 @@ html body main .card>.wishAction svg{width:20px;height:20px;margin:0}
 html body main .card>.wishAction[aria-pressed=true]{color:#102d42!important;background:transparent!important}
 html body main .card:has(>.wishAction)>button:first-child>.tileCopy{padding-right:0}
 body main .wishAction svg{stroke-width:1.75}
-body main .wishAction[aria-pressed=true] svg{fill:currentColor}
 html body :is(main,dialog) :is(select,summary,button):focus-visible{outline:2px solid #4a94c3;outline-offset:3px}
-@media(prefers-reduced-motion:no-preference){
- .wishAction[aria-pressed=true]:focus svg{animation:heartSet .25s ease-out}
- @keyframes heartSet{0%{transform:scale(.86)}55%{transform:scale(1.14)}100%{transform:scale(1)}}
-}
 @media(max-width:360px){html body main :is(.filters,.conditions,.signal) select{font-size:14px;padding-left:11px}}
 main .impressions h3{font:620 16px/1.35 DM,system-ui,sans-serif;margin:22px 0 5px;letter-spacing:-.02em}
 main .impressions p{font-size:14px;line-height:1.45;margin:6px 0 12px}
@@ -160,7 +155,6 @@ html[data-theme=Dark] .steps [aria-pressed=true] i{background:var(--selected)}
 html[data-theme=Dark] .personal button:not(.lit){color:var(--icon)!important}
 html[data-theme=Dark] .personal button.lit{color:#ffdd87!important}
 html[data-theme=Dark] :is(.finder,.conditions,.sortbar,.signal,.analysis) :is(select,input,textarea){border-color:#839bb0!important}
-html[data-theme=Dark] .finder{background:#0c1014}
 html[data-theme=Dark] :is(.finder,dialog) :is(input,textarea){border:1px solid #839bb0!important}
 html[data-theme=Dark] .chip[aria-pressed=true]{background:var(--selected)!important;color:var(--selected-ink)!important}
 html[data-theme=Dark] :focus-visible{outline:2px solid var(--selected);outline-offset:2px}

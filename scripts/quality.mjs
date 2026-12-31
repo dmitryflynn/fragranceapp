@@ -871,6 +871,7 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
  run("globalThis.__m3=new Map();globalThis.__g=local.get;globalThis.__p=local.put;local.get=k=>__m3.get(k)??null;local.put=(k,v)=>(__m3.set(k,v),true)")
  const everywhere="home()+personalPage()+settingsPage()+scanRow()+advisorRow(map['472'])"
  assert(!/Premium|Ask KOLONE|openLayer|openScan|memory/i.test(run(everywhere)),'friends see nothing yet')
+ run("globalThis.quickIcon??=()=>''") // Drawn by dock.js, which this page doesn't load.
  run('koloneSession.owner=true');assert.match(run(everywhere),/Ask KOLONE[\s\S]*KOLONE Premium/)
  // Status runs out by itself, and a failed card keeps access.
  const status=(s,ends)=>{ctx.__s=s;ctx.__e2=ends;run("setMembership({status:__s,ends:__e2==='past'?dayBefore(localDay()):__e2==='today'?localDay():dayAhead(3)})");return run("membership().status+' '+isPremium()")}
@@ -1073,6 +1074,9 @@ console.log('Every pop-up is a page or a tray')
  const button=name=>({tagName:'BUTTON',getAttribute:()=>name}),press=(el,timeStamp,clientX=50)=>{let stopped=false;hear({isTrusted:true,detail:1,timeStamp,clientX,clientY:50,target:{closest:()=>el},preventDefault(){},stopImmediatePropagation(){stopped=true}});return stopped}
  const open=button('open'),close=button('close')
  assert.deepEqual([press(open,1000),press(close,1200),press(close,1500),press(close,1600),press(open,1700,200)],[false,true,false,false,false])
- const folded=src('dock.js');assert(folded.indexOf("classList.contains('tucked'))return tuck(false)")<folded.indexOf('if(!name)return'),'a tap on the rim of the folded tabs unfolds them too')
+ // Folding the tabs while the page scrolls may only fade and move them. Anything that changes
+ // their size is laid out on every frame, and that is felt as lag.
+ const bar=src('calm.css').split('\n').filter(x=>/dock(Tabs|Fold|Ask)|nav\.tucked/.test(x));assert(!bar.some(x=>/transition:[^}]*(flex|width|margin|left|right)/.test(x)),'the bar changes size while folding')
+ assert(!bar.some(x=>/tucked[^{]*\{[^}]*(flex-grow|flex-basis|width|margin)/.test(x)));assert.match(src('dock.js'),/dockFold\.onclick=[^\n]*tuck\(false\)/)
  console.log('What the interface sweep fixed stays fixed')
 }
