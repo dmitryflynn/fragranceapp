@@ -348,7 +348,7 @@ function art(id,row=map[id]){
 function card(id,list=false,why=''){
  const r=map[id]
  if(list)return preview(r)
- return `<div class=card><button class="tile bottleTile" onclick="openItem('${id}')">
+ return `<div class="card${page==='Shelf'||state.Shelf.includes(id)?'':' hearted'}"><button class="tile bottleTile" onclick="openItem('${id}')">
  <span class=tileImage>${art(id)}${cardMark(r[1])}</span>
  <span class=tileCopy>${scentTitle(r[0],r[1])}<p>${esc(why||r[7].slice(0,2).join(' · '))}</p></span></button>
  ${page==='Shelf'?'':state.Shelf.includes(id)?onShelf():heart(id)}</div>`
@@ -452,7 +452,8 @@ function returnTest(form=$('[data-test]')){
  for(const [k,v] of Object.entries(testDraft.values))if(form.elements[k])form.elements[k].value=v
  form.dataset.edited='true';form.closest('details').open=true
 }
-function render(){keepNote();keepTest();serial++;clearTimeout(searchTimer);
+function render(){keepNote();keepTest();tasteKept=new Map();try{drawPage()}finally{tasteKept=null}}
+function drawPage(){serial++;clearTimeout(searchTimer);
 $('#tools').innerHTML=!detail&&page==='Profile'?`<button class="circle find" id=profileSettings aria-label="Settings" onclick="openSettings()"><svg width=23 height=23 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden=true><path d="M10 2h4l.6 2.5 2 .9L19 4l2.5 3.8-1.9 1.9.3 2.4 2.1 1.5-1.6 4.1-2.7-.3-1.7 1.5-.2 2.6h-7.6L8 19l-1.7-1.6-2.7.3L2 13.6l2.1-1.5.3-2.4-1.9-1.9L5 4l2.4 1.4 2-.9Z"/><circle cx=12 cy=12 r=3.6 /></svg></button>`:!detail&&['Settings','Friends','Custom','Add'].includes(page)?`<button class="circle return" aria-label="${['Custom','Add'].includes(page)?'Back':'Back to profile'}" onclick="back()">${icon('back')}</button>`:(detail?`<button class="circle return" aria-label="Back" onclick="back()">${icon('back')}</button>`:'')+(detail||!['Discover','Add'].includes(page)?`<button class="circle find" aria-label="Search fragrances" onclick="go('Discover');document.querySelector('.finder input').focus()">${icon('search')}</button>`:'')
 window.dock(page==="Settings"||page==="Friends"?"Profile":page==="Samples"?"Shelf":page,icon,go,openLogger);document.querySelector("body > .save")?.remove()
 document.body.dataset.page=detail?'detail':page;let shelf=page==='Shelf'
@@ -461,7 +462,7 @@ main.innerHTML=detail?details():page==='Home'?home():page==='Profile'?profile():
 if($("#results"))results()
 returnTest()
  if(detail&&detailSection==='Explore')related()
-setAir();wakeSea();overSky();placeCuts();decorateAccords();tuneRail();ratingRows();if(!detail&&page==='Settings'){checkOffline();checkReminders()}if(!detail&&page==='Friends')loadFriends(true)
+markPaged();setAir();wakeSea();overSky();placeCuts();decorateAccords();tuneRail();ratingRows();if(!detail&&page==='Settings'){checkOffline();checkReminders()}if(!detail&&page==='Friends')loadFriends(true)
  if(!detail&&page==='Home')planDaily().catch(()=>{issue('Daily picks');picksUnavailable()})
 }
 async function start(){

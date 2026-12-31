@@ -236,11 +236,13 @@ function decodeBytes(encoded){
  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
  return bytes
 }
+// Named after what is in it (scripts/pack.mjs), so it never changes.
+const packedName=/^\/(app|search|cutout)-[0-9a-f]{16}\.(js|css)$/
 function asset(req,env,path){
  const [type,encoded,etag]=files[path]
- const headers={'Content-Type':type,'Cache-Control':path.startsWith('/data/')?'private,max-age=3600':'no-cache',ETag:etag,'X-Content-Type-Options':'nosniff'}
+ const headers={'Content-Type':type,'Cache-Control':path.startsWith('/data/')?'private,max-age=3600':packedName.test(path)?'private, max-age=31536000, immutable':'no-cache',ETag:etag,'X-Content-Type-Options':'nosniff'}
  if((req?.headers.get('if-none-match')||'').replace(/^W\//,'')===etag)return new Response(null,{status:304,headers})
- const compressed=typeof Uint8Array.fromBase64==='function'?Uint8Array.fromBase64(encoded):decodeBytes(encoded)
+ const compressed=typeof encoded!=='string'?fileBytes(encoded):typeof Uint8Array.fromBase64==='function'?Uint8Array.fromBase64(encoded):decodeBytes(encoded)
  if(env?.PRECOMPRESSED&&/\bgzip\b/.test(req.headers.get('accept-encoding')||''))return new Response(compressed,{headers:{...headers,'Content-Encoding':'gzip',Vary:'Accept-Encoding'}})
  const body=new Response(compressed).body.pipeThrough(new DecompressionStream('gzip'))
  return new Response(body,{headers})

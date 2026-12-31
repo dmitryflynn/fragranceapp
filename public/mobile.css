@@ -31,8 +31,6 @@ nav button[aria-label=Add] span:first-of-type{width:40px;height:40px;display:gri
 .card .heart:after{content:'';position:absolute;inset:-5px}
 .panel img.art:not(.list .art){object-fit:cover}
 body>.save{position:fixed;left:50%;translate:-50% 0;bottom:calc(94px + var(--safe));width:min(89%,450px);margin:0;z-index:10;box-shadow:0 7px 24px #10253a42,inset 0 1px 1px #fff6}
-body:has(>.save) main{padding-bottom:calc(190px + var(--safe))}
-body:has(>.save) #toast{bottom:calc(154px + var(--safe))}
 button.pill,.copy .pill,button.chip.active,nav button[aria-label=Add] span:first-of-type{background:#12191e;color:white;box-shadow:none}
 .filters select{background:#f0f5f9;border:0;border-radius:16px;padding:12px 9px;margin:2px 0;font-size:16px}
 .detail h2{margin:27px 0 12px;font-size:21px}
@@ -78,4 +76,4 @@ dialog::backdrop{background:#111a2866;backdrop-filter:blur(10px)}
 dialog img#preview{width:100%;height:36dvh;object-fit:contain}
 .panel dialog .bottle.art{height:55dvh;background:white}
 dialog button.wide{text-align:center}
-body:has(dialog[open]){overflow:hidden}
+html.covered body{overflow:hidden}

@@ -69,7 +69,17 @@ function calendarSeason(){return seasons[Math.floor(((new Date().getMonth()+10)%
 function currentSeason(){
  return state.fitSeason||calendarSeason()
 }
+// Drawing one page asks for the same profile up to five times, and it reads the whole
+// collection. Nothing changes while a page is drawn, so render() keeps the answers until it
+// is done.
+let tasteKept=null
 function tasteProfile(except='',seasonName=currentSeason(),mixedNotes){
+ if(!tasteKept||mixedNotes)return readTaste(except,seasonName,mixedNotes)
+ const key=except+'|'+seasonName
+ if(!tasteKept.has(key))tasteKept.set(key,readTaste(except,seasonName))
+ return tasteKept.get(key)
+}
+function readTaste(except,seasonName,mixedNotes){
  const stageVotes=new Map()
  let directCount=0
  const plus=new Map(),minus=new Map(),examples=[],comparisons=[],pairs=new Map(),counts=new Map()

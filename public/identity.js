@@ -45,7 +45,7 @@ function advance(i){
  // Only the picks change. What to wear and any open prompt stay as they are.
  $('#cover').innerHTML=todaysCover()
  if(restoreStep)document.querySelector('.steps [aria-pressed=true]')?.focus({preventScroll:true})
- if(!matchMedia('(prefers-reduced-motion: reduce)').matches)gsap.from('.campaign .caption',{opacity:0,y:7,duration:.28})
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$('.campaign .caption')?.animate?.([{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:280,easing:'cubic-bezier(.25,.46,.45,.94)'})
 }
 document.addEventListener('touchstart',e=>{
  touchX=null

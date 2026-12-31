@@ -1,7 +1,9 @@
 importScripts('frequency.js','model.js','stock.js')
 // Letters that no accent can be taken off, and the many ways to write "No 5".
 const plainLetters={'œ':'oe','æ':'ae','ø':'o','ß':'ss','ł':'l','đ':'d','ı':'i'}
-const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[œæøßłđı]/g,c=>plainLetters[c]).replace(/\bn[°º]/g,'no').replace(/[^\p{L}\p{N}]/gu,'')
+// Most names are plain letters, and those skip the slow part. It runs 84,000 times when the
+// catalog opens.
+const clean=s=>/^[\x00-\x7f]*$/.test(s)?s.toLowerCase().replace(/[^a-z0-9]+/g,''):s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[œæøßłđı]/g,c=>plainLetters[c]).replace(/\bn[°º]/g,'no').replace(/[^\p{L}\p{N}]/gu,'')
 let rows,ready
 function entry(r,notes=notesOf(r),perfumer=r[6]){
  const name=clean(r[0]),house=clean(r[1]),title=name+house

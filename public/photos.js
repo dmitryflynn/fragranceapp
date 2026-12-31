@@ -269,7 +269,9 @@ function revealBottle(img){
  if(!tones.has(key))try{
   const canvas=document.createElement('canvas')
   canvas.width=40;canvas.height=52
-  const context=canvas.getContext('2d')
+  // Read back at once, so it stays out of the graphics chip. Fetching it from there made
+  // every photo that arrived hold up the page.
+  const context=canvas.getContext('2d',{willReadFrequently:true})
   context.drawImage(img,0,0,40,52)
   const tone=bottleTone(context.getImageData(0,0,40,52).data,40)
   if(id){if(tones.size>600)tones.clear();tones.set(key,tone||false)}

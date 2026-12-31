@@ -114,7 +114,7 @@ html body main button.wishAction:active{transform:scale(.92)}
 html body main .card>.wishAction{position:absolute;top:0;right:0;bottom:auto;width:44px;height:44px;margin:0;border:0!important;box-shadow:none;background:transparent!important;color:#1c3549!important;justify-content:center;z-index:2}
 html body main .card>.wishAction svg{width:20px;height:20px;margin:0}
 html body main .card>.wishAction[aria-pressed=true]{color:#102d42!important;background:transparent!important}
-html body main .card:has(>.wishAction)>button:first-child>.tileCopy{padding-right:0}
+html body main .card.hearted>button:first-child>.tileCopy{padding-right:0}
 body main .wishAction svg{stroke-width:1.75}
 body main .wishAction[aria-pressed=true] svg{fill:currentColor}
 html body :is(main,dialog) :is(select,summary,button):focus-visible{outline:2px solid #4a94c3;outline-offset:3px}
