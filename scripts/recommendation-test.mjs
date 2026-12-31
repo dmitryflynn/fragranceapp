@@ -96,6 +96,23 @@ const stageDrift=vm.runInContext(`(()=>{
 })()`,c)
 assert(stageDrift<.001)
 console.log('Stage-aware score parity passed')
+{
+ // The catalog is worked through as numbers. Every scent must get the season and the vector the
+ // readable version in model.js gives it, and come out as it is in the catalog file.
+ const [words,items]=JSON.parse(index),wrong=vm.runInContext(`(()=>{
+  const t=vectors(),names=[...t.keys.keys()],bad=[]
+  rows.forEach((x,i)=>{
+   if(seasonsOf(x).join()!==seasonOf([...x.r.slice(0,3),x.notes.join(', '),...x.r.slice(4)]).join())bad.push(x.id+' season')
+   const has=!x.rare&&x.r[7].length&&x.notes.length?[...scentVector(x.r[7],x.notes)]:[],from=t.starts[i]
+   if(t.starts[i+1]-from!==has.length||has.some(([k,v],j)=>names[t.ids[from+j]]!==k||t.values[from+j]!==Math.fround(v)))bad.push(x.id+' vector')
+  })
+  return bad
+ })()`,c)
+ assert.deepEqual([...wrong],[])
+ const read=vm.runInContext('rows.map(x=>JSON.stringify([x.id,x.r[0],x.r[1],x.r[2],x.gender,x.r[7],x.notes,x.perfumer,x.r[12],x.mask,x.rare]))',c)
+ items.forEach(([id,name,b,y,g,a,n,p,h,mask,rare],i)=>assert.equal(read[i],JSON.stringify([id,name,words[b],y,g,a.map(k=>words[k]),n.map(k=>words[k]),words[p],(h||[]).map(k=>words[k]),mask||'',rare||0])))
+ console.log('Catalog read as numbers matches',items.length,'scents')
+}
 
 {
  // Free-plan promises: a week between repeats, a findable mix, fair scores.

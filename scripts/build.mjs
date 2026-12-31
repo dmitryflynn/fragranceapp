@@ -3,6 +3,7 @@ import './frequency.mjs'
 import {createHash} from "node:crypto"
 import fs from 'node:fs'
 import {gzipSync} from 'node:zlib'
+import vm from 'node:vm'
 import {appPolicy} from '../vercel/policy.mjs'
 import {pack} from './pack.mjs'
 let files={}
@@ -27,7 +28,7 @@ for(const [name,text] of Object.entries(app.files))files['/'+name]=packed(name.e
 files['/index.html']=packed(files['/index.html'][0],Buffer.from(app.html))
 const version=createHash("sha256").update(JSON.stringify(files)+appPolicy).digest("hex").slice(0,16)
 files["/sw.js"]=packed(files["/sw.js"][0],Buffer.from(swap(app.sw,"__BUILD__",version)))
-let ids=JSON.parse(fs.readFileSync('.compiled/data/index.json'))[1].map(x=>x[0])
+const index=JSON.parse(fs.readFileSync('.compiled/data/index.json')),ids=index[1].map(x=>x[0])
 fs.mkdirSync('dist/server',{recursive:true})
 fs.mkdirSync('dist/.openai',{recursive:true})
 fs.copyFileSync('.openai/hosting.json','dist/.openai/hosting.json')
@@ -47,8 +48,9 @@ const storePaths=Object.entries(storeMarks).map(([name,url])=>{
  if(!url.startsWith('https://www.perfumenz.co.nz/cdn/shop/'))throw Error('Unexpected artwork host')
  return ['/brand-art/store/'+encodeURIComponent(name),url]
 })
-const backend=['const storeArt=new Map('+JSON.stringify(storePaths)+')','const brandArt=new Set('+JSON.stringify([...new Set(brandIds)])+')','const ingredients=new Set('+JSON.stringify([...new Set(ingredientIds)])+')',search,validation,read('worker/sync.js'),read('worker/account.js'),read('worker/habits.js'),read('worker/friends.js'),read('worker/index.js')].join('\n')
-const bundle=(gateway,files,before='')=>before+'const trustGateway='+gateway+',files='+JSON.stringify(files)+';const valid=new Set('+JSON.stringify(ids)+');\n'+backend
+const shared=['const storeArt=new Map('+JSON.stringify(storePaths)+')','const brandArt=new Set('+JSON.stringify([...new Set(brandIds)])+')','const ingredients=new Set('+JSON.stringify([...new Set(ingredientIds)])+')',search,validation,read('worker/sync.js'),read('worker/account.js'),read('worker/habits.js'),read('worker/friends.js'),read('worker/index.js')].join('\n')
+// Ids are one text until a bottle photo asks, because a list this long slows every start.
+const bundle=(gateway,files,before='',backend=shared)=>before+'const trustGateway='+gateway+',files='+JSON.stringify(files)+';\nlet validIds;const valid={has:id=>(validIds??=new Set('+JSON.stringify(ids.join())+'.split(","))).has(id)}\n'+backend
 // Only the Sites build runs behind a gateway that sets the identity header.
 fs.writeFileSync('dist/server/index.js',bundle(true,files))
 fs.mkdirSync('dist/vercel',{recursive:true})
@@ -61,12 +63,22 @@ for(const [path,[type,encoded,etag]] of Object.entries(files)){
  const bytes=Buffer.from(encoded,'base64')
  beside.push(bytes);places[path]=[type,[at,bytes.length],etag];at+=bytes.length
 }
+// It also gets the catalog in the shape search.js works with, which opens in a third of the time.
+// Phones keep index.json, because a copy they saved long ago has to go on working.
+const columns=vm.runInNewContext(shared.slice(shared.indexOf('function toColumns('),shared.indexOf('function openColumns('))+'toColumns')(index)
+for(const key of ['ids','names']){
+ if(columns[key].some(v=>v.includes('\n')))throw Error('A line break in '+key)
+ columns[key]=columns[key].join('\n')
+}
+const packedColumns=gzipSync(JSON.stringify(columns),{level:9}),columnsAt=[at,packedColumns.length]
+beside.push(packedColumns)
 fs.writeFileSync('dist/vercel/files.bin',Buffer.concat(beside))
 fs.writeFileSync('dist/vercel/worker.mjs',bundle(false,places,`import {openSync,readSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
 const beside=openSync(new URL('./files.bin',import.meta.url))
 const fileBytes=([start,length])=>{
  const bytes=new Uint8Array(length)
  for(let done=0;done<length;){const n=readSync(beside,bytes,done,length-done,start+done);if(!n)throw Error('File cut short');done+=n}
  return bytes
 }
-`))
+`,swap(shared," const res=await asset(null,null,'/data/index.json')\n openColumns(toColumns(await res.json()))"," const c=JSON.parse(gunzipSync(fileBytes("+JSON.stringify(columnsAt)+")).toString())\n openColumns({...c,ids:c.ids.split('\\n'),names:c.names.split('\\n')})")))

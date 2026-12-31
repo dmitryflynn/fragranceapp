@@ -1,58 +1,180 @@
 importScripts('frequency.js','model.js','stock.js')
 // Letters that no accent can be taken off, and the many ways to write "No 5".
 const plainLetters={'œ':'oe','æ':'ae','ø':'o','ß':'ss','ł':'l','đ':'d','ı':'i'}
-// Most names are plain letters, and those skip the slow part. It runs 190,000 times when the
-// catalog opens.
+// Most names are plain letters, and those skip the slow part. It runs for every name on the
+// first search.
 const clean=s=>/^[\x00-\x7f]*$/.test(s)?s.toLowerCase().replace(/[^a-z0-9]+/g,''):s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[œæøßłđı]/g,c=>plainLetters[c]).replace(/\bn[°º]/g,'no').replace(/[^\p{L}\p{N}]/gu,'')
-let rows,ready
-function entry(r,notes=notesOf(r),perfumer=r[6],plain=clean){
- const name=clean(r[0]),house=plain(r[1]),title=name+house
- // "Bloom" is what people call Gucci Bloom, so the house in front doesn't count.
- const short=house&&name.length>house.length&&name.startsWith(house)?name.slice(house.length):name
+let rows,ready,words=[],col
+// A scent someone added by hand.
+function entry(r){
+ const x={r,id:r[8],house:r[1],gender:r[9],perfumer:r[6]||'',notes:notesOf(r),name:clean(r[0]),plainHouse:clean(r[1])}
+ x.short=shortName(x);x.title=x.name+x.plainHouse
  // The spaces keep "lilac, reed" from reading as Creed.
- return {r,perfumer:perfumer||'',notes,name,short,title,key:[title,...notes.map(plain),plain(perfumer||''),...r[7].map(plain)].join(' ')}
+ x.key=[x.title,...x.notes.map(clean),clean(x.perfumer),...r[7].map(clean)].join(' ')
+ return x
+}
+// "Bloom" is what people call Gucci Bloom, so the house in front doesn't count.
+const shortName=({name,plainHouse:h})=>h&&name.length>h.length&&name.startsWith(h)?name.slice(h.length):name
+// The catalog, one list per field for all 143,594 scents, with numbers for words. A small list
+// for each scent took about three times as long to open, and far more memory. The accords, notes and
+// leading notes of all scents follow each other, and the scent with number i has those from
+// `at[i]` up to `at[i+1]`. The server opens a file that is already in this shape (build.mjs).
+function toColumns([words,items]){
+ const of=k=>items.map(x=>x[k]),sizes=k=>items.map(x=>x[k]?.length||0),flat=k=>{const out=[];for(const x of items)if(x[k])for(const v of x[k])out.push(v);return out}
+ return {words,ids:of(0),names:of(1),brand:of(2),year:of(3),gender:of(4),accords:flat(5),accordSizes:sizes(5),notes:flat(6),noteSizes:sizes(6),nose:of(7),leads:flat(8),leadSizes:sizes(8),
+  // One digit for each note, so a scent's digits sit where its notes do.
+  masks:items.map(x=>x[9]||' '.repeat(x[6].length)).join(''),rare:items.map(x=>x[10]||0)}
+}
+function openColumns(c){
+ const at=sizes=>{const out=new Uint32Array(sizes.length+1);for(let i=0;i<sizes.length;i++)out[i+1]=out[i]+sizes[i];return out}
+ words=c.words
+ col={...c,brand:Uint32Array.from(c.brand),nose:Uint32Array.from(c.nose),rare:Uint8Array.from(c.rare),accords:Uint32Array.from(c.accords),accordAt:at(c.accordSizes),notes:Uint32Array.from(c.notes),noteAt:at(c.noteSizes),leads:Uint32Array.from(c.leads),leadAt:at(c.leadSizes)}
+ const all=new Array(col.ids.length)
+ for(let i=0;i<all.length;i++)all[i]=new Scent(i)
+ rows=all
+}
+const wordsFrom=(list,at,i)=>{const out=[];for(let j=at[i];j<at[i+1];j++)out.push(words[list[j]]);return out}
+const anyFlag=(list,at,i,flags,most=1/0)=>{const end=Math.min(at[i+1],at[i]+most);for(let j=at[i];j<end;j++)if(flags[list[j]])return true;return false}
+const noteFlag=(i,flags)=>anyFlag(col.notes,col.noteAt,i,flags),accordFlag=(i,flags,most)=>anyFlag(col.accords,col.accordAt,i,flags,most)
+const noteCount=i=>col.noteAt[i+1]-col.noteAt[i],accordCount=i=>col.accordAt[i+1]-col.accordAt[i]
+// One scent of the catalog. Loops over all of them should read the lists above by `i` and
+// never `r` or `notes`, which are written out and kept on first use.
+class Scent{
+ constructor(i){this.i=i;this.full=this.listed=this.plain=this.ease=this.seasons=this.tiers=this.label=undefined}
+ get id(){return col.ids[this.i]}
+ get gender(){return col.gender[this.i]}
+ get rare(){return col.rare[this.i]}
+ get house(){return words[col.brand[this.i]]}
+ get mask(){return col.masks.slice(col.noteAt[this.i],col.noteAt[this.i+1]).trim()}
+ get perfumer(){return words[col.nose[this.i]]||''}
+ get notes(){return this.listed??=wordsFrom(col.notes,col.noteAt,this.i)}
+ get r(){const i=this.i;return this.full??=[col.names[i],this.house,col.year[i],'','','','',wordsFrom(col.accords,col.accordAt,i),col.ids[i],col.gender[i],'','',wordsFrom(col.leads,col.leadAt,i)]}
+ get name(){return this.plain??=clean(col.names[this.i])}
+ get plainHouse(){return plainWords()[col.brand[this.i]]}
+ get short(){return shortName(this)}
+ get title(){return this.name+this.plainHouse}
 }
 async function init(){
  const res=await fetch('data/index.json')
- const [w,items]=await res.json(),word=i=>w[i]
- // The same notes, houses and accords come back in thousands of scents, so each is cleaned once.
- const seen=new Map(),plain=s=>{let c=seen.get(s);if(c===undefined)seen.set(s,c=clean(s));return c}
- // Reuse dictionary strings and discard compact rows as they are expanded.
- for(let i=0;i<items.length;i++){
-  const [id,name,b,y,g,a,n,p,h,mask,rare]=items[i]
-  items[i]=entry([name,w[b],y,'','','','',a.map(word),id,g,'','',h?.map(word)||[]],n.map(word),w[p],plain)
-  items[i].mask=mask;items[i].rare=rare
+ openColumns(toColumns(await res.json()))
+}
+// Something worked out from the whole catalog once, when it is first needed.
+const once=make=>{let from,made;return ()=>{if(from!==rows){made=make();from=rows}return made}}
+const canonicalWords=once(()=>words.map(canonicalNote)),plainWords=once(()=>words.map(clean))
+const flagged=test=>{const out=new Uint8Array(words.length);let any=false;for(let i=0;i<out.length;i++)if(test(i)){out[i]=1;any=true}return any&&out}
+// Every name and house in one long text, a line each, because looking through one text is
+// many times faster than through 143,594.
+const titles=once(()=>{
+ const plain=plainWords(),starts=new Uint32Array(rows.length+1),lines=new Array(rows.length)
+ for(let i=0;i<rows.length;i++){const line=rows[i].name+plain[col.brand[i]]+'\n';lines[i]=line;starts[i+1]=starts[i]+line.length}
+ return {text:lines.join(''),starts}
+})
+// Marks the scents that have every term in their name, house, notes, accords or perfumer.
+function having(terms){
+ const {text,starts}=titles(),plain=plainWords();let left
+ for(const t of terms){
+  const hit=new Uint8Array(rows.length)
+  for(let i=0,at=text.indexOf(t);at>=0;at=text.indexOf(t,starts[i+1])){while(starts[i+1]<=at)i++;hit[i]=1}
+  const inside=flagged(i=>plain[i].includes(t))
+  for(let i=0;i<hit.length;i++){
+   if(left&&!left[i])hit[i]=0
+   else if(!hit[i]&&inside)hit[i]=noteFlag(i,inside)||accordFlag(i,inside)||inside[col.nose[i]]?1:0
+  }
+  left=hit
  }
- rows=items
+ return left
+}
+// shopEase reads four fields of a scent, so it gets those without the rest being written out.
+const brief=Array(12).fill('')
+function easeOf(x){
+ if(x.ease!==undefined)return x.ease
+ if(x.i===undefined)return x.ease=shopEase(x.r)
+ brief[0]=col.names[x.i];brief[1]=x.house;brief[2]=col.year[x.i];brief[8]=x.id
+ return x.ease=shopEase(brief)
+}
+// The same answer as seasonOf in model.js, from numbers. Tests hold the two together.
+const seasonCue=once(()=>words.map(w=>seasonCues.map(rx=>rx.test(w)?/^woody( notes)?$/.test(w)?.5:1:0)))
+const canonicalCue=once(()=>canonicalWords().map(w=>seasonCues.map(rx=>rx.test(w)?/^woody( notes)?$/.test(w)?.5:1:0)))
+const seasonSets=new Map()
+function seasonsOf(x){
+ if(x.i===undefined)return x.seasons??=seasonOf([...x.r.slice(0,3),x.notes.join(', '),...x.r.slice(4)])
+ if(x.seasons)return x.seasons
+ const cue=seasonCue(),noteCue=canonicalCue(),canonical=canonicalWords(),sum=[0,0,0,0],{notes,accords}=col,first=col.noteAt[x.i],lead=col.accordAt[x.i]
+ for(let j=0;j<accordCount(x.i);j++){const c=cue[accords[lead+j]],weight=accordWeight[j]??1;for(let k=0;k<4;k++)sum[k]+=weight*c[k]}
+ for(let j=first;j<col.noteAt[x.i+1];j++){
+  const label=canonical[notes[j]];let again=false
+  for(let i=first;i<j&&!again;i++)again=canonical[notes[i]]===label
+  if(!again){const c=noteCue[notes[j]];for(let k=0;k<4;k++)sum[k]+=c[k]}
+ }
+ let a=0,b=-1
+ for(let k=1;k<4;k++)if(sum[k]>sum[a])a=k
+ for(let k=0;k<4;k++)if(k!==a&&(b<0||sum[k]>sum[b]))b=k
+ const code=!sum[a]?-1:sum[b]>0&&sum[b]>=sum[a]*.4?a*4+b:a*4+a
+ let set=seasonSets.get(code)
+ if(!set)seasonSets.set(code,set=code<0?[]:a===code%4?[seasons[a]]:[seasons[a],seasons[b]])
+ return x.seasons=set
 }
 // Every scent vector in flat arrays, built on the first recommendation. About
-// 6 MB, against well over 60 MB for the same vectors as Maps.
-let table
-function vectors(){
- if(table?.rows===rows)return table
- const keys=new Map(),starts=new Uint32Array(rows.length+1)
+// 6 MB, against well over 60 MB for the same vectors as Maps. The same arithmetic as
+// scentVector in model.js, with a number for each label. Tests hold the two together.
+const vectors=once(()=>{
+ const labels=new Map(),names=[],number=l=>{let n=labels.get(l);if(n===undefined){labels.set(l,n=names.length);names.push(l)}return n}
+ const asAccord=words.map(number),asNote=canonicalWords().map(number)
+ // Filled in as labels come up: the plain note it belongs to, and how rare and which key it is, per channel.
+ const kin=[],rarity=[[],[]],key=[[],[]],keys=new Map()
+ const keyOf=(channel,l)=>{
+  const name='an'[channel]+names[l],n=keys.size
+  keys.set(name,n);key[channel][l]=n
+  rarity[channel][l]=Math.min(1.65,.68+.175*Math.log((scentCounts.size+1)/((scentCounts.common[name]||0)+1)))
+  return n
+ }
+ const {accords,notes}=col,starts=new Uint32Array(rows.length+1),list=[],value=[]
  let ids=new Uint16Array(1<<20),values=new Float32Array(1<<20),n=0
  for(let i=0;i<rows.length;i++){
-  const x=rows[i]
+  const a=col.accordAt[i],b=col.accordAt[i+1],c=col.noteAt[i],d=col.noteAt[i+1]
   // Rare scents can be looked up but are never offered, so they need no vector.
-  if(!x.rare&&x.r[7].length&&x.notes.length)for(const [key,v] of scentVector(x.r[7],x.notes)){
-   if(!keys.has(key))keys.set(key,keys.size)
-   if(n===ids.length){
-    const a=new Uint16Array(n*2),b=new Float32Array(n*2)
-    a.set(ids);b.set(values);ids=a;values=b
+  if(!col.rare[i]&&a<b&&c<d)for(let channel=0;channel<2;channel++){
+   list.length=0
+   if(channel)for(let j=c;j<d;j++){const l=asNote[notes[j]];if(!list.includes(l))list.push(l)}
+   else for(let j=a;j<b;j++){const l=asAccord[accords[j]];if(!list.includes(l))list.push(l)}
+   const own=list.length
+   if(channel)for(let j=0;j<own;j++){
+    let k=kin[list[j]]
+    if(k===undefined){const plain=noteKin(names[list[j]]);k=kin[list[j]]=plain?number(plain):-1}
+    if(k>=0&&!list.includes(k))list.push(k)
    }
-   ids[n]=keys.get(key);values[n++]=v
+   let norm=0
+   for(let j=0;j<list.length;j++){
+    const l=list[j]
+    if(key[channel][l]===undefined)keyOf(channel,l)
+    let emphasis=.8
+    if(!channel)emphasis=1/Math.sqrt(1+.48*j)
+    else if(j<own){
+     let rank=-1
+     for(let q=a;q<b;q++)if(asAccord[accords[q]]===l){rank=q-a;break}
+     emphasis=rank<0?1:1+.36/(1+rank)
+    }
+    const v=value[j]=rarity[channel][l]*emphasis
+    norm+=v*v
+   }
+   if(n+list.length>ids.length){
+    const more=new Uint16Array(n*2),higher=new Float32Array(n*2)
+    more.set(ids);higher.set(values);ids=more;values=higher
+   }
+   const share=Math.sqrt((channel?.54:.46)/norm)
+   for(let j=0;j<list.length;j++){ids[n]=key[channel][list[j]];values[n++]=value[j]*share}
   }
   starts[i+1]=n
  }
- const accords=new Uint8Array(keys.size)
- for(const [key,k] of keys)if(key[0]==='a')accords[k]=1
- return table={rows,keys,starts,ids:ids.slice(0,n),values:values.slice(0,n),accords}
-}
+ const isAccord=new Uint8Array(keys.size)
+ for(const [key,k] of keys)if(key[0]==='a')isAccord[k]=1
+ return {keys,starts,ids:ids.slice(0,n),values:values.slice(0,n),accords:isAccord}
+})
 // The same arithmetic as evaluateFit, over the flat table. Tests hold the two together.
 function catalogStages(x){
- if(!x.mask)return
- if(!x.tiers)x.tiers=[1,2,4].map(bit=>[...new Set(x.notes.filter((n,j)=>Number(x.mask[j])&bit).map(canonicalNote))])
+ if(x.tiers)return x.tiers
+ const {mask}=x;if(!mask)return
+ x.tiers=[1,2,4].map(bit=>[...new Set(x.notes.filter((n,j)=>Number(mask[j])&bit).map(canonicalNote))])
  return x.tiers
 }
 function fastFit(profile){
@@ -128,42 +250,45 @@ function recommendations(m){
  const skip=new Set(m.exclude),shops=[],finds=[],owned=new Map()
  const recent=new Set(m.recent),seen=new Set(m.seen),shelf=new Set(m.shelf),collection=[]
  const context=m.context||[]
- const ownHouses=new Set(rows.filter(x=>shelf.has(x.r[8])).map(x=>x.r[1]))
+ const ownHouses=new Set(rows.filter(x=>shelf.has(x.id)).map(x=>x.house))
  const hidden=new Set(m.hidden),lean=(m.taste||m).lean
  const stageReady=profile.stages.size>0
  const own=(r,notes)=>{const line=lineOf(r,notes);owned.has(line.house)?owned.get(line.house).push(line):owned.set(line.house,[line])}
  for(const x of rows){
   // A top pick rests for a week, along with its reissues.
-  if(skip.has(x.r[8])||daily&&recent.has(x.r[8]))own(x.r,x.notes)
-  if(shelf.has(x.r[8]))collection.push(scentVector(x.r[7],x.notes))
+  if(skip.has(x.id)||daily&&recent.has(x.id))own(x.r,x.notes)
+  if(shelf.has(x.id))collection.push(scentVector(x.r[7],x.notes))
  }
  if(source)own(source)
  const enough=stageReady||profile.pairs.size||profile.neighbors.length||profile.loves.size||profile.evidence.size||profile.avoids.size
  const {starts,ids,values,keys}=vectors(),fit=!similar&&enough?fastFit(profile):null
  let target,dense
+ const badNotes=flagged(i=>hasNote([words[i]],avoidedNotes(profile))),badAccords=flagged(i=>avoidedAccords(profile).includes(words[i]))
+ const refused=x=>badNotes&&noteFlag(x.i,badNotes)||badAccords&&accordFlag(x.i,badAccords,LEADING)
  const compared=new Set(similar?comparedWith(source[8]):[])
  if(similar){
   target=scentVector(source[7],notesOf(source));dense=new Float64Array(keys.size)
   for(const [key,v] of target)if(keys.has(key))dense[keys.get(key)]=v
  }
  for(let i=0;i<rows.length;i++){
-  const x=rows[i],id=x.r[8],ease=x.ease??=shopEase(x.r)
-  if(starts[i]===starts[i+1]||skip.has(id)||hidden.has(id))continue
+  if(starts[i]===starts[i+1])continue
+  const x=rows[i],id=x.id,ease=easeOf(x)
+  if(skip.has(id)||hidden.has(id))continue
   // Filling a gap needs scents made for that season first, not just passable in it.
-  if(m.season&&(x.seasons??=seasonOf([...x.r.slice(0,3),x.notes.join(', '),...x.r.slice(4)]))[0]!==m.season)continue
+  if(m.season&&seasonsOf(x)[0]!==m.season)continue
   let quality,base=50
   if(similar){
    quality=0
    for(let j=starts[i];j<starts[i+1];j++)quality+=values[j]*dense[ids[j]]
-   if(!quality&&!compared.has(id)||profile.avoids.size&&(hasNote(x.notes,avoidedNotes(profile))||leadsWith(x.r[7],avoidedAccords(profile))))continue
+   if(!quality&&!compared.has(id)||profile.avoids.size&&refused(x))continue
    quality=100*Math.min(1,quality)
    // Known comparisons lead. A shared audience breaks near ties.
    if(compared.has(id))quality+=200
-   else if(x.r[9]===source[9])quality+=5
+   else if(x.gender===source[9])quality+=5
   }else{
    const value=fit?fit(i):0
    // Zero means nothing in common, or an avoided note. Only daily discovery may explore the first.
-   if(value&&value<50||!value&&(!daily||hasNote(x.notes,avoidedNotes(profile))||leadsWith(x.r[7],avoidedAccords(profile))))continue
+   if(value&&value<50||!value&&(!daily||refused(x)))continue
    // Daily variation is bounded, so a weak candidate cannot eclipse a strong fit.
    let noise=(Number(id)^m.day)>>>0
    noise=Math.imul(noise^(noise>>>16),0x45d9f3b)
@@ -171,12 +296,12 @@ function recommendations(m){
    quality=(value||50)+(daily?noise/4294967296*(value?Math.max(4,8-profile.support):5):0)
    base=value||50
    // Reward informative listings on a cold start, never their order in the index.
-   if(!value)quality+=Math.min(1,x.notes.length/5)*.6+Math.min(1,x.r[7].length/3)*.4
+   if(!value)quality+=Math.min(1,noteCount(i)/5)*.6+Math.min(1,accordCount(i)/3)*.4
    // Lean toward well-known scents. Undated records and short runs are hard to try.
    if(ease===2)quality+=4
-   else if(!ease&&(!Number(x.r[2])||shortRun.test(x.r[0])))quality-=4
+   else if(!ease&&(!Number(col.year[i])||shortRun.test(col.names[i])))quality-=4
   }
-  if(!similar)quality-=leanPenalty(lean,x.r[9])+(everydayHouses.has(x.r[1])&&!ownHouses.has(x.r[1])?14:0)
+  if(!similar)quality-=leanPenalty(lean,x.gender)+(everydayHouses.has(x.house)&&!ownHouses.has(x.house)?14:0)
   const list=ease?shops:finds
   if(list.length===shortlist&&quality<=list[shortlist-1].quality)continue
   const line=lineOf(x.r,x.notes)
@@ -257,17 +382,22 @@ function recommendations(m){
 function findScents(m){
  const profile=makeProfile(m.taste||{}),known=profile.stages.size||profile.pairs.size||profile.neighbors.length||profile.loves.size||profile.evidence.size,fit=known?fastFit(profile):null
  const want=m.want||[],also=m.also||[],skip=new Set(m.exclude),hidden=new Set(m.hidden),owned=[],list=[]
- for(const x of rows)if(skip.has(x.r[8]))owned.push(lineOf(x.r,x.notes))
+ for(const x of rows)if(skip.has(x.id))owned.push(lineOf(x.r,x.notes))
  // What they turned down in words counts further down the list, as in hasScent.
  const refused=(m.avoid||[]).filter(w=>!want.includes(w)),avoid=new Set([...refused,...avoidedAccords(profile)].filter(w=>!want.includes(w))),avoidNotes=[...(m.avoid||[]),...avoidedNotes(profile)].filter(w=>!want.includes(w))
- const listsNote=(x,w)=>listsWord(x.notes,w)
+ const listed=new Map(),listsNote=(x,w)=>{
+  let notes=listed.get(w);if(notes===undefined)listed.set(w,notes=flagged(i=>listsWord([words[i]],w)))
+  return notes&&noteFlag(x.i,notes)
+ }
+ const badNotes=flagged(i=>hasNote([words[i]],avoidNotes))
  for(let i=0;i<rows.length;i++){
-  const x=rows[i],r=x.r,id=r[8]
-  if(x.rare||skip.has(id)||hidden.has(id)||!r[7].length||!x.notes.length)continue
-  if(m.gender&&r[9]!==m.gender&&r[9]!=='unisex')continue
+  const x=rows[i],id=x.id
+  if(x.rare||skip.has(id)||hidden.has(id)||!accordCount(i)||!noteCount(i))continue
+  if(m.gender&&x.gender!==m.gender&&x.gender!=='unisex')continue
+  const r=x.r
   const level=priceLevel(r)
   if(m.max&&level>m.max)continue
-  if(r[7].slice(0,3).some(a=>avoid.has(a))||refused.length&&r[7].slice(0,5).some(a=>refused.includes(a))||avoidNotes.length&&hasNote(x.notes,avoidNotes))continue
+  if(r[7].slice(0,3).some(a=>avoid.has(a))||refused.length&&r[7].slice(0,5).some(a=>refused.includes(a))||badNotes&&noteFlag(i,badNotes))continue
   let quality=0,missing=0
   for(const w of want){
    const place=r[7].indexOf(w),listed=listsNote(x,w)
@@ -276,12 +406,12 @@ function findScents(m){
   }
   if(want.length&&missing===want.length)continue
   if(want.length)quality=quality/want.length-missing*22
-  if(m.season&&!(x.seasons??=seasonOf([...r.slice(0,3),x.notes.join(', '),...r.slice(4)])).includes(m.season))continue
+  if(m.season&&!seasonsOf(x).includes(m.season))continue
   for(const w of also)if(r[7].slice(0,4).includes(w)||listsNote(x,w))quality+=12
   const value=fit?fit(i):0
   if(!want.length&&fit&&value<50)continue
   quality+=value?(value-50)*(want.length?.25:1):0
-  const ease=x.ease??=shopEase(r)
+  const ease=easeOf(x)
   quality+=ease===2?18:ease?10:!Number(r[2])||shortRun.test(r[0])?-26:level?0:-16
   quality-=(everydayHouses.has(r[1])?14:0)+(m.max&&!level?14:0)+leanPenalty(m.gender?[]:(m.taste||{}).lean,r[9])
   if(list.length<120||quality>list[list.length-1].quality){list.push({x,quality,level});list.sort((a,b)=>b.quality-a.quality);if(list.length>120)list.pop()}
@@ -302,19 +432,18 @@ const avoidedAccords=p=>p.avoidedAccords??=[...p.avoids].filter(k=>k[0]==='a').m
 // Notes that show up far more often in new releases than they used to. This counts
 // our own catalog only. It uses no votes or popularity. Our two sources spell some
 // notes differently, which looks like a huge jump, so extreme rises are left out.
-let rising
-function risingNotes(){
- if(rising?.rows===rows)return rising.out
+const risingNotes=once(()=>{
+ const canonical=canonicalWords()
  // Brands announce next year's scents early, and a handful would shift every window by a year.
  const thisYear=new Date().getFullYear();let latest=0
- for(const {r,rare} of rows)if(!rare&&Number(r[2])<=thisYear)latest=Math.max(latest,Number(r[2]))
+ for(let i=0;i<rows.length;i++)if(!col.rare[i]&&Number(col.year[i])<=thisYear)latest=Math.max(latest,Number(col.year[i]))
  const fresh=new Map(),before=new Map();let freshTotal=0,beforeTotal=0
  for(const x of rows){
-  const year=Number(x.r[2]),now=year>=latest-2
+  const year=Number(col.year[x.i]),now=year>=latest-2
   if(x.rare||!now&&(year<latest-14||year>latest-5||!year))continue
   now?freshTotal++:beforeTotal++
   const counts=now?fresh:before
-  for(const n of new Set(x.notes.map(canonicalNote)))counts.set(n,(counts.get(n)||0)+1)
+  for(const n of new Set(Array.from(col.notes.subarray(col.noteAt[x.i],col.noteAt[x.i+1]),i=>canonical[i])))counts.set(n,(counts.get(n)||0)+1)
  }
  const list=[...fresh].map(([n,k])=>[n,k/freshTotal,(before.get(n)||0)/(beforeTotal||1)])
   .filter(([n,now,then])=>now>=.012&&then>=.002&&now/then>=1.6&&now/then<=8&&!/\babsolute\b|\baccord\b|\bnotes?$/.test(n))
@@ -322,26 +451,25 @@ function risingNotes(){
  const out=[]
  // "Coconut milk" says nothing new once milk is on the list.
  for(const n of list)if(!out.some(o=>(' '+n+' ').includes(' '+o+' ')||(' '+o+' ').includes(' '+n+' ')))out.push(n)
- rising={rows,out:out.slice(0,12)}
- return rising.out
-}
+ return out.slice(0,12)
+})
 
 // Fragrance names inside a sentence, longest first, found in one pass. If they said the
 // house too, that one wins. `known` skips words that are also ordinary English.
-let nameTable
+const allNames=once(()=>new Set(rows.map(x=>x.name)))
 // A rare scent's name counts only when the house is there too, because so many of them are
 // ordinary words, like "Date Night" or "Why Not".
-async function namesIn(m){
- if(nameTable?.rows!==rows)nameTable={rows,names:new Set(rows.map(x=>x.name)),common:new Set(rows.filter(x=>!x.rare).map(x=>x.r[8]))}
+function namesIn(m){
+ const names=allNames()
  const tokens=m.q.replace(/[^\p{L}\p{N}'’&. ]/gu,' ').split(/\s+/).map(w=>w.replace(/^[.'’]+|[.'’]+$/g,'')).filter(Boolean).slice(0,40),said=clean(m.q),out=[],used=new Set()
  for(let size=Math.min(6,tokens.length);size&&out.length<8;size--)for(let i=0;i+size<=tokens.length&&out.length<8;i++){
   const span=Array.from({length:size},(_,n)=>i+n),name=tokens.slice(i,i+size).join(' '),key=clean(name)
-  if(key.length<(size>1?6:4)||span.some(n=>used.has(n))||!nameTable.names.has(key)||size===1&&m.known?.includes(name.toLowerCase()))continue
-  const same=(await queryCatalog({mode:'search',q:name,start:0,custom:[]})).out.filter(r=>clean(r[0])===key)
-  const r=same.find(r=>said.includes(clean(r[1])))||same.find(r=>nameTable.common.has(r[8]))
-  if(!r)continue
+  if(key.length<(size>1?6:4)||span.some(n=>used.has(n))||!names.has(key)||size===1&&m.known?.includes(name.toLowerCase()))continue
+  const same=search({q:name,start:0},[]).found.filter(x=>x.name===key)
+  const x=same.find(x=>said.includes(x.plainHouse))||same.find(x=>!x.rare)
+  if(!x)continue
   if(size>1)span.forEach(n=>used.add(n))
-  out.push({r,size,house:said.includes(clean(r[1]))})
+  out.push({r:x.r,size,house:said.includes(x.plainHouse)})
  }
  return {seq:m.seq,out}
 }
@@ -378,35 +506,53 @@ function alike(a,b){
 }
 // "Sauvage Eau de Parfum" becomes its name and its strength, because the strength decides
 // between two real bottles and says nothing about the name.
-function labelParts(text,house=''){
+function labelText(text){
  let s=' '+simple(text).replace(labelNoise,' ').replace(/\s+/g,' ')+' ',strength=''
  for(const [kind,rx] of strengths){const cut=s.replace(rx,' ');if(cut!==s){strength||=kind;if(cut.trim())s=cut}}
  s=s.replace(/\s+/g,' ').trim()
- // The house inside the name, like "Creed Aventus" or "Boss Bottled", counts for neither.
- // So do a line's name and the year of a reissue, which bottles rarely print.
- let year=/ (19|20)\d\d$/.exec(s)?.[0]||'',bare=year?s.slice(0,-5):s
- const drop=rx=>{const cut=bare.replace(rx,' ').replace(/\s+/g,' ').trim();if(cut)bare=cut}
- if(house){
-  drop(new RegExp('\\b'+house+'\\b','g'))
-  const own=house.split(' ').filter(w=>w.length>3&&!/^(maison|parfums?|acqua|perfumes|jean|paul)$/.test(w));if(own.length)drop(new RegExp('\\b('+own.join('|')+')\\b','g'))
-  drop(/\b(emporio|xj 1861|blue? mediterraneo)\b/g);drop(/ (by|de|d)$/)
-  if(/margiela/.test(house))drop(/\breplica\b/)
-  if(/jo malone/.test(house))drop(/ cologne( intense)?$/)
+ const year=/ (19|20)\d\d$/.exec(s)?.[0]||''
+ return {bare:year?s.slice(0,-5):s,strength,year}
+}
+// What to leave out of the names of one house. Each cut starts with the letters it needs, as
+// most names have none of them and looking for those is much quicker.
+function houseWords(house){
+ if(!house)return []
+ const cuts=[[[house],new RegExp('\\b'+house+'\\b','g')]]
+ const own=house.split(' ').filter(w=>w.length>3&&!/^(maison|parfums?|acqua|perfumes|jean|paul)$/.test(w));if(own.length)cuts.push([own,new RegExp('\\b('+own.join('|')+')\\b','g')])
+ cuts.push([['emporio','xj 1861','mediterraneo'],/\b(emporio|xj 1861|blue? mediterraneo)\b/g],[[' by',' de',' d'],/ (by|de|d)$/])
+ if(/margiela/.test(house))cuts.push([['replica'],/\breplica\b/])
+ if(/jo malone/.test(house))cuts.push([[' cologne'],/ cologne( intense)?$/])
+ return cuts
+}
+// The house inside the name, like "Creed Aventus" or "Boss Bottled", counts for neither.
+// So do a line's name and the year of a reissue, which bottles rarely print.
+function labelParts({bare,strength,year},house){
+ for(const [letters,rx] of house.cuts??=houseWords(house.plain)){
+  if(!letters.some(l=>bare.includes(l)))continue
+  const cut=bare.replace(rx,' ')
+  if(cut!==bare)bare=cut.replace(/\s+/g,' ').trim()||bare
  }
  return {core:pressed(bare),words:bare.split(' '),strength,year}
 }
-let labelTable
-function labelRows(){
- if(labelTable?.rows===rows)return labelTable
- const houses=new Map()
+const labelRows=once(()=>{
+ const houses=new Map(),ofWord=[]
  for(const x of rows){
-  const key=pressed(simple(x.r[1]));if(!key)continue
-  if(!houses.has(key))houses.set(key,{key,plain:simple(x.r[1]),list:[]})
-  houses.get(key).list.push(x)
+  let house=ofWord[col.brand[x.i]]
+  if(house===undefined){
+   const plain=simple(x.house),key=pressed(plain)
+   house=key?houses.get(key):null
+   if(house===undefined)houses.set(key,house={key,plain,list:[]})
+   ofWord[col.brand[x.i]]=house
+  }
+  house?.list.push(x)
  }
- return labelTable={rows,houses:[...houses.values()]}
-}
-const partsOf=(x,house)=>x.label??=labelParts(x.r[0],house)
+ return [...houses.values()]
+})
+// Every word in a catalog name has a number, so how alike it is to a word on the label is
+// worked out once per scan.
+const wordNumbers=new Map()
+const numbered=parts=>{parts.numbers=parts.words.map(w=>{let n=wordNumbers.get(w);if(n===undefined)wordNumbers.set(w,n=wordNumbers.size);return n});return parts}
+const partsOf=(x,house)=>x.label??=numbered(labelParts(labelText(x.i===undefined?x.r[0]:col.names[x.i]),house))
 const houseKey=text=>{const k=pressed(simple(text).replace(/\b(parfums?|paris|london|new york|fragrances?|perfumes?|beauty|milano|and)\b/g,' '))||pressed(simple(text));return houseNames[k]||houseNames[pressed(simple(text))]||k}
 function houseFit(key,house){
  if(!key)return 0
@@ -416,62 +562,113 @@ function houseFit(key,house){
  if(Math.min(key.length,own.length)>=4&&(key.includes(own)||own.includes(key)))return .94
  const near=alike(key,own);return near>=.74?near:0
 }
-function nameFit(a,b){
+const wordWeight=w=>Math.max(1,Math.min(w.length,7))
+const mainWord=w=>w.length>2&&!/^(extreme|intense|intensely|elixir|absolu|absolute|night|homme|pour|femme|men|women|man|woman|for|her|him|the|noir|black|sport|eau|cologne|le|la|de|du)$/.test(w)
+// `known` keeps, for each word on the label, how alike the catalog's words are to it.
+// Anything under `least` is of no use, so the slow comparison is skipped when it can't get there.
+function nameFit(a,b,known,least){
  if(a.core===b.core)return 1
- const whole=alike(a.core,b.core)
  // Words can be missing or in another order. The word that carries the name has to be there,
  // so Spicebomb Extreme is closer to Spicebomb than to Flowerbomb Extreme. A word only one side has counts against it.
- // The same words come back in thousands of names, so each pair is compared once per label.
- const near=a.near??=new Map(),like=(w,v)=>{const k=w+' '+v;let n=near.get(k);if(n===undefined)near.set(k,n=alike(w,v));return n}
- const best=(w,list)=>Math.max(...list.map(v=>{const n=like(w,v);return n>=.7?n:0})),weight=w=>Math.max(1,Math.min(w.length,7))
- let hit=0,all=0
- for(const [x,y] of [[a,b],[b,a]])for(const w of x.words){const n=best(w,y.words),k=weight(w)*(x===b&&!n?1.5:1);hit+=k*n;all+=k}
- const main=w=>w.length>2&&!/^(extreme|intense|intensely|elixir|absolu|absolute|night|homme|pour|femme|men|women|man|woman|for|her|him|the|noir|black|sport|eau|cologne|le|la|de|du)$/.test(w)
- const shared=a.words.some(w=>main(w)&&b.words.some(v=>w[0]===v[0]&&like(w,v)>=.7))
- return Math.min(shared||whole>=.85?.97:.6,Math.max(whole>=.8?whole:whole*.85,hit/all*.96))
+ const near=a.near??=a.words.map(w=>{let kept=known.get(w);if(!kept)known.set(w,kept=[]);return kept}),main=a.main??=a.words.map(mainWord)
+ let hit=0,all=0,shared=false
+ for(let i=0;i<a.words.length;i++){
+  const w=a.words[i],k=wordWeight(w);let best=0
+  for(let j=0;j<b.words.length;j++){
+   const v=b.words[j],n=near[i][b.numbers[j]]??=alike(w,v)
+   if(n>=.7){if(n>best)best=n;if(main[i]&&w[0]===v[0])shared=true}
+  }
+  hit+=k*best;all+=k
+ }
+ for(let j=0;j<b.words.length;j++){
+  let best=0
+  for(let i=0;i<a.words.length;i++){const n=near[i][b.numbers[j]];if(n>=.7&&n>best)best=n}
+  const k=wordWeight(b.words[j])*(best?1:1.5)
+  hit+=k*best;all+=k
+ }
+ const words=hit/all*.96,n=a.core.length,m=b.core.length
+ if(words<least&&1-Math.abs(n-m)/Math.max(n,m)<least)return 0
+ const whole=alike(a.core,b.core)
+ return Math.min(shared||whole>=.85?.97:.6,Math.max(whole>=.8?whole:whole*.85,words))
 }
 function matchLabel({brand='',name=''},extra){
- const {houses}=labelRows(),pools=[...houses]
- for(const x of extra)pools.push({key:pressed(simple(x.r[1])),plain:simple(x.r[1]),list:[x]})
+ const pools=[...labelRows()],known=new Map(),read=new Map(),parted=(text,house)=>{let t=read.get(text);if(!t)read.set(text,t=labelText(text));return labelParts(t,house)}
+ for(const x of extra)pools.push({key:pressed(simple(x.house)),plain:simple(x.house),list:[x]})
  const said=simple(brand+' '+name),key=houseKey(brand),swapped=houseKey(name),inside=' '+said+' '
  const found=[]
  for(const house of pools){
   // The house may be printed in the name, or the two may have been read the wrong way round.
-  let fit=Math.max(houseFit(key,house),name&&brand?houseFit(swapped,house)*.98:0)
+  const straight=houseFit(key,house),crossed=houseFit(swapped,house)
+  let fit=Math.max(straight,name&&brand?crossed*.98:0)
   if(!fit&&house.plain.length>3&&inside.includes(' '+house.plain+' '))fit=.96
   if(!fit&&key.length>3)continue
-  const texts=[name,...(houseFit(swapped,house)>houseFit(key,house)?[brand]:[]),...(fit&&!name?[brand]:[])].filter(Boolean)
+  const texts=[name,...(crossed>straight?[brand]:[]),...(fit&&!name?[brand]:[])].filter(Boolean)
   for(const text of texts){
-   const label=labelParts(text,house.plain)
+   const label=parted(text,house)
    if(!label.core||!fit&&(label.core.length<4||/^(perfume|parfum|cologne|eau|fragrance|intense|homme|femme|pourhomme|pourfemme|men|women)$/.test(label.core)))continue
    for(const x of house.list){
-    const parts=partsOf(x,house.plain),n=nameFit(label,parts)
+    const parts=partsOf(x,house),n=nameFit(label,parts,known,fit?.5:.9)
     if(n<(fit?.5:.9))continue
     // The strength read off the bottle picks between siblings. One that isn't printed in
     // the catalog's name is not a mistake, as most names leave it out.
     const strength=label.strength===parts.strength?0:!label.strength?-.03:!parts.strength?-.02:-.09
     const reissue=parts.year&&parts.year!==label.year?-.034:0
     const quirk=/\b(limited|edition|collector|flacon|summer|mist|oil|deodorant|gel|lotion)\b/.test(simple(x.r[0]))&&n<1?-.03:0
-    found.push({x,n,fit,strength:label.strength,core:label.core,score:n*.8+(fit||.55)*.2+strength+reissue+quirk+(x.ease??=shopEase(x.r))*.004})
+    found.push({x,n,fit,strength:label.strength,core:label.core,score:n*.8+(fit||.55)*.2+strength+reissue+quirk+(easeOf(x))*.004})
    }
   }
  }
  found.sort((a,b)=>b.score-a.score||a.x.name.length-b.x.name.length||Number(b.x.r[2])-Number(a.x.r[2]))
  const seen=new Set(),out=found.filter(f=>f.score>=.56&&!seen.has(f.x.r[8])&&seen.add(f.x.r[8])).slice(0,6),[top,next]=out
  // A twin has the same name, like the women's and men's bottle. Only they can say which.
- const twin=top&&out.some(f=>f!==top&&f.x.name===top.x.name&&f.x.r[9]!==top.x.r[9])
+ const twin=top&&out.some(f=>f!==top&&f.x.name===top.x.name&&f.x.gender!==top.x.gender)
  // One says parfum and the other doesn't, so it may be a version the catalog lacks. The same
  // goes for a number that differs, like Cheirosa 62 and 67.
- const strong=s=>/^(parfum|extrait)$/.test(s),digits=s=>s.replace(/\D/g,''),part=top&&partsOf(top.x)
+ const strong=s=>/^(parfum|extrait)$/.test(s),digits=s=>s.replace(/\D/g,''),part=top?.x.label
  const stronger=top&&(strong(top.strength)!==strong(part.strength)||digits(top.core)!==digits(part.core))
  const same=!!top&&top.n>=.9&&top.fit>=.74&&!twin&&!stronger&&(top.n===1||!next||next.x.name===top.x.name||top.score-next.score>.04)
  return {same,rows:out.map(f=>f.x.r)}
 }
 // Every note any scent lists, so a search can tell at once whether its words are one.
-let noteTable
-function noteNames(){
- if(noteTable?.rows!==rows){const all=new Set();for(const x of rows)for(const n of x.notes)all.add(n);noteTable={rows,names:new Set([...all].map(canonicalNote))}}
- return noteTable.names
+const noteNames=once(()=>{
+ const listed=new Uint8Array(words.length),canonical=canonicalWords()
+ for(const n of col.notes)listed[n]=1
+ return new Set(canonical.filter((n,i)=>listed[i]))
+})
+function search(m,extra){
+ // A note is a filter of its own, so the words only narrow what has it. Older copies of the app still send the note as the words too.
+ if(m.exactNote&&m.q===m.exactNote)m={...m,q:''}
+ const typed=canonicalNote(m.q.trim().toLowerCase()),note=!m.exactNote&&(noteNames().has(typed)||extra.some(x=>x.notes.some(n=>canonicalNote(n)===typed)))?typed:''
+ const exact=m.exactNote&&canonicalNote(m.exactNote)
+ const terms=m.q.split(/\s+/).map(clean).filter(Boolean),key=clean(m.q)
+ const buckets=Array.from({length:7},()=>[])
+ let count=0
+ const add=x=>{
+  const {name}=x
+  let k=!key||name===key||x.short===key?0:name.startsWith(key)||x.short.startsWith(key)?1:terms.every(t=>x.title.includes(t))?2:3
+  // "No 5" means Chanel's, though others use the name too. So a famous scent that starts with
+  // the words comes before an unknown one that is called just that, and rare ones come later.
+  if(k<2)k=x.rare?3:easeOf(x)===2?k:wideHouses.has(x.house)?k*2:key&&!k?2:3
+  else k=k===3?6:x.rare?5:4
+  count++;if(buckets[k].length<m.start+30)buckets[k].push(x)
+ }
+ for(const x of extra){
+  if(m.skip===x.id||exact&&!x.notes.some(n=>canonicalNote(n)===exact))continue
+  if(m.gender&&x.gender!==m.gender||m.family&&!x.r[7].includes(m.family)||!terms.every(t=>x.key.includes(t)))continue
+  if(!m.season||seasonsOf(x).includes(m.season))add(x)
+ }
+ // The catalog is searched by number: which of its words fit first, then which scents have them.
+ const canonical=canonicalWords(),notes=exact&&flagged(i=>canonical[i]===exact),families=m.family&&flagged(i=>words[i]===m.family)
+ if(notes!==false&&families!==false){
+  const fits=terms.length?having([...new Set(terms)]):null
+  for(let i=0;i<rows.length;i++){
+   if(fits&&!fits[i])continue
+   const x=rows[i]
+   if(m.skip===x.id||notes&&!noteFlag(i,notes)||m.gender&&x.gender!==m.gender||families&&!accordFlag(i,families))continue
+   if(!m.season||seasonsOf(x).includes(m.season))add(x)
+  }
+ }
+ return {count,note,found:buckets.flat().slice(m.start,m.start+30)}
 }
 async function queryCatalog(m){
  try{
@@ -483,12 +680,14 @@ async function queryCatalog(m){
  if(m.mode==='labels')return {seq:m.seq,out:m.labels.map(l=>matchLabel(l,extra))}
  if(m.mode==='trends')return {seq:m.seq,out:risingNotes()}
  if(m.mode==='brands'){
- const counts=new Map()
- for(const {r} of (extra.length?[...extra,...rows]:rows))if(r[1])counts.set(r[1],(counts.get(r[1])||0)+1)
+ const counts=new Map(),seen=new Uint32Array(words.length),order=[]
+ for(const {r} of extra)if(r[1])counts.set(r[1],(counts.get(r[1])||0)+1)
+ for(const b of col.brand)if(!seen[b]++)order.push(b)
+ for(const i of order)if(words[i])counts.set(words[i],(counts.get(words[i])||0)+seen[i])
  return ({seq:m.seq,out:[...counts]})
  }
  if(m.mode==='house'){
- const matches=(extra.length?[...extra,...rows]:rows).filter(x=>x.r[1]===m.house)
+ const house=words.indexOf(m.house),matches=[...extra.filter(x=>x.house===m.house),...rows.filter(x=>col.brand[x.i]===house)]
  const rank=a=>{
  const scores=new Map()
  for(const v of a)if(v&&v!=='unknown')scores.set(v,(scores.get(v)||0)+1)
@@ -497,29 +696,7 @@ async function queryCatalog(m){
  const scents=matches.map(x=>[...x.r.slice(0,3),x.notes.join(", "),"","",x.perfumer,...x.r.slice(7)])
  return ({seq:m.seq,out:scents,notes:rank(matches.flatMap(x=>x.notes)),accords:rank(scents.flatMap(r=>r[7])),noses:rank(matches.flatMap(x=>x.perfumer.split(',').map(v=>v.trim())))})
  }
- if(m.mode==='search'){
- // A note is a filter of its own, so the words only narrow what has it. Older copies of the app still send the note as the words too.
- if(m.exactNote&&m.q===m.exactNote)m={...m,q:''}
- const typed=canonicalNote(m.q.trim().toLowerCase()),note=!m.exactNote&&(noteNames().has(typed)||extra.some(x=>x.notes.some(n=>canonicalNote(n)===typed)))?typed:''
- const exact=m.exactNote&&canonicalNote(m.exactNote)
- const terms=m.q.split(/\s+/).map(clean).filter(Boolean),key=clean(m.q)
- const buckets=Array.from({length:7},()=>[])
- let count=0
- for(let x of (extra.length?[...extra,...rows]:rows)){
- let r=x.r
- if(m.skip===r[8])continue
- if(exact&&!x.notes.some(n=>canonicalNote(n)===exact))continue
- if(m.gender&&r[9]!==m.gender||m.family&&!r[7].includes(m.family)||!terms.every(t=>x.key.includes(t)))continue
- if(m.season&&!(x.seasons??=seasonOf([...r.slice(0,3),x.notes.join(', '),...r.slice(4)])).includes(m.season))continue
- let k=!key||x.name===key||x.short===key?0:x.name.startsWith(key)||x.short.startsWith(key)?1:terms.every(t=>x.title.includes(t))?2:3
- // "No 5" means Chanel's, though others use the name too. So a famous scent that starts with
- // the words comes before an unknown one that is called just that, and rare ones come later.
- if(k<2)k=x.rare?3:(x.ease??=shopEase(r))===2?k:wideHouses.has(r[1])?k*2:key&&!k?2:3
- else k=k===3?6:x.rare?5:4
- count++;if(buckets[k].length<m.start+30)buckets[k].push(r)
- }
- return ({seq:m.seq,count,note,out:buckets.flat().slice(m.start,m.start+30)})
- }
+ if(m.mode==='search'){const {found,...rest}=search(m,extra);return {seq:m.seq,...rest,out:found.map(x=>x.r)}}
  return {seq:m.seq,error:true}
  }catch(e){ready=null;return ({seq:m.seq,error:true})}
 }
