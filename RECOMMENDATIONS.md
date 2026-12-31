@@ -16,6 +16,29 @@ Home reranks two shortlists of 100 candidates, one of scents that are easy to fi
 
 Views stay scoped to the current account on this device. Only featured cards count. The engine uses at most 120 entries from the last 30 days and ignores today's views during reranking. Hide suppresses up to 300 IDs on this device. Settings restores hidden picks without changing ratings. Only IDs needed for filtering and presentation are sent alongside the normal catalog request. No impression timestamps or review text go to the ranking service.
 
+## Something to buy
+
+Picks for you, daily picks, the Friday drop and Ask KOLONE's search all judge a scent as a purchase (`recommendations` and `findScents` in `public/search.js`):
+
+- `shelfOverlap` compares each candidate with every bottle on the shelf. Two different famous scents are almost never more than .45 alike (99th percentile of `familiarScents`), so points come off from there. Past .75, or when `comparedGroups` names it as a double of something owned, it is left out. Similar fragrances still shows doubles, because that is what it is for.
+- `usualPrice` reads the usual spend from the shelf: the second dearest brand level, once three are known. Each level above it costs 6 points. A price someone asks for wins. Levels are our own estimates.
+- `houseOpinions` adds up to 4 points for a brand they follow or rate well, and takes up to 6 off after two or more bad ratings.
+- Hair mists, soaps, solids and the like are never offered (`sideProduct`).
+- The first of Picks for you can be found in a shop when one fits within 8 points of the best. It names the favorite it is like.
+
+None of this changes a Scent Fit score. Gifts ignore the giver's shelf.
+
+## What to wear
+
+`rotationOptions` in `public/rotation.js` adds up the day (`dayFit`), ratings, nightly answers, time since the last wear and recent leads.
+
+- `dayWeather` uses the real high. 62° is the middle, 82° is fully warm, 42° fully cool. Rain counts for 30% on top of the temperature. Without a temperature, the word alone counts.
+- An answer in the same weather counts 1.6 times, in the opposite weather half, and for the same kind of plan 1.4 times.
+- `sameAgain` takes points off a bottle close to one worn in the last three days.
+- `likelyStars` guesses up to one star either way for a bottle without a rating, once three opinions exist.
+
+There is no outside test of real satisfaction. The weights are judgment, checked on made-up shelves of well-known scents.
+
 ## Evaluation
 
 - `node scripts/discovery-bench.mjs` runs 30 deterministic days for four synthetic profiles. It checks variety, cold-start concentration and the average score difference against the same engine with no presentation history. It assumes the user views the lead only. These checks measure behavior, not satisfaction.

@@ -235,6 +235,33 @@ function fastFit(profile){
 // find (see stock.js) and `finds` holds everything else. Slots alternate between
 // them, so a page always mixes something to go and smell with something new.
 const shortlist=100
+// How much of a scent someone already owns, from 0 to 1. Two different famous scents are
+// almost never more than .45 alike, so from there on a new bottle adds less and less, and
+// past `tooAlike` it is the same purchase twice.
+const freshUntil=.45,tooAlike=.75
+function shelfOverlap(ids){
+ const {starts,ids:keyIds,values,keys}=vectors(),own=[],twins=new Set(),dense=[]
+ for(const x of rows)if(ids.has(x.id)){
+  own.push(x.r);for(const id of comparedWith(x.id))twins.add(id)
+  if(starts[x.i]===starts[x.i+1])continue
+  const v=new Float32Array(keys.size)
+  for(let j=starts[x.i];j<starts[x.i+1];j++)v[keyIds[j]]=values[j]
+  dense.push(v)
+ }
+ return {own,of(x){
+  if(twins.has(x.id))return 1
+  let most=0
+  for(const v of dense){
+   let dot=0
+   for(let j=starts[x.i];j<starts[x.i+1];j++)dot+=values[j]*v[keyIds[j]]
+   if(dot>most)most=dot
+  }
+  return most
+ }}
+}
+const overlapPenalty=o=>40*Math.max(0,o-freshUntil)
+// Brands they follow, or have rated well or badly more than once.
+const houseTaste=m=>new Map((m.taste||{}).houses||[])
 // An easy-to-find scent must stay this close to the best alternative.
 const mixMargin=10,similarMargin=25
 function offer(list,candidate){
@@ -248,16 +275,15 @@ function recommendations(m){
  const source=similar?m.seed[0]:null
  const profile=makeProfile(m.taste||m)
  const skip=new Set(m.exclude),shops=[],finds=[],owned=new Map()
- const recent=new Set(m.recent),seen=new Set(m.seen),shelf=new Set(m.shelf),collection=[]
+ const recent=new Set(m.recent),seen=new Set(m.seen),shelf=new Set(m.shelf),mine=shelfOverlap(shelf),usual=usualPrice(mine.own),houses=houseTaste(m)
  const context=m.context||[]
- const ownHouses=new Set(rows.filter(x=>shelf.has(x.id)).map(x=>x.house))
+ const ownHouses=new Set([...mine.own.map(r=>r[1]),...[...houses].filter(x=>x[1]>0).map(x=>x[0])])
  const hidden=new Set(m.hidden),lean=(m.taste||m).lean
  const stageReady=profile.stages.size>0
  const own=(r,notes)=>{const line=lineOf(r,notes);owned.has(line.house)?owned.get(line.house).push(line):owned.set(line.house,[line])}
  for(const x of rows){
   // A top pick rests for a week, along with its reissues.
   if(skip.has(x.id)||daily&&recent.has(x.id))own(x.r,x.notes)
-  if(shelf.has(x.id))collection.push(scentVector(x.r[7],x.notes))
  }
  if(source)own(source)
  const enough=stageReady||profile.pairs.size||profile.neighbors.length||profile.loves.size||profile.evidence.size||profile.avoids.size
@@ -303,7 +329,15 @@ function recommendations(m){
   }
   if(!similar)quality-=leanPenalty(lean,x.gender)+(everydayHouses.has(x.house)&&!ownHouses.has(x.house)?14:0)
   const list=ease?shops:finds
-  if(list.length===shortlist&&quality<=list[shortlist-1].quality)continue
+  let overlap=0
+  if(!similar){
+   quality+=(houses.get(x.house)||0)-pricePenalty(x.r,usual)
+   if(list.length===shortlist&&quality<=list[shortlist-1].quality)continue
+   overlap=mine.of(x)
+   if(overlap>tooAlike)continue
+   quality-=overlapPenalty(overlap)
+  }
+  if(list.length===shortlist&&quality<=list[shortlist-1].quality||ease<2&&sideProduct.test(x.r[0]))continue
   const line=lineOf(x.r,x.notes)
   if(owned.get(line.house)?.some(o=>sameLine(o,line)))continue
   let shared
@@ -312,7 +346,7 @@ function recommendations(m){
    shared=[...new Set([...x.r[7].map(a=>'a'+a),...x.notes.map(n=>'n'+canonicalNote(n))].filter(k=>target.has(k)).sort((a,b)=>target.get(b)*v.get(b)-target.get(a)*v.get(a)).map(k=>k.slice(1)))]
    if(shared.length<2&&!compared.has(id))continue
   }
-  offer(list,{x,quality,base,shared,line,penalty:0})
+  offer(list,{x,quality,base,shared,line,overlap,penalty:0})
  }
  const all=()=>[...shops,...finds]
  for(const c of all())c.v=scentVector(c.x.r[7],c.x.notes)
@@ -320,8 +354,6 @@ function recommendations(m){
   for(const c of all()){
    const r=c.x.r,id=r[8]
    c.context=Math.min(2,context.filter(k=>r[7].some(a=>a.includes(k))).length)
-   c.overlap=0
-   for(const v of collection)c.overlap=Math.max(c.overlap,scentSimilarity(c.v,v))
    c.repeat=seen.has(id)?3:0
   }
  }
@@ -360,7 +392,7 @@ function recommendations(m){
   if(daily)out.push(r[8])
   else{
    const match=similar?null:evaluateFit(chosen.v,profile,true,stageReady?catalogStages(chosen.x):undefined)
-   out.push({r,score:match?.score,shared:chosen.shared||(match.positive.length?match.positive:match.parts.development.notes)})
+   out.push({r,score:match?.score,...(match?.parts.similar.near>=.3?{like:match.parts.similar.bestId}:{}),shared:chosen.shared||(match.positive.length?match.positive:match.parts.development.notes)})
   }
   for(const pool of [shops,finds])for(let i=pool.length-1;i>=0;i--){
    const candidate=pool[i]
@@ -374,7 +406,13 @@ function recommendations(m){
  // With very strict filters a repeat still beats an empty page.
  if(daily&&!out.length&&recent.size)return recommendations({...m,recent:[]})
  // Slots decide what is included. People read the list best match first.
- if(m.mode==='taste')out.sort((a,b)=>b.score-a.score)
+ // The first one gets the page to itself, so it should be one they can go and try, as long as
+ // it fits about as well as the best.
+ if(m.mode==='taste'){
+  out.sort((a,b)=>b.score-a.score)
+  const lead=out.findIndex(x=>shopEase(x.r)&&x.score>=out[0].score-8)
+  if(lead>0)out.unshift(...out.splice(lead,1))
+ }
  return {seq:m.seq,out}
 }
 // Scents that match what someone asked for in words, like coffee under a price. Leading
@@ -382,6 +420,7 @@ function recommendations(m){
 function findScents(m){
  const profile=makeProfile(m.taste||{}),known=profile.stages.size||profile.pairs.size||profile.neighbors.length||profile.loves.size||profile.evidence.size,fit=known?fastFit(profile):null
  const want=m.want||[],also=m.also||[],skip=new Set(m.exclude),hidden=new Set(m.hidden),owned=[],list=[]
+ const mine=shelfOverlap(new Set(m.shelf)),usual=m.max?0:usualPrice(mine.own),brands=houseTaste(m)
  for(const x of rows)if(skip.has(x.id))owned.push(lineOf(x.r,x.notes))
  // What they turned down in words counts further down the list, as in hasScent.
  const refused=(m.avoid||[]).filter(w=>!want.includes(w)),avoid=new Set([...refused,...avoidedAccords(profile)].filter(w=>!want.includes(w))),avoidNotes=[...(m.avoid||[]),...avoidedNotes(profile)].filter(w=>!want.includes(w))
@@ -414,6 +453,12 @@ function findScents(m){
   const ease=easeOf(x)
   quality+=ease===2?18:ease?10:!Number(r[2])||shortRun.test(r[0])?-26:level?0:-16
   quality-=(everydayHouses.has(r[1])?14:0)+(m.max&&!level?14:0)+leanPenalty(m.gender?[]:(m.taste||{}).lean,r[9])
+  quality+=(brands.get(r[1])||0)-pricePenalty(r,usual)
+  if(list.length===120&&quality<=list[119].quality||ease<2&&sideProduct.test(r[0]))continue
+  // Asking for vanilla with vanilla on the shelf is fine. A copy of that bottle isn't.
+  const overlap=mine.of(x)
+  if(overlap>tooAlike)continue
+  quality-=overlapPenalty(overlap)
   if(list.length<120||quality>list[list.length-1].quality){list.push({x,quality,level});list.sort((a,b)=>b.quality-a.quality);if(list.length>120)list.pop()}
  }
  const out=[],lines=[...owned],houses=new Map()

@@ -36,7 +36,7 @@ const needsCare=/\b(kill(ing)? my ?self|suicid\w*|end(ing)? (my life|it all)|(wa
 async function askKolone(text,{lean,than,day,skip}={}){
  if(needsCare.test(text.replace(/[‘’]/g,"'")))return {status:'care',say:'',picks:[]}
  const plan=readPlan(text)
- plannedDay={weather:day?.weather||plan.weather,occasion:day?.occasion||plan.occasion}
+ plannedDay=dayWith(day?.weather||plan.weather,day?.occasion||plan.occasion)
  try{
   let list=rotationOptions().filter(x=>x.days!==0&&!skip?.(x.id))
   if(plan.forgotten)list=[...list].sort((a,b)=>(b.days??9999)-(a.days??9999))
@@ -119,7 +119,7 @@ async function useTools(turns){
 function talkFacts(turns,{ask,plan,named,buy,shown,search,barred,tone},looked){
  const real=new Map(),today=localDay(),weather=ask.weather||todayContext().weather,money=/\$|price|cost|cheap|expensive|worth|spend|budget/i.test(turns.at(-1).text)
  const give=(id,letter,extra)=>{const short=letter+([...real.keys()].filter(k=>k[0]===letter).length+1);real.set(short,id);return describe(id,{id:short,...((letter==='i'||money)&&priceOf(id)?{price:priceOf(id)}:{}),...extra})}
- plannedDay={weather,occasion:ask.occasion}
+ plannedDay=dayWith(weather,ask.occasion)
  let bottles
  try{
   const ready=rotationOptions().filter(x=>x.days!==0&&!barred(x.id)),fits=new Set(ready.map(x=>x.id))
@@ -151,7 +151,7 @@ async function namedScents(text){
  return found
 }
 // Whether its reason already says why it suits the day. If not, the scent itself is the reason.
-const dayReason=(id,ask)=>{plannedDay={weather:ask.weather||todayContext().weather,occasion:ask.occasion};try{return dayFit(map[id]).reasons.length>0}finally{plannedDay=null}}
+const dayReason=(id,ask)=>{plannedDay=dayWith(ask.weather,ask.occasion);try{return dayFit(map[id]).reasons.length>0}finally{plannedDay=null}}
 // The same conversation without the AI. It can choose from the shelf, find something new,
 // go lighter or bolder, move on, and ask what would narrow it down.
 async function ownTalk(turns,found){

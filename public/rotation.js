@@ -6,13 +6,15 @@ const dollars=n=>dollarForms[Math.round(n*100)%100?1:0].format(n)
 // Reminders ask "what if it is cool tomorrow?" by setting this for one call.
 let plannedDay=null
 // Sum of nightly answers per scent, newest first in weight. An answer given in the
-// same kind of weather says more about a day like this one.
-function wearMoods(weather=''){
+// same kind of weather, or for the same kind of plan, says more about a day like this one.
+// "Not today" in the heat says little about a cold day.
+const otherWeather={Warm:'Cool',Cool:'Warm'}
+function wearMoods(weather='',occasion=''){
  const out=new Map(),today=Date.parse(localDay())
  for(const w of state.wears||[]){
   if(!w.feel)continue
   const age=Math.max(0,(today-Date.parse(w.day))/86400000)
-  out.set(w.id,(out.get(w.id)||0)+w.feel*Math.pow(.5,age/120)*(weather&&w.weather===weather?1.6:1))
+  out.set(w.id,(out.get(w.id)||0)+w.feel*Math.pow(.5,age/120)*(weather&&w.weather===weather?1.6:weather&&w.weather===otherWeather[weather]?.5:1)*(occasion&&w.occasion===occasion?1.4:1))
  }
  return out
 }
@@ -25,13 +27,43 @@ function keepLead(id){
  all[day]=id
  local.put('wearLeads',JSON.stringify(Object.fromEntries(Object.entries(all).sort().slice(-14))))
 }
+// What a bottle without stars is likely worth, from the ones that have them: -1 to 1 star.
+// It says nothing until there are a few ratings to go by. Reading the whole collection is
+// slow, so the answers are kept until a rating or a preference changes.
+let starsKept={key:''}
+function likelyStars(){
+ if(typeof tasteProfile!=='function'||!state.Shelf.some(id=>map[id]&&!state['rating'+id]))return ()=>0
+ const key=JSON.stringify([ratedIds().filter(id=>map[id]).map(id=>id+':'+state['rating'+id]),state.prefs,state.avoid,state.lovedNotes,state.avoidedNotes,currentSeason()])
+ if(starsKept.key!==key){
+  const taste=tasteProfile()
+  starsKept={key,profile:taste.direct<3?null:makeProfile(taste),known:new Map()}
+ }
+ const {profile,known}=starsKept
+ return id=>{
+  if(!profile)return 0
+  if(!known.has(id))known.set(id,Math.max(-1,Math.min(1,((evaluateFit(shelfVector(id),profile,false,stageNotes(map[id]))?.value??50)-50)/25)))
+  return known.get(id)
+ }
+}
+const shelfVectors=new WeakMap()
+function shelfVector(id){
+ const r=map[id]
+ if(!shelfVectors.has(r))shelfVectors.set(r,scentVector(r[7],notesOf(r)))
+ return shelfVectors.get(r)
+}
+// Points off for being close to what they wore in the last few days, so a shelf with four
+// vanillas doesn't mean vanilla four days running. The bottle itself is handled by its own date.
+function sameAgain(last,today){
+ const worn=[...last].map(([id,day])=>[id,Math.max(1,Math.round((Date.parse(today)-Date.parse(day))/86400000))]).filter(([id,days])=>map[id]&&days<=3&&last.get(id)<today)
+ return id=>worn.reduce((most,[other,days])=>other===id?most:Math.max(most,20*Math.max(0,scentSimilarity(shelfVector(id),shelfVector(other))-.3)*Math.pow(.6,days-1)),0)
+}
 // The morning reminder rotates its own list, so it asks for the plain order (`fresh` off).
 function rotationOptions(today=localDay(),fresh=true){
  const intensity=typeof projectionTaste==='function'?projectionTaste():new Map()
  const vote=id=>state.feedback?.[id]?.seasons?.[currentSeason()]
  const last=new Map()
  for(const x of state.wears)if(!last.has(x.id)||last.get(x.id)<x.day)last.set(x.id,x.day)
- const moods=wearMoods((plannedDay||todayContext()).weather)
+ const now=plannedDay||todayContext(),moods=wearMoods(now.weather,now.occasion),guess=likelyStars(),again=sameAgain(last,today)
  const leads=fresh?Object.entries(wearLeads()).filter(([day])=>day<today).sort():[]
  const led=id=>leads.reduce((n,[day,x])=>x===id?n+26*Math.pow(.6,(Date.parse(today)-Date.parse(day))/86400000-1):n,0)
  const list=state.Shelf.filter(id=>map[id]&&!excludedByTaste(map[id],state)&&state.inventory[id]?.left!==0&&vote(id)!==-1&&(vote(id)===1||(state['rating'+id]||3)>=3))
@@ -42,7 +74,7 @@ function rotationOptions(today=localDay(),fresh=true){
  const match=map[id][7].filter(v=>state.prefs.includes(v))
  const ctx=typeof contextBonus==="function"?contextBonus(map[id],intensity):{boost:0,explanation:""}
  const reason=days===0?'Worn today':days===null?'Not worn yet':days===1?'Worn yesterday':`Last worn ${days} days ago`
- return {id,reason:[...new Set([...(ctx.explanation?ctx.explanation.split(' · '):[]),reason,...match])].slice(0,2).join(' · '),days,points:ctx.boost+Math.max(-12,Math.min(8,4*(moods.get(id)||0)))+(days===null?10:10*(1-Math.exp(-days/10)))+Math.min(2,match.length)*2+4*((state['rating'+id]||3)-3)-led(id)}
+ return {id,reason:[...new Set([...(ctx.explanation?ctx.explanation.split(' · '):[]),reason,...match])].slice(0,2).join(' · '),days,points:ctx.boost+Math.max(-12,Math.min(8,4*(moods.get(id)||0)))+(days===null?10:10*(1-Math.exp(-days/10)))+Math.min(2,match.length)*2+4*(state['rating'+id]?state['rating'+id]-3:guess(id))-again(id)-led(id)}
  }).sort((a,b)=>Number(a.days===0)-Number(b.days===0)||b.points-a.points)
  // Never the same one twice in a row, unless nothing else comes close to suiting the day.
  const [one,two]=list

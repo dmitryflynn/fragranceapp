@@ -22,7 +22,7 @@ async function discoverPicks(){
   const d=await requestCatalog({mode:'taste',taste,shelf:state.Shelf.slice(0,150),custom:[],hidden:historyList('hiddenPicks'),exclude:[...new Set([...mine,...dailySet,...excludedPicks()])]})
   if(d.error)throw Error('picks')
   rows=d.out.map(x=>x.r);personal=rows.length>0
-  for(const x of d.out)why[x.r[8]]=[learning()?'':x.score+'/100',...[...new Set(x.shared)].slice(0,1)].filter(Boolean).join(' · ')
+  for(const x of d.out)why[x.r[8]]=[learning()?'':x.score+'/100',x.like&&state['rating'+x.like]>=4&&map[x.like]?'Like '+map[x.like][0]:[...new Set(x.shared)][0]].filter(Boolean).join(' · ')
  }
  if(!rows.length){
   const skip=new Set([...mine,...excludedPicks(),...historyList('hiddenPicks')])
