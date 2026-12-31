@@ -652,8 +652,8 @@ body>header.titled button[aria-label="KOLONE home"]{pointer-events:none}
 html[data-theme] body main .finder{top:calc(env(safe-area-inset-top) + 64px)}
 /* Once it is pinned, the page fades out under the search bar instead of being cut off by it. */
 html[data-theme] body main .finder:before{content:'';position:absolute;z-index:-1;left:-4.5vw;right:-4.5vw;top:calc(-64px - env(safe-area-inset-top));bottom:-30px;background:linear-gradient(var(--page) calc(100% - 34px),transparent);opacity:0;pointer-events:none}
-html[data-theme] body:has(>header.titled) main .finder:before{opacity:1}
-body:has(main .finder)>header:before{bottom:0}
+html[data-theme] body>header.titled~main .finder:before{opacity:1}
+body:is([data-page=Discover],[data-page=Add])>header:before{bottom:0}
 
 /* Switches. The lit part is its own layer, so it can slide. */
 html[data-theme] body :is(main,dialog) .profileTabs button{position:relative;isolation:isolate}
