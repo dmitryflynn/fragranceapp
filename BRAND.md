@@ -1,6 +1,6 @@
 # KOLONE mobile identity
 
-Use the original geometric wordmark with its bottle-shaped O, centered in the header with contextual back and search controls. Keep the cap separate from the body. The stand-alone icon uses obsidian on pale sky or white with a sky-blue cap on obsidian.
+Use the original geometric wordmark with its bottle-shaped O, centered in the header with contextual back and search controls. Keep the cap separate from the body. The stand-alone icon uses obsidian on pale sky or white with a sky-blue cap on obsidian. `icon.png` is the iPhone Home Screen icon. It stays dark in every mode, because iPhones do not let web apps supply separate light and dark icons. `icon.svg` switches with the theme where browsers support it.
 
 Use the Home subheading style for all fragrance names across the app, with sizes adapted to each layout. Only house pages may use house-specific typography, including Newsreader. Use DM Sans for screen headings, numbers, monograms, controls and descriptions, and tracked uppercase DM Sans for house names. Keep primary actions solid ink. Reserve translucent glass for image controls. Keep the dock solid so it stays fast.
 
