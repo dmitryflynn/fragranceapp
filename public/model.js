@@ -128,7 +128,7 @@ function scentSimilarity(a,b){
  for(const [k,v] of a)dot+=v*(b.get(k)||0)
  return Math.min(1,dot)
 }
-const discoveryVersion=3
+const discoveryVersion=4
 const wearStages=['Opening','Heart','Drydown']
 function stageNotes(r){
  return r.slice(3,6).map(v=>[...new Set(v.toLowerCase().split(',').map(n=>canonicalNote(n.trim())).filter(n=>n&&n!=='unknown'))])
@@ -260,7 +260,7 @@ function evaluateFit(vector,profile,explain=false,tiers){
    average:{points:-profile.shift},
    development:{points:stage,notes:stageWhy},
    learned:{points:support*(32*positive-38*negative-explicit)/mass,plus:learned(1),minus:learned(-1)},
-   similar:{bestId,worstId,points:support*(24*Math.max(0,best-worst)-27*Math.max(0,worst-best))},
+   similar:{bestId,worstId,near:best,points:support*(24*Math.max(0,best-worst)-27*Math.max(0,worst-best))},
    blends:{points:support*18*(high+low),plus:high>.08?[up]:[],minus:low<-.08?[down]:[]},
    chosen:{points:support*(explicit/mass+21*Math.min(1,liked)-(blocked?20+24*Math.min(1,blocked):0)-60*less),plus:chosen(1),minus:chosen(-1)}
   }

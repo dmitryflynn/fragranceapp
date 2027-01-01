@@ -331,6 +331,25 @@ assert(fs.existsSync('public/botanicals/oud.webp')&&fs.existsSync('public/botani
  const lead=(ctxValue)=>{ctx.__day=ctxValue;return run("(()=>{plannedDay=__day;const f=a=>dayFit(['x','y',2020,'','','','',a,'1']).points,n=f(['citrus','aquatic','fresh'])-f(['amber','vanilla','warm spicy']);plannedDay=null;return n})()")}
  assert(lead({weather:'Warm'})>20&&lead({weather:'Cool'})<-20)
  assert(lead({occasion:'Work'})>10&&lead({occasion:'Evening'})<-10)
+ // The temperature counts, not only the word for it, and rain doesn't turn summer into winter.
+ assert(lead({weather:'Rain',high:88})>10&&lead({weather:'Rain',high:35})<-10)
+ assert(lead({weather:'Warm',high:90})>lead({weather:'Warm',high:71}));assert(lead({weather:'Cool',high:30})<lead({weather:'Cool',high:54}))
+ {
+  // Two warm vanillas and a fresh one, all rated the same. After one vanilla, the other waits.
+  run("state={Shelf:['91','92','93'],Samples:[],Wishlist:[],custom:[],inventory:{},prefs:[],feedback:{},trials:{},wears:[]};for(const [id,n,a] of [['91','vanilla, tonka bean, amber',['vanilla','amber']],['92','vanilla, tonka bean, amber, musk',['vanilla','amber']],['93','iris, cedar, tea',['iris','woody']]])map[id]=['T'+id,'H'+id,'2020',n,'','','',a,id,'unisex']")
+  const order=wears=>{ctx.__w=JSON.stringify(wears);return JSON.parse(run("(()=>{state.wears=JSON.parse(__w);plannedDay={weather:'Cool'};try{return JSON.stringify(rotationOptions('2026-12-31',false).map(x=>[x.id,x.points]))}finally{plannedDay=null}})()"))},of=(list,id)=>list.find(x=>x[0]===id)[1]
+  const before=order([]),after=order([{id:'91',day:'2026-12-30'}])
+  assert(of(after,'92')<of(before,'92')-3&&of(after,'93')===of(before,'93'))
+  assert(of(order([{id:'91',day:'2026-12-26'}]),'92')===of(before,'92'),'it passes after a few days')
+  // "Not today" in the heat hardly counts on a cold day. At the same kind of plan it counts more.
+  const bad=weather=>of(order([{id:'91',day:'2026-12-01',feel:-1,weather}]),'91')
+  assert(bad('Warm')>bad('Cool'))
+  // A bottle without stars is judged by the ones that have them.
+  run("state.wears=[];map[94]=['T94','H94','2020','vanilla, tonka bean','','','',['vanilla','amber'],'94','unisex'];map[95]=['T95','H95','2020','iris, cedar','','','',['iris','woody'],'95','unisex'];Object.assign(state,{rating91:5,rating94:5,rating95:1,rating93:1})")
+  const guess=JSON.parse(run("JSON.stringify(['92'].map(likelyStars()))"));assert(guess[0]>.2,guess)
+  run("delete state.rating94;delete state.rating95;delete state.rating93");assert.equal(run("likelyStars()('92')"),0,'one rating is too few')
+  run("for(const id of ['91','92','93','94','95'])delete map[id]")
+ }
  ctx.__saved=kept;run('state=JSON.parse(__saved)')
 }
 {
@@ -1023,6 +1042,8 @@ for(const file of fs.readdirSync('public').filter(f=>f.endsWith('.js')&&!['surfa
 console.log('Every pop-up is a page or a tray')
 {
  // The water under the leading bottle. See public/sea.js.
+ // The enlarged photo is a dialog inside .portrait. With water on it, its photo was hidden.
+ assert.match(run('seaHeroes'),/\.portrait>\.art/,'no water on the enlarged photo')
  const at=(hour,{code,plan,wind,plain}={})=>{ctx.__o={code,plan,wind};return JSON.parse(run(`(()=>{const o=__o,old=[planAhead,weatherNow];planAhead=()=>o.plan||null;weatherNow=o.code===undefined?null:{day:localDay(),kind:'Any',high:60,sky:Array(24).fill(o.code),wind:Array(24).fill(o.wind||0),sun:[420,1020]};try{return JSON.stringify(seaScene(new Date(2026,11,28,${hour}),${!!plain}))}finally{[planAhead,weatherNow]=old}})()`))}
  const kind=(...x)=>at(...x).kind
  assert.deepEqual([kind(11),kind(17),kind(21),kind(3),kind(6)],['day','dusk','night','night','dawn'],'the hour alone')

@@ -34,6 +34,8 @@ To add a new kind of card, add its class to the first list in `calm.css`.
 24. **Say what a list holds.** "What to wear" is always from the shelf. "Try something new" never is. On the Add page, scents they already have come last.
 25. **When to wear is one line.** `seasonCurve` in `public/detail.js` draws the year from the real season scores, high where the scent fits. No tiles.
 26. **A tray settles, then slides.** `present()` holds a tray still for three frames while the phone draws it and the page behind. Without that the slide starts with a jump, worst in Safari.
+27. **The heart is an icon like the rest.** Same path and line weight everywhere (`icons.heart`), solid in the text color once saved. No red and no ring.
+28. **Every tab has the same room around its word.** Tabs in the bar are as wide as their word plus an equal share, and the highlight takes the width of its tab.
 
 ## Keeping it smooth
 

@@ -47,7 +47,7 @@ explains that. The Home Screen copy has its own sign-in.
 - `tasteProfile` lets them nudge a star rating slightly, never flip it. An unrated
   scent moves more, because the answer is the only opinion there is.
 - `rotationOptions` uses them for What to Wear. Answers from the same kind of weather
-  count 1.6 times.
+  count 1.6 times. See RECOMMENDATIONS.md for the rest.
 
 There are no levels or percentages for taste. People are not meant to finish it.
 

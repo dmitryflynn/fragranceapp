@@ -117,9 +117,10 @@ function cleanTaste(t){
  return {
   stages:pairsOf(t.stages,500).filter(([k,v])=>k.length<=205&&Math.abs(v)<=1),direct:Number.isInteger(t.direct)?t.direct:0,
   weights:pairsOf(t.weights,5000),counts:pairsOf(t.counts,5000),loves:texts(t.loves,500),avoids:texts(t.avoids,500),
-  examples:Array.isArray(t.examples)?t.examples.filter(x=>Array.isArray(x)&&Number.isFinite(x[0])&&Array.isArray(x[1])&&Array.isArray(x[2])).slice(0,16).map(x=>[x[0],texts(x[1],60),texts(x[2],120),texts(x[3],120),texts(x[4],60)]):[],
+  examples:Array.isArray(t.examples)?t.examples.filter(x=>Array.isArray(x)&&Number.isFinite(x[0])&&Array.isArray(x[1])&&Array.isArray(x[2])).slice(0,16).map(x=>[x[0],texts(x[1],60),texts(x[2],120),texts(x[3],120),typeof x[4]==='string'?x[4].slice(0,14):'']):[],
   pairs:Array.isArray(t.pairs)?t.pairs.filter(x=>Array.isArray(x)&&typeof x[0]==='string'&&typeof x[1]==='string'&&Number.isFinite(x[2])).slice(0,180):[],
-  support:Number.isFinite(t.support)?t.support:0,season:typeof t.season==='string'?t.season:undefined,lean:texts(t.lean,3)
+  support:Number.isFinite(t.support)?t.support:0,season:typeof t.season==='string'?t.season:undefined,lean:texts(t.lean,3),
+  houses:pairsOf(t.houses,200).filter(([k,v])=>k.length<=200&&Math.abs(v)<=6).map(x=>x.slice(0,2))
  }
 }
 function catalogQuery(m){

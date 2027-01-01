@@ -14,7 +14,7 @@ window.dock=(current,icon,go,openAdd)=>{
  if(current!=='Add'&&current!=='Custom')dockTab=current==='Wishlist'?'Shelf':current
  if(!dockBar){
   const row=document.createElement('div');row.className='dockRow'
-  row.innerHTML=`<div class="dockTabs glass" role=tablist aria-label="Main navigation"><i class=dockThumb aria-hidden=true></i>${dockTabs.map(name=>`<button type=button role=tab aria-label=${name}><span>${icon(name,22)}</span><span>${name}</span></button>`).join('')}</div>
+  row.innerHTML=`<div class="dockTabs glass" role=tablist aria-label="Main navigation"><i class=dockThumb aria-hidden=true></i>${dockTabs.map(name=>`<button type=button role=tab aria-label=${name}><span>${icon(name,22)}</span><span data-word=${name}>${name}</span></button>`).join('')}</div>
   <button type=button class="dockFold glass" aria-label="Show all tabs"></button>
   <button type=button class="dockAsk glass" tabindex=-1 aria-hidden=true></button>
   <button type=button class="dockAdd glass" aria-label=Add aria-haspopup=dialog aria-expanded=false>${icon('Add',26)}</button>`
@@ -34,6 +34,8 @@ window.dock=(current,icon,go,openAdd)=>{
   row.querySelector('.dockAdd').onclick=()=>document.querySelector('.quickLayer:not(.leaving)')?closeQuick():openQuick(openAdd)
   document.querySelector('nav').replaceChildren(row)
   watchPage()
+  // The words get their real width once the font is in, and a new one when the phone turns.
+  if(globalThis.ResizeObserver){const look=new ResizeObserver(()=>pointThumb(thumbAt));look.observe(dockBar);dockButtons.forEach(b=>look.observe(b))}
  }
  closeQuick()
  dockAsk.innerHTML=canAsk()?`${premiumMark(15)}<span>Ask KOLONE</span>`:`${icon('search',19)}<span>Find a scent</span>`
@@ -44,12 +46,18 @@ window.dock=(current,icon,go,openAdd)=>{
   button.classList.toggle('on',on);button.setAttribute('aria-selected',String(on))
  })
 }
-const pointThumb=i=>dockBar.parentNode.style.setProperty('--at',Math.max(0,i))
+let thumbAt=0
+const pointThumb=i=>{
+ thumbAt=Math.max(0,i)
+ const style=dockBar.parentNode.style,tab=dockButtons[thumbAt]
+ style.setProperty('--at',thumbAt)
+ if(tab.offsetWidth){style.setProperty('--x',tab.offsetLeft+'px');style.setProperty('--w',tab.offsetWidth+'px')}
+}
 // A tap picks a tab. A finger that slides along the bar carries the highlight with it, and
 // the tab it lifts from opens.
 function followTabs(go){
  let from=-1,at=-1,slid=0
- const under=x=>{const r=dockBar.getBoundingClientRect();return Math.min(3,Math.max(0,Math.floor((x-r.left)/r.width*4)))}
+ const under=x=>{const i=dockButtons.findIndex(b=>x<b.getBoundingClientRect().right);return i<0?3:i}
  const lit=i=>dockButtons.forEach((b,k)=>b.classList.toggle('on',k===i))
  const drop=()=>{dockBar.classList.remove('held');from=-1}
  dockBar.addEventListener('pointerdown',e=>{
@@ -68,7 +76,7 @@ function followTabs(go){
  })
  addEventListener('pointercancel',()=>{if(from<0)return;drop();const i=dockTabs.indexOf(dockTab);pointThumb(i);lit(i)})
  dockBar.addEventListener('click',e=>{
-  const name=dockTabs[dockButtons.indexOf(e.target.closest('button'))]
+  const name=dockTabs[e.target.closest('button')?dockButtons.indexOf(e.target.closest('button')):under(e.clientX)]
   if(e.timeStamp-slid<400)return
   if(!name)return
   closeQuick()

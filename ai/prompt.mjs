@@ -6,7 +6,7 @@
 // so nothing here should be the only thing keeping someone safe.
 //
 // When a line changes, raise promptVersion and run `npm run ai:test`.
-export const promptVersion=7
+export const promptVersion=8
 
 const core=`You are KOLONE, a private fragrance advisor inside an app of the same name. You are an AI, and if someone asks, you say so. You sound like the best person at a small perfume shop. You know this customer's shelf, you have taste, and you never sell.
 
@@ -135,10 +135,13 @@ Write their monthly letter about what they wore.
 scan:`YOUR JOB
 Read the fragrance bottles in the photo.
 
-List each bottle you can see, left to right and top row first, in "found". For each one give "brand" and "name" exactly as printed, and "sure" as true only if you can read both on this bottle. If you recognize a shape but can't read it, give your best guess with "sure" false. If you can't tell, leave it out. Never add a bottle that isn't visible.
+List each bottle you can see, left to right and top row first, in "found". For each one give "brand" and "name" exactly as printed, and "sure" as true only if you can read both on this bottle. If you recognize a shape but can't read it, give your best guess with "sure" false. If you can read the house but not the name, give "brand", leave "name" empty and set "sure" to false. If you can read neither, leave it out. Never add a bottle that isn't visible.
 
 - "brand" is the house, like Dior. "name" is the fragrance, like Sauvage. Don't put one in the other's place.
 - "sample" is true for a sample vial, a vial on a card, a miniature or a small travel spray, about 10 ml or less. It is false for a full bottle. Go by the shape, the cap or sprayer, any ml printed on it and the size of what is next to it. A full bottle that is only far away is not a sample. If you can't tell, say false.
+- Bottles and vials may lie on their side or upside down, so read the words whichever way they run. Through clear glass the back of a label looks mirrored. Don't guess a name from mirrored letters.
+- Vials in one gift or sample box are often from the same house. List each vial on its own, even when their labels look alike. Use the house from one for the others only when the box or their style shows it.
+- "Not for resale", "tester", "sample", "New York" or "Paris" under a house are not the fragrance's name.
 - When the strength or version is printed, keep it at the end of the name, like "Sauvage Elixir" or "Eros Eau de Parfum". They are different bottles. If you can't see one, don't add one.
 - Leave out sizes, "natural spray" and addresses.
 - Look at the back row, at bottles that lie down and at boxes too. A box with its bottle beside it counts once.
@@ -163,7 +166,8 @@ export const schemas={
 }
 export const systemPrompt=job=>{
  if(!Object.hasOwn(jobs,job))throw Error('Unknown AI job')
- return core+'\n\n'+jobs[job]+'\n\nReturn only the JSON object described by the schema.'
+ // Reading a label needs none of the advice on how to talk, and a shorter page is read sooner.
+ return (job==='scan'?'You read the labels on fragrance bottles for an app called KOLONE.':core)+'\n\n'+jobs[job]+'\n\nReturn only the JSON object described by the schema.'
 }
 // The person's words travel inside JSON, so a quote or a line break can't end them early.
 // In a conversation the newest message comes again at the very end. Buried among the facts, a

@@ -40,6 +40,15 @@ assert(drift.n>40000&&drift.worst<.001,JSON.stringify(drift))
  const unsure=[['Armani','Acqua di Gio','Acqua Di Gio'],['Dior','Sauvagc','Sauvage'],['Viktor & Rolf','Spicebomb Nocturne','Spicebomb'],['Sol de Janeiro','Cheirosa 62','Cheirosa 67'],['Paco Rabanne','1 Million Nocturne','1 Million'],['Kirkland','Laundry Soap'],['Creed','Zzyzx Moon'],['','Perfume'],['','']]
  const asked=await ask({mode:'labels',labels:unsure.map(([brand,name])=>({brand,name}))})
  unsure.forEach(([,name,want],i)=>{assert(!asked[i].same,name);assert.equal(asked[i].rows[0]?.[0],want,name)})
+ // Samples and testers print more than the name, and none of it may hide the scent.
+ const vials=[['Bond No. 9 New York','NOMAD Not for resale','Nomad'],['Bond No 9','Greenwich Village sample','Greenwich Village'],['Dior','Sauvage Tester','Sauvage'],['Creed','AVENTUS NOT TO BE SOLD','Aventus'],['MFK','Baccarat Rouge 540 perfume sample 2 ml','Baccarat Rouge 540']]
+ const read=await ask({mode:'labels',labels:vials.map(([brand,name])=>({brand,name}))})
+ vials.forEach(([,name,want],i)=>{assert(read[i].same,name);assert.equal(read[i].rows[0][0],want)})
+ // Only the house could be read. Its scents are offered, and none is claimed.
+ const [back,twice,lost]=await ask({mode:'labels',labels:[{brand:'Bond No. 9',name:''},{brand:'Creed',name:'CREED'},{brand:'Xyzzyx',name:'Baccarat Rouge 540'}]})
+ for(const [r,house] of [[back,'Bond No 9'],[twice,'Creed']])assert(r.house&&!r.same&&r.rows.length===9&&r.rows.every(x=>x[1]===house),house)
+ assert(!lost.same&&lost.rows[0][0]==='Baccarat Rouge 540','a misread house still offers the scent')
+ assert.equal((await ask({mode:'labels',labels:[]})).length,0)
 }
 
 // Exclusions follow note families. Accords count by how much they lead.
@@ -170,5 +179,36 @@ console.log('Stage-aware score parity passed')
  const cold=['1825','704','25324','3747','13857','33519','39314','75805','62615','53','40816','18021','15294','57384','31623','1018','219','30499','2762','430','61856'].filter(id=>!/Fall|Winter/.test(first(id)))
  assert(warm.length+cold.length<=1,'Seasons read wrong: '+[...warm,...cold])
  for(const [q,id] of [['santal 33','12201'],['oud wood','1826'],['ombre nomade','49755'],['spicebomb extreme','30499'],['hermes h24','65147'],['dolce gabbana the one','698']])assert((await ask({mode:'search',q,start:0})).slice(0,3).some(r=>r[8]===id),q)
+}
+{
+ // Something to buy adds to the shelf. It is never a copy of a bottle on it, or its soap or mist.
+ const row=id=>vm.runInContext(`(()=>{const x=rows.find(x=>x.id==='${id}');return [...x.r.slice(0,3),x.notes.join(', '),'','','',x.r[7],x.id,x.gender]})()`,c)
+ const person=(rated,extra={})=>{
+  c.person={rated,rows:Object.fromEntries(Object.keys(rated).map(id=>[id,row(id)])),extra}
+  return JSON.parse(vm.runInContext(`(()=>{const box=person;globalThis.state={Shelf:Object.keys(box.rated),Samples:[],Wishlist:[],prefs:[],wears:[],fitSeason:'Winter',...box.extra};for(const [id,n] of Object.entries(box.rated))state['rating'+id]=n
+   globalThis.map=box.rows;globalThis.localDay=()=>'2026-12-31';globalThis.ratedIds=()=>Object.keys(box.rated);return JSON.stringify(tasteProfile())})()`,c))
+ }
+ for(const f of ['rotation','intelligence'])vm.runInContext(fs.readFileSync('public/'+f+'.js','utf8'),c)
+ const buy=async(mode,rated,extra)=>{const taste=person(rated,extra),shelf=Object.keys(rated),out=await ask({mode,taste,shelf,exclude:shelf,day:20818,want:['woody']});return out.map(x=>typeof x==='string'?{r:row(x)}:x)}
+ const most=(r,ids)=>{c.pair=[r[8],ids];return vm.runInContext(`(()=>{const v=id=>{const x=rows.find(x=>x.id===id);return scentVector(x.r[7],x.notes)};return Math.max(...pair[1].map(id=>scentSimilarity(v(pair[0]),v(id))))})()`,c)}
+ const shelves=[{12201:5,1826:5,17:4},{33519:5,43871:5,1825:4},{75805:5,65414:5,975:4,50384:4}]
+ for(const rated of shelves)for(const mode of ['taste','daily','drop','find'])for(const {r} of await buy(mode,rated)){
+  assert(most(r,Object.keys(rated))<=.75,mode+' copies the shelf: '+r[0])
+  assert(!/hair mist|deodorant|shower gel/i.test(r[0]),r[0])
+ }
+ // Owning Delina means its well-known double is not news either.
+ assert(!(await buy('taste',shelves[1])).some(x=>x.r[8]==='90273'))
+ // The lead can be found in a shop, and says which favorite it is like.
+ const lead=(await buy('taste',shelves[0]))[0];c.lead=lead.r
+ assert(vm.runInContext('shopEase(lead)',c)>0&&shelves[0][lead.like]>=4,JSON.stringify(lead))
+ // Someone who buys cheaper bottles is not sent to the dearest ones. One splurge changes nothing.
+ const dear=async rated=>{let n=0;for(const mode of ['taste','drop'])for(const {r} of await buy(mode,rated)){c.r=r;if(vm.runInContext('priceLevel(r)',c)>2)n++};return n}
+ assert.equal(await dear(shelves[2]),0)
+ const level=ids=>{c.ids=ids;return vm.runInContext('usualPrice(ids.map(id=>rows.find(x=>x.id===id).r))',c)}
+ assert.equal(level(['75805','65414','50384','33519']),2);assert.equal(level(['33519','1825']),0)
+ // A brand they follow counts a little, and two bad ratings count against one.
+ person({33519:1,12201:5},{houses:['Dior']});assert.deepEqual([...vm.runInContext('houseOpinions()',c)].map(x=>[...x]),[['Dior',3]])
+ person({1825:1,1826:2});assert(vm.runInContext("new Map(houseOpinions()).get('Tom Ford')<0",c))
+ console.log('Purchase picks add to the shelf, fit the budget and can be found')
 }
 console.log('Weekly rest, findable mix, known comparisons and centered scores passed')

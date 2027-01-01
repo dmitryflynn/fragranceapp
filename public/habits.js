@@ -155,9 +155,10 @@ const homeScreen=()=>matchMedia('(display-mode: standalone)').matches||navigator
 const applePhone=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1
 let reminderState=null // The last answer from the server: {on,settings}.
 function reminderPlan(){
- const picks={}
+ const picks={},usual={Summer:82,Winter:42}[calendarSeason()]||62
  for(const kind of ['Any','Warm','Cool','Rain']){
-  plannedDay=kind==='Any'?{}:{weather:kind}
+  // Rain says nothing about warmth, so the time of year does.
+  plannedDay=kind==='Any'?{}:{weather:kind,...(kind==='Rain'?{high:usual}:{})}
   try{picks[kind]=rotationOptions(localDay(),false).filter(x=>!String(x.id).startsWith('-')).slice(0,4).map(x=>[x.id,map[x.id][0]])}finally{plannedDay=null}
  }
  const w=state.wears.find(x=>x.day===localDay()&&x.feel===undefined)
