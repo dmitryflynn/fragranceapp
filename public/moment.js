@@ -8,7 +8,6 @@ const stageHours=[0,.5,4]
 const wearVerbs=['Opening with','At its heart','Settled into']
 const ordinals=['','First','Second','Third','Fourth','Fifth','Sixth','Seventh','Eighth','Ninth','Tenth']
 const nth=n=>ordinals[n]||n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th')
-const listed=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a.at(-1)
 const daysApart=(a,b)=>Math.round((Date.parse(a)-Date.parse(b))/86400000)
 // The two or three notes to name for each stage. Empty stages are left out.
 const wearStory=(r,max=3)=>stageNotes(r).map((notes,i)=>({i,notes:notes.slice(0,max)})).filter(x=>x.notes.length)

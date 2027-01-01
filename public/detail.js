@@ -18,15 +18,29 @@ const seasonPaths=[
  'M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M3 10l4-1-1-4m12 14-1-4 4-1M3 14l4 1-1 4M18 5l-1 4 4 1'
 ]
 const seasonIcon=s=>`<svg width=25 height=25 viewBox="0 0 24 24" stroke=currentColor fill=none stroke-width=1.5 stroke-linejoin=round stroke-linecap=round aria-hidden=true><path d="${seasonPaths[seasons.indexOf(s)]}"/></svg>`
+// The year as one line that rises where the scent fits. Each season has its own light.
+const seasonShades=['#86ab7c','#dfb356','#c97a4a','#7fa9cf']
+function seasonCurve(values,peaks){
+ const y=v=>74-58*v,at=values.map((v,i)=>[40+80*i,y(v)])
+ // The year goes round, so winter leads into spring at both ends, just past the card's edge.
+ const points=[[-40,at[3][1]],...at,[360,at[0][1]]]
+ const path=points.slice(1).reduce((d,[x,v],i)=>{const [px,pv]=points[i],half=(x-px)/2;return d+`C${px+half} ${pv.toFixed(1)} ${x-half} ${v.toFixed(1)} ${x} ${v.toFixed(1)}`},`M-40 ${at[3][1].toFixed(1)}`)
+ const stops=seasonShades.map((c,i)=>`<stop offset="${.125+.25*i}" stop-color="${c}"/>`).join('')
+ return `<svg class=seasonCurve viewBox="0 0 320 84" aria-hidden=true><defs><linearGradient id=yearLight gradientUnits=userSpaceOnUse x1=0 x2=320>${stops}</linearGradient><linearGradient id=yearFall x1=0 x2=0 y1=0 y2=1><stop stop-color="#fff" stop-opacity=".42"/><stop offset=1 stop-color="#fff" stop-opacity=0 /></linearGradient><mask id=yearMask><rect width=320 height=84 fill="url(#yearFall)"/></mask></defs>
+ <path d="${path}V84H-40Z" fill="url(#yearLight)" mask="url(#yearMask)"/><path d="${path}" fill=none stroke="url(#yearLight)" stroke-width=2.5 />${peaks.map(i=>`<circle cx=${at[i][0]} cy=${at[i][1].toFixed(1)} r=5.5 fill="${seasonShades[i]}"/>`).join('')}</svg>`
+}
+const listed=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a.at(-1):a[0]||''
 function seasonGallery(when,r){
  const [first,second]=when
- const scores=r?new Map(seasonScores(r)):null,tied=second&&scores?.get(first)===scores?.get(second)
+ if(!first)return '<section class=seasonGallery aria-label="When to wear"><h2>When to wear</h2><p>Not enough scent data to suggest a season</p></section>'
+ const scores=r?new Map(seasonScores(r)):new Map([[first,2],[second,1]]),top=scores.get(first),tied=second&&top===scores.get(second)
  const level=s=>s===first||tied&&s===second?'Best':s===second?'Good':''
- const headline=!first?'':tied?`Best in ${first.toLowerCase()} and ${second.toLowerCase()}`:`Best in ${first.toLowerCase()}${second?`, also good in ${second.toLowerCase()}`:''}`
+ const headline=tied?`Best in ${first.toLowerCase()} and ${second.toLowerCase()}`:`Best in ${first.toLowerCase()}${second?`, good in ${second.toLowerCase()}`:''}`
  const why=r?when.map(s=>[s,seasonReasons(r,s)]).filter(x=>x[1].length):[]
- return `<section class=seasonGallery aria-label="${headline||'When to wear'}"><h2>When to wear</h2>
- <div class=seasonGrid role=list>${seasons.map((s,i)=>`<div role=listitem class="${when.includes(s)?'ideal':''}" data-level="${level(s)}">${seasonIcon(s)}<span>${s}</span>${level(s)?`<b>${level(s)}</b>`:''}</div>`).join('')}</div>
- ${why.length?`<dl class=seasonWhy>${why.map(([s,v])=>`<div><dt>${s}</dt><dd>${v.map(esc).join(', ')}</dd></div>`).join('')}</dl>`:''}${first?'':'<p>Not enough scent data to suggest a season</p>'}</section>`
+ return `<section class=seasonGallery aria-label="${headline}"><h2>When to wear</h2><p class=seasonLead>${headline}</p>
+ ${seasonCurve(seasons.map(s=>(scores.get(s)||0)/top),seasons.flatMap((s,i)=>level(s)?[i]:[]))}
+ <div class=seasonGrid role=list>${seasons.map(s=>`<span role=listitem class="${when.includes(s)?'ideal':''}" data-level="${level(s)}">${s}</span>`).join('')}</div>
+ ${why.length?`<div class=seasonWhy>${why.map(([s,v])=>`<p><i style="background:${seasonShades[seasons.indexOf(s)]}"></i>${esc(listed(v)).replace(/^./,c=>c.toUpperCase())} for ${s.toLowerCase()}</p>`).join('')}</div>`:''}</section>`
 }
 // The bottle someone owns that smells closest. Tapping it opens the full comparison.
 function shelfSpotlight(r){

@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s),main=$('main'),icons={
  Discover:'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M16 8L13 13L8 16L11 11Z',
  Add:'M4 12H20M12 4V20',Shelf:'M3 20H21M4 17V7H10V17ZM6 4H8M14 17V10H20V17ZM16 7H18',
  Profile:'M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7M4 21A8 7 0 0 1 20 21',
- heart:'M12 20.6C10.2 19.1 3 14.2 3 8.9A4.95 4.95 0 0 1 12 6.1A4.95 4.95 0 0 1 21 8.9C21 14.2 13.8 19.1 12 20.6Z',search:'M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10M15 15L21 21',right:'M4 12H20M14 6L20 12L14 18',back:'M20 12H4M10 6L4 12L10 18',close:'M5.5 5.5L18.5 18.5M18.5 5.5L5.5 18.5',up:'M12 20V4M6 10L12 4L18 10',compose:'M20 13.5V18A3 3 0 0 1 17 21H6A3 3 0 0 1 3 18V7A3 3 0 0 1 6 4H10.5M18.3 3.1A1.8 1.8 0 0 1 20.9 5.7L12.6 14L9 15L10 11.4Z',again:'M20 12A8 8 0 1 1 17.4 6.1M20.2 3.2V7.8H15.6',star:'M10 4Q10 13 2 13Q10 13 10 22Q10 13 18 13Q10 13 10 4M19 2V8M16 5H22',
+ heart:'M12 20.25L4.35 12.6A4.9 4.9 0 0 1 11.3 5.7L12 6.4L12.7 5.7A4.9 4.9 0 0 1 19.65 12.6Z',search:'M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10M15 15L21 21',right:'M4 12H20M14 6L20 12L14 18',back:'M20 12H4M10 6L4 12L10 18',close:'M5.5 5.5L18.5 18.5M18.5 5.5L5.5 18.5',up:'M12 20V4M6 10L12 4L18 10',compose:'M20 13.5V18A3 3 0 0 1 17 21H6A3 3 0 0 1 3 18V7A3 3 0 0 1 6 4H10.5M18.3 3.1A1.8 1.8 0 0 1 20.9 5.7L12.6 14L9 15L10 11.4Z',again:'M20 12A8 8 0 1 1 17.4 6.1M20.2 3.2V7.8H15.6',star:'M10 4Q10 13 2 13Q10 13 10 22Q10 13 18 13Q10 13 10 4M19 2V8M16 5H22',
  // Premium. Drawn on the same grid and line weight as the rest.
  Gift:'M4.5 11.5V20.5H19.5V11.5M3 7.5H21V11.5H3ZM12 7.5V20.5M12 7.5C8.6 7.5 6.9 6 7.6 4.5C8.5 2.6 12 4 12 7.5C12 4 15.5 2.6 16.4 4.5C17.1 6 15.4 7.5 12 7.5',
  Card:'M3 6H21V18.5H3ZM3 10.2H21M6.5 14.8H10',Plan:'M4 8H19M15.5 4.5L19 8L15.5 11.5M20 16H5M8.5 12.5L5 16L8.5 19.5'}
@@ -343,7 +343,6 @@ function toggle(k,id,stay=false){
   document.querySelectorAll('[data-wish="'+id+'"]').forEach(el=>{
    el.setAttribute('aria-pressed',String(!has))
    el.setAttribute('aria-label',wishLabel(id))
-   el.classList.toggle('landed',!has)
   })
   return
  }
@@ -353,10 +352,7 @@ function toggle(k,id,stay=false){
 const wishLabel=id=>(state.Wishlist.includes(id)?'Remove ':'Add ')+map[id][0]+(state.Wishlist.includes(id)?' from wishlist':' to wishlist')
 const onShelf=()=>`<span class=onShelf><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l4 4 8-8"/></svg>On shelf</span>`
 // Both looks are drawn at once, so a tap only has to change one into the other.
-const heartPath='M12 20.4C11.700 20.400 11.400 20.300 11.150 20.100C6.500 16.500 3 13.300 3 9.150C3 6.350 5.150 4.250 7.800 4.250C9.500 4.250 11.050 5.100 12 6.550C12.950 5.100 14.500 4.250 16.200 4.250C18.850 4.250 21 6.350 21 9.150C21 13.300 17.500 16.500 12.850 20.100C12.600 20.300 12.300 20.400 12 20.400Z'
-// Each has its own color. One shared by all would vanish with the first heart that is hidden.
-let hearts=0
-const heartMark=(n=++hearts)=>`<svg width=23 height=23 viewBox="0 0 24 24" aria-hidden=true><defs><linearGradient id=heartRed${n} x1=0 y1=0 x2=0 y2=1><stop offset=0 stop-color="#ee6076"/><stop offset=1 stop-color="#b3203f"/></linearGradient></defs><circle class=heartRing cx=12 cy=12.500 r=11 /><path class=heartLine d="${heartPath}"/><path class=heartFill fill="url(#heartRed${n})" d="${heartPath}"/></svg>`
+const heartMark=()=>`<svg width=23 height=23 viewBox="0 0 24 24" aria-hidden=true><path class=heartLine d="${icons.heart}"/><path class=heartFill d="${icons.heart}"/></svg>`
 const heart=id=>state.Shelf.includes(id)?'':`<button class=wishAction data-wish="${id}" aria-label="${esc(wishLabel(id))}" aria-pressed="${state.Wishlist.includes(id)}" onclick="toggle('Wishlist','${id}')">${heartMark()}</button>`
 function art(id,row=map[id]){
  return bottleImage(id,row)
