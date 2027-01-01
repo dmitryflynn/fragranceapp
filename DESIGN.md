@@ -32,6 +32,8 @@ To add a new kind of card, add its class to the first list in `calm.css`.
 22. **Tools are quick.** The bottle scan and the scent map open on the camera with one plain tray, no intro. The scent map (`public/scentmap.js`) shows today's scents where they were sprayed. A tap anywhere on the skin places a scent exactly there, a drag or another tap moves it, and there are no preset places on the camera. The camera picture never leaves the phone and is never saved, only the name of the place and where on it. Without a camera the places are picked by name.
 23. **A chosen note is a filter, not a search.** `exactNote` in `public/app.js` keeps scents made with that note, shows as the first chip on Discover and leaves the search box free to look inside it. Typing a note offers the same filter.
 24. **Say what a list holds.** "What to wear" is always from the shelf. "Try something new" never is. On the Add page, scents they already have come last.
+28. **The heart is an icon like the rest.** Same path and line weight everywhere (`icons.heart`), solid in the text color once saved. No red and no ring.
+29. **Every tab has the same room around its word.** Tabs in the bar are as wide as their word plus an equal share, and the highlight takes the width of its tab.
 
 ## Keeping it smooth
 
