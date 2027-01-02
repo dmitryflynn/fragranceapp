@@ -98,3 +98,10 @@ for(const [id,name,house,year,gender,accords,notes,perfumer,hints] of index){
 shelves.forEach((s,i)=>fs.writeFileSync(dir+'/brand-'+i+'.json',JSON.stringify([s.words,s.houses])))
 fs.writeFileSync(dir+'/brands.json',JSON.stringify([...counts]))
 console.log('Prominence hints:',Object.keys(prominence).length)
+// Opening a scent reads the file it is in. With 128 files that was 70 KB for one scent, so the
+// app reads these smaller ones. The 128 are the source, and an app that was open during a
+// release may still ask for them.
+const scents=Array.from({length:1024},()=>({}))
+for(let i=0;i<128;i++)for(const [id,row] of Object.entries(JSON.parse(fs.readFileSync(dir+'/'+i+'.json'))))scents[Number(id)%1024][id]=row
+fs.mkdirSync(dir+'/scents',{recursive:true})
+scents.forEach((rows,i)=>fs.writeFileSync(dir+'/scents/'+i+'.json',JSON.stringify(rows)))

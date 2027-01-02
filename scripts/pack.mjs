@@ -11,6 +11,9 @@ const once=(text,from,to)=>{
  if(text.split(from).length!==2)throw Error('Expected once while packing: '+from)
  return text.replace(from,()=>to)
 }
+// Which picture belongs to which brand and note. It is a third of everything and changes on few
+// releases, so it has a file of its own that stays on the phone when only the app changes.
+const pictures=['brand-marks.js','note-images.js']
 export function pack(read){
  const files={}
  // Names at the top level stay, because buttons in the page call them.
@@ -28,11 +31,12 @@ export function pack(read){
  const scripts=[...html.matchAll(/<script defer src=([\w-]+\.js)><\/script>/g)].map(m=>m[1]).filter(n=>n!=='client-session.js')
  const styles=[...html.matchAll(/<link rel=stylesheet href=([\w-]+\.css)>/g)].map(m=>m[1])
  if(scripts.at(-1)!=='app.js'||styles.length<2)throw Error('The page lists its files in a new way')
- let code=join(scripts)
+ if(pictures.some(n=>!scripts.includes(n)))throw Error('The picture lists moved')
+ let code=join(scripts.filter(n=>!pictures.includes(n)))
  code=once(code,"new Worker('search.js')","new Worker('/"+search+"')")
  code=once(code,"new Worker('/cutout.js')","new Worker('/"+cutout+"')")
- const app=add('app','js',code),style=add('app','css',styles.map(read).join('\n'))
- for(const n of scripts)html=once(html,`<script defer src=${n}></script>`,n==='app.js'?`<script defer src=/${app}></script>`:'')
+ const app=add('app','js',code),lists=add('pictures','js',join(pictures)),style=add('app','css',styles.map(read).join('\n'))
+ for(const n of scripts)html=once(html,`<script defer src=${n}></script>`,n==='app.js'?`<script defer src=/${lists}></script><script defer src=/${app}></script>`:'')
  for(const [i,n] of styles.entries())html=once(html,`<link rel=stylesheet href=${n}>`,i?'':`<link rel=stylesheet href=/${style}>`)
  // The offline copy holds the packed files in place of the ones inside them.
  const inside=new Set([...scripts,...styles,'search.js','cutout.js'].map(n=>'/'+n))
