@@ -35,10 +35,6 @@ Those with fewer than 20 votes in the source are marked as rare in `scripts/comp
 - Notes were put into the words the catalog already uses, so "Calabrian bergamot peel" is bergamot. Words with no match, such as waffle cone, were left out. A list with no top, heart and base goes in the heart.
 - 5,954 still have no notes. Most are from small brands without a readable shop. Reading them one Fragrantica page at a time works, but the reader limits how many.
 
-## Notes and a photo, or not shown
-
-Since January 2, 2027 a scent is in search, brand pages and the bottle scan only once it has notes and somewhere to get a photo. `scripts/compile.mjs` leaves the rest, 6,180 then, out of the index. Their rows stay here and their records stay in the build, so one already on a shelf keeps working. Add its notes and it appears with the next build.
-
 ## Only in shops
 
 `shops.txt` holds 4,598 scents that Fragrantica does not list, or lists under a name we could not match, gathered on January 2, 2027. 916 of them are from 69 brands we did not carry, and the rest from 442 brands we did. 4,376 have notes.

@@ -71,19 +71,19 @@ async function ask(m){await ctx.onmessage({data:{mode:'search',custom:[],q:'',st
   const houses=[...new Set(items.map(i=>words[i[2]]))]
   assert.equal(new Set(houses.map(plain)).size,houses.length)
  }
- // Scents known only by name wait out of sight, and make no claim about how they smell.
+ // Scents known only by name can be found by it, and make no claim about how they smell.
  {
   const lines=['newest','shops'].flatMap(f=>fs.readFileSync('catalog/'+f+'.txt','utf8').split('\n')).filter(l=>/^\d/.test(l)).map(l=>l.split('\t'))
   assert(lines.length>1000&&lines.every(l=>l.length>2&&l.length<9&&l.slice(0,3).every(Boolean)&&/^(\d{4})?$/.test(l[3]||'')&&/^(men|women|unisex)?$/.test(l[4]||'')))
   assert.equal(new Set(lines.map(l=>l[0])).size,lines.length)
   // Ours are twelve digits, so the app never asks Fragrantica for a photo of them.
   assert(lines.every(([id])=>id.length<10||/^8\d{11}$/.test(id)))
-  // Nothing is shown without notes and a photo, but its record stays for shelves that hold it.
-  const pages=read('data/shop-pages.json'),shown=new Set(items.map(r=>r[0]))
-  assert(items.every(r=>r[6].length&&(r[0].length<12||pages[r[0]]?.length)))
+  // Their photos come from shop pages instead. A few have none yet.
+  const pages=read('data/shop-pages.json')
+  assert(items.filter(r=>r[0].length===12&&!pages[r[0]]?.length).length<10)
   assert(Object.entries(pages).every(([id,list])=>row(id)&&list.length<4&&list.every(v=>/^([a-z\d-]+\.)+[a-z]{2,}\/\S+$/.test(v))))
   const [id,name,brand]=lines.find(([id])=>!ctx.notesOf(row(id)).length)
-  assert(!shown.has(id)&&!(await ask({q:name+' '+brand})).out.some(r=>r[8]===id))
+  assert((await ask({q:name+' '+brand})).out.some(r=>r[8]===id))
   assert.deepEqual([...ctx.seasonOf(row(id))],[])
   assert((await ask({q:'pineward'})).count>40)
  }

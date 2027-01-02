@@ -29,7 +29,7 @@ for(const [name,text] of Object.entries(app.files))files['/'+name]=packed(name.e
 files['/index.html']=packed(files['/index.html'][0],Buffer.from(app.html))
 const version=createHash("sha256").update(JSON.stringify(files)+appPolicy).digest("hex").slice(0,16)
 files["/sw.js"]=packed(files["/sw.js"][0],Buffer.from(swap(app.sw,"__BUILD__",version)))
-const index=JSON.parse(fs.readFileSync('.compiled/data/index.json')),ids=fs.readdirSync('.compiled/data/scents').flatMap(f=>Object.keys(JSON.parse(fs.readFileSync('.compiled/data/scents/'+f))))
+const index=JSON.parse(fs.readFileSync('.compiled/data/index.json')),ids=index[1].map(x=>x[0])
 fs.mkdirSync('dist/server',{recursive:true})
 fs.mkdirSync('dist/.openai',{recursive:true})
 fs.copyFileSync('.openai/hosting.json','dist/.openai/hosting.json')
