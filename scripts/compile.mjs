@@ -35,7 +35,7 @@ const rare=new Set([...rest.filter(r=>Number(r[11])<20).map(r=>r[8]),...newest])
 // Older snapshots split a few multi-name ingredients at commas or periods.
 const fixes=[],{tidyName,tidyNose,misspelledNotes}=vm.runInNewContext(fs.readFileSync('public/model.js','utf8')+';({tidyName,tidyNose,misspelledNotes})')
 // Houses that the sources spell two ways, under the name that has most of their scents.
-const oneHouse={'And Other Stories':'& Other Stories','Opal Perfume':'Opal Perfumes','Matiere Premiere':'Matière Première',MiimMiic:'MIIM.MIIC',Str8:'STR8','Christopher DiCas':'Christopher Dicas',Sttes:'Sttes Brazilian','Новая Заря (Novaya Zarya – The New Dawn)':'Новая Заря (The New Dawn)'}
+const oneHouse={Patio:'Patio De Los Perfumes',Zhiwuzhi:'Zhiwuzhi 挚物志','And Other Stories':'& Other Stories','Opal Perfume':'Opal Perfumes','Matiere Premiere':'Matière Première',MiimMiic:'MIIM.MIIC',Str8:'STR8','Christopher DiCas':'Christopher Dicas',Sttes:'Sttes Brazilian','Новая Заря (Novaya Zarya – The New Dawn)':'Новая Заря (The New Dawn)'}
 const spelled=n=>Object.hasOwn(misspelledNotes,n)?misspelledNotes[n]:n
 for(let i=0;i<128;i++){
  for(const row of Object.values(JSON.parse(fs.readFileSync(dir+'/'+i+'.json')))){
