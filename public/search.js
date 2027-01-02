@@ -20,19 +20,23 @@ const shortName=({name,plainHouse:h})=>h&&name.length>h.length&&name.startsWith(
 // leading notes of all scents follow each other, and the scent with number i has those from
 // `at[i]` up to `at[i+1]`. The server opens a file that is already in this shape (build.mjs).
 function toColumns([words,items]){
- const of=k=>items.map(x=>x[k]),sizes=k=>items.map(x=>x[k]?.length||0),flat=k=>{const out=[];for(const x of items)if(x[k])for(const v of x[k])out.push(v);return out}
- return {words,ids:of(0),names:of(1),brand:of(2),year:of(3),gender:of(4),accords:flat(5),accordSizes:sizes(5),notes:flat(6),noteSizes:sizes(6),nose:of(7),leads:flat(8),leadSizes:sizes(8),
-  // One digit for each note, so a scent's digits sit where its notes do.
-  masks:items.map(x=>x[9]||' '.repeat(x[6].length)).join(''),rare:items.map(x=>x[10]||0)}
+ const List=words.length<65536?Uint16Array:Uint32Array,one=k=>List.from(items,x=>x[k])
+ const many=k=>{
+  const at=new Uint32Array(items.length+1);for(let i=0;i<items.length;i++)at[i+1]=at[i]+(items[i][k]?.length||0)
+  const list=new List(at[items.length]);for(let i=0;i<items.length;i++)if(items[i][k])list.set(items[i][k],at[i])
+  return [list,at]
+ }
+ const genders=[...new Set(items.map(x=>x[4]))],[accords,accordAt]=many(5),[notes,noteAt]=many(6),[leads,leadAt]=many(8),[,nameAt]=many(1)
+ // One digit in `masks` for each note, so a scent's digits sit where its notes do. A year of 0 is not known.
+ return {words,genders,ids:items.map(x=>x[0]).join('\n'),names:items.map(x=>x[1]).join(''),nameAt,brand:one(2),year:Uint16Array.from(items,x=>x[3]),gender:Uint8Array.from(items,x=>genders.indexOf(x[4])),accords,accordAt,notes,noteAt,nose:one(7),leads,leadAt,masks:items.map(x=>x[9]||' '.repeat(x[6].length)).join(''),rare:Uint8Array.from(items,x=>x[10]||0)}
 }
 function openColumns(c){
- const at=sizes=>{const out=new Uint32Array(sizes.length+1);for(let i=0;i<sizes.length;i++)out[i+1]=out[i]+sizes[i];return out}
- words=c.words
- col={...c,brand:Uint32Array.from(c.brand),nose:Uint32Array.from(c.nose),rare:Uint8Array.from(c.rare),accords:Uint32Array.from(c.accords),accordAt:at(c.accordSizes),notes:Uint32Array.from(c.notes),noteAt:at(c.noteSizes),leads:Uint32Array.from(c.leads),leadAt:at(c.leadSizes)}
+ words=c.words;col={...c,ids:c.ids.split('\n')}
  const all=new Array(col.ids.length)
  for(let i=0;i<all.length;i++)all[i]=new Scent(i)
  rows=all
 }
+const nameOf=i=>col.names.slice(col.nameAt[i],col.nameAt[i+1]),yearOf=i=>col.year[i]?String(col.year[i]):''
 const wordsFrom=(list,at,i)=>{const out=[];for(let j=at[i];j<at[i+1];j++)out.push(words[list[j]]);return out}
 const anyFlag=(list,at,i,flags,most=1/0)=>{const end=Math.min(at[i+1],at[i]+most);for(let j=at[i];j<end;j++)if(flags[list[j]])return true;return false}
 const noteFlag=(i,flags)=>anyFlag(col.notes,col.noteAt,i,flags),accordFlag=(i,flags,most)=>anyFlag(col.accords,col.accordAt,i,flags,most)
@@ -42,14 +46,14 @@ const noteCount=i=>col.noteAt[i+1]-col.noteAt[i],accordCount=i=>col.accordAt[i+1
 class Scent{
  constructor(i){this.i=i;this.full=this.listed=this.plain=this.ease=this.seasons=this.tiers=this.label=undefined}
  get id(){return col.ids[this.i]}
- get gender(){return col.gender[this.i]}
+ get gender(){return col.genders[col.gender[this.i]]}
  get rare(){return col.rare[this.i]}
  get house(){return words[col.brand[this.i]]}
  get mask(){return col.masks.slice(col.noteAt[this.i],col.noteAt[this.i+1]).trim()}
  get perfumer(){return words[col.nose[this.i]]||''}
  get notes(){return this.listed??=wordsFrom(col.notes,col.noteAt,this.i)}
- get r(){const i=this.i;return this.full??=[col.names[i],this.house,col.year[i],'','','','',wordsFrom(col.accords,col.accordAt,i),col.ids[i],col.gender[i],'','',wordsFrom(col.leads,col.leadAt,i)]}
- get name(){return this.plain??=clean(col.names[this.i])}
+ get r(){const i=this.i;return this.full??=[nameOf(i),this.house,yearOf(i),'','','','',wordsFrom(col.accords,col.accordAt,i),col.ids[i],this.gender,'','',wordsFrom(col.leads,col.leadAt,i)]}
+ get name(){return this.plain??=lines?.from===rows?plainName(this.i):clean(nameOf(this.i))}
  get plainHouse(){return plainWords()[col.brand[this.i]]}
  get short(){return shortName(this)}
  get title(){return this.name+this.plainHouse}
@@ -58,20 +62,24 @@ async function init(){
  const res=await fetch('data/index.json')
  openColumns(toColumns(await res.json()))
 }
-// Something worked out from the whole catalog once, when it is first needed.
-const once=make=>{let from,made;return ()=>{if(from!==rows){made=make();from=rows}return made}}
+// Something worked out from the whole catalog once, when it is first needed. The server finds
+// the ones with a name in `readyMade`, because build.mjs had this file work them out.
+const readyMade={}
+const once=(make,name)=>{let from,made;return ()=>{if(from!==rows){made=readyMade[name]?readyMade[name]():make();from=rows}return made}}
 const canonicalWords=once(()=>words.map(canonicalNote)),plainWords=once(()=>words.map(clean))
 const flagged=test=>{const out=new Uint8Array(words.length);let any=false;for(let i=0;i<out.length;i++)if(test(i)){out[i]=1;any=true}return any&&out}
 // Every name and house in one long text, a line each, because looking through one text is
 // many times faster than through 143,594.
+let lines
+const plainName=i=>lines.text.slice(lines.starts[i],lines.starts[i+1]-1-plainWords()[col.brand[i]].length)
 const titles=once(()=>{
  const plain=plainWords(),starts=new Uint32Array(rows.length+1),lines=new Array(rows.length)
  for(let i=0;i<rows.length;i++){const line=rows[i].name+plain[col.brand[i]]+'\n';lines[i]=line;starts[i+1]=starts[i]+line.length}
  return {text:lines.join(''),starts}
-})
+},'titles')
 // Marks the scents that have every term in their name, house, notes, accords or perfumer.
 function having(terms){
- const {text,starts}=titles(),plain=plainWords();let left
+ const {text,starts}=lines={...titles(),from:rows},plain=plainWords();let left
  for(const t of terms){
   const hit=new Uint8Array(rows.length)
   for(let i=0,at=text.indexOf(t);at>=0;at=text.indexOf(t,starts[i+1])){while(starts[i+1]<=at)i++;hit[i]=1}
@@ -89,16 +97,16 @@ const brief=Array(12).fill('')
 function easeOf(x){
  if(x.ease!==undefined)return x.ease
  if(x.i===undefined)return x.ease=shopEase(x.r)
- brief[0]=col.names[x.i];brief[1]=x.house;brief[2]=col.year[x.i];brief[8]=x.id
+ brief[0]=nameOf(x.i);brief[1]=x.house;brief[2]=yearOf(x.i);brief[8]=x.id
  return x.ease=shopEase(brief)
 }
 // The same answer as seasonOf in model.js, from numbers. Tests hold the two together.
 const seasonCue=once(()=>words.map(w=>seasonCues.map(rx=>rx.test(w)?/^woody( notes)?$/.test(w)?.5:1:0)))
 const canonicalCue=once(()=>canonicalWords().map(w=>seasonCues.map(rx=>rx.test(w)?/^woody( notes)?$/.test(w)?.5:1:0)))
-const seasonSets=new Map()
-function seasonsOf(x){
- if(x.i===undefined)return x.seasons??=seasonOf([...x.r.slice(0,3),x.notes.join(', '),...x.r.slice(4)])
- if(x.seasons)return x.seasons
+const seasonSets=new Map(),seasonCodes=once(()=>null,'seasons')
+// Its first season times four plus its second, which is the first again when there is only
+// one. 255 means the notes say nothing.
+function seasonCode(x){
  const cue=seasonCue(),noteCue=canonicalCue(),canonical=canonicalWords(),sum=[0,0,0,0],{notes,accords}=col,first=col.noteAt[x.i],lead=col.accordAt[x.i]
  for(let j=0;j<accordCount(x.i);j++){const c=cue[accords[lead+j]],weight=accordWeight[j]??1;for(let k=0;k<4;k++)sum[k]+=weight*c[k]}
  for(let j=first;j<col.noteAt[x.i+1];j++){
@@ -109,9 +117,14 @@ function seasonsOf(x){
  let a=0,b=-1
  for(let k=1;k<4;k++)if(sum[k]>sum[a])a=k
  for(let k=0;k<4;k++)if(k!==a&&(b<0||sum[k]>sum[b]))b=k
- const code=!sum[a]?-1:sum[b]>0&&sum[b]>=sum[a]*.4?a*4+b:a*4+a
+ return !sum[a]?255:sum[b]>0&&sum[b]>=sum[a]*.4?a*4+b:a*4+a
+}
+function seasonsOf(x){
+ if(x.seasons)return x.seasons
+ if(x.i===undefined)return x.seasons=seasonOf([...x.r.slice(0,3),x.notes.join(', '),...x.r.slice(4)])
+ const code=seasonCodes()?.[x.i]??seasonCode(x),a=code>>2,b=code&3
  let set=seasonSets.get(code)
- if(!set)seasonSets.set(code,set=code<0?[]:a===code%4?[seasons[a]]:[seasons[a],seasons[b]])
+ if(!set)seasonSets.set(code,set=code===255?[]:a===b?[seasons[a]]:[seasons[a],seasons[b]])
  return x.seasons=set
 }
 // Every scent vector in flat arrays, built on the first recommendation. About
@@ -169,7 +182,7 @@ const vectors=once(()=>{
  const isAccord=new Uint8Array(keys.size)
  for(const [key,k] of keys)if(key[0]==='a')isAccord[k]=1
  return {keys,starts,ids:ids.slice(0,n),values:values.slice(0,n),accords:isAccord}
-})
+},'vectors')
 // The same arithmetic as evaluateFit, over the flat table. Tests hold the two together.
 function catalogStages(x){
  if(x.tiers)return x.tiers
@@ -186,11 +199,11 @@ function fastFit(profile){
  for(const key of profile.loves)put(key,k=>{opinion[k]=1;flags[k]|=5})
  for(const key of profile.avoids)put(key,k=>{opinion[k]=-1;flags[k]=flags[k]&4|6})
  for(const [a,list] of profile.pairs)put(a,k=>links[k]=list.filter(([b])=>keys.has(b)).map(([b,w])=>[keys.get(b),w]))
- const neighbors=profile.neighbors.map(([weight,vector])=>{
-  const dense=new Float64Array(size)
-  for(const [key,v] of vector)put(key,k=>dense[k]=v)
-  return [weight>0,Math.min(1,Math.abs(weight)),dense]
- })
+ // The scents they rated, side by side: for each label, how much of it every one of them has.
+ // Most labels are in none of them, and those are passed over.
+ const near=profile.neighbors.length,good=profile.neighbors.map(n=>n[0]>0),weights=profile.neighbors.map(n=>Math.min(1,Math.abs(n[0])))
+ const shares=new Float64Array(size*near),known=new Uint8Array(size),dots=new Float64Array(near)
+ profile.neighbors.forEach(([,vector],n)=>{for(const [key,v] of vector)put(key,k=>{shares[k*near+n]=v;known[k]=1})})
  return i=>{
   const from=starts[i],to=starts[i+1]
   let mass=0,positive=0,negative=0,hits=0,liked=0,blocked=0,less=0,rank=0,reliable=0,high=0,low=0,best=0,worst=0
@@ -217,11 +230,14 @@ function fastFit(profile){
   for(let j=from;j<to;j++)here[ids[j]]=0
   // Avoided notes always lose, so skip the costlier comparisons.
   if(!mass||blocked)return 0
-  for(const [good,weight,dense] of neighbors){
-   let dot=0
-   for(let j=from;j<to;j++)dot+=values[j]*dense[ids[j]]
-   dot=Math.min(1,dot)*weight
-   if(good){if(dot>best)best=dot}else if(dot>worst)worst=dot
+  dots.fill(0)
+  for(let j=from;j<to;j++)if(known[ids[j]]){
+   const v=values[j],at=ids[j]*near
+   for(let n=0;n<near;n++)dots[n]+=v*shares[at+n]
+  }
+  for(let n=0;n<near;n++){
+   const dot=Math.min(1,dots[n])*weights[n]
+   if(good[n]){if(dot>best)best=dot}else if(dot>worst)worst=dot
   }
   const stage=profile.stages.size?stageEffect(catalogStages(rows[i]),profile):0
   if(!stage&&!hits&&!high&&!low&&!best&&!worst)return 0
@@ -325,7 +341,7 @@ function recommendations(m){
    if(!value)quality+=Math.min(1,noteCount(i)/5)*.6+Math.min(1,accordCount(i)/3)*.4
    // Lean toward well-known scents. Undated records and short runs are hard to try.
    if(ease===2)quality+=4
-   else if(!ease&&(!Number(col.year[i])||shortRun.test(col.names[i])))quality-=4
+   else if(!ease&&(!Number(col.year[i])||shortRun.test(nameOf(i))))quality-=4
   }
   if(!similar)quality-=leanPenalty(lean,x.gender)+(everydayHouses.has(x.house)&&!ownHouses.has(x.house)?14:0)
   const list=ease?shops:finds
@@ -501,7 +517,10 @@ const risingNotes=once(()=>{
 
 // Fragrance names inside a sentence, longest first, found in one pass. If they said the
 // house too, that one wins. `known` skips words that are also ordinary English.
-const allNames=once(()=>new Set(rows.map(x=>x.name)))
+const allNames=once(()=>{
+ lines={...titles(),from:rows}
+ return new Set(rows.map((x,i)=>plainName(i)))
+})
 // A rare scent's name counts only when the house is there too, because so many of them are
 // ordinary words, like "Date Night" or "Why Not".
 function namesIn(m){
@@ -598,7 +617,20 @@ const labelRows=once(()=>{
 // worked out once per scan.
 const wordNumbers=new Map()
 const numbered=parts=>{parts.numbers=parts.words.map(w=>{let n=wordNumbers.get(w);if(n===undefined)wordNumbers.set(w,n=wordNumbers.size);return n});return parts}
-const partsOf=(x,house)=>x.label??=numbered(labelParts(labelText(x.i===undefined?x.r[0]:col.names[x.i]),house))
+const labelLines=once(()=>null,'labels')
+const partsOf=(x,house)=>{
+ if(x.label)return x.label
+ const line=x.i===undefined?'':labelLines()?.[x.i]
+ if(!line)return x.label=numbered(labelParts(labelText(x.i===undefined?x.r[0]:nameOf(x.i)),house))
+ const [bare,strength,year]=line.split('\t')
+ return x.label=numbered({core:pressed(bare),words:bare.split(' '),strength,year})
+}
+// What build.mjs keeps for the server. Each has to come back exactly as it is made here.
+function serverTables(){
+ const {keys,starts,ids,values,accords}=vectors(),lines=[]
+ for(const house of labelRows())for(const x of house.list){const {words:w,strength,year}=partsOf(x,house);lines[x.i]=[w.join(' '),strength,year].join('\t')}
+ return {titles:titles(),seasons:{codes:Uint8Array.from(rows,seasonCode)},vectors:{names:[...keys.keys()],starts,ids,values,accords},labels:{lines:Array.from(rows,(x,i)=>lines[i]||'').join('\n')}}
+}
 const houseKey=text=>{const k=pressed(simple(text).replace(/\b(parfums?|paris|london|new york|fragrances?|perfumes?|beauty|milano|and)\b/g,' '))||pressed(simple(text));return houseNames[k]||houseNames[pressed(simple(text))]||k}
 function houseFit(key,house){
  if(!key)return 0

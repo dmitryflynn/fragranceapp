@@ -239,7 +239,7 @@ function decodeBytes(encoded){
  return bytes
 }
 // Named after what is in it (scripts/pack.mjs), so it never changes.
-const packedName=/^\/(app|search|cutout)-[0-9a-f]{16}\.(js|css)$/
+const packedName=/^\/(app|pictures|search|cutout)-[0-9a-f]{16}\.(js|css)$/
 function asset(req,env,path){
  const [type,encoded,etag]=files[path]
  const headers={'Content-Type':type,'Cache-Control':path.startsWith('/data/')?'private,max-age=3600':packedName.test(path)?'private, max-age=31536000, immutable':'no-cache',ETag:etag,'X-Content-Type-Options':'nosniff'}

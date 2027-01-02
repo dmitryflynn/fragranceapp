@@ -117,13 +117,13 @@ assert.equal((await get('dan')).record.name,'Good')
 // Assets revalidate cheaply and unknown failures stay contained.
 const js=await as('ann','/app.js')
 assert.equal((await as('ann','/app.js',{headers:{'if-none-match':js.headers.get('etag')}})).status,304)
-// The app is one script and one style sheet. Their names change with what is in them, so they
+// The app is one script, its lists of pictures and one style sheet. Their names change with what is in them, so they
 // are kept for good, and the offline copy holds the same ones.
 {
  const home=await (await as('ann','/')).text(),sw=await (await as('ann','/sw.js')).text(),asked=[...home.matchAll(/<(?:script defer src|link rel=stylesheet href)=([^>]+)>/g)].map(m=>m[1])
- assert.deepEqual(asked.map(n=>n.replace(/-[0-9a-f]{16}\./,'.')).sort(),['/app.css','/app.js','client-session.js'])
+ assert.deepEqual(asked.map(n=>n.replace(/-[0-9a-f]{16}\./,'.')).sort(),['/app.css','/app.js','/pictures.js','client-session.js'])
  const shell=JSON.parse(sw.match(/const shell=(\[.*\])/)[1]),packed=shell.filter(n=>/-[0-9a-f]{16}\./.test(n))
- assert.equal(packed.length,4);for(const n of asked.filter(n=>n[0]==='/'))assert(packed.includes(n))
+ assert.equal(packed.length,5);for(const n of asked.filter(n=>n[0]==='/'))assert(packed.includes(n))
  for(const n of shell){const r=await as('ann',n);assert.equal(r.status,200,n);assert.equal(/immutable/.test(r.headers.get('cache-control')),packed.includes(n),n);assert((await r.arrayBuffer()).byteLength>50,n)}
  const app=await (await as('ann',packed.find(n=>/app.*js$/.test(n)))).text()
  for(const n of packed.filter(n=>/search|cutout/.test(n)))assert(app.includes(n)&&!(await (await as('ann',n)).text()).includes('importScripts('))
