@@ -38,20 +38,9 @@ try{
  assert.equal((await call('/ingredient/99999999')).status,404)
  globalThis.fetch=async()=>new Response('<html>Error</html>')
  assert.equal((await call('/ingredient/179')).status,404)
+ assert.equal((await call('/brand-art/2190')).status,404)
  let calls=0
- globalThis.fetch=async url=>{
-  calls++
-  assert.equal(String(url),'https://fimgs.net/mdimg/dizajneri/m.2190.jpg')
-  return new Response(jpg,{headers:{'Cache-Control':'public, max-age=3600'}})
- }
- assert.equal((await call('/brand-art/99999999')).status,404)
- for(let i=0;i<2;i++)assert.deepEqual(Buffer.from(await (await call('/brand-art/2190')).arrayBuffer()),jpg)
+ globalThis.fetch=async()=>{calls++;return new Response(jpg,{headers:{'Cache-Control':'public, max-age=3600'}})}
+ for(let i=0;i<2;i++)assert.deepEqual(Buffer.from(await (await call('/ingredient/4')).arrayBuffer()),jpg)
  assert.equal(calls,1)
- globalThis.fetch=async url=>{
-  assert.match(url,/^https:\/\/www\.perfumenz\.co\.nz\/cdn\/shop\/files\/Sean_John/)
-  return new Response(fs.readFileSync('public/icon.png'),{headers:{'Cache-Control':'no-store'}})
- }
- const logo=await call('/brand-art/store/Sean%20John')
- assert.equal(logo.headers.get('content-type'),'image/png')
- assert.equal(logo.headers.get('cache-control'),'no-store')
 }finally{globalThis.fetch=originalFetch}

@@ -131,15 +131,8 @@ assert(fs.readFileSync('public/index.html','utf8').includes('KOLONE home'))
 console.log('KOLONE rotation, inventory and branding checks passed')
 const brandCtx=vm.createContext({esc:String})
 vm.runInContext(fs.readFileSync('public/frequency.js','utf8')+'\n'+fs.readFileSync('public/model.js','utf8')+'\n'+fs.readFileSync('public/brand-marks.js','utf8')+'\n'+fs.readFileSync('public/marks.js','utf8'),brandCtx)
-const brandFiles=vm.runInContext('houseMarks',brandCtx)
+const brandSites=vm.runInContext('brandSites',brandCtx)
 const brandNames=new Set(items.map(row=>words[row[2]]))
-const sources=JSON.parse(fs.readFileSync('mark-sources.json'))
-for(const [name,file] of Object.entries(brandFiles)){
- assert(brandNames.has(name)&&sources[name].startsWith('https://'))
- const data=fs.readFileSync('public/marks/'+file)
- assert(file.endsWith('.svg')?data.toString().includes('<svg'):data.toString('ascii',8,12)==='WEBP')
- assert(brandCtx.wordmark(name).includes('marks/'+file))
-}
 assert.equal(brandCtx.wordmark('My custom house'),'My custom house')
 const example={Shelf:['1','1'],Wishlist:['1','2'],Samples:['1','2'],rating1:4,note1:'Keep',wears:[{id:'1'}]}
 brandCtx.normalizeCollection(example)
@@ -153,47 +146,57 @@ assert(!brandCtx.setCollection(example,'Wishlist','2'))
 assert(brandCtx.setCollection(example,'Shelf','1'))
 assert(brandCtx.setCollection(example,'Wishlist','1'))
 assert(example.rating1===4&&example.note1==='Keep'&&example.wears.length===1)
-console.log('Verified mark assets and ownership changes:',Object.keys(brandFiles).length)
-const remoteMarks=vm.runInContext('externalMarks',brandCtx)
-for(const [name,url] of Object.entries(remoteMarks)){
- assert(brandNames.has(name)&&url.startsWith('https://')&&brandCtx.markSource(name)==='/brand-art/store/'+encodeURIComponent(name))
+console.log('Verified ownership changes')
+// Without Brandfetch's public id there are no logos, only names.
+const ownId=vm.runInContext('brandfetchId',brandCtx)
+if(!ownId)for(const name of Object.keys(brandSites))assert.equal(brandCtx.markSource(name),'')
+// The rest is checked as if there is an id.
+const markCode=fs.readFileSync('public/marks.js','utf8')
+const logoCtx=vm.createContext({esc:String,navigator:{onLine:true}})
+vm.runInContext(['frequency','model','brand-marks'].map(f=>fs.readFileSync('public/'+f+'.js','utf8')).join('\n')+'\n'+markCode.replace(/const brandfetchId='.*'/,"const brandfetchId='test'"),logoCtx)
+for(const [name,site] of Object.entries(brandSites)){
+ assert(brandNames.has(name),name)
+ assert(/^([a-z0-9-]+\.)+[a-z]{2,}$/.test(site),site)
+ assert.equal(logoCtx.markSource(name),'https://cdn.brandfetch.io/domain/'+site+'/w/480/h/160/theme/dark/fallback/404/logo?c=test')
 }
-const catalogMarks=vm.runInContext('catalogMarks',brandCtx)
-for(const [name,[id,shape,x=50,y=50]] of Object.entries(catalogMarks)){
- assert(Number.isInteger(id)&&id>0&&(shape===undefined||shape>.1&&shape<40)&&x>=0&&x<=100&&y>=0&&y<=100,name)
- assert(!Object.hasOwn(brandFiles,name)&&brandCtx.markSource(name)==='/brand-art/'+id,name)
+// Two brands never share one site, which is how a brand ends up with someone else's logo.
+assert.equal(new Set(Object.values(brandSites)).size,Object.keys(brandSites).length)
+// No logo may come from Fragrantica or a shop again, and Brandfetch needs to know which site asks.
+assert(!/fimgs|fragrantica|perfumenz|no-referrer/i.test(markCode+fs.readFileSync('public/brand-marks.js','utf8')))
+assert(logoCtx.wordmark('Chanel',true).includes('class=initial hidden'))
+// The name stands beside a logo until the phone has seen that the logo is wide enough to read.
+assert(logoCtx.cardMark('Chanel').includes('withName')&&logoCtx.brandRef('Chanel').includes('<span class=refText >'))
+const seen=(name,w,h,inside)=>{
+ const label={hidden:!inside,matches:()=>!inside},box={classList:{remove(){box.plain=true}}}
+ const img={dataset:{mark:name},naturalWidth:w,naturalHeight:h,nextElementSibling:label,closest:()=>inside?box:null,onerror(){label.hidden=false}}
+ logoCtx.fitMark(img);return {label,box}
 }
-// Two brands never share one picture, which is how a brand ends up with someone else's logo.
-const artwork=Object.values(catalogMarks).map(([id])=>id)
-assert.equal(new Set(artwork).size,artwork.length)
-// A mark without a stored shape is measured on the phone.
-assert(brandCtx.wordmark('Trudon',true).includes('data-measure="Trudon"')&&brandCtx.cardMark('Trudon').includes('withName'))
-const paper=(w,h,ink)=>{const d=new Uint8ClampedArray(w*h*4).fill(255);for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(ink(x,y))d.fill(0,(y*w+x)*4,(y*w+x)*4+3);return vm.runInContext('measureMark',brandCtx)(d,w,h)}
-const strip=paper(200,200,(x,y)=>x>=20&&x<180&&y>=120&&y<150&&x%2)
-assert(strip[0]>4&&strip[0]<5&&strip[2]>70&&strip[2]<85,strip)
-assert.equal(paper(200,200,()=>false),null);assert.equal(paper(200,200,()=>true),null);assert.equal(paper(200,200,(x,y)=>x>50&&x<150&&y>50&&y<150),null)
-assert(brandCtx.wordmark('Fragonard',true).includes('data-trim')&&brandCtx.brandRef('Fragonard').includes('data-trim'))
+const wide=seen('Chanel',400,100,true)
+assert(wide.label.hidden&&wide.box.plain&&!logoCtx.cardMark('Chanel').includes('withName')&&logoCtx.cardMark('Chanel').includes('markFallback hidden'))
+assert(!seen('Dior',100,100,true).label.hidden&&logoCtx.cardMark('Dior').includes('withName'))
+assert(!seen('Nike',100,100,false).label.hidden)
+// A logo that turned out to be missing is not asked for again.
+assert(!seen('Gucci',0,0,true).label.hidden&&logoCtx.cardMark('Gucci')==='<span class="cardMark"><span class=markFallback >Gucci</span></span>')
 assert(brandCtx.wordmark('My Custom House',true).includes('>MC<'))
 assert.equal(brandCtx.initials('The Harmonist'),'H')
-console.log('Catalog marks and initials passed:',Object.keys(catalogMarks).length)
+console.log('Brand sites, logos and initials passed:',Object.keys(brandSites).length)
 const titleMap=vm.runInContext('titleStyle',brandCtx)
 for(const name of titleMap.keys())assert(brandNames.has(name),name)
 for(const [id,title,house] of items){
- const name=words[house],r=[title,name],file=brandFiles[name]
+ const name=words[house],r=[title,name]
  for(const html of [brandCtx.scentRef(r),brandCtx.scentRef(r,'','h1'),brandCtx.inlineScent(r)]){
   assert(html.includes(title)&&html.includes(brandCtx.tidyName(name)))
   assert(html.includes('data-type="'+(titleMap.get(name)||'modern')+'"'))
-  if(file)assert(html.includes('marks/'+file))
-  else if(!remoteMarks[name]&&!catalogMarks[name])assert(!html.includes('<img'))
+  if(!brandCtx.markSource(name))assert(!html.includes('<img'))
  }
 }
 console.log('Checked all catalog titles, logo mappings and fallback labels in three layouts')
 for(const name of brandNames){
  const slot=brandCtx.cardMark(name)
  assert(/class="cardMark/.test(slot)&&slot.includes(brandCtx.tidyName(name)))
- assert.equal(slot.includes('<img'),!!brandCtx.compactSource(name))
+ assert.equal(slot.includes('<img'),!!brandCtx.markSource(name))
  // The name shows whenever there is no artwork, or the artwork is too square to read.
- assert.equal(!slot.includes('class=markFallback hidden'),!brandCtx.compactSource(name)||brandCtx.tallMark(name),name)
+ assert.equal(!slot.includes('class=markFallback hidden'),!brandCtx.markSource(name)||brandCtx.tallMark(name),name)
 }
 console.log('Checked compact card artwork and fallback labels for all houses')
 const detailUI=vm.createContext({esc:String,icon:()=>'',tones:{}})
