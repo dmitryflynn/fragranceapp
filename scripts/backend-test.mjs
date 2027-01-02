@@ -89,6 +89,28 @@ try{
  for(let i=0;i<3;i++)await as('bob','/ingredient/179')
  assert.equal(hits,2,'supplier images are cached')
  minutes(11);await as('bob','/ingredient/179');assert.equal(hits,3)
+ // A scent only shops list shows the picture of its shop page. A dead page is skipped, and
+ // so is a picture that isn't on the public web.
+ const pages=JSON.parse(fs.readFileSync('.compiled/data/shop-pages.json')),entries=Object.entries(pages)
+ const [twoId,[first,second]]=entries.find(([,p])=>p.length>1&&p.every(v=>/\/products\/[^/]+$/.test(v)))
+ const asked=[]
+ const shop=answers=>{globalThis.fetch=async url=>{asked.push(String(url));const a=answers[String(url)];return a||new Response(null,{status:404})}}
+ const cdn='https://cdn.shopify.com/s/files/1/a.jpg?v=1',sized=cdn+'&width=600'
+ shop({['https://'+second+'.js']:Response.json({featured_image:cdn.slice(6)}),[sized]:new Response(image(2),{headers:{'cache-control':'max-age=600'}})})
+ const sold=await as('bob','/bottle/'+twoId+'/128')
+ assert.equal(sold.headers.get('x-photo-source'),'shop')
+ assert.deepEqual(Buffer.from(await sold.arrayBuffer()),image(2))
+ await as('bob','/bottle/'+twoId+'/384')
+ assert.deepEqual(asked,['https://'+first+'.js','https://'+second+'.js',sized],'looked up once, then cached')
+ const [plainId,[plain]]=entries.find(([,p])=>p.length===1&&!p[0].includes('/products/'))
+ shop({['https://'+plain]:new Response('<meta property="og:image" content="/b.jpg?a=1&amp;b=2">'),[new URL('/b.jpg?a=1&b=2','https://'+plain).href]:new Response(image(3))})
+ assert.equal((await as('bob','/bottle/'+plainId+'/128')).status,200)
+ const [oddId,[odd]]=entries.find(([id,p])=>id!==plainId&&p.length===1&&p[0].includes('/products/'))
+ for(const bad of ['http://127.0.0.1/a.jpg','https://localhost/a.jpg','https://[::1]/a.jpg','https://x.internal/a.jpg','https://a.com:8080/a.jpg','file:///etc/passwd']){
+  asked.length=0;minutes(11);shop({['https://'+odd+'.js']:Response.json({featured_image:bad})})
+  assert.equal((await as('bob','/bottle/'+oddId+'/128')).status,404)
+  assert.equal(asked.length,1,bad)
+ }
  assert.equal((await as('ann','/bottle/472/128',{method:'DELETE',headers:{'x-accord':'photo'}})).status,200)
  assert.equal(stored('ann').length,12)
 }finally{globalThis.fetch=realFetch}

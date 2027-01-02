@@ -14,8 +14,8 @@ function swap(text,from,to){
  if(text.split(from).length!==2)throw Error('Expected once in shared source: '+from)
  return text.replace(from,()=>to)
 }
-const made=fs.readdirSync('.compiled/data',{recursive:true}).filter(f=>/^(brand(s|-\d+)|scents.\d+)\.json$/.test(f)).map(f=>'data/'+f)
-if(made.length!==129+1024)throw Error('Brand or scent files are missing')
+const made=fs.readdirSync('.compiled/data',{recursive:true}).filter(f=>/^(brand(s|-\d+)|shop-pages|scents.\d+)\.json$/.test(f)).map(f=>'data/'+f)
+if(made.length!==129+1024+1)throw Error('Brand or scent files are missing')
 for(let key of [...fs.readdirSync('public',{recursive:true}),...made]){
  let path=(key.startsWith('data/')?'.compiled/':'public/')+key
  if(!fs.statSync(path).isFile())continue
