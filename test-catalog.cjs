@@ -163,6 +163,7 @@ for(const [name,site] of Object.entries(brandSites)){
 assert.equal(new Set(Object.values(brandSites)).size,Object.keys(brandSites).length)
 // No logo may come from Fragrantica or a shop again, and Brandfetch needs to know which site asks.
 assert(!/fimgs|fragrantica|perfumenz|no-referrer/i.test(markCode+fs.readFileSync('public/brand-marks.js','utf8')))
+assert(logoCtx.wordmark('Chanel',true).includes('class=initial hidden'))
 // The name stands beside a logo until the phone has seen that the logo is wide enough to read.
 assert(logoCtx.cardMark('Chanel').includes('withName')&&logoCtx.brandRef('Chanel').includes('<span class=refText >'))
 const seen=(name,w,h,inside)=>{

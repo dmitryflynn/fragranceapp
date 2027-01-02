@@ -320,7 +320,8 @@ assert(sourcing.includes('google.com/search?udm=28'))
  const cover=run('todaysCover()');if(cover.includes('skipPick'))assert(cover.indexOf('skipPick')>cover.indexOf('heroActions'))
 }
 assert(run('brandNotice()').includes('not affiliated with, sponsored by or endorsed by'))
-assert(run("wordmark('Chanel',true).includes('class=initial hidden')"))
+// The letters stand in only when there is no logo. test-catalog.cjs checks the side with logos.
+assert(run("wordmark('Chanel',true).includes('class=initial hidden')===!!markSource('Chanel')"))
 assert(!run("cardMark('Sean John').includes('<img')"))
 console.log('Logo fallback, retailer links and unit price checks passed')
 assert(['oud','agarwood (oud)'].every(n=>run('noteArt('+JSON.stringify(n)+')').includes('botanicals/oud.webp'))&&run("noteArt('haitian vetiver')").includes('botanicals/vetiver.webp'))
