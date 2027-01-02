@@ -98,11 +98,12 @@ const phone=device('ann-phone'),save=(s=phone.sub,x={})=>({action:'save',setting
  const sky=weather({limit:4,now:()=>clock,get:async u=>{calls.push(u);return Response.json({daily:{temperature_2m_max:[90],precipitation_probability_max:[80]}})}}),go=place=>sky('ann',JSON.stringify({place}))
  assert.deepEqual(await (await go([47.6789,-122.2123])).json(),{high:90,kind:'Rain'});await go([47.71,-122.19])
  assert.equal(calls.length,1,'one rough area, one lookup');assert.match(calls[0],/latitude=47.7&longitude=-122.2&/)
- assert.match(calls[0],/hourly=weather_code,wind_speed_10m/)
+ assert.match(calls[0],/hourly=weather_code,wind_speed_10m,temperature_2m/)
  // The sky hour by hour, and when the sun is up. Anything odd is left out, never guessed.
  const hours=Array.from({length:24},(_,h)=>h),full=daily=>async()=>Response.json({daily:{temperature_2m_max:[50],precipitation_probability_max:[10],...daily},hourly:{weather_code:hours,wind_speed_10m:hours.map(h=>h+.4)}})
  assert.deepEqual(await forecast([1,2],full({sunrise:['2026-12-28T07:55'],sunset:['2026-12-28T16:24']})),{high:50,kind:'Cool',sky:hours,wind:hours,sun:[475,984]})
  assert.equal((await forecast([1,2],full({sunrise:[null],sunset:[null]}))).sun,undefined)
+ assert.deepEqual((await forecast([1,2],async()=>Response.json({daily:{temperature_2m_max:[50],precipitation_probability_max:[10]},hourly:{temperature_2m:hours.map(h=>h+.2)}}))).temps,hours)
  // Tomorrow comes too, cut out by its date, so the first opening of a day needs no wait.
  const two=await forecast([1,2],async()=>Response.json({daily:{time:['2026-12-28','2026-12-29'],temperature_2m_max:[50,75],precipitation_probability_max:[10,90],sunrise:['2026-12-28T07:55','2026-12-29T07:55'],sunset:['2026-12-28T16:24','2026-12-29T16:25']},hourly:{time:[...hours.map(h=>'2026-12-28T'+h),...hours.map(h=>'2026-12-29T'+h)],weather_code:[...hours,...hours.map(()=>61)],wind_speed_10m:[...hours,...hours]}}))
  assert.deepEqual(two,{date:'2026-12-28',high:50,kind:'Cool',sky:hours,wind:hours,sun:[475,984],next:{date:'2026-12-29',high:75,kind:'Rain',sky:hours.map(()=>61),wind:hours,sun:[475,985]}})

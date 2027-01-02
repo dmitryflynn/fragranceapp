@@ -79,8 +79,14 @@ function tasteProfile(except='',seasonName=currentSeason(),mixedNotes){
  if(!tasteKept.has(key))tasteKept.set(key,readTaste(except,seasonName))
  return tasteKept.get(key)
 }
-// Points for a brand, from following it or from two or more ratings that agree. Small on
-// purpose: a brand says less than the scent does.
+// What their favorites cost and who they are made for, as an average and a count.
+function habitsOf(except=''){
+ const liked=[...new Set([...ratedIds().filter(id=>state['rating'+id]>=4),...state.Shelf.filter(id=>!state['rating'+id])])].filter(id=>map[id]&&id!==except).map(id=>map[id])
+ const mean=list=>[list.length?list.reduce((a,b)=>a+b,0)/list.length:0,list.length]
+ return {spend:mean(liked.map(r=>typeof priceLevel==='function'?priceLevel(r):0).filter(Boolean)),audience:mean(liked.map(r=>sideOf[r[9]]).filter(x=>x!==undefined))}
+}
+// Points for a brand, from following it or from ratings. Each further rating that agrees
+// counts for more. Small on purpose: a brand says less than the scent does.
 function houseOpinions(except=''){
  const sums=new Map(),out=new Map((state.houses||[]).map(name=>[name,3]))
  for(const id of ratedIds()){
@@ -88,7 +94,7 @@ function houseOpinions(except=''){
   const [n,sum]=sums.get(map[id][1])||[0,0]
   sums.set(map[id][1],[n+1,sum+state['rating'+id]-3])
  }
- for(const [name,[n,sum]] of sums)if(n>1&&sum)out.set(name,Math.max(-6,Math.min(4,(out.get(name)||0)+2.5*sum/n)))
+ for(const [name,[n,sum]] of sums)if(sum)out.set(name,Math.max(-6,Math.min(6,(out.get(name)||0)+3.5*sum/(n+1))))
  return [...out]
 }
 function readTaste(except,seasonName,mixedNotes){
@@ -201,9 +207,9 @@ function readTaste(except,seasonName,mixedNotes){
  const stages=[...stageVotes].map(([k,[sum,count]])=>[k,sum/(count+.75)]).filter(x=>x[1]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,500)
  // Keep conflicts local so collectors can resolve them without sharing extra data.
  if(mixedNotes)mixedNotes.push(...conflicts.sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0]))
- return {weights,loves,avoids,houses:houseOpinions(except),lean:state.lean||[],support,stages,direct:directCount,season:seasonal?seasonName:'',counts:[...counts].filter(x=>x[1]>=2),
+ return {weights,loves,avoids,houses:houseOpinions(except),...habitsOf(except),lean:state.lean||[],support,stages,direct:directCount,season:seasonal?seasonName:'',counts:[...counts].filter(x=>x[1]>=2),
   pairs:learned.sort((a,b)=>Math.abs(b[2])-Math.abs(a[2])).slice(0,180),
-  examples:[...examples.filter(x=>x[0]>0).slice(0,8),...examples.filter(x=>x[0]<0).slice(0,8)]}
+  examples:[...examples.filter(x=>x[0]>0).slice(0,nearMost),...examples.filter(x=>x[0]<0).slice(0,nearMost)]}
 }
 function tasteWeights(except='',mixedNotes){
  const data=tasteProfile(except,currentSeason(),mixedNotes),values=new Map(data.weights)
@@ -418,9 +424,9 @@ const weatherFit={
 const oppositeSeason={Spring:'Fall',Summer:'Winter',Fall:'Spring',Winter:'Summer'}
 // Accords that help or hurt for an occasion. Work favors quiet and clean.
 const occasionFit={
- Work:[/fresh$|citrus|musky|powdery|soapy|aromatic|iris|\btea\b/,/sweet|\boud\b|animalic|tobacco|smoky|caramel|leather/],
- Casual:[/citrus|green|fruity|aquatic|marine|fresh$|coconut/,/\boud\b|smoky|animalic|incense/],
- Evening:[/amber|vanilla|sweet|warm spicy|leather|\boud\b|tobacco|rum|cacao|coffee/,/citrus|aquatic|marine|green|ozonic/],
+ Work:[/fresh$|citrus|musky|powdery|soapy|aromatic|green|iris|\btea\b/,/sweet|\boud\b|animalic|tobacco|smoky|caramel|leather|warm spicy|cinnamon|honey/],
+ Casual:[/citrus|green|fruity|aquatic|marine|fresh$|aromatic|coconut/,/\boud\b|smoky|animalic|incense|tobacco|leather|balsamic|warm spicy/],
+ Evening:[/amber|vanilla|sweet|warm spicy|leather|\boud\b|tobacco|\brum\b|cacao|coffee|smoky|animalic|balsamic|patchouli|honey|cinnamon|caramel/,/citrus|aquatic|marine|green|ozonic|fresh$|tropical/],
  Formal:[/woody|iris|leather|aromatic|powdery|earthy|white floral/,/fruity|sweet|aquatic|coconut|caramel/]
 }
 // From -1 to 1, how well a scent's character suits a kind of weather, or a mix of kinds.
@@ -431,7 +437,7 @@ function weatherSuits(r,kind){
 // What a day asks for. With the real temperature, 71° is a little warm and 90° is hot, and
 // 60° asks for something in between. Rain comes on top of the temperature, so a hot wet day
 // never asks for a winter scent. A plain "Warm", from someone's own words, counts in full.
-const mildFit={Spring:1,Fall:.5,Summer:.2,Winter:-.5}
+const mildFit={Spring:1,Fall:.8,Summer:.2,Winter:-.2}
 function dayWeather({weather,high}){
  if(!Number.isFinite(high))return weatherFit[weather]&&{fit:weatherFit[weather],weight:30}
  const heat=Math.max(-1,Math.min(1,(high-62)/20)),far=Math.abs(heat),wet=weather==='Rain'?.3:0,fit={}

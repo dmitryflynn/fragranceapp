@@ -91,5 +91,6 @@ const tableGroup=name=>openGroup(gunzipSync(fileBytes(tables[name][0])),tables[n
  titles:()=>tableGroup('titles'),
  seasons:()=>tableGroup('seasons').codes,
  vectors:()=>{const {names,...rest}=tableGroup('vectors');return {keys:new Map(names.map((name,i)=>[name,i])),...rest}},
+ spelled:()=>tableGroup('spelled').lines.split('\\n'),
  labels:()=>tableGroup('labels').lines.split('\\n')
 }`)))

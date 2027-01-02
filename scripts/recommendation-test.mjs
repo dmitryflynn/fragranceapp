@@ -206,9 +206,18 @@ console.log('Stage-aware score parity passed')
  assert.equal(await dear(shelves[2]),0)
  const level=ids=>{c.ids=ids;return vm.runInContext('usualPrice(ids.map(id=>rows.find(x=>x.id===id).r))',c)}
  assert.equal(level(['75805','65414','50384','33519']),2);assert.equal(level(['33519','1825']),0)
- // A brand they follow counts a little, and two bad ratings count against one.
- person({33519:1,12201:5},{houses:['Dior']});assert.deepEqual([...vm.runInContext('houseOpinions()',c)].map(x=>[...x]),[['Dior',3]])
+ // A brand they follow counts a little, and so does each rating of it, for or against.
+ person({33519:1,12201:5},{houses:['Dior']});{const h=new Map([...vm.runInContext('houseOpinions()',c)].map(x=>[...x]));assert(h.get('Dior')===3&&h.get('Le Labo')>0&&h.get('Maison Francis Kurkdjian')<0)}
  person({1825:1,1826:2});assert(vm.runInContext("new Map(houseOpinions()).get('Tom Ford')<0",c))
+ // Without an answer about it, favorites say whether someone mostly buys men's or women's scents.
+ {
+  const taste=person({430:5,410:5,507:4,9099:4});assert(taste.audience[0]>.9&&taste.audience[1]===4)
+  c.taste=taste;const around=JSON.parse(vm.runInContext("JSON.stringify(['men','unisex','women'].map(g=>surroundings({taste},{own:[]})({house:'Nobody',gender:g,r:['x','Nobody']})))",c))
+  assert(around[0]>around[1]&&around[1]>around[2],around.join())
+  c.taste={...taste,lean:['women']};assert(vm.runInContext("(f=>f({house:'N',gender:'women',r:['x','N']})>f({house:'N',gender:'men',r:['x','N']}))(surroundings({taste},{own:[]}))",c),'their own answer wins')
+ }
+ // Being told what is too low to matter changes how long scoring takes, never a score that matters.
+ c.taste=person({12201:5,1826:5,17:4,50384:1});assert.equal(vm.runInContext('(()=>{const f=fastFit(makeProfile(taste));let bad=0;for(let i=0;i<rows.length;i+=3){const v=f(i);for(const least of [50,70]){const q=f(i,least);if(q===-1?v>=least:q!==v)bad++}}return bad})()',c),0)
  console.log('Purchase picks add to the shelf, fit the budget and can be found')
 }
 console.log('Weekly rest, findable mix, known comparisons and centered scores passed')

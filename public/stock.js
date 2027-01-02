@@ -284,15 +284,13 @@ const priceLevel=r=>priceLevels.get(r[1])||0
 // Short runs are hard to find even from a big house.
 const shortRun=/\b(limited|edition|collector|exclusive|exclusif|holiday|anniversary|vintage|reserve|discontinued)\b/i
 // The same scent as a mist, soap or lotion. Search finds these. Nobody is told to buy one.
-const sideProduct=/\b(hair (mist|perfume)|body (mist|spray|lotion|cream|milk|oil)|deodorant|after ?shave|shower gel|soap|solid perfume|candle)\b/i
+const sideProduct=/\b(hair (mist|perfume)|body (mist|spray|spritz|lotion|cream|milk|oil)|deodorant|after ?shave|shower gel|soap|solid perfume|candle)\b/i
 // The most someone usually spends, from what is on their shelf. It takes three bottles with a
 // known price, and one splurge doesn't count, so the second dearest decides. 0 is unknown.
 function usualPrice(list){
  const levels=list.map(priceLevel).filter(Boolean).sort((a,b)=>b-a)
  return levels.length<3?0:levels[1]
 }
-// Points off for costing more than that. Less is never a problem.
-const pricePenalty=(r,usual)=>usual?6*Math.max(0,priceLevel(r)-usual):0
 // 2 = well known, 1 = recent and widely stocked, 0 = takes some hunting.
 function shopEase(r){
  if(stapleIds.has(r[8]))return 2
