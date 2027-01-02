@@ -14,8 +14,8 @@ function swap(text,from,to){
  if(text.split(from).length!==2)throw Error('Expected once in shared source: '+from)
  return text.replace(from,()=>to)
 }
-const made=fs.readdirSync('.compiled/data',{recursive:true}).filter(f=>/^(brand(s|-\d+)|scents.\d+)\.json$/.test(f)).map(f=>'data/'+f)
-if(made.length!==129+1024)throw Error('Brand or scent files are missing')
+const made=fs.readdirSync('.compiled/data',{recursive:true}).filter(f=>/^(brand(s|-\d+)|shop-pages|scents.\d+)\.json$/.test(f)).map(f=>'data/'+f)
+if(made.length!==129+1024+1)throw Error('Brand or scent files are missing')
 for(let key of [...fs.readdirSync('public',{recursive:true}),...made]){
  let path=(key.startsWith('data/')?'.compiled/':'public/')+key
  if(!fs.statSync(path).isFile())continue
@@ -29,7 +29,7 @@ for(const [name,text] of Object.entries(app.files))files['/'+name]=packed(name.e
 files['/index.html']=packed(files['/index.html'][0],Buffer.from(app.html))
 const version=createHash("sha256").update(JSON.stringify(files)+appPolicy).digest("hex").slice(0,16)
 files["/sw.js"]=packed(files["/sw.js"][0],Buffer.from(swap(app.sw,"__BUILD__",version)))
-const index=JSON.parse(fs.readFileSync('.compiled/data/index.json')),ids=index[1].map(x=>x[0])
+const index=JSON.parse(fs.readFileSync('.compiled/data/index.json')),ids=fs.readdirSync('.compiled/data/scents').flatMap(f=>Object.keys(JSON.parse(fs.readFileSync('.compiled/data/scents/'+f))))
 fs.mkdirSync('dist/server',{recursive:true})
 fs.mkdirSync('dist/.openai',{recursive:true})
 fs.copyFileSync('.openai/hosting.json','dist/.openai/hosting.json')

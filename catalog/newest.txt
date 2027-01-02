@@ -328,7 +328,7 @@ A row stops counting once complete.py brings the scent with its accords.
 143125	Brave Man	Secret Man
 143126	Vert Man	Secret Man
 143127	Scorpio	Tiziana Terenzi
-143128	Sky Paris Sky	Memo Paris
+143128	Sky Paris Sky	Memo Paris			incense, pink pepper, almond	akigalawood, cacao, georgywood	vanilla, benzoin, musk
 143129	Arkano della Morte	V Canto
 143130	Arkano del Matto	V Canto
 143131	Dark Cherry [Intense]	Clean
@@ -618,7 +618,7 @@ A row stops counting once complete.py brings the scent with its accords.
 143433	Unsung	Aroma Concepts
 143434	Honeyash	Hekayat Attar			chocolate, cinnamon	caramel, myrrh, orris, tobacco, vanilla, honey	amber, sandalwood, tonka bean, woody notes
 143435	Bruno Gold Overdose	Mad Parfumeur
-143436	Amur bin Nasser Anniversary Edition	Hajri
+143436	Amur bin Nasser Anniversary Edition	Hajri			olibanum, black pepper, cardamom	cedarwood, incense	amber, patchouli, musk
 143437	Pink Vanilla	Pink Babol
 143438	Giardino di Jasmine	Pink Babol
 143439	Biancoveleno	Pink Babol
@@ -1968,7 +1968,7 @@ A row stops counting once complete.py brings the scent with its accords.
 145260	Velaris	Menahra
 145261	Blue Bloom	Flor de Mayo
 145262	Ice Cream Vainilla	Flor de Mayo
-145263	Cosmos	Memo Paris
+145263	Cosmos	Memo Paris			floral notes, passion fruit	white rose	vanilla
 145264	Gourmand Marshmallow	Dossier				marshmallow, brown sugar, vanilla
 145265	Musky Lily of the Valley	Dossier				mandarin, lily-of-the-valley
 145266	Woody Cypress	Dossier				cypress, cedar
@@ -2362,7 +2362,7 @@ A row stops counting once complete.py brings the scent with its accords.
 145666	Oh My Bee Vanilla Powder	Hinode
 145667	Cuide-se Bem Acerola e Vai	O Boticario
 145668	Body Splash L'eau de Lily Soleil	O Boticario
-145669	Adare	Memo Paris
+145669	Adare	Memo Paris			pear, bergamot, ginger, mandarin orange	ylang-ylang, orange blossom, tuberose	sandalwood, vanilla, musk
 145670	Tanghulu	Alendor Perfumes
 145671	1676	Floris
 145672	Golden Pear	Alendor Perfumes
@@ -2528,7 +2528,7 @@ A row stops counting once complete.py brings the scent with its accords.
 145834	The Universe	Perfume Explosion
 145835	Eulalie	Moro Dabron
 145836	Aurum	Moro Dabron
-145837	Club de Nuit Intense Man Eau de Parfum	Armaf		men
+145837	Club de Nuit Intense Man Eau de Parfum	Armaf		men	lemon, bergamot, pineapple, black currant, apple	birch, jasmine, rose	musk, patchouli, ambergris, vanilla
 145838	Lorant Floral	Faiz Niche
 145839	Noctura Woody	Faiz Niche
 145840	Aromatic F1003	Faiz Niche
@@ -2664,7 +2664,7 @@ A row stops counting once complete.py brings the scent with its accords.
 145975	Cosmic Voyager	Dekode Parfums
 145976	Ovrdryv	Dekode Parfums
 145977	3Kings	Dekode Parfums
-145978	Whisky & Cedarwood Festive Edition	Jo Malone London
+145978	Whisky & Cedarwood Festive Edition	Jo Malone London				whiskey, cedar, pimento
 145979	Orange Bitters Festive Edition	Jo Malone London				bitter orange, sandalwood, amber, orange, mandarin orange, citruses, dried plum
 145980	Coming Up Roses	Jean Patou
 145981	Délices	Jean Patou
@@ -2688,7 +2688,7 @@ A row stops counting once complete.py brings the scent with its accords.
 146000	Crème de Chocolat	Maison Aljazi
 146001	Oudéum	Mireille Provence
 146002	Vanilla After Dark	Zara			pineapple	jasmine	amber, vanilla
-146003	True Cocoa	Zara
+146003	True Cocoa	Zara			orange	chocolate, brioche	woody notes
 146004	Baked Croissant	Zara
 146005	Cozy Pumpkin Latte	Zara			cardamom	vanilla, cream, macadamia, milk	sandalwood, incense, sugar
 146006	Cocoa Sunset Cozy Blanket	Zara			milk, hazelnut, milk chocolate	floral notes	vanilla, cedar
@@ -3942,7 +3942,7 @@ A row stops counting once complete.py brings the scent with its accords.
 147764	Honey Overdose	Unlabeled
 147765	Santal Scandal	Unlabeled
 147766	Musk Madness	Unlabeled
-147767	Vanillary Oud	Lush
+147767	Vanillary Oud	Lush				sandalwood, jasmine, tonka bean, vanilla, oud
 147768	Where We Meet Again	House of Cosmo
 147769	Neøn Røse	House of Cosmo
 147770	Veil Nebula	House of Cosmo
@@ -4632,9 +4632,9 @@ A row stops counting once complete.py brings the scent with its accords.
 148660	Core Vetiver	Cyklar
 148661	Charmer	English Laundry
 148665	Plum	Wales Perfumery
-148666	Daisy Violet	Marc Jacobs
+148666	Daisy Violet	Marc Jacobs			violet, wild berries, sugar, grapefruit	rose, jasmine	musk, cedar
 148667	Daisy Love Violet	Marc Jacobs
-148668	Daisy Wild Violet	Marc Jacobs
+148668	Daisy Wild Violet	Marc Jacobs			grapes, banana flower, strawberry	jasmine sambac, blueberry, lily-of-the-valley	macadamia, sandalwood, vetiver
 148669	Stealing the Spotlight	Mes Bisous
 148670	Daisy Eau So Fresh Violet	Marc Jacobs
 148671	Port Vendres	Tribute
@@ -5988,9 +5988,9 @@ A row stops counting once complete.py brings the scent with its accords.
 150484	Flower Elixir	Christell
 150485	Seraphic Bloom	Christell
 150486	Radiant Garden	Christell
-150487	Hawas Apex	Rasasi
-150488	Hawas Apex Hybrid	Rasasi
-150489	Hawas Apex GT	Rasasi
+150487	Hawas Apex	Rasasi			grapefruit, mineral notes, bergamot	ginger, rose, jasmine	musk, amberwood
+150488	Hawas Apex Hybrid	Rasasi			mint, lemon, basil, juniper berries	black currant, jasmine, rosemary, lavender	musk, woody notes, verbena
+150489	Hawas Apex GT	Rasasi			mango, bergamot, pink pepper, lemon, pineapple, black currant	mango blossom, lavender, watery notes	suede, oud, amber, patchouli
 150490	Chypre G3	KAID by Mohammed Alhajri
 150491	Zakher	KAID by Mohammed Alhajri
 150492	Dahn Siba	KAID by Mohammed Alhajri
@@ -6429,11 +6429,11 @@ A row stops counting once complete.py brings the scent with its accords.
 151089	Roubai	Osaji
 151093	Séxūal Chocolat Noir	Michel Germain
 151094	Séxūal Crème Chocolat	Michel Germain
-151095	Pacific Rock Moss Collector Edition	Goldfield Banks Australia
+151095	Pacific Rock Moss Collector Edition	Goldfield Banks Australia				italian lemon, sage, moss, virginia cedar, geranium
 151096	Emir Metálico	Paris Corner			aldehydes, bergamot, pink pepper		peru balsam, sandalwood, vanilla
 151099	Paris Bleu Platinum	Jean Marc Paris
 151100	Distant Wave	La Rive
-151101	Dream Girl	Victoria S Secret
+151101	Dream Girl	Victoria S Secret			floral notes	marshmallow	woody notes
 151102	Extra Sweet	Victoria S Secret
 151103	Heartbreaker	Victoria S Secret			strawberry	jasmine	vanilla
 151106	Pane e Burro	Gourmart	2026	unisex
