@@ -73,9 +73,11 @@ async function ask(m){await ctx.onmessage({data:{mode:'search',custom:[],q:'',st
  }
  // Scents known only by name can be found by it, and make no claim about how they smell.
  {
-  const lines=fs.readFileSync('catalog/newest.txt','utf8').split('\n').filter(l=>/^\d/.test(l)).map(l=>l.split('\t'))
+  const lines=['newest','shops'].flatMap(f=>fs.readFileSync('catalog/'+f+'.txt','utf8').split('\n')).filter(l=>/^\d/.test(l)).map(l=>l.split('\t'))
   assert(lines.length>1000&&lines.every(l=>l.length>2&&l.length<9&&l.slice(0,3).every(Boolean)&&/^(\d{4})?$/.test(l[3]||'')&&/^(men|women|unisex)?$/.test(l[4]||'')))
   assert.equal(new Set(lines.map(l=>l[0])).size,lines.length)
+  // Ours are twelve digits, so the app never asks Fragrantica for a photo of them.
+  assert(lines.every(([id])=>id.length<10||/^8\d{11}$/.test(id)))
   const [id,name,brand]=lines.find(([id])=>!ctx.notesOf(row(id)).length)
   assert((await ask({q:name+' '+brand})).out.some(r=>r[8]===id))
   assert.deepEqual([...ctx.seasonOf(row(id))],[])
