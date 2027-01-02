@@ -30,10 +30,10 @@ let serial=0,pending=0,gender='',season='',trail=[],searchTimer
 const shards=new Map()
 async function loadRow(id){
  if(map[id])return map[id]
- const key=Number(id)%128
+ const key=Number(id)%1024
  if(!shards.has(key)){
- if(shards.size>=12)shards.delete(shards.keys().next().value)
- shards.set(key,fetch('data/'+key+'.json',{cache:'no-cache'}).then(r=>r.json()).catch(e=>{shards.delete(key);throw e}))
+ if(shards.size>=40)shards.delete(shards.keys().next().value)
+ shards.set(key,fetch('data/scents/'+key+'.json',{cache:'no-cache'}).then(r=>r.json()).catch(e=>{shards.delete(key);throw e}))
  }
  const row=(await shards.get(key))[id]
  if(!row)throw Error('Missing fragrance')

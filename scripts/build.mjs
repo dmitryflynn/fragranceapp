@@ -2,10 +2,11 @@ import './compile.mjs'
 import './frequency.mjs'
 import {createHash} from "node:crypto"
 import fs from 'node:fs'
-import {gzipSync} from 'node:zlib'
+import {gzipSync,gunzipSync} from 'node:zlib'
 import vm from 'node:vm'
 import {appPolicy} from '../vercel/policy.mjs'
 import {pack} from './pack.mjs'
+import {packGroup,openGroup} from './tables.mjs'
 let files={}
 function packed(type,bytes){return [type,gzipSync(bytes,{level:9}).toString('base64'),'"'+createHash('sha256').update(bytes).digest('hex').slice(0,20)+'"']}
 // Fail the build if the shared source moved, instead of shipping a broken backend.
@@ -13,8 +14,8 @@ function swap(text,from,to){
  if(text.split(from).length!==2)throw Error('Expected once in shared source: '+from)
  return text.replace(from,()=>to)
 }
-const made=fs.readdirSync('.compiled/data').filter(f=>/^brand(s|-\d+)\.json$/.test(f)).map(f=>'data/'+f)
-if(made.length!==129)throw Error('Brand files are missing')
+const made=fs.readdirSync('.compiled/data',{recursive:true}).filter(f=>/^(brand(s|-\d+)|scents.\d+)\.json$/.test(f)).map(f=>'data/'+f)
+if(made.length!==129+1024)throw Error('Brand or scent files are missing')
 for(let key of [...fs.readdirSync('public',{recursive:true}),...made]){
  let path=(key.startsWith('data/')?'.compiled/':'public/')+key
  if(!fs.statSync(path).isFile())continue
@@ -63,15 +64,18 @@ for(const [path,[type,encoded,etag]] of Object.entries(files)){
  const bytes=Buffer.from(encoded,'base64')
  beside.push(bytes);places[path]=[type,[at,bytes.length],etag];at+=bytes.length
 }
-// It also gets the catalog in the shape search.js works with, which opens in a third of the time.
-// Phones keep index.json, because a copy they saved long ago has to go on working.
-const columns=vm.runInNewContext(shared.slice(shared.indexOf('function toColumns('),shared.indexOf('function openColumns('))+'toColumns')(index)
-for(const key of ['ids','names']){
- if(columns[key].some(v=>v.includes('\n')))throw Error('A line break in '+key)
- columns[key]=columns[key].join('\n')
+// It also gets the catalog in the shape search.js works with, and the tables search.js makes
+// from it. See tables.mjs. Phones keep index.json, because a copy they saved long ago has to
+// go on working.
+const maker=vm.createContext({});vm.runInContext(search,maker)
+const columns=vm.runInContext('toColumns',maker)(index);vm.runInContext('openColumns',maker)(columns)
+const groups={columns,...vm.runInContext('serverTables()',maker)},groupsAt={}
+for(const [name,group] of Object.entries(groups)){
+ const {bytes,fields}=packGroup(group),again=openGroup(gunzipSync(bytes),fields)
+ const same=(a,b)=>ArrayBuffer.isView(a)?a.length===b.length&&a.every((v,i)=>v===b[i]):typeof a==='string'?a===b:JSON.stringify(a)===JSON.stringify(b)
+ for(const key in group)if(!same(group[key],again[key]))throw Error('The server would read another '+name+'.'+key)
+ beside.push(bytes);groupsAt[name]=[[at,bytes.length],fields];at+=bytes.length
 }
-const packedColumns=gzipSync(JSON.stringify(columns),{level:9}),columnsAt=[at,packedColumns.length]
-beside.push(packedColumns)
 fs.writeFileSync('dist/vercel/files.bin',Buffer.concat(beside))
 fs.writeFileSync('dist/vercel/worker.mjs',bundle(false,places,`import {openSync,readSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
@@ -81,4 +85,12 @@ const fileBytes=([start,length])=>{
  for(let done=0;done<length;){const n=readSync(beside,bytes,done,length-done,start+done);if(!n)throw Error('File cut short');done+=n}
  return bytes
 }
-`,swap(shared," const res=await asset(null,null,'/data/index.json')\n openColumns(toColumns(await res.json()))"," const c=JSON.parse(gunzipSync(fileBytes("+JSON.stringify(columnsAt)+")).toString())\n openColumns({...c,ids:c.ids.split('\\n'),names:c.names.split('\\n')})")))
+const tables=${JSON.stringify(groupsAt)}
+${openGroup}
+const tableGroup=name=>openGroup(gunzipSync(fileBytes(tables[name][0])),tables[name][1])
+`,swap(swap(shared," const res=await asset(null,null,'/data/index.json')\n openColumns(toColumns(await res.json()))"," openColumns(tableGroup('columns'))"),'const readyMade={}',`const readyMade={
+ titles:()=>tableGroup('titles'),
+ seasons:()=>tableGroup('seasons').codes,
+ vectors:()=>{const {names,...rest}=tableGroup('vectors');return {keys:new Map(names.map((name,i)=>[name,i])),...rest}},
+ labels:()=>tableGroup('labels').lines.split('\\n')
+}`)))
