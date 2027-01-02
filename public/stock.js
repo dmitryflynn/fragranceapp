@@ -54,7 +54,7 @@ const stapleScents=[
  ["613","Egoiste","Chanel"],
  ["616","Antaeus","Chanel"],
  ["68415","Sauvage Elixir","Dior"],
- ["13016","Dior Homme Intense 2011","Dior"],
+ ["13016","Dior Homme Intense","Dior"],
  ["13015","Dior Homme","Dior"],
  ["228","Fahrenheit","Dior"],
  ["219","Hypnotic Poison","Dior"],
@@ -69,7 +69,7 @@ const stapleScents=[
  ["38914","Mon Paris","Yves Saint Laurent"],
  ["5521","La Nuit De L’Homme","Yves Saint Laurent"],
  ["734","L’Homme","Yves Saint Laurent"],
- ["93","Opium 1977","Yves Saint Laurent"],
+ ["93","Opium","Yves Saint Laurent"],
  ["735","Kouros","Yves Saint Laurent"],
  ["84094","Myslf Eau De Parfum","Yves Saint Laurent"],
  ["29727","Acqua Di Gio Profumo","Giorgio Armani"],
@@ -107,7 +107,7 @@ const stapleScents=[
  ["43402","Luna Rossa Carbon","Prada"],
  ["12426","Prada Candy","Prada"],
  ["75668","Prada Paradoxe","Prada"],
- ["39029","Prada L’Homme","Prada"],
+ ["39029","L'Homme","Prada"],
  ["1795","Infusion d’Iris","Prada"],
  ["51694","Burberry Her","Burberry"],
  ["819","Burberry Brit","Burberry"],
@@ -265,8 +265,7 @@ const stapleScents=[
  ["63079","Cheirosa ’71","Sol De Janeiro"],
  ["42260","Side Effect","Initio Parfums Prives"],
 ]
-// Houses with steady, wide distribution. Only their recent releases count as easy
-// to find, because older flankers are often discontinued. Houses that release
+// Houses with steady, wide distribution. Houses that release
 // dozens of scents a year are left out, so only their hits above count.
 const wideHouses=new Set(["Abercrombie Fitch","Acqua Di Parma","Aesop","Alfred Dunhill","Amouage","Ariana Grande","Atelier Cologne","Azzaro","Balenciaga","Bath Body Works","Bentley","Billie Eilish","Bond No 9","Bottega Veneta","Boy Smells","Burberry","Bvlgari","By Kilian","Byredo","Cacharel","Calvin Klein","Carolina Herrera","Cartier","Cerruti","Chanel","Chloe","Clean","Clinique","Coach","Commodity","Creed","Davidoff","Diesel","Dior","Diptyque","Dolce Gabbana","Dossier","Ds Durga","Dsquared2","Elie Saab","Elizabeth Arden","Escentric Molecules","Estee Lauder","Etro","Ex Nihilo","Floris","Frederic Malle","Giorgio Armani","Givenchy","Glossier","Gucci","Guerlain","Hermes","Houbigant","Hugo Boss","Initio Parfums Prives","Issey Miyake","Jean Patou","Jean Paul Gaultier","Jimmy Choo","Jo Malone London","John Varvatos","Joop","Juicy Couture","Juliette Has A Gun","Kate Spade","Kenzo","L Occitane En Provence","Lacoste Fragrances","Lalique","Lancome","Le Labo","Loewe","Maison Crivelli","Maison Francis Kurkdjian","Maison Martin Margiela","Mancera","Marc Jacobs","Memo Paris","Michael Kors","Missoni","Miu Miu","Molton Brown","Montale","Montblanc","Moschino","Mugler","Narciso Rodriguez","Nautica","Nest","Nishane","Oscar De La Renta","Paco Rabanne","Parfums De Marly","Penhaligon S","Philosophy","Phlur","Prada","Ralph Lauren","Roja Dove","Salvatore Ferragamo","Serge Lutens","Shiseido","Skylar","Sol De Janeiro","Tiffany","Tiziana Terenzi","Tom Ford","Tommy Hilfiger","Tory Burch","Trish McEvoy","Trussardi","Valentino","Van Cleef Arpels","Versace","Victoria S Secret","Viktor Rolf","Vilhelm Parfumerie","Vince Camuto","Xerjoff","Yves Saint Laurent"])
 const stapleIds=new Set([...familiarScents,...stapleScents].map(x=>x[0]))
@@ -293,10 +292,11 @@ function usualPrice(list){
 }
 // Points off for costing more than that. Less is never a problem.
 const pricePenalty=(r,usual)=>usual?6*Math.max(0,priceLevel(r)-usual):0
-// 2 = well known, 1 = recent and widely stocked, 0 = takes some hunting.
+// The catalog lists what shops sell now, so the year does not matter.
+// 2 = well known, 1 = from a widely stocked house, 0 = takes some hunting.
 function shopEase(r){
  if(stapleIds.has(r[8]))return 2
- return wideHouses.has(r[1])&&Number(r[2])>=2018&&!shortRun.test(r[0])?1:0
+ return wideHouses.has(r[1])&&!shortRun.test(r[0])?1:0
 }
 
 // Scents people often compare with each other. Note lists alone rarely show this,

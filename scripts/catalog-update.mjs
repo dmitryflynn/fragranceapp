@@ -1,7 +1,6 @@
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import {join} from 'node:path'
-import {pathToFileURL} from 'node:url'
 
 // Apply only the supplied records, preserving all existing IDs and dictionary codes.
 export function update(dir,patch,write=false){
@@ -34,14 +33,4 @@ export function update(dir,patch,write=false){
   for(const k of changes.keys())fs.renameSync(join(dir,k+'.json.tmp'),join(dir,k+'.json'))
  }
  return {changed:ids.size,total:index.length,files:[...changes.keys()],write}
-}
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const patch=JSON.parse(fs.readFileSync(process.argv[2],'utf8'))
- const result=update('public/data',patch,process.argv.includes('--apply'))
- if(result.write&&result.files.includes('featured')){
-  const app=fs.readFileSync('public/app.js','utf8')
-  const json=fs.readFileSync('public/data/featured.json','utf8').replaceAll('<','\\u003c')
-  fs.writeFileSync('public/app.js',app.replace(/^ const rows=\[\[.*$/m,()=> ' const rows='+json))
- }
- console.log(result)
 }

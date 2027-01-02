@@ -64,7 +64,7 @@ function collection(){
  return `<div class=collection><div class=discoverTitle><h1>${page}</h1>${ids.length?`<button class=chip onclick="go('Add',page)">${icon('Add',18)}Add</button>`:''}</div>
  <div class="profileTabs shelfTabs" role=group aria-label="Your collection">${['Shelf','Samples','Wishlist'].map(p=>`<button aria-pressed="${page===p}" onclick="go('${p}')">${p}${state[p].length?` <b>${state[p].length}</b>`:''}</button>`).join('')}</div>
  ${ids.length?storeGrid()+(owned?gapCard():''):`<section class=bare>
- <div class=shelfStill aria-hidden=true>${['6458','170','611'].map(id=>`<img class=still${id} src="/bottle/${id}/384?catalog=1" alt="" decoding=async onerror="this.remove()">`).join('')}</div>
+ <div class=shelfStill aria-hidden=true>${[['6458','Citrus','aquatic'],['170','Amber','amber'],['611','Rose','floral']].map(([id,name,lead])=>`<img class=still${id} src="${drawnBottle([name,'KOLONE','','','','','',[lead,'woody']])}" alt="" decoding=async>`).join('')}</div>
  <h2>${owned?'Start your shelf':page==='Samples'?'Try before you buy':'Save a scent for later'}</h2><p>${owned?'Add your first bottle to track wears and get picks from your collection.':page==='Samples'?'Keep your samples here and see which ones earn a full bottle.':'Keep the scents you want to try or buy.'}</p>
  <button class=pill onclick="go('Add',page)">${owned?'Add a fragrance':page==='Samples'?'Add a sample':'Add to wishlist'} ${icon('right',18)}</button></section>`}
  </div>`

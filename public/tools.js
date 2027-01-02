@@ -15,7 +15,7 @@ const askAliases={spicy:'warm spicy',spice:'warm spicy',smokey:'smoky',smoke:'sm
 const notNotes=new Set('date dates mate flowers fruits spices resins grains reed mace ink clay pebbles sand ice holly money fire fish skin snow concrete gold stone blood plastic fabric jeans corn copper silver mud dirt dust glass water fog light punch cream paper poison trees potato metal bread butter cheese meat cookie brick rubber lace marble silk velvet satin linen slate vine coal roots tar oat bran seed seeds cork flour egg pencil lipstick toast cake pizza burrito siren confetti gasoline tires sweat trees blush radish cola berries fur opium angelica may pansy privet malt costus prunella pine-apple siam petunia cereal cereals straw canvas nectar punch neem boba chalk ember pearls hops flax acorn ham aqual'.split(' '))
 let scentWords
 const knownScentWord=w=>{
- scentWords??=new Set([...askAccords,...Object.keys(typeof noteImages==='object'?noteImages:{}).filter(n=>!notNotes.has(n))])
+ scentWords??=new Set([...askAccords,...(scentCounts.notes||[]).filter(n=>!notNotes.has(n))])
  const one=askAliases[w]||w
  if(notNotes.has(w))return ''
  return scentWords.has(one)?one:w.endsWith('s')&&scentWords.has(w.slice(0,-1))&&!notNotes.has(w.slice(0,-1))?w.slice(0,-1):''

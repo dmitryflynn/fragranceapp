@@ -23,26 +23,15 @@ const vm=await import('node:vm')
 const html=fs.readFileSync('public/index.html','utf8')
 const scripts=[...html.matchAll(/<script[^>]* src=([^ >]+)/g)].filter(m=>m[1]!=='client-session.js').map(m=>fs.readFileSync('public/'+m[1],'utf8'))
 new vm.Script(scripts.join('\n;\n'))
-assert(scripts.at(-1).includes(fs.readFileSync('public/data/featured.json','utf8').trim()))
+assert(scripts.at(-1).includes(fs.readFileSync('.compiled/data/featured.json','utf8').trim()))
 assert(!html.includes('Loading the fragrance library'))
 console.log('Browser script compatibility and embedded Home records passed')
 const originalFetch=globalThis.fetch
 try{
- globalThis.fetch=async url=>{
-  assert.equal(String(url),'https://fimgs.net/mdimg/sastojci/t.179.jpg')
-  return new Response(jpg,{headers:{'Cache-Control':'no-store'}})
- }
- const mango=await call('/ingredient/179')
- assert.equal(mango.headers.get('Cache-Control'),'no-store')
- assert.deepEqual(Buffer.from(await mango.arrayBuffer()),jpg)
- assert.equal((await call('/ingredient/99999999')).status,404)
- globalThis.fetch=async()=>new Response('<html>Error</html>')
- assert.equal((await call('/ingredient/179')).status,404)
- assert.equal((await call('/brand-art/2190')).status,404)
- let calls=0
- globalThis.fetch=async()=>{calls++;return new Response(jpg,{headers:{'Cache-Control':'public, max-age=3600'}})}
- for(let i=0;i<2;i++)assert.deepEqual(Buffer.from(await (await call('/ingredient/4')).arrayBuffer()),jpg)
- assert.equal(calls,1)
+ // No picture route leads to Fragrantica any more, and no file of the app names its servers.
+ globalThis.fetch=async url=>{throw Error('Asked for '+url)}
+ for(const path of ['/ingredient/179','/brand-art/2190','/bottle/472/384'])assert.equal((await call(path,{headers})).status,404,path)
+ for(const file of ['public','worker','vercel','scripts/build.mjs'].flatMap(p=>fs.statSync(p).isFile()?[p]:fs.readdirSync(p,{recursive:true}).map(f=>p+'/'+f)).filter(f=>/\.(m?js|html|css|json)$/.test(f)))assert(!/fimgs\.net/.test(fs.readFileSync(file,'utf8')),file)
  globalThis.fetch=async url=>{
   assert.match(url,/^https:\/\/www\.perfumenz\.co\.nz\/cdn\/shop\/files\/Sean_John/)
   return new Response(fs.readFileSync('public/icon.png'),{headers:{'Cache-Control':'no-store'}})

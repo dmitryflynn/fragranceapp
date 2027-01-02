@@ -339,9 +339,9 @@ function recommendations(m){
    base=value||50
    // Reward informative listings on a cold start, never their order in the index.
    if(!value)quality+=Math.min(1,noteCount(i)/5)*.6+Math.min(1,accordCount(i)/3)*.4
-   // Lean toward well-known scents. Undated records and short runs are hard to try.
+   // Lean toward well-known scents. Short runs are hard to try.
    if(ease===2)quality+=4
-   else if(!ease&&(!Number(col.year[i])||shortRun.test(nameOf(i))))quality-=4
+   else if(!ease&&shortRun.test(nameOf(i)))quality-=4
   }
   if(!similar)quality-=leanPenalty(lean,x.gender)+(everydayHouses.has(x.house)&&!ownHouses.has(x.house)?14:0)
   const list=ease?shops:finds
@@ -467,7 +467,7 @@ function findScents(m){
   if(!want.length&&fit&&value<50)continue
   quality+=value?(value-50)*(want.length?.25:1):0
   const ease=easeOf(x)
-  quality+=ease===2?18:ease?10:!Number(r[2])||shortRun.test(r[0])?-26:level?0:-16
+  quality+=ease===2?18:ease?10:shortRun.test(r[0])?-26:level?0:-16
   quality-=(everydayHouses.has(r[1])?14:0)+(m.max&&!level?14:0)+leanPenalty(m.gender?[]:(m.taste||{}).lean,r[9])
   quality+=(brands.get(r[1])||0)-pricePenalty(r,usual)
   if(list.length===120&&quality<=list[119].quality||ease<2&&sideProduct.test(r[0]))continue
@@ -506,6 +506,8 @@ const risingNotes=once(()=>{
   const counts=now?fresh:before
   for(const n of new Set(Array.from(col.notes.subarray(col.noteAt[x.i],col.noteAt[x.i+1]),i=>canonical[i])))counts.set(n,(counts.get(n)||0)+1)
  }
+ // Most of the catalog has no year. Too few dated scents say nothing about what is rising.
+ if(freshTotal<300||beforeTotal<300)return []
  const list=[...fresh].map(([n,k])=>[n,k/freshTotal,(before.get(n)||0)/(beforeTotal||1)])
   .filter(([n,now,then])=>now>=.012&&then>=.002&&now/then>=1.6&&now/then<=8&&!/\babsolute\b|\baccord\b|\bnotes?$/.test(n))
   .sort((a,b)=>b[1]/b[2]-a[1]/a[2]).map(x=>x[0])

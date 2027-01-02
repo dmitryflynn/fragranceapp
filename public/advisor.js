@@ -146,7 +146,7 @@ async function namedScents(text){
   const id=x.r[8],word=x.r[0].toLowerCase()
   // Coffee and Oud are scents to look for before they are the names of perfumes.
   if(x.size===1&&!x.house&&knownScentWord(word)||state.Shelf.some(own=>map[own]&&labelKey(map[own][0])===labelKey(x.r[0])))continue
-  try{const r=await loadRow(id);if(x.size===1&&!x.house&&Number(r[11]||0)<(word.length<5?5000:1500))continue;found.push(id)}catch{} // It just won't know that one.
+  try{const r=await loadRow(id);if(x.size===1&&!x.house&&!stapleIds.has(id))continue;found.push(id)}catch{} // It just won't know that one.
  }
  return found
 }

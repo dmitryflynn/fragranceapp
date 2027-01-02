@@ -327,7 +327,12 @@ async function filmPhoto(id){
  const img=new Image()
  img.src='/bottle/'+id+'/768?v='+(revisions[id]||0)
  const late=new Promise(r=>setTimeout(r,2500))
- if(!await Promise.race([img.decode().then(()=>true,()=>false),late]))return null
+ const loads=()=>Promise.race([img.decode().then(()=>true,()=>false),late])
+ if(!await loads()){
+  if(!map[id])return null
+  img.src=drawnBottle(map[id])
+  if(!await loads())return null
+ }
  return await Promise.race([cutOut(img),late])||null
 }
 

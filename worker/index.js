@@ -148,14 +148,12 @@ async function supplier(req,env,ctx,key,url,max,origin){
  }catch{}
  if(limited('supplier:'+(account(req,env)||'site'),3000))return slowDown()
  try{
-  if(typeof url==='function')url=await url()
-  if(!url){remember(key,{until:Date.now()+600000});return fail()}
   const r=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(6500)})
   if(!r.ok){
    if(r.status===404)remember(key,{until:Date.now()+600000})
    return fail()
   }
-  const bytes=await bounded(r.body,max),type=bytes&&(imageType(bytes)||((origin==='brand'||origin==='shop')&&[137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v)?'image/png':null))
+  const bytes=await bounded(r.body,max),type=bytes&&(imageType(bytes)||(origin==='brand'&&[137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v)?'image/png':null))
   if(!type)return fail()
   const policy=r.headers.get('cache-control')||''
   const ttl=Math.min(86400,Number(policy.match(/max-age=(\d+)/i)?.[1]||0))
@@ -169,38 +167,6 @@ async function supplier(req,env,ctx,key,url,max,origin){
   return response
  }catch{return fail(502)}
 }
-// Scents that only shops list have no photo on Fragrantica. Theirs is the main picture of a
-// shop page that catalog/shop-pages.txt names. Only those pages are ever asked.
-let shopPages
-function pictureAddress(found,page){
- if(typeof found!=='string'||!found)return null
- try{
-  const url=new URL(found.replaceAll('&amp;','&'),page)
-  // Shops copy pictures from all over. Anything that isn't a plain public web address is skipped.
-  if(url.protocol==='http:')url.protocol='https:'
-  if(url.protocol!=='https:'||url.port||url.username||!/^([a-z\d-]+\.)+[a-z]{2,}$/.test(url.hostname)||/\.(local|internal|localhost)$/.test(url.hostname))return null
-  if(url.hostname==='cdn.shopify.com'||url.pathname.startsWith('/cdn/shop/'))url.searchParams.set('width','600')
-  return url.href
- }catch{return null}
-}
-async function shopPicture(id){
- shopPages??=asset(null,null,'/data/shop-pages.json').json().catch(e=>{shopPages=null;throw e})
- for(const place of (await shopPages)[id]||[])try{
-  const page='https://'+place,product=/\/products\/[^/]+$/.test(place)
-  const r=await fetch(product?page+'.js':page,{signal:AbortSignal.timeout(4000)})
-  if(!r.ok){await r.body?.cancel();continue}
-  const bytes=await bounded(r.body,3000000),text=bytes?new TextDecoder().decode(bytes):''
-  let found
-  if(product){const item=JSON.parse(text);found=item.featured_image||item.images?.[0]}
-  else{
-   const tag=text.match(/<meta[^>]*\b(?:property|name)=["']og:image(?::secure_url)?["'][^>]*>/i)?.[0]
-   found=tag?.match(/\bcontent=["']([^"']+)/i)?.[1]
-  }
-  const address=pictureAddress(found,page)
-  if(address)return address
- }catch{}
- return null
-}
 async function bottle(req,env,ctx,id,size){
  if(req.method==='POST'||req.method==='DELETE')return savePhoto(req,env,id)
  if(req.method!=='GET')return fail(405)
@@ -208,9 +174,8 @@ async function bottle(req,env,ctx,id,size){
   const own=!new URL(req.url).searchParams.has('catalog')&&await ownerPhoto(req,env,id,size)
   if(own)return own
  }catch{console.error('Owner photo read failed')}
- if(!valid.has(id))return fail()
- if(id.length===12)return supplier(req,env,ctx,'shop/'+id+'.jpg',()=>shopPicture(id),2000000,'shop')
- return supplier(req,env,ctx,'preview/'+id+'.jpg','https://fimgs.net/mdimg/perfume-thumbs/375x500.'+photoOf(id)+'.jpg',600000,'catalog')
+ // Nobody's product photo is used without permission. The app draws a bottle instead.
+ return fail()
 }
 async function scopeFor(req,env){
  const who=account(req,env)
@@ -230,8 +195,6 @@ async function route(req,env,ctx){
   if((tag||env.REQUIRE_SCOPE&&req.method!=='GET')&&(!tag||tag!==await scopeFor(req,env)))return fail(403)
  }
  if(req.method==='GET'&&storeArt.has(path))return supplier(req,env,ctx,'store/'+encodeURIComponent(storeArt.get(path)),storeArt.get(path),600000,'brand')
- const ingredient=path.match(/^\/ingredient\/([1-9]\d{0,7})$/)
- if(ingredient&&req.method==='GET'&&ingredients.has(Number(ingredient[1])))return supplier(req,env,ctx,'ingredient/'+ingredient[1]+'.jpg','https://fimgs.net/mdimg/sastojci/t.'+ingredient[1]+'.jpg',350000,'ingredient')
  if(path==='/api/vault')return vault(req,env)
  if(path==='/api/catalog')return lookup(req,env)
  if(path==='/api/reminders')return reminders(req,env)

@@ -83,34 +83,9 @@ assert.equal(stored('ann').length,16,'parallel uploads all land')
 const realFetch=globalThis.fetch
 let hits=0
 try{
- globalThis.fetch=async()=>{hits++;return new Response(image(1),{headers:{'cache-control':'max-age=600'}})}
- assert.equal((await as('bob','/bottle/9828/128')).headers.get('x-photo-source'),'catalog')
- await as('bob','/bottle/9828/128')
- for(let i=0;i<3;i++)await as('bob','/ingredient/179')
- assert.equal(hits,2,'supplier images are cached')
- minutes(11);await as('bob','/ingredient/179');assert.equal(hits,3)
- // A scent only shops list shows the picture of its shop page. A dead page is skipped, and
- // so is a picture that isn't on the public web.
- const pages=JSON.parse(fs.readFileSync('.compiled/data/shop-pages.json')),entries=Object.entries(pages)
- const [twoId,[first,second]]=entries.find(([,p])=>p.length>1&&p.every(v=>/\/products\/[^/]+$/.test(v)))
- const asked=[]
- const shop=answers=>{globalThis.fetch=async url=>{asked.push(String(url));const a=answers[String(url)];return a||new Response(null,{status:404})}}
- const cdn='https://cdn.shopify.com/s/files/1/a.jpg?v=1',sized=cdn+'&width=600'
- shop({['https://'+second+'.js']:Response.json({featured_image:cdn.slice(6)}),[sized]:new Response(image(2),{headers:{'cache-control':'max-age=600'}})})
- const sold=await as('bob','/bottle/'+twoId+'/128')
- assert.equal(sold.headers.get('x-photo-source'),'shop')
- assert.deepEqual(Buffer.from(await sold.arrayBuffer()),image(2))
- await as('bob','/bottle/'+twoId+'/384')
- assert.deepEqual(asked,['https://'+first+'.js','https://'+second+'.js',sized],'looked up once, then cached')
- const [plainId,[plain]]=entries.find(([,p])=>p.length===1&&!p[0].includes('/products/'))
- shop({['https://'+plain]:new Response('<meta property="og:image" content="/b.jpg?a=1&amp;b=2">'),[new URL('/b.jpg?a=1&b=2','https://'+plain).href]:new Response(image(3))})
- assert.equal((await as('bob','/bottle/'+plainId+'/128')).status,200)
- const [oddId,[odd]]=entries.find(([id,p])=>id!==plainId&&p.length===1&&p[0].includes('/products/'))
- for(const bad of ['http://127.0.0.1/a.jpg','https://localhost/a.jpg','https://[::1]/a.jpg','https://x.internal/a.jpg','https://a.com:8080/a.jpg','file:///etc/passwd']){
-  asked.length=0;minutes(11);shop({['https://'+odd+'.js']:Response.json({featured_image:bad})})
-  assert.equal((await as('bob','/bottle/'+oddId+'/128')).status,404)
-  assert.equal(asked.length,1,bad)
- }
+ // Without a photo of their own there is none, and nobody else's server is asked for one.
+ globalThis.fetch=async()=>{hits++;return new Response(image(1))}
+ assert.equal((await as('bob','/bottle/9828/128')).status,404);assert.equal(hits,0)
  assert.equal((await as('ann','/bottle/472/128',{method:'DELETE',headers:{'x-accord':'photo'}})).status,200)
  assert.equal(stored('ann').length,12)
 }finally{globalThis.fetch=realFetch}
@@ -139,13 +114,13 @@ assert.equal((await get('dan')).record.name,'Good')
 // Assets revalidate cheaply and unknown failures stay contained.
 const js=await as('ann','/app.js')
 assert.equal((await as('ann','/app.js',{headers:{'if-none-match':js.headers.get('etag')}})).status,304)
-// The app is one script, its lists of pictures and one style sheet. Their names change with what is in them, so they
+// The app is one script and one style sheet. Their names change with what is in them, so they
 // are kept for good, and the offline copy holds the same ones.
 {
  const home=await (await as('ann','/')).text(),sw=await (await as('ann','/sw.js')).text(),asked=[...home.matchAll(/<(?:script defer src|link rel=stylesheet href)=([^>]+)>/g)].map(m=>m[1])
- assert.deepEqual(asked.map(n=>n.replace(/-[0-9a-f]{16}\./,'.')).sort(),['/app.css','/app.js','/pictures.js','client-session.js'])
+ assert.deepEqual(asked.map(n=>n.replace(/-[0-9a-f]{16}\./,'.')).sort(),['/app.css','/app.js','client-session.js'])
  const shell=JSON.parse(sw.match(/const shell=(\[.*\])/)[1]),packed=shell.filter(n=>/-[0-9a-f]{16}\./.test(n))
- assert.equal(packed.length,5);for(const n of asked.filter(n=>n[0]==='/'))assert(packed.includes(n))
+ assert.equal(packed.length,4);for(const n of asked.filter(n=>n[0]==='/'))assert(packed.includes(n))
  for(const n of shell){const r=await as('ann',n);assert.equal(r.status,200,n);assert.equal(/immutable/.test(r.headers.get('cache-control')),packed.includes(n),n);assert((await r.arrayBuffer()).byteLength>50,n)}
  const app=await (await as('ann',packed.find(n=>/app.*js$/.test(n)))).text()
  for(const n of packed.filter(n=>/search|cutout/.test(n)))assert(app.includes(n)&&!(await (await as('ann',n)).text()).includes('importScripts('))
@@ -337,17 +312,15 @@ assert(missing.status===401&&/text\/plain/.test(missing.headers.get('content-typ
 console.error=quiet
 console.log('Sign-in, forged sessions, expiry, lockout and closed defaults passed')
 
-// Correcting a supplemental scent survives the next build.
+// Correcting a scent takes one line in the list.
 const dir=fs.mkdtempSync(join(os.tmpdir(),'kolone-patch-'))
 try{
  for(const k of ['public','catalog','scripts','package.json'])fs.cpSync(k,join(dir,k),{recursive:true})
- const row=JSON.parse(fs.readFileSync('.compiled/data/'+105520%128+'.json'))['105520'].slice(0,12)
- row[0]='Corrected Name'
- fs.writeFileSync(join(dir,'patch.json'),JSON.stringify({source:'test',rightsReference:'test',records:[row]}))
- const run=(...args)=>execFileSync(process.execPath,args,{cwd:dir})
- run('scripts/catalog-update.mjs','patch.json','--apply');run('scripts/compile.mjs')
+ const list=join(dir,'catalog/scents.tsv'),run=(...args)=>execFileSync(process.execPath,args,{cwd:dir})
+ fs.writeFileSync(list,fs.readFileSync(list,'utf8').replace(/^105520\t[^\t]*/m,'105520\tCorrected Name'))
+ run('scripts/compile.mjs')
  const [,index]=JSON.parse(fs.readFileSync(join(dir,'.compiled/data/index.json')))
  assert.equal(index.length,JSON.parse(fs.readFileSync('.compiled/data/index.json'))[1].length)
  assert.equal(index.find(r=>r[0]==='105520')[1],'Corrected Name')
 }finally{fs.rmSync(dir,{recursive:true})}
-console.log('Supplemental catalog corrections passed')
+console.log('Catalog corrections passed')

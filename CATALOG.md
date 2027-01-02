@@ -1,12 +1,6 @@
 # KOLONE catalog
 
-Current preview includes the [September 2026 supplement](catalog/README.md). Run npm test from the repository root to rebuild and validate the combined catalog. The instructions below describe the original base data.
-
-Source snapshot from https://github.com/MartinCarossino/analisis-perfumes-fragrantica/blob/main/fra_cleaned.csv. Verify data and image licensing before broader distribution. Ratings and counts are historical.
-
-Rebuild with Python 3 using `python build_catalog.py path/to/fra_cleaned.csv` from the project root. Run `node test-catalog.cjs` before publishing the generated dist directory together. Preserve existing numeric Fragrantica IDs and retain retired IDs so saved bottles continue to resolve.
-
-The rest of each brand's line comes from `catalog/complete.py`, explained in [catalog/README.md](catalog/README.md). The index encodes repeated strings as dictionary references. Detail records are partitioned by ID modulo 128. Fields in order are name, brand, year, top, heart, base, perfumer, accords, ID, audience, rating and rating count. Custom entries can omit trailing fields.
+The list and its sources are explained in [catalog/README.md](catalog/README.md). Detail records are partitioned by ID modulo 128 and 1024. Fields in order are name, brand, year, top, heart, base, perfumer, accords, ID, audience, and two unused ones.
 
 The browser worker handles search and recommendation messages. Results are paginated, but the worker still loads the complete compact index and scans it for text search. Measure memory and search latency on target phones as the catalog grows. For larger catalogs move query processing behind a paginated search API retaining the worker response shape. The private prototype stores the shelf, wishlist, custom entries and notes in browser storage. Cross-device synchronization requires a separate authenticated persistence layer.
 
@@ -16,13 +10,13 @@ Season labels are inferred by weighting accord cues above note cues. Similarity 
 
 Run node scripts/build.mjs after source changes. Run node scripts/test.mjs and node test-catalog.cjs. The development server keeps uploads in memory. The hosted Worker uses BUCKET. Keep access owner-only. Write access relies on the private site gate and same-origin checks.
 
-The private catalog resolves Fragrantica thumbnail URLs on demand using numeric source IDs. External images are best effort. R2 preview entries are reused within upstream cache limits, capped at one day. Expired entries are overwritten on next successful fill. The browser may retry the source directly if the Worker cannot serve an image. Before commercial distribution, replace these external lookups with a licensed feed and clear temporary cache entries.
+No product photos are fetched. A scent without the owner's own photo gets a bottle drawn by `drawnBottle` in public/photos.js.
 
 Owner images are listed in a per-account index and stored as immutable files. Older uploads on Sites use a pointer under refs/. The phone resizes and re-encodes images before sending, with no original retained. Do not open uploads to other users without individual access control, server-side decoding and moderation. Set retention rules for unused objects before scaling.
 
 ## Incremental releases
 
-Pass a JSON object with source, rightsReference and records to `node scripts/catalog-update.mjs patch.json`. Each record uses the twelve detail fields described above, with string IDs, string ratings and an array of accord names. Review the dry run, then add `--apply` on a clean branch. Only affected shards, the shared dictionary index and applicable featured rows change. Verify the source agreement independently. Metadata alone cannot grant rights. Run npm test before deploying the version together. Never put contracts or credentials in the public repository.
+Change catalog/scents.tsv and catalog/pages.tsv.gz together and run npm test. Never put contracts or credentials in the public repository.
 
 The server now answers paginated queries and uses an in-memory index per warm worker. The browser worker is the fallback for offline or failed requests. Profile can save the index for offline search. Locally saved shelf rows remain available even if a detail shard cannot load. The offline cache does not contain cloud records or private uploads. New releases replace the app cache and preserve the downloaded index separately. Refresh the offline catalog in Profile to update it.
 
@@ -30,7 +24,7 @@ The signed-in user ID supplied by the private hosting gateway scopes online snap
 
 ## Ingredient photography
 
-These Wikimedia Commons files carried CC0 declarations on the source pages. They were resized and encoded as WebP. Other ingredient photos load from the catalog image service with a direct image retry. Verify rights for wider distribution. The original display names and source links follow.
+These Wikimedia Commons files carried CC0 declarations on the source pages. They were resized and encoded as WebP. Other notes get a drawn symbol. Verify rights for wider distribution. The original display names and source links follow.
 
 - [coffee.webp](https://commons.wikimedia.org/wiki/File:Coffee_-_Massachusetts.jpg)
 - [grapefruit.webp](https://commons.wikimedia.org/wiki/File:Grapefruit_free.jpg)

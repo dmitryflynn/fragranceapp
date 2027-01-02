@@ -20,4 +20,8 @@ const staples=vm.runInNewContext(fs.readFileSync('public/stock.js','utf8')+';[..
 const byId=new Map(items.map(row=>[row[0],row]))
 const panel=staples.filter((id,i)=>i%4===0&&byId.has(id)).map(id=>[byId.get(id)[5].map(i=>words[i]),byId.get(id)[6].map(i=>words[i])])
 if(panel.length<40)throw Error('Too few well-known scents to scale scores: '+panel.length)
-fs.writeFileSync('public/frequency.js','const scentCounts='+JSON.stringify({total:items.length,size,common,panel})+'\n')
+// Notes Ask KOLONE can recognize in a sentence.
+const uses=new Map()
+for(const row of items)for(const i of row[6])uses.set(words[i],(uses.get(words[i])||0)+1)
+const notes=[...uses].filter(([,n])=>n>2).map(([name])=>name).sort()
+fs.writeFileSync('public/frequency.js','const scentCounts='+JSON.stringify({total:items.length,size,common,panel,notes})+'\n')

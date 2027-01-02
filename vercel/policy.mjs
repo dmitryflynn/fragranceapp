@@ -3,7 +3,7 @@
 // public/body.js), and sending data anywhere but this site.
 export const appPolicy=[
  "default-src 'self'","script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'","style-src 'self' 'unsafe-inline'",
- "img-src 'self' data: blob: https://fimgs.net https://www.perfumenz.co.nz","font-src 'self'","connect-src 'self'",
+ "img-src 'self' data: blob: https://www.perfumenz.co.nz","font-src 'self'","connect-src 'self'",
  "worker-src 'self'","manifest-src 'self'","object-src 'none'","base-uri 'none'","form-action 'self'","frame-src 'none'","frame-ancestors 'none'"
 ].join('; ')
 // The camera is for scanning bottles and the scent map, on this site only.

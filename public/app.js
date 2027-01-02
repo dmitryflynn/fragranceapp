@@ -299,7 +299,7 @@ function scentMeta(r){
 }
 function details(){
  let r=map[detail],owned=state.Shelf.includes(detail),when=seasonOf(r)
- let facts=[['Gender',r[9]||'Unlisted'],['Released',r[2]||'Unlisted'],['Rating',Number(r[10])?Number(r[10]).toFixed(2)+' / 5':'Unrated']]
+ let facts=[['Gender',r[9]||'Unlisted'],['Released',r[2]||'Unlisted']]
  return `<div class="panel detail">
  <div class="portrait" style="position:relative">${art(detail)}${owned?onShelf():''}${photoControls()}</div>
  <button class=houseLink data-house="${esc(r[1])}" onclick="visitHouse(this.dataset.house)">${brandRef(r[1],'display')}${icon("right",15)}</button>${scentTitle(r[0],r[1],'h1')}
@@ -311,7 +311,6 @@ function details(){
  <section class=notesCard><h2>Notes</h2>${pyramid(r)}</section>${seasonGallery(when,r)}
  <details class=signal><summary>About this fragrance</summary>${r[6]?'<p>By '+esc(r[6])+'</p>':''}
  <div class=facts>${facts.map(([a,b])=>'<div><small>'+a+'</small>'+esc(b)+'</div>').join('')}</div>
- ${r[11]?'<p class=muted>Based on '+Number(r[11]).toLocaleString()+' Fragrantica ratings</p>':''}
  </details></section>
  <section data-scent-panel="My log" ${detailSection==='My log'?'':'hidden'}>
  ${owned?'':`<button class="chip wide" aria-pressed="${state.wears.some(w=>w.id===detail&&w.day===localDay())}" onclick="logWear();render()">${state.wears.some(w=>w.id===detail&&w.day===localDay())?'Worn today ✓':'Wear today'}</button>`}${inventoryControls()}${testPanel(detail)}
@@ -488,7 +487,7 @@ async function start(){
  // Before the first paint, so the app never flashes behind it.
  const closed=requireInstall()
  try{
- const rows=[["Silver Mountain Water","Creed","1995","bergamot, mandarin orange","green tea, black currant","musk, sandalwood, petitgrain, galbanum","Olivier Creed, Pierre Bourdon",["citrus","green","fruity","musky","woody"],"472","unisex","4.18","7538"],["Bal d’Afrique","Byredo","2009","amalfi lemon, tagetes, black currant, bergamot, african orange flower","violet, cyclamen, jasmine","vetiver, musk, amber, virginia cedar","Jérôme Epinette",["aromatic","citrus","woody","floral","fresh spicy"],"6458","unisex","4.14","11988"],["Philosykos","Diptyque","1996","fig leaf, fig","green notes, coconut","fig tree, woody notes, cedar","Olivia Giacobetti",["green","woody","sweet","fresh","fruity"],"3865","unisex","4.17","8334"],["Baccarat Rouge 540","Maison Francis Kurkdjian","2015","saffron, jasmine","amberwood, ambergris","fir resin, cedar","Francis Kurkdjian",["woody","amber","warm spicy","fresh spicy","aromatic"],"33519","unisex","3.86","20435"]]
+ const rows=[["Silver Mountain Water","Creed","","bergamot, black currant, galbanum, orange","tea","sandalwood, musk","",["citrus","green","woody","musky","fruity"],"472","men","",""],["Bal d’Afrique","Byredo","","","","cedar, musk","",["woody","musky","powdery"],"6458","unisex","",""],["Philosykos","Diptyque","","fig, fig leaf","coconut, green notes","cedar","Olivia Giacobetti",["green","woody","fruity","coconut","tropical"],"3865","","",""],["Baccarat Rouge 540","Maison Francis Kurkdjian","2015","jasmine, saffron","ambergris, cedar, amberwood, hedione, dry woods","ambroxan, oakmoss, sugar","",["amber","woody","fresh","mossy","white floral"],"33519","unisex","",""]]
  ;[...rows,...state.custom,...Object.values(state.saved||{}).filter(Boolean)].forEach(register)
  let missing=[...new Set([...state.Shelf,...state.Wishlist,...state.Samples])].filter(i=>!map[i])
  try{const cached=JSON.parse(local.get('daily'));if(cached?.version===discoveryVersion&&cached.day===Date.parse(localDay())/86400000&&cached.selected?.length){cached.selected.forEach(register);dailySet=availablePicks(cached.selected.map(r=>r[8]))}}catch{}

@@ -11,14 +11,25 @@ function bottleImage(id,row,hero=false){
  // The color found the first time is on the bottle before its photo even loads.
  return `<div class="art bottle"${toneStyle(id)}><img src="/bottle/${id}/${w}?v=${revisions[id]||0}" data-id="${id}" decoding="async" loading="${hero||w===768?'eager':'lazy'}" fetchpriority="${hero?'high':'auto'}" alt="${alt}" referrerpolicy="no-referrer" onerror="retryPhoto(this)" onload="revealBottle(this)"><b aria-hidden="true">${esc(row[1].slice(0,1))}</b></div>`
 }
+// Product photos belong to the brands and shops, so a scent without a photo we may show gets
+// a bottle drawn here. Its shape follows the house and its color follows how it smells.
+const bottleShapes=[
+ ['M108 190q0-18 18-18h123q18 0 18 18v232q0 16-16 16H124q-16 0-16-16Z',150,75,46],
+ ['M96 214q0-34 34-34h115q34 0 34 34v190q0 34-34 34H130q-34 0-34-34Z',152,71,52],
+ ['M128 168h119l12 20v236q0 14-14 14H130q-14 0-14-14V188Z',146,83,40],
+ ['M187 170c62 0 104 48 104 128 0 92-36 140-104 140S83 390 83 298c0-80 42-128 104-128Z',154,67,48],
+ ['M92 200h191v222q0 16-16 16H108q-16 0-16-16Z',144,87,62]
+]
+function drawnBottle(row){
+ const [name,house]=row,seed=[...String(house)].reduce((n,c)=>(n*31+c.codePointAt(0))>>>0,7)
+ const [body,x,w,cap]=bottleShapes[seed%bottleShapes.length],shades=(row[7]||[]).map(accordShade),one=shades[0]||'#6f8496',two=shades.find(c=>c!==one)||one
+ const label=(text,y,size,weight)=>{const t=text.length>19?text.slice(0,18).trimEnd()+'…':text;return `<text x="187.5" y="${y}" text-anchor="middle" font-family="Georgia,serif" font-size="${Math.min(size,Math.floor(250/Math.max(9,t.length)))}" font-weight="${weight}" fill="#1c2730">${esc(t)}</text>`}
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="375" height="500" viewBox="0 0 375 500"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${two}" stop-opacity=".55"/><stop offset=".55" stop-color="${one}" stop-opacity=".8"/><stop offset="1" stop-color="${one}"/></linearGradient><linearGradient id="c" x1="0" x2="1"><stop offset="0" stop-color="#2a333b"/><stop offset=".35" stop-color="#6b7882"/><stop offset="1" stop-color="#1b2228"/></linearGradient></defs><path fill="#fff" d="M0 0h375v500H0z"/><path fill="url(#c)" d="M${x} ${166-cap-40}h${w}v${cap+20}h-${w}z"/><path fill="#aab4bc" d="M${x+10} 146h${w-20}v32h-${w-20}z"/><path fill="#dfe6eb" d="${body}"/><path fill="url(#g)" d="${body}"/><path fill="none" stroke="#33414c" stroke-opacity=".45" stroke-width="2.5" d="${body}"/><path fill="#fff" fill-opacity=".92" d="M117 268h141v96H117z"/>${label(String(house).toUpperCase(),300,12,400)}${label(String(name),334,19,700)}</svg>`
+ return 'data:image/svg+xml,'+encodeURIComponent(svg)
+}
 function retryPhoto(img){
- let id=img.dataset.id
- const tries=Number(img.dataset.retry||0)
- if(tries<2&&id.length<12){
- img.dataset.retry=String(tries+1)
- img.src='https://fimgs.net/mdimg/perfume/'+(tries?'m.':'375x500.')+photoOf(id)+'.jpg'
- return
- }
+ const row=map[img.dataset.id]
+ if(row&&!img.src.startsWith('data:')){img.src=drawnBottle(row);return}
  drainSea(img.parentElement)
  img.parentElement.classList.add('missing')
  img.remove()
