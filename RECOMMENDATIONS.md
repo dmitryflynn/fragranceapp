@@ -22,7 +22,7 @@ Picks for you, daily picks, the Friday drop and Ask KOLONE's search all judge a 
 
 - `shelfOverlap` compares each candidate with every bottle on the shelf. Two different famous scents are almost never more than .45 alike (99th percentile of `familiarScents`), so points come off from there. Past .75, or when `comparedGroups` names it as a double of something owned, it is left out. Similar fragrances still shows doubles, because that is what it is for.
 - `usualPrice` reads the usual spend from the shelf: the second dearest brand level, once three are known. Each level above it costs 6 points. A price someone asks for wins. Levels are our own estimates.
-- `houseOpinions` adds up to 4 points for a brand they follow or rate well, and takes up to 6 off after two or more bad ratings.
+- `houseOpinions` adds up to 6 points for a brand they follow or rate well, and takes up to 6 off for bad ratings. `surroundings` also moves picks toward the price level of their favorites, and toward men's or women's scents when their favorites are mostly one and they gave no answer themselves.
 - Hair mists, soaps, solids and the like are never offered (`sideProduct`).
 - The first of Picks for you can be found in a shop when one fits within 8 points of the best. It names the favorite it is like.
 
@@ -37,7 +37,19 @@ None of this changes a Scent Fit score. Gifts ignore the giver's shelf.
 - `sameAgain` takes points off a bottle close to one worn in the last three days.
 - `likelyStars` guesses up to one star either way for a bottle without a rating, once three opinions exist.
 
-There is no outside test of real satisfaction. The weights are judgment, checked on made-up shelves of well-known scents.
+## Checked against real opinions
+
+On January 2, 2027 the rules were compared with what people on a large fragrance site say, for about 20,000 scents. That data is not in this repository or the app, and no votes were copied into the rules: they stay general statements such as "leather suits winter".
+
+| Question | Before | After |
+|---|---|---|
+| Does a scent's winter share follow the season people vote for? (rank correlation) | .60 | .71 |
+| Spring, summer, fall | .49, .63, .44 | .59, .71, .61 |
+| Evening rule against night votes | .63 | .67 |
+| From one favorite and three it goes with, are its other companions ranked above equally known scents? (.5 is chance) | .85 | .92 |
+| The same with three separate tastes, and with six | .73, .70 | .76, .73 |
+
+Companions say what people who like one scent also like, which is close to satisfaction but not the same.
 
 ## Evaluation
 

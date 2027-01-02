@@ -39,13 +39,15 @@ const lostAccents=[['Aure?Lien Guichard','Aurélien Guichard'],['Myle?Ne Alran',
 const tidyNose=nose=>nose.includes('?')?lostAccents.reduce((text,[from,to])=>text.replace(from,to),nose):nose
 function notesOf(r){return [...new Set(r.slice(3,6).flatMap(v=>v.toLowerCase().split(',').map(n=>n.trim())).filter(n=>n&&n!=='unknown'))]}
 const seasons=['Spring','Summer','Fall','Winter']
-const seasonCues=[/floral|\brose\b|jasmine|green|violet|\btea\b|\biris\b|peony|\blily\b|lily-of-the-valley|lavender|hyacinth|lilac|freesia/,/citrus|bergamot|\b(?<!sweet )orange\b|lemon|mandarin|yuzu|aquatic|marine|ozonic|salty|sea |fresh$|\bmint\b|grapefruit|\blime\b|coconut|tropical|neroli|\bfig\b|cucumber|melon/,/\bwoody\b|wood\b|patchouli|(?<!fresh )\bspicy\b|vetiver|\bcedar\b|leather|earthy|tobacco|\bmoss|\bsmoky\b|coffee|whiskey/,/\bamber\b|vanilla|\boud\b|^sweet$|cinnamon|tonka|resin|incense|balsamic|caramel|cacao|chocolate|coffee|\brum\b|honey|smoky|tobacco|warm spicy|benzoin|cognac/]
+const seasonCues=[/floral|^(aromatic|fruity|fresh|musky|powdery|aldehydic|tuberose)$|\brose\b|jasmine|green|violet|\btea\b|\biris\b|peony|\blily\b|lily-of-the-valley|lavender|hyacinth|lilac|freesia/,/citrus|^fruity$|^floral$|bergamot|\b(?<!sweet )orange\b|lemon|mandarin|yuzu|aquatic|marine|ozonic|salty|sea |fresh$|\bmint\b|grapefruit|\blime\b|coconut|tropical|neroli|\bfig\b|cucumber|melon/,/\bwoody\b|wood\b|patchouli|(?<!fresh )\bspicy\b|vetiver|\bcedar\b|leather|earthy|tobacco|\bmoss|\bsmoky\b|coffee|whiskey|^amber$|^powdery$|\boud\b|balsamic|cinnamon/,/\bamber\b|vanilla|\boud\b|cinnamon|leather|animalic|patchouli|\balmond\b|tonka|resin|incense|balsamic|caramel|cacao|chocolate|coffee|\brum\b|honey|smoky|tobacco|warm spicy|benzoin|cognac/]
 // The accords count more than single notes, and the first ones most. Nearly every scent
-// is a little woody, so that alone says less about when to wear it.
+// is a little woody, so that alone says less about when to wear it. Musk, powder and fruit
+// lean one way, but only a little.
 const accordWeight=[5,4,3,2,2]
+const cueWeight=v=>/^(woody( notes)?|musky|powdery|fruity|aromatic|floral)$/.test(v)?.5:1
 function seasonScores(r){
  const profile=[...r[7],...distinctNotes(r)]
- return seasonCues.map((rx,i)=>[seasons[i],profile.reduce((s,v,j)=>s+(rx.test(v)?(j<r[7].length?accordWeight[j]??1:1)*(/^woody( notes)?$/.test(v)?.5:1):0),0)]).sort((a,b)=>b[1]-a[1])
+ return seasonCues.map((rx,i)=>[seasons[i],profile.reduce((s,v,j)=>s+(rx.test(v)?(j<r[7].length?accordWeight[j]??1:1)*cueWeight(v):0),0)]).sort((a,b)=>b[1]-a[1])
 }
 function seasonOf(r){
  const scores=seasonScores(r)
@@ -128,7 +130,7 @@ function scentSimilarity(a,b){
  for(const [k,v] of a)dot+=v*(b.get(k)||0)
  return Math.min(1,dot)
 }
-const discoveryVersion=4
+const discoveryVersion=5
 const wearStages=['Opening','Heart','Drydown']
 function stageNotes(r){
  return r.slice(3,6).map(v=>[...new Set(v.toLowerCase().split(',').map(n=>canonicalNote(n.trim())).filter(n=>n&&n!=='unknown'))])
@@ -174,6 +176,7 @@ const photoOf=id=>/^9000(\d{5})\d\d$/.exec(id)?.[1]||id
 // How far a scent is from what someone asked for: men's, women's or unisex. This
 // only orders suggestions. It never changes a score and never hides anything.
 const audiences=['men','women','unisex']
+const sideOf={men:1,women:-1,unisex:0}
 function leanPenalty(lean,audience){
  if(!lean?.length||lean.includes(audience))return 0
  // Unisex and unlabelled scents sit in between.
@@ -182,7 +185,7 @@ function leanPenalty(lean,audience){
 function makeProfile(data){
  const evidence=new Map((data.weights||[]).map(([k,v])=>[featureKey(k),v]))
  const loves=new Set((data.loves||[]).map(featureKey)),avoids=new Set((data.avoids||[]).map(featureKey))
- const neighbors=(data.examples||[]).slice(0,16).map(([weight,accords,notes,loud,id])=>[weight,scentVector(accords,notes,loud),id])
+ const neighbors=(data.examples||[]).slice(0,nearMost*2).map(([weight,accords,notes,loud,id])=>[weight,scentVector(accords,notes,loud),id])
  const pairs=new Map()
  for(const [left,right,w] of (data.pairs||[]).slice(0,180)){
   const a=featureKey(left),b=featureKey(right)
@@ -194,6 +197,11 @@ function makeProfile(data){
  Object.assign(profile,yardstick(profile))
  return profile
 }
+// How many favorites, and how many dislikes, a scent is compared with.
+const nearMost=8
+// Points for the company a scent keeps. The closest favorite counts, and so does being a
+// little like several: `agree` adds up every likeness squared, so many faint ones stay small.
+const closePoints=(best,worst,agree)=>best>worst?16*(best-worst)+14*Math.max(0,Math.min(2,agree)):-27*(worst-best)+14*Math.min(0,Math.max(-2,agree))
 // A single listed note can consume the entire note budget. Limit its leverage
 // when no other evidence supports it, without weakening hard exclusions.
 function evidenceScale(hits,liked,negative,best,worst,high,low){
@@ -203,7 +211,7 @@ function evidenceScale(hits,liked,negative,best,worst,high,low){
 }
 function evaluateFit(vector,profile,explain=false,tiers){
  const stageWhy=explain?[]:null,stage=stageEffect(tiers,profile,stageWhy)
- let mass=0,positive=0,negative=0,best=0,worst=0,hitCount=0,liked=0,blocked=0,less=0,rank=0
+ let mass=0,positive=0,negative=0,best=0,worst=0,agree=0,hitCount=0,liked=0,blocked=0,less=0,rank=0
  let explicit=0,bestId,worstId
  const why=explain?[]:null
  let high=0,low=0,up='',down='',reliable=0
@@ -236,16 +244,17 @@ function evaluateFit(vector,profile,explain=false,tiers){
  if(!mass||(!stage&&!hitCount&&!high&&!low&&!profile.neighbors.length))return null
  for(const [weight,reference,id] of profile.neighbors){
   const proximity=scentSimilarity(reference,vector)*Math.min(1,Math.abs(weight))
+  agree+=weight>0?proximity*proximity:-.6*proximity*proximity
   if(weight>0&&proximity>best){best=proximity;bestId=id}
   if(weight<0&&proximity>worst){worst=proximity;worstId=id}
  }
  // Blend overlap with favorite examples and collective evidence. Do not let
  // repeated wears or a long list of weak signals swamp explicit dislikes.
  if(!stage&&!hitCount&&!high&&!low&&!best&&!worst)return null
- const gain=32*positive/mass+24*Math.max(0,best-worst)+18*high+21*Math.min(1,liked)
- const loss=38*negative/mass+27*Math.max(0,worst-best)-18*low+(blocked?20+24*Math.min(1,blocked):0)+60*less
+ const gain=32*positive/mass+18*high+21*Math.min(1,liked)
+ const loss=38*negative/mass-18*low+(blocked?20+24*Math.min(1,blocked):0)+60*less
  const support=evidenceScale(hitCount,liked,negative,best,worst,high,low)*Math.min(1,.42+.14*Math.log1p(Math.min(profile.support,hitCount+1))+.07*Math.min(reliable,4)+((liked||blocked||less) ? .22 : 0))
- const points=(gain-loss)*support+stage,wide=(points-profile.shift)*profile.scale,raw=50+curve(wide)
+ const close=closePoints(best,worst,agree),points=(gain-loss+close)*support+stage,wide=(points-profile.shift)*profile.scale,raw=50+curve(wide)
  const value=Math.max(2,Math.min(blocked?39:98,raw))
  const result={value,raw,points,score:Math.round(value),blocked:blocked>0}
  if(explain){
@@ -260,7 +269,7 @@ function evaluateFit(vector,profile,explain=false,tiers){
    average:{points:-profile.shift},
    development:{points:stage,notes:stageWhy},
    learned:{points:support*(32*positive-38*negative-explicit)/mass,plus:learned(1),minus:learned(-1)},
-   similar:{bestId,worstId,near:best,points:support*(24*Math.max(0,best-worst)-27*Math.max(0,worst-best))},
+   similar:{bestId,worstId,near:best,points:support*close},
    blends:{points:support*18*(high+low),plus:high>.08?[up]:[],minus:low<-.08?[down]:[]},
    chosen:{points:support*(explicit/mass+21*Math.min(1,liked)-(blocked?20+24*Math.min(1,blocked):0)-60*less),plus:chosen(1),minus:chosen(-1)}
   }
