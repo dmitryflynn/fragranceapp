@@ -185,7 +185,7 @@ html[data-theme=Dark] body main .memoryCard .art.bottle{background:radial-gradie
 /* The house stands right above the plus, on the same middle line. */
 html body .addRow .scentRow{padding-right:88px}
 html body .addRow .list.scentRow :is(.cardMark,.cardMark.withName){position:absolute;top:15px;right:0;justify-content:center;width:76px;max-width:76px;height:32px}
-html body .addRow .cardMark img,html body .addRow .cardMark img[data-trim]{position:absolute;inset:0;margin:auto;width:auto;height:auto;max-width:100%;max-height:100%;object-position:center}
+html body .addRow .cardMark img{position:absolute;inset:0;margin:auto;width:auto;height:auto;max-width:100%;max-height:100%;object-position:center}
 html body .addRow .cardMark.withName img{display:none}
 html body .addRow .list.scentRow .cardMark .markFallback{text-align:center;white-space:normal;max-height:32px}
 html body .addOne{position:absolute;right:16px;bottom:14px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:var(--control);border:1px solid var(--control-line);color:var(--text)}

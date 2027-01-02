@@ -43,12 +43,7 @@ const vaultSource=fs.readFileSync('public/vault.js','utf8')
 if(vaultSource.indexOf('function validState(')<0||vaultSource.indexOf('let lastLocal')<0)throw Error('Collection validation not found')
 const validation=vaultSource.slice(vaultSource.indexOf('function validState('),vaultSource.indexOf('let lastLocal'))
 const ingredientIds=Object.values(JSON.parse(fs.readFileSync('public/note-images.js','utf8').split('noteImages=')[1]))
-const storeMarks=JSON.parse(read('public/marks.js').split('const externalMarks=')[1].split('\n')[0])
-const storePaths=Object.entries(storeMarks).map(([name,url])=>{
- if(!url.startsWith('https://www.perfumenz.co.nz/cdn/shop/'))throw Error('Unexpected artwork host')
- return ['/brand-art/store/'+encodeURIComponent(name),url]
-})
-const shared=['const storeArt=new Map('+JSON.stringify(storePaths)+')','const ingredients=new Set('+JSON.stringify([...new Set(ingredientIds)])+')',search,validation,read('worker/sync.js'),read('worker/account.js'),read('worker/habits.js'),read('worker/friends.js'),read('worker/index.js')].join('\n')
+const shared=['const ingredients=new Set('+JSON.stringify([...new Set(ingredientIds)])+')',search,validation,read('worker/sync.js'),read('worker/account.js'),read('worker/habits.js'),read('worker/friends.js'),read('worker/index.js')].join('\n')
 // Ids are one text until a bottle photo asks, because a list this long slows every start.
 const bundle=(gateway,files,before='',backend=shared)=>before+'const trustGateway='+gateway+',files='+JSON.stringify(files)+';\nlet validIds;const valid={has:id=>(validIds??=new Set('+JSON.stringify(ids.join())+'.split(","))).has(id)}\n'+backend
 // Only the Sites build runs behind a gateway that sets the identity header.
