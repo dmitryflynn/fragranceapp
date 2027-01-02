@@ -14,7 +14,7 @@ async function askServer(job,input,signal){
  try{
   const late=AbortSignal.timeout({scan:52000,letter:28000,chat:input.search?17000:12500}[job]||9500)
   const r=await fetch('/api/ai',{method:'POST',headers:apiHeaders,body:JSON.stringify({job,input}),cache:'no-store',signal:signal?AbortSignal.any?.([signal,late])??late:late})
-  return r.ok?await r.json():{answer:null,reason:'down'}
+  return r.ok?await r.json():{answer:null,reason:r.status===401?'out':'down'}
  }catch(e){return {answer:null,reason:e?.name==='TimeoutError'?'slow':'down'}}
 }
 const agoWords=days=>days===0?'today':days===1?'yesterday':timeAgo(days)+' ago'
@@ -239,27 +239,44 @@ async function layerPair(id,signal){
 // Each bottle keeps what the label said, because a wrong match has to be easy to fix.
 const labelKey=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')
 // Labels shout. A name added by hand is written like the rest of the shelf.
-const calmName=s=>/\p{Ll}/u.test(s)?s:s.toLowerCase().replace(/(^|[\s-])\p{L}/gu,c=>c.toUpperCase())
+// Short houses like YSL and numerals like XIII stay as they are.
+const calmName=s=>/\p{Ll}/u.test(s)?s:s.toLowerCase().replace(/(^|[\s-])([ldj]['’])?\p{L}/gu,c=>c.toUpperCase()).replace(/[\p{L}]+/gu,w=>/^([^aeiouy]{2,4}|[ivx]{2,4}|ysl|nyc|dkny)$/i.test(w)&&!/^(mr|mrs|st|dr)$/i.test(w)?w.toUpperCase():w)
 const scanTrouble=reason=>Object.assign(Error('Scan: '+reason),{reason})
+// What a photo said is remembered, so trying again after the catalog failed reads it only once.
+const labelsRead=new WeakMap()
 async function readBottles(photo,signal,ready=scanViews(photo)){
- const {dark,...views}=await ready
- if(navigator.onLine===false)throw scanTrouble('offline')
- if(signal?.aborted)throw scanTrouble('stopped')
- const {answer,reason}=await askServer('scan',views,signal)
- if(!answer)throw scanTrouble(navigator.onLine===false?'offline':reason||'down')
- if(!answer.found.length)throw scanTrouble(dark?'dark':'empty')
- return matchLabels(answer.found)
+ const {dark,parts}=await ready
+ if(!labelsRead.has(photo)){
+  if(navigator.onLine===false)throw scanTrouble('offline')
+  if(signal?.aborted)throw scanTrouble('stopped')
+  const answers=await Promise.all(parts.map(part=>askServer('scan',part,signal))),missed=answers.find(a=>!a.answer)
+  if(missed)throw scanTrouble(navigator.onLine===false?'offline':missed.reason||'down')
+  const found=answers.flatMap(a=>a.answer.found)
+  if(!found.length)throw scanTrouble(dark?'dark':'empty')
+  labelsRead.set(photo,found)
+ }
+ return matchLabels(labelsRead.get(photo))
+}
+// Two readings of one bottle: the same words, one cut short, or a letter or two read wrong.
+// "Sauvage" and "Sauvage Elixir" are two bottles, unless the shorter one wasn't clear.
+function sameLabel(unsure,clear){
+ const a=labelKey(unsure.name),b=labelKey(clear.name);if(!a||!b)return true
+ if(b.includes(a))return true
+ if(Math.abs(a.length-b.length)>2)return false
+ let row=Array.from({length:b.length+1},(_,j)=>j)
+ for(let i=1;i<=a.length;i++){const next=[i];for(let j=1;j<=b.length;j++)next[j]=Math.min(row[j]+1,next[j-1]+1,row[j-1]+(a[i-1]===b[j-1]?0:1));row=next}
+ return row[b.length]<=Math.max(1,Math.floor(b.length/5))
 }
 // The catalog's closest bottles for each label, best first. `id` is empty when nothing is
 // close. Only a readable label with one clear match counts as sure.
 async function matchLabels(labels){
- const {out,error}=await requestCatalog({mode:'labels',seq:0,labels:labels.map(({brand,name})=>({brand,name})),custom:state.custom})
+ const {out,error}=await requestCatalog({mode:'labels',seq:0,labels:labels.map(({brand,name})=>({brand,name})),custom:state.custom}).catch(()=>({error:true}))
  if(error||!Array.isArray(out))throw scanTrouble('catalog')
  const seen=new Map(),found=[]
  for(const [i,{same,rows,house}] of out.entries()){
   // With only a house to go on, nothing says which scent it is. Two of those are two bottles.
-  const {sure,sample}=labels[i],unnamed=house===true||!labels[i].name,brand=labels[i].brand||(unnamed?labels[i].name:''),name=unnamed?'':labels[i].name
-  const id=unnamed?'':rows[0]?.[8]||'',key=unnamed?i:id&&(same||sure)?id:'label '+[brand,name].join(' ').toLowerCase()
+  const {sure,sample}=labels[i],unnamed=house===true||!labels[i].name&&!same,whole=!unnamed&&!labels[i].name,brand=whole?'':labels[i].brand||(unnamed?labels[i].name:''),name=unnamed?'':labels[i].name||labels[i].brand
+  const id=unnamed?'':rows[0]?.[8]||'',key=unnamed?i:id&&same?id:'label '+[brand,name].join(' ').toLowerCase()
   // A sample beside its own full bottle. The bottle is the one to keep.
   if(seen.has(key)){const first=seen.get(key);if(sample!==true)first.sample=false;first.sure||=same&&sure;continue}
   const options=(await Promise.all(rows.map(r=>loadRow(r[8]).then(()=>r[8],()=>null)))).filter(Boolean)
@@ -267,7 +284,7 @@ async function matchLabels(labels){
   seen.set(key,x);found.push(x)
  }
  // The same bottle read twice, once clearly and once not, is one bottle.
- return found.filter((x,i)=>!x.id||x.sure||!found.some((y,j)=>j!==i&&y.id===x.id&&(y.sure||j<i)))
+ return found.filter((x,i)=>!x.id||x.sure||!found.some((y,j)=>j!==i&&y.id===x.id&&(y.sure||j<i)&&sameLabel(x,y)))
 }
 // Draws the photo twice, large for small print and small for models with a limit. An <img>
 // opens everything the phone can show, and turns the photo the right way up.
@@ -280,10 +297,10 @@ async function scanViews(photo){
   const w=source.naturalWidth||source.width,h=source.naturalHeight||source.height
   if(!w||!h)throw scanTrouble('photo')
   let lift=0
-  const draw=side=>{
-   const k=Math.min(1,side/Math.max(w,h)),c=document.createElement('canvas'),g=c.getContext('2d')
-   c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k))
-   g.imageSmoothingQuality='high';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(source,0,0,c.width,c.height)
+  const draw=(side,[x,y,sw,sh]=[0,0,w,h])=>{
+   const k=Math.min(1,side/Math.max(sw,sh)),c=document.createElement('canvas'),g=c.getContext('2d')
+   c.width=Math.max(1,Math.round(sw*k));c.height=Math.max(1,Math.round(sh*k))
+   g.imageSmoothingQuality='high';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(source,x,y,sw,sh,0,0,c.width,c.height)
    if(lift){g.globalCompositeOperation='color-dodge';g.fillStyle=`rgb(${lift},${lift},${lift})`;g.fillRect(0,0,c.width,c.height)}
    return c
   }
@@ -294,10 +311,16 @@ async function scanViews(photo){
   levels.sort((a,b)=>a-b)
   const light=levels.reduce((n,v)=>n+v,0)/levels.length,gain=Math.min(2.5,110/Math.max(1,light),245/Math.max(1,levels[Math.floor(levels.length*.98)]))
   if(gain>1.15)lift=Math.round(255*(1-1/gain))
-  const fit=(steps,most)=>{for(const [side,quality] of steps){const c=draw(side),text=c.toDataURL('image/jpeg',quality);c.width=0;if(text.length<=most)return text}}
-  const large=fit([[2048,.82],[2048,.7],[1600,.7],[1200,.66]],1350000),small=fit([[1400,.72],[1200,.66],[1000,.6],[800,.5],[640,.4],[480,.3]],230000)
-  if(!large||!small)throw scanTrouble('photo')
-  return {photo:large,small,dark:light<38}
+  const fit=(steps,most,area)=>{for(const [side,quality] of steps){const c=draw(side,area),text=c.toDataURL('image/jpeg',quality);c.width=0;if(text.length<=most)return text}}
+  // A panorama of a whole shelf would shrink to a thin strip. It is read in pieces that
+  // overlap, so a bottle on the seam is whole in one of them.
+  const wide=w>=h,long=Math.max(w,h),short=Math.min(w,h),n=long>1600&&long/short>2.3?Math.min(4,Math.ceil(long/short/1.7)):1,size=n>1?Math.round(long/(n-(n-1)*.2)):long
+  const parts=Array.from({length:n},(_,i)=>{
+   const at=n>1?Math.round((long-size)*i/(n-1)):0,area=wide?[at,0,size,h]:[0,at,w,size]
+   return {photo:fit([[2048,.82],[2048,.7],[1600,.7],[1200,.66]],1350000,area),small:fit([[1400,.72],[1200,.66],[1000,.6],[800,.5],[640,.4],[480,.3]],230000,area)}
+  })
+  if(parts.some(p=>!p.photo||!p.small))throw scanTrouble('photo')
+  return {parts,dark:light<38}
  }finally{URL.revokeObjectURL(url);source.close?.()}
 }
 // Last month in a few sentences. Needs five wears, because a thin letter feels fake.
@@ -548,6 +571,8 @@ const scanWords={
  busy:['Too many scans at once','Your photo is kept. Try again in a minute.',true],
  catalog:['Couldn’t open the catalog','Your photo is kept. Try it again.',true],
  down:['The scan isn’t answering','It’s not your photo. Try again in a moment.',true],
+ out:['You’re signed out','Close KOLONE, open it again and sign in.'],
+ blocked:['The labels didn’t come through','Your photo is kept. Try it again.',true],
  photo:['That photo won’t open','Take a new one, or choose another.'],
  dark:['Too dark to read','Turn on a light and face the names to you.'],
  empty:['No names found','Move closer, and turn the names to face you.']
@@ -562,7 +587,7 @@ function openScan(){
   return
  }
  // `list` is every bottle read so far, from all their photos.
- let d=null,list=[],waiting=[],job=null,url='',slow,counted=false // More photos of the same shelf are one scan.
+ let d=null,list=[],waiting=[],job=null,url='',slow,total=0,missed=0,why='',note='',counted=false // More photos of the same shelf are one scan.
  const stop=()=>{job?.abort();job=null;clearTimeout(slow)}
  const drop=()=>{if(url)URL.revokeObjectURL(url);url=''}
  const show=(title,html,kind='')=>{
@@ -577,7 +602,7 @@ function openScan(){
   const input=document.createElement('input')
   input.type='file';input.accept='image/*';input.className='scanInput'
   camera?input.setAttribute('capture','environment'):input.multiple=true
-  input.onchange=()=>{const files=[...input.files];input.remove();if(!files.length)return;stop();waiting=files.slice(0,6);read(files.length>6?'Six photos at a time. The rest weren’t read.':'')}
+  input.onchange=()=>{const files=[...input.files];input.remove();if(!files.length)return;stop();waiting=files.slice(0,12);total=waiting.length;missed=0;why='';note=files.length>12?'Twelve photos at a time. The rest weren’t read.':'';read()}
   // Leaving the camera without a photo is how someone asks for the ones they already have.
   input.oncancel=()=>{input.remove();if(!d)start()}
   document.querySelector('.scanInput')?.remove();(d||document.body).append(input);input.click()
@@ -592,10 +617,10 @@ function openScan(){
  }
  // Reads each photo in turn, with the next one already on its way. What was read before a
  // photo fails is kept.
- const read=async(note='')=>{
-  const mine=job=new AbortController(),all=waiting.length,before=list.filter(x=>!x.name&&!x.id),asked=new Map()
+ const read=async()=>{
+  const mine=job=new AbortController(),all=total,before=list.filter(x=>!x.name&&!x.id),asked=new Map()
   // Photos are opened one at a time, because a few large ones at once can be too much for a phone.
-  let opened=Promise.resolve(),missed=0,why=''
+  let opened=Promise.resolve()
   const ask=photo=>{
    if(!asked.has(photo)){
     const views=opened.then(()=>scanViews(photo));opened=views.catch(()=>{})
@@ -605,7 +630,8 @@ function openScan(){
   }
   // The catalog gets ready while the photo is read.
   requestCatalog({mode:'labels',seq:0,labels:[],custom:[]}).catch(()=>{})
-  for(let n=1;waiting.length;n++){
+  while(waiting.length){
+   const n=all-waiting.length+1
    drop();url=URL.createObjectURL(waiting[0])
    show(all>1?`Reading photo ${n} of ${all}`:'Reading labels','<div class=scanPhoto><img alt=""></div><p class="muted scanSlow" role=status hidden>Small print takes a little longer.</p><button type=button class="link wide" data-stop>Cancel</button>','Reading')
    const seen=d.querySelector('.scanPhoto img');seen.onerror=()=>seen.parentElement.remove();seen.src=url
@@ -636,8 +662,9 @@ function openScan(){
   const unnamed=x=>!x.id&&!x.name,known=x=>{const n=before.findIndex(y=>labelKey(y.brand)===labelKey(x.brand));return n<0?null:before.splice(n,1)[0]}
   for(const x of found){
    if(unnamed(x)){if(!known(x))list.push({...x});continue}
-   const twin=list.find(y=>x.id?y.id===x.id:!unnamed(y)&&!y.id&&label(y).toLowerCase()===label(x).toLowerCase())
-   if(twin){if(x.sure&&!twin.sure)Object.assign(twin,x);continue}
+   // An unsure label whose best guess is already here may still be another bottle.
+   const twin=list.find(y=>x.id?y.id===x.id&&(x.sure?y.sure||sameLabel(y,x):sameLabel(x,y)):!unnamed(y)&&!y.id&&label(y).toLowerCase()===label(x).toLowerCase())
+   if(twin){if(x.sure&&!twin.sure)Object.assign(twin,x);else if(x.sure&&!x.sample)twin.sample=false;continue}
    const turned=x.sure?known(x):null
    if(turned&&list.includes(turned))list[list.indexOf(turned)]={...x}
    else list.push({...x})
@@ -658,11 +685,11 @@ function openScan(){
  }
  // One list of what will be added. Labels that need an answer wait below it, and bottles
  // they already own are only named.
- const review=(note='')=>{
+ const review=(said='')=>{
   if(!list.length)return start()
   const all=list.map((x,i)=>[x,i]),ready=all.filter(([x])=>x.sure&&!have(x)),ask=all.filter(([x])=>!x.sure),owned=all.filter(([x])=>x.sure&&have(x)),n=ready.length
   const rows=set=>`<div class=scanList>${set.map(x=>row(...x)).join('')}</div>`
-  show(!n&&!ask.length?'You have all of these':`Found ${tally(list)}`,`${note?`<p class=muted role=status>${esc(note)}</p>`:''}${n?rows(ready):''}
+  show(!n&&!ask.length?'You have all of these':`Found ${tally(list)}`,`${said?`<p class=muted role=status>${esc(said)}</p>`:''}${n?rows(ready):''}
   ${ask.length?`<h3 class=scanAsk>${ask.length===1?'Not sure about this one':`Not sure about these ${ask.length}`}</h3>${rows(ask)}`:''}
   ${owned.length?`<p class="muted scanOwned">You already have ${owned.map(([x])=>esc(map[x.id][0])).join(', ')}</p>`:''}
   <div class=scanBar>${n?`<button type=button class="pill wide" data-add>Add ${tally(ready.map(([x])=>x))}</button>`:''}<div class=scanFoot>${n||owned.length?`<button type=button class=link data-try>${n?'Just trying them':'Put them on the map'}</button>`:''}<button type=button class=link data-more>Add another photo</button></div></div>`,'Has')
@@ -689,8 +716,8 @@ function openScan(){
     +(name?`<button type=button class=scanRow data-own><span class=scanBlank aria-hidden=true>${plus}</span><span><strong>${esc(name)}</strong><small>None of these. Add by name</small></span></button>`:'')
    placeCuts()
    for(const b of box.querySelectorAll('[data-id]'))b.onclick=()=>{
-    const id=b.dataset.id,twin=list.some((y,j)=>j!==i&&y.id===id)
-    if(twin){list.splice(i,1);list.find(y=>y.id===id).sure=true}
+    const id=b.dataset.id,twin=list.some((y,j)=>j!==i&&y.id===id&&y.sure)
+    if(twin)list.splice(i,1)
     else Object.assign(x,{id,sure:true})
     done()
    }
@@ -717,9 +744,12 @@ function openScan(){
   d.querySelector('[data-none]').onclick=()=>{list.splice(i,1);list.length?done():d.close()}
  }
  // `trying` keeps them as samples and goes on to where each one is sprayed.
+ let added=false // A second tap while the tray closes must not add them again.
  const finish=trying=>{
+  if(added)return
   const mapped=trying===true?list.filter(x=>x.sure&&has(x.id)).map(x=>x.id):[]
   const chosen=wanted();if(!chosen.length&&!mapped.length)return
+  added=true
   const ids=chosen.map((x,n)=>{
    if(x.id)return x.id
    // Not in the catalog. It gets a name and a house now, and notes whenever they like.

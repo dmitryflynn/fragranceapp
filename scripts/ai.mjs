@@ -26,6 +26,8 @@ assert.equal(checkAnswer('letter',{lines:['Too short.','Really.']},{}),null)
 assert.deepEqual(checkAnswer('scan',{found:[{brand:'Dior',name:'Sauvage',sure:true,sample:true},{brand:'Creed',name:'Aventus',sure:'yes',sample:'no'},{brand:'<b>',name:'x',sure:true},null]}),{found:[{brand:'Dior',name:'Sauvage',sure:true,sample:true},{brand:'Creed',name:'Aventus',sure:false}]})
 // A vial that shows only its house keeps the house. Words that stand in for a name are not names.
 assert.deepEqual(checkAnswer('scan',{found:[{brand:'Bond No. 9',name:'Unknown',sure:true,sample:true},{brand:'Bond No. 9',name:'Not for resale',sure:false},{brand:'N/A',name:'?',sure:false},{brand:'',name:'Nomad',sure:false}]}),{found:[{brand:'Bond No. 9',name:'',sure:false,sample:true},{brand:'Bond No. 9',name:'',sure:false},{brand:'',name:'Nomad',sure:false}]})
+// Names in other alphabets are names. A missing field is an empty one.
+assert.deepEqual(checkAnswer('scan',{found:[{brand:'لطافة',name:'خمرة',sure:true},{brand:'Dior',name:null,sure:true},{brand:'Comme des Garçons',name:2,sure:'true'},{brand:null,name:null},{brand:'-',name:'?'}]}).found,[{brand:'لطافة',name:'خمرة',sure:true},{brand:'Dior',name:'',sure:false},{brand:'Comme des Garçons',name:'2',sure:true}])
 for(const bad of [null,'text',[],{},{status:'pick'}])assert.equal(checkAnswer('ask',bad,input),null)
 assert.equal(checkAnswer('constructor',{},{}),null);assert.throws(()=>systemPrompt('toString'))
 // Their words can't close the input early.
@@ -79,6 +81,12 @@ assert(!cases.some(c=>/commission|affiliate|"store/i.test(JSON.stringify(c.input
   assert.equal(stuck.model,lineup('scan')[2]);assert.deepEqual(sent.map(b=>b.messages[1].content[1].image_url.url.length),[photo.length,small.length,small.length])
   assert(sent[0].response_format.json_schema.strict&&!sent[1].response_format&&!sent[2].response_format&&!sent[2].chat_template_kwargs)
   assert(sent.slice(0,2).every(b=>b.chat_template_kwargs.enable_thinking===false));assert.match(stuck.trail,/super-vl\S* no reply, .*omni\S* no reply, minimax\S* ok \d+ms/)
+  // A list that is cut off keeps its whole bottles, and a bare list is fine too.
+  const row=(name,sure=true)=>({brand:'Creed',name,sure}),text=JSON.stringify({found:[row('Aventus'),row('Viking'),row('Himalaya')]})
+  for(const [said,n] of [[text.slice(0,-25),2],[JSON.stringify([row('Aventus')]),1],[JSON.stringify([row('Aventus'),row('Viking')]),2]])assert.equal((await run(async()=>says(said),'scan',{photo})).answer.found.length,n)
+  // A quick answer that left a bottle unsure waits a moment for a better one, and no longer.
+  const later=(ms,x)=>new Promise(r=>setTimeout(r,ms,x)),race=(slow,better)=>askModels('scan',{photo,small},{key:'k',timing:{backup:10,stop:900,better:60},env:{NVIDIA_VISION_MODEL:'nvidia/sharp-eye'},send:async(u,o)=>JSON.parse(o.body).model==='nvidia/sharp-eye'?later(slow,better):says(JSON.stringify({found:[row('Avent',false)]}))})
+  assert.equal((await race(40,says(text))).answer.found.length,3);assert.equal((await race(400,says(text))).answer.found[0].name,'Avent');assert.equal((await race(40,says('',500))).answer.found[0].name,'Avent')
   // Refusing the answer shape doesn't cost the sharp photo or turn thinking on.
   const asked=[];await askModels('scan',{photo,small},{key:'k',env:{NVIDIA_VISION_MODEL:'nvidia/strict'},send:async(_,o)=>{const b=JSON.parse(o.body);asked.push(b);return b.response_format?says('',400):says(bottle)}})
   assert(asked.length===2&&asked[1].messages[1].content[1].image_url.url===photo&&asked[1].chat_template_kwargs.enable_thinking===false)
