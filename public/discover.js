@@ -43,7 +43,7 @@ async function risingNotes(){
 // Followed houses first, then houses of scents they rated well, then well-known ones.
 function discoverHouses(){
  const liked=ratedIds().filter(id=>state['rating'+id]>=4&&map[id]).map(id=>map[id][1])
- return [...new Set([...(state.houses||[]),...liked,...familiarScents.map(x=>x[2])])].filter(name=>markSource(name)).slice(0,9)
+ return [...new Set([...(state.houses||[]),...liked,...familiarScents.map(x=>x[2])])].slice(0,9)
 }
 // The first pick gets the page to itself, on the water. The rest follow in a row.
 function leadPick(id,why=''){

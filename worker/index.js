@@ -230,8 +230,6 @@ async function route(req,env,ctx){
   if((tag||env.REQUIRE_SCOPE&&req.method!=='GET')&&(!tag||tag!==await scopeFor(req,env)))return fail(403)
  }
  if(req.method==='GET'&&storeArt.has(path))return supplier(req,env,ctx,'store/'+encodeURIComponent(storeArt.get(path)),storeArt.get(path),600000,'brand')
- const mark=path.match(/^\/brand-art\/([1-9]\d{0,7})$/)
- if(mark&&req.method==='GET'&&brandArt.has(Number(mark[1])))return supplier(req,env,ctx,'brand-art/'+mark[1]+'.jpg','https://fimgs.net/mdimg/dizajneri/m.'+mark[1]+'.jpg',350000,'brand')
  const ingredient=path.match(/^\/ingredient\/([1-9]\d{0,7})$/)
  if(ingredient&&req.method==='GET'&&ingredients.has(Number(ingredient[1])))return supplier(req,env,ctx,'ingredient/'+ingredient[1]+'.jpg','https://fimgs.net/mdimg/sastojci/t.'+ingredient[1]+'.jpg',350000,'ingredient')
  if(path==='/api/vault')return vault(req,env)
