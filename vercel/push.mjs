@@ -33,7 +33,7 @@ export function localTime(at,tz){
 // Tomorrow comes along as `next`, so the first opening of a day already knows its weather.
 export async function forecast([lat,lon],get=fetch){
  try{
-  const r=await get('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&daily=temperature_2m_max,precipitation_probability_max,sunrise,sunset&hourly=weather_code,wind_speed_10m&wind_speed_unit=mph&temperature_unit=fahrenheit&timezone=auto&forecast_days=2',{redirect:'error',signal:AbortSignal.timeout(5000)})
+  const r=await get('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&daily=temperature_2m_max,precipitation_probability_max,sunrise,sunset&hourly=weather_code,wind_speed_10m,temperature_2m&wind_speed_unit=mph&temperature_unit=fahrenheit&timezone=auto&forecast_days=2',{redirect:'error',signal:AbortSignal.timeout(5000)})
   if(!r.ok)return null
   const {daily,hourly}=await r.json(),today=dayOf(daily,hourly,0),next=dayOf(daily,hourly,1)
   return today&&{...today,...(next?.date?{next}:{})}
@@ -47,8 +47,8 @@ function dayOf(daily,hourly,i){
  const from=date&&Array.isArray(hourly?.time)?hourly.time.findIndex(t=>String(t).startsWith(date)):i*24
  const day=list=>Array.isArray(list)&&from>=0&&list.length-from>=23?list.slice(from,from+24).map(n=>Number.isFinite(n)?Math.round(n):-1):null
  const minute=s=>{const m=/T(\d\d):(\d\d)/.exec(s||'');return m?m[1]*60+Number(m[2]):null}
- const sky=day(hourly?.weather_code),wind=day(hourly?.wind_speed_10m),sun=[minute(daily.sunrise?.[i]),minute(daily.sunset?.[i])]
- return {...(date?{date}:{}),high,kind,...(sky?{sky}:{}),...(wind?{wind}:{}),...(sun.every(m=>m!==null)&&sun[0]<sun[1]?{sun}:{})}
+ const sky=day(hourly?.weather_code),wind=day(hourly?.wind_speed_10m),temps=Array.isArray(hourly?.temperature_2m)&&hourly.temperature_2m.every(Number.isFinite)?day(hourly.temperature_2m):null,sun=[minute(daily.sunrise?.[i]),minute(daily.sunset?.[i])]
+ return {...(date?{date}:{}),high,kind,...(sky?{sky}:{}),...(wind?{wind}:{}),...(temps?{temps}:{}),...(sun.every(m=>m!==null)&&sun[0]<sun[1]?{sun}:{})}
 }
 // Which notification, if any, this person gets at this hour.
 export function messageFor(p,local,weather){

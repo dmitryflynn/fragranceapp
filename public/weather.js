@@ -28,14 +28,22 @@ const isWet=code=>['rain','storm'].includes(skyOf(code))
 // For the picture only: while today's forecast is on its way, yesterday's is a better guess
 // than an empty sky.
 const skyWeather=()=>autoWeather()||(weatherComing&&weatherPlace()?weatherNow:null)
+// The day's high says little about dinner at 8 PM. With a time, in minutes, this is the warmest
+// it gets in the two hours from then, and the kind of weather that makes it.
+function weatherAt(at){
+ const now=autoWeather(),kind=dayKind(now),hour=Math.floor(at/60),there=at!==null&&hour<24&&now?.temps?.slice(hour,hour+3)
+ if(!there?.length)return {high:now?.high,kind}
+ const high=Math.max(...there),wet=kind==='Rain'&&(!now.sky||now.sky.slice(hour,hour+3).some(isWet))
+ return {high,kind:wet?'Rain':high>=70?'Warm':high<=55?'Cool':'Any'}
+}
 // What today is like: the real weather, and the next plan in their calendar.
-function todayContext(){
- const now=autoWeather(),kind=dayKind(now),plan=planAhead()
- return {...(Number.isFinite(now?.high)?{high:now.high}:{}),...(weatherKinds.includes(kind)?{weather:kind}:{}),...(plan?{occasion:plan.kind}:{})}
+function todayContext(plan=planAhead()){
+ const {high,kind}=weatherAt(plan?.at??null)
+ return {...(Number.isFinite(high)?{high}:{}),...(weatherKinds.includes(kind)?{weather:kind}:{}),...(plan?{occasion:plan.kind}:{})}
 }
 // The same for a plan they ask about. The temperature only holds while the weather is today's.
-function dayWith(weather,occasion){
- const now=todayContext(),kind=weather||now.weather
+function dayWith(weather,occasion,at){
+ const now=at===undefined?todayContext():todayContext({at,kind:''}),kind=weather||now.weather
  return {weather:kind,occasion,...(kind===now.weather&&now.high!==undefined?{high:now.high}:{})}
 }
 const degrees=high=>(defaultReminders().unit==='C'?Math.round((high-32)/1.8):Math.round(high))+'°'
@@ -92,7 +100,7 @@ async function askWeather(now){
   const d=await r.json()
   // Turned off while it was loading.
   if(!weatherPlace()||!Number.isFinite(d.high))return false
-  const read=({kind,high,sky,wind,sun},day)=>({day,kind,high,...(hoursOf(sky)?{sky}:{}),...(hoursOf(wind)?{wind}:{}),...(Array.isArray(sun)&&sun.length===2&&sun.every(Number.isFinite)?{sun}:{})})
+  const read=({kind,high,sky,wind,sun,temps},day)=>({day,kind,high,...(hoursOf(sky)?{sky}:{}),...(hoursOf(temps)?{temps}:{}),...(hoursOf(wind)?{wind}:{}),...(Array.isArray(sun)&&sun.length===2&&sun.every(Number.isFinite)?{sun}:{})})
   const {next}=d
   // Just after midnight the answer can still be yesterday's. Its tomorrow is today.
   weatherNow={...read(d,[d.date,next?.date].includes(day)?d.date:day),...(next?.date&&Number.isFinite(next.high)?{next:read(next,next.date)}:{})};local.put('weather',JSON.stringify(weatherNow))

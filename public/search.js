@@ -84,10 +84,12 @@ function having(terms){
   const hit=new Uint8Array(rows.length)
   for(let i=0,at=text.indexOf(t);at>=0;at=text.indexOf(t,starts[i+1])){while(starts[i+1]<=at)i++;hit[i]=1}
   const inside=flagged(i=>plain[i].includes(t))
-  for(let i=0;i<hit.length;i++){
-   if(left&&!left[i])hit[i]=0
-   else if(!hit[i]&&inside)hit[i]=noteFlag(i,inside)||accordFlag(i,inside)||inside[col.nose[i]]?1:0
+  // Straight down each list, as going scent by scent took four times as long.
+  if(inside){
+   for(const [list,at] of [[col.notes,col.noteAt],[col.accords,col.accordAt]])for(let j=0,i=0;j<list.length;j++)if(inside[list[j]]){while(at[i+1]<=j)i++;hit[i]=1}
+   for(let i=0;i<hit.length;i++)if(inside[col.nose[i]])hit[i]=1
   }
+  if(left)for(let i=0;i<hit.length;i++)hit[i]&=left[i]
   left=hit
  }
  return left
@@ -328,6 +330,7 @@ function offer(list,candidate){
  list.sort((a,b)=>b.quality-a.quality)
  if(list.length>shortlist)list.pop()
 }
+const nosesOf=text=>text.toLowerCase().split(',').map(n=>n.trim()).filter(n=>n.length>3&&n!=='unknown')
 function recommendations(m){
  // The Friday drop ranks like a daily page, with one more slot and its own seed.
  const drop=m.mode==='drop',daily=drop||m.mode==='daily',similar=m.mode==='similar'
@@ -343,11 +346,12 @@ function recommendations(m){
  if(source)own(source)
  const enough=stageReady||profile.pairs.size||profile.neighbors.length||profile.loves.size||profile.evidence.size||profile.avoids.size
  const {starts,ids,values,keys}=vectors(),fit=!similar&&enough?fastFit(profile):null
- let target,dense
+ let target,dense,sameNose
  const badNotes=flagged(i=>hasNote([words[i]],avoidedNotes(profile))),badAccords=flagged(i=>avoidedAccords(profile).includes(words[i]))
  const refused=x=>badNotes&&noteFlag(x.i,badNotes)||badAccords&&accordFlag(x.i,badAccords,LEADING)
  const compared=new Set(similar?comparedWith(source[8]):[])
  if(similar){
+  const noses=nosesOf(source[6]||'');sameNose=noses.length&&flagged(i=>nosesOf(words[i]).some(n=>noses.includes(n)))
   target=scentVector(source[7],notesOf(source));dense=new Float64Array(keys.size)
   for(const [key,v] of target)if(keys.has(key))dense[keys.get(key)]=v
  }
@@ -363,9 +367,10 @@ function recommendations(m){
    for(let j=starts[i];j<starts[i+1];j++)quality+=values[j]*dense[ids[j]]
    if(!quality&&!compared.has(id)||profile.avoids.size&&refused(x))continue
    quality=100*Math.min(1,quality)
-   // Known comparisons lead. A shared audience breaks near ties.
+   // Known comparisons lead. Two scents for the same people, by one perfumer or from one house
+   // are more often alike than their notes tell.
    if(compared.has(id))quality+=200
-   else if(x.gender===source[9])quality+=5
+   else quality+=(x.gender===source[9]?8:x.gender!=='unisex'&&source[9]!=='unisex'?-8:0)+(sameNose&&sameNose[col.nose[i]]?10:0)+(x.house===source[1]?4:0)
   }else{
    // Daily variation is bounded, so a weak candidate cannot eclipse a strong fit.
    let noise=(Number(id)^m.day)>>>0
@@ -564,13 +569,38 @@ function namesIn(m){
  for(let size=Math.min(6,tokens.length);size&&out.length<8;size--)for(let i=0;i+size<=tokens.length&&out.length<8;i++){
   const span=Array.from({length:size},(_,n)=>i+n),name=tokens.slice(i,i+size).join(' '),key=clean(name)
   if(key.length<(size>1?6:4)||span.some(n=>used.has(n))||!names.has(key)||size===1&&m.known?.includes(name.toLowerCase()))continue
-  const same=search({q:name,start:0},[]).found.filter(x=>x.name===key)
+  const same=look({q:name,start:0},[]).found.filter(x=>x.name===key)
   const x=same.find(x=>said.includes(x.plainHouse))||same.find(x=>!x.rare)
   if(!x)continue
   if(size>1)span.forEach(n=>used.add(n))
   out.push({r:x.r,size,house:said.includes(x.plainHouse)})
  }
+ // One common word may be a name by chance, so a longer near miss goes before it.
+ if(!out.some(x=>x.size>1||x.house))for(const x of nearlyNamed(tokens,m.known||[],said)){const same=out.findIndex(o=>o.r[8]===x.r[8]);if(same<0)out.unshift(x)}
  return {seq:m.seq,out}
+}
+// "Is br540 worth it", "baccarat rouge" and "sauvge" name a well-known scent without getting its
+// name right. Only those are tried, because with every scent in the running any two words fit one.
+const famousNames=once(()=>{
+ const out=[]
+ for(const x of rows)if(stapleIds.has(x.id))for(const name of new Set([x.name,x.short]))if(name.length>3)out.push({x,name,bits:lettersOf(name)})
+ return out
+})
+function nearlyNamed(tokens,known,said){
+ const plain=tokens.map(clean)
+ for(const w of plain)if(Object.hasOwn(nicknames,w)){const r=look({q:nicknames[w],start:0},[]).found[0];if(r)return [{r:r.r,size:2,house:true}]}
+ let best=null
+ for(let size=Math.min(5,tokens.length);size;size--)for(let i=0;i+size<=tokens.length;i++){
+  const key=plain.slice(i,i+size).join('');if(key.length<(size>1?8:6)||size===1&&known.includes(key)||size>1&&plain.slice(i,i+size).every(w=>known.includes(w)||w.length<4))continue
+  const most=key.length>10?2:1,bits=lettersOf(key)
+  for(const {x,name,bits:letters} of famousNames()){
+   const start=size>1&&name.startsWith(key),far=start?.5:name[0]!==key[0]||bitCount(bits^letters)>most*2?3:slips(key,name)
+   if(far>most)continue
+   const house=said.includes(x.plainHouse),score=far-key.length*.1-(house?1:0)+(name.length-key.length)*.02
+   if(!best||score<best.score)best={score,x,size,house}
+  }
+ }
+ return best?[{r:best.x.r,size:best.size,house:best.house}]:[]
 }
 // ---------- Printed labels ----------
 // Finds the bottle a label belongs to, for the bottle scan. Labels are read by a machine
@@ -664,7 +694,7 @@ const partsOf=(x,house)=>{
 function serverTables(){
  const {keys,starts,ids,values,accords}=vectors(),lines=[]
  for(const house of labelRows())for(const x of house.list){const {words:w,strength,year}=partsOf(x,house);lines[x.i]=[w.join(' '),strength,year].join('\t')}
- return {titles:titles(),seasons:{codes:Uint8Array.from(rows,seasonCode)},vectors:{names:[...keys.keys()],starts,ids,values,accords},labels:{lines:Array.from(rows,(x,i)=>lines[i]||'').join('\n')}}
+ return {titles:titles(),spelled:{lines:spelledWords().join('\n')},seasons:{codes:Uint8Array.from(rows,seasonCode)},vectors:{names:[...keys.keys()],starts,ids,values,accords},labels:{lines:Array.from(rows,(x,i)=>lines[i]||'').join('\n')}}
 }
 const houseKey=text=>{const k=pressed(simple(text).replace(/\b(parfums?|paris|london|new york|fragrances?|perfumes?|beauty|milano|and)\b/g,' '))||pressed(simple(text));return houseNames[k]||houseNames[pressed(simple(text))]||k}
 function houseFit(key,house){
@@ -712,10 +742,19 @@ const farApart=(a,b)=>{
  const n=a.core.length,m=b.core.length,room=Math.ceil(Math.max(n,m)*.1)
  return Math.abs(n-m)>room+2||bitCount((a.letters??=lettersOf(a.core))^(b.letters??=lettersOf(b.core)))>room*2+2
 }
-function matchLabel({brand='',name=''},extra){
+// A city or "for him" under the name is usually not part of it, yet some names end that way. So
+// it is left out only when the label isn't clear with it, and is with it gone.
+const labelTail=/\b(paris|london|milano|new york|italy|italia|france|dubai|for (him|her|men|women)|vaporisateur|spray|natural|refillable)\b/gi
+function matchLabel(label,extra){
+ const first=readLabel(label,extra);if(first.same||!label.name)return first
+ const short=label.name.normalize('NFC').replace(labelNoise,' ').replace(labelTail,' ').replace(/\d+([.,]\d+)? ?(ml|fl\.? ?oz|oz)\b\.?/gi,' ').replace(/\s+/g,' ').trim()
+ if(!short||short.length>=label.name.trim().length)return first
+ const second=readLabel({...label,name:short},extra);return second.same||!first.rows.length?second:first
+}
+function readLabel({brand='',name=''},extra){
  const pools=[...labelRows()],known=new Map(),read=new Map(),parted=(text,house)=>{let t=read.get(text);if(!t)read.set(text,t=labelText(text));return labelParts(t,house)}
  for(const x of extra)pools.push({key:pressed(simple(x.house)),plain:simple(x.house),list:[x]})
- const said=simple(brand+' '+name),key=houseKey(brand),swapped=houseKey(name),inside=' '+said+' '
+ const said=simple(brand+' '+name),asPrinted=pressed(simple(name)),forHim=/\b(for (him|men)|pour homme)\b/.test(said),forHer=/\b(for (her|women)|pour femme)\b/.test(said),nameOfRow=x=>x.i===undefined?x.r[0]:nameOf(x.i),key=houseKey(brand),swapped=houseKey(name),inside=' '+said+' '
  const found=[]
  for(const house of pools){
   // The house may be printed in the name, or the two may have been read the wrong way round.
@@ -734,9 +773,11 @@ function matchLabel({brand='',name=''},extra){
     // The strength read off the bottle picks between siblings. One that isn't printed in
     // the catalog's name is not a mistake, as most names leave it out.
     const strength=label.strength===parts.strength?0:!label.strength?-.03:!parts.strength?-.02:-.09
-    const reissue=parts.year&&parts.year!==label.year?-.034:0
+    const reissue=parts.year!==label.year?parts.year?-.034:-.02:0
+    // The very words of a name win a near tie, and "for him" is never the one for her.
+    const exact=asPrinted===pressed(simple(nameOfRow(x)))?.006:0,other=forHim&&x.gender==='women'||forHer&&x.gender==='men'?-.06:0
     const quirk=/\b(limited|edition|collector|flacon|summer|mist|oil|deodorant|gel|lotion)\b/.test(simple(x.r[0]))&&n<1?-.03:0
-    found.push({x,n,fit,strength:label.strength,core:label.core,score:n*.8+(fit||.55)*.2+strength+reissue+quirk+(easeOf(x))*.004})
+    found.push({x,n,fit,strength:label.strength,core:label.core,score:n*.8+(fit||.55)*.2+strength+reissue+quirk+exact+other+(easeOf(x))*.004})
    }
   }
  }
@@ -757,7 +798,7 @@ function matchLabel({brand='',name=''},extra){
   if(best)return {same:false,house:true,rows:[...best.list].sort((a,b)=>easeOf(b)-easeOf(a)).slice(0,9).map(x=>x.r)}
  }
  // The house may be the part that was misread. A name that fits on its own is worth offering.
- if(!out.length&&key.length>3&&name)return matchLabel({name},extra)
+ if(!out.length&&key.length>3&&name)return readLabel({name},extra)
  return {same,rows:out.map(f=>f.x.r)}
 }
 // Every note any scent lists, so a search can tell at once whether its words are one.
@@ -766,7 +807,123 @@ const noteNames=once(()=>{
  for(const n of col.notes)listed[n]=1
  return new Set(canonical.filter((n,i)=>listed[i]))
 })
+// ---------- Search the way people type ----------
+// Short names people use for a scent or a house, and plain words that are not in any name.
+const nicknames={br540:'baccarat rouge 540',adg:'acqua di gio',adgp:'acqua di gio profumo',cdnim:'club de nuit intense man',cdn:'club de nuit',bdc:'bleu de chanel',tdh:'terre d hermes',swy:'stronger with you',swyi:'stronger with you intensely',lveb:'la vie est belle',ofg:'oud for greatness',jpglm:'jean paul gaultier le male',bulgari:'bvlgari'}
+const shortHouses=new Set(['ysl','mfk','jpg','dg','ck','pdm','lv','adp','ch','vr','cdg','tf'])
+const strengthWords={edp:'eau de parfum',edt:'eau de toilette',edc:'eau de cologne'}
+const fillers=new Set(['edp','edt','edc','perfume','perfumes','fragrance','fragrances','cologne','parfum','eau','toilette','extrait','spray','tester','sample','bottle','by','from','and','for','the','de','ml','oz'])
+const piecesOf=text=>text.split(/[^\p{L}\p{M}\p{N}]+/u).map(clean).filter(Boolean)
+// Other ways to read the same words, best first. The ones with `sure` come before what was typed.
+const houseSpelled=once(()=>{const plain=plainWords(),out=new Map();for(const b of new Set(col.brand))out.set(plain[b],words[b]);return out})
+function readings(q){
+ const typed=q.trim().replace(/\b([a-z])\s?&\s?([a-z])\b/gi,'$1$2').replace(/\b(?:number|num)\.? (?=\d)/i,'no '),parts=piecesOf(typed),out=[]
+ const spell=w=>{
+  if(Object.hasOwn(nicknames,w))return nicknames[w]
+  if(shortHouses.has(w)&&(parts.length>1||w!=='ch'))return houseSpelled().get(houseNames[w])||w
+  return w
+ }
+ const full=parts.map(spell).join(' ').replace(/^one million\b/,'1 million').replace(/\baqua di gio\b/,'acqua di gio')
+ if(full!==parts.join(' '))out.push({q:full,sure:true})
+ const long=full.replace(/\bed[ptc]\b/g,w=>strengthWords[w]);if(long!==full)out.push({q:long})
+ if(typed!==q.trim())out.push({q:typed})
+ const other=piecesOf(full).map(w=>houseNames[w]&&houseSpelled().get(houseNames[w])||w).join(' ');if(other!==full)out.push({q:other})
+ const kept=piecesOf(full).filter(w=>!fillers.has(w)).join(' ');if(kept&&kept!==full)out.push({q:kept,bare:true})
+ return out
+}
+// Whether the words really are in a scent, and not by chance, like the "tf" in "The Night,
+// Frederic Malle". Each has to start a word. In the notes it has to be one, unless it is still being typed.
+function explained(x,terms){
+ const starts=[],line=[x.r[0],x.house].flatMap(piecesOf).map((w,i,all)=>{starts.push(i?starts[i-1]+all[i-1].length:0);return w}).join('')
+ let side
+ return terms.every((t,i)=>{
+  for(let at=line.indexOf(t);at>=0;at=line.indexOf(t,at+1))if(starts.includes(at)&&(t.length>3||i===terms.length-1||at+t.length===line.length||starts.includes(at+t.length)))return true
+  side??=new Set([...x.notes,...x.r[7],x.perfumer].flatMap(n=>[clean(n),...piecesOf(n)]))
+  return side.has(t)||side.has(t+'s')||i===terms.length-1&&t.length>2&&[...side].some(w=>w.startsWith(t))
+ })
+}
+// Every word in a name, a house or a note, and whether a well-known scent has it.
+const spelledWords=once(()=>{
+ const out=new Map(),put=(w,famous)=>{if(w.length>2&&!/^\d+$/.test(w))out.set(w,out.get(w)||famous)}
+ for(const text of new Set([...col.brand].map(b=>words[b])))for(const w of [clean(text),...piecesOf(text)])put(w,wideHouses.has(text)?1:0)
+ for(const i of new Set(col.notes))for(const w of piecesOf(words[i]))put(w,1)
+ for(let i=0;i<rows.length;i++)for(const w of piecesOf(nameOf(i)))put(w,stapleIds.has(col.ids[i])?2:0)
+ return [...out].map(([w,famous])=>w+famous)
+},'spelled')
+const spellings=once(()=>spelledWords().map(s=>{const w=s.slice(0,-1);return [w,Number(s.at(-1)),lettersOf(w)]}))
+// Two spellings that sound the same, like "azarro" and "azzaro".
+const soundOf=w=>w.replace(/ph/g,'f').replace(/qu|ck|c(?![eiyh])|q/g,'k').replace(/sch|sh/g,'ch').replace(/z|c(?=[eiy])/g,'s').replace(/y/g,'i').replace(/w/g,'v').replace(/h(?=[^aeiou]|$)/g,'').replace(/(.)\1+/g,'$1').replace(/(?<=..)e$/,'')
+// Letters to add, drop, change or swap to get from one word to the other, up to 2. More than that is 3.
+function slips(a,b){
+ const n=a.length,m=b.length;if(Math.abs(n-m)>2)return 3
+ let before=[],last=Array.from({length:m+1},(_,j)=>j)
+ for(let i=1;i<=n;i++){
+  const row=[i];let least=i
+  for(let j=1;j<=m;j++){
+   row[j]=Math.min(last[j]+1,row[j-1]+1,last[j-1]+(a[i-1]===b[j-1]?0:1))
+   if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])row[j]=Math.min(row[j],before[j-2]+1)
+   if(row[j]<least)least=row[j]
+  }
+  if(least>2)return 3
+  before=last;last=row
+ }
+ return Math.min(3,last[m])
+}
+const soundKeys=once(()=>{const out=new Map();for(const [w] of spellings()){const k=soundOf(w);out.has(k)?out.get(k).push(w):out.set(k,[w])}return out})
+// What a word may have been meant to be: [word, how far off], the nearest first.
+function meant(term){
+ if(term.length<3||/\d/.test(term))return []
+ const most=term.length>6?2:1,bits=lettersOf(term),out=new Map(),sounds=new Set(soundKeys().get(soundOf(term)))
+ for(const [w,famous,letters] of spellings()){
+  if(w===term||Math.abs(w.length-term.length)>most&&!sounds.has(w))continue
+  let far=sounds.has(w)?.8:3
+  if(far===3&&bitCount(bits^letters)<=most*2)far=slips(term,w)
+  if(far>most)continue
+  out.set(w,far+(w[0]===term[0]?0:.4)-famous*.2)
+ }
+ return [...out].sort((a,b)=>a[1]-b[1]).slice(0,6)
+}
+// Nothing has the words as they were typed. Finds the scent that is the fewest letters away,
+// and gives back its spelling. One word of three or more may be left out, and so may "eu".
+function mend(q){
+ const terms=[...new Set(piecesOf(q))].slice(0,7),{text,starts}=lines={...titles(),from:rows};if(!terms.length)return ''
+ const real=new Set(soundKeys().values().flatMap(x=>x))
+ // A real word is right as it is. Letters found by chance, across two words, are less likely.
+ const ways=terms.map(t=>[[t,t.length<3||/\d/.test(t)||real.has(t)?0:.9],...terms.length<2&&t.length<4?[]:meant(t)].sort((a,b)=>a[1]-b[1]))
+ const sum=new Float32Array(rows.length),mostly=new Uint8Array(rows.length)
+ ways.forEach((list,n)=>{
+  const tiny=terms.length>1&&terms[n].length<3,none=tiny?1.2:terms.length>2?2.2:99
+  const far=new Float32Array(rows.length).fill(none)
+  for(const [w,cost] of list)for(let i=0,at=text.indexOf(w);at>=0;at=text.indexOf(w,starts[i+1])){
+   while(starts[i+1]<=at)i++
+   if(cost<far[i])far[i]=cost
+  }
+  for(let i=0;i<far.length;i++){if(far[i]===none&&!tiny)mostly[i]++;sum[i]+=far[i]}
+ })
+ const size=clean(q).length;let best=-1,least=1/0
+ for(let i=0;i<sum.length;i++)if(mostly[i]<(terms.length>2?2:1)&&sum[i]<least+.8){
+  const title=starts[i+1]-1-starts[i],score=sum[i]-.3*easeOf(rows[i])+(col.rare[i]?.3:0)+.02*Math.min(20,Math.min(Math.abs(title-size),Math.abs(nameOf(i).length-q.length)))
+  if(score<least){least=score;best=i}
+ }
+ if(best<0)return ''
+ const title=text.slice(starts[best],starts[best+1]-1)
+ return ways.map(list=>list.find(([w])=>title.includes(w))?.[0]).filter(Boolean).join(' ')
+}
+// The words as typed come first. When no scent really has them, other readings are tried, then
+// the nearest spelling. `fixed` says what was looked up instead.
 function search(m,extra){
+ const q=m.q.trim();if(!q||m.exactNote===m.q)return look(m,extra)
+ const plain=look(m,extra),open=m.gender||m.season||m.family||m.exactNote,bare={...m,gender:'',season:'',family:'',exactNote:'',skip:'',start:0}
+ const fits=(text,found)=>{const terms=text.split(/\s+/).map(clean).filter(Boolean);return found.some(x=>explained(x,terms))}
+ const real=text=>{const r=open||m.start?look({...bare,q:text},extra):look({...m,q:text},extra);return fits(text,r.found)}
+ const others=readings(q)
+ for(const o of others)if(o.sure&&real(o.q))return look({...m,q:o.q},extra)
+ if(plain.note||(open||m.start?real(q):fits(q,plain.found)))return plain
+ for(const o of others)if(!o.sure&&real(o.q))return look({...m,q:o.q},extra)
+ const fixed=mend(others.find(o=>o.bare)?.q||others.find(o=>o.sure)?.q||q)
+ return fixed&&fixed!==clean(q)&&real(fixed)?{...look({...m,q:fixed},extra),fixed}:plain
+}
+function look(m,extra){
  // A note is a filter of its own, so the words only narrow what has it. Older copies of the app still send the note as the words too.
  if(m.exactNote&&m.q===m.exactNote)m={...m,q:''}
  const typed=canonicalNote(m.q.trim().toLowerCase()),note=!m.exactNote&&(noteNames().has(typed)||extra.some(x=>x.notes.some(n=>canonicalNote(n)===typed)))?typed:''
@@ -779,6 +936,8 @@ function search(m,extra){
   let k=!key||name===key||x.short===key?0:name.startsWith(key)||x.short.startsWith(key)?1:terms.every(t=>x.title.includes(t))?2:3
   // "No 5" means Chanel's, though others use the name too. So a famous scent that starts with
   // the words comes before an unknown one that is called just that, and rare ones come later.
+  // "Poison Dior" is Poison, not Hypnotic Poison.
+  if(k===2&&(x.title===key||x.plainHouse+name===key||x.plainHouse&&key.length>name.length+2&&key.includes(name)&&x.plainHouse.includes(key.replace(name,''))))k=0
   if(k<2)k=x.rare?3:easeOf(x)===2?k:wideHouses.has(x.house)?k*2:key&&!k?2:3
   else k=k===3?6:x.rare?5:4
   count++;if(buckets[k].length<m.start+30)buckets[k].push(x)

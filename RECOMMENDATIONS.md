@@ -56,3 +56,11 @@ Companions say what people who like one scent also like, which is close to satis
 - `node scripts/discovery-bench.mjs` runs 30 deterministic days for four synthetic profiles. It checks variety, cold-start concentration and the average score difference against the same engine with no presentation history. It assumes the user views the lead only. These checks measure behavior, not satisfaction.
 - `node scripts/evaluate-ratings.mjs --demo` checks the local held-out evaluation tool. For an authorized local export use `node scripts/evaluate-ratings.mjs < /path/to/export.json`. Keep exports outside this repository. The script uses only ratings on known catalog IDs, holds out 20% (at least five), and reports aggregate coverage, precision at five, negative rate at five and NDCG at ten. It excludes shelf, journal and trial signals to avoid leaking test outcomes. Unscored test items receive a neutral 50. A random split of already rated items is subject to selection bias and cannot measure unseen discovery quality.
 - For a release decision, compare the same splits across versions on consenting collector data. Review first-week and mature profiles separately. Review false positives and explicit exclusions before adjusting weights.
+
+## Similar fragrances, search and the bottle scan
+
+- **Similar**: notes and accords decide. The same audience adds 8 points and the opposite one takes 8 off, a shared perfumer adds 10 and the same house 4. Out of six similar scents, people agree on .77 instead of .62, and for 55% of scents on at least one instead of 46% (197 scents, checked against the same site).
+- **Closest you own** and "Should I buy it" use the same likeness instead of counting shared notes, so a rare note says more than bergamot. Skip starts at .65, and sample first at .5.
+- **Search** tries the words as typed. If no scent really has them, it tries other readings (`readings`: YSL, JPG, br540, edp, "number 5") and then the nearest spelling (`mend`), and the app says which words it used.
+- **Labels**: when a label isn't clear, it is read again without the city or a line like "for him".
+- **Evening plans** use the temperature at the hour of the plan, not the day's high.

@@ -623,6 +623,10 @@ console.log('Photo-driven color, neutral fallback and empty collection views pas
   run("state.context=null;koloneSession.owner=true;koloneSession.calendar='link';globalThis.__min=minutesNow;minutesNow=()=>17*60")
   const plans=(...events)=>{ctx.__e3=events;run("calendarNow={on:'link',day:localDay(),events:__e3}")},dinner={kind:'Evening',what:'dinner',at:1140,end:1260},work={kind:'Work',what:'work',at:540,end:1000}
   plans(work,dinner);assert.equal(run('todayContext().occasion'),'Evening');assert.match(run('dayLine()'),/Dinner 7 PM/)
+  // Dinner at 7 is dressed for the evening's temperature, not the afternoon's. So is "tonight".
+  run("weatherNow={day:localDay(),kind:'Warm',high:84,temps:Array.from({length:24},(_,h)=>h<18?84:54)}")
+  assert.deepEqual(JSON.parse(run('JSON.stringify([todayContext(),todayContext(null),dayWith("","",1200),dayWith("","")])')),[{high:54,weather:'Cool',occasion:'Evening'},{high:84,weather:'Warm'},{weather:'Cool',occasion:'',high:54},{weather:'Cool',occasion:'',high:54}])
+  run("weatherNow={day:localDay(),kind:'Warm',high:84}");assert.equal(run('todayContext().high'),84);run('weatherNow=null')
   run('minutesNow=()=>8*60');assert.equal(run('todayContext().occasion'),'Work','work comes first in the morning');plans(dinner);assert.equal(run('todayContext().occasion'),undefined,'dinner is too far off at 8 AM')
   assert.equal(run("planFor('what should i wear tonight').what"),'dinner');assert.equal(run("planPhrase(planFor('what should i wear'))"),'dinner at 7 PM');assert.equal(run("planFor('what should i wear tomorrow')"),null)
   // Their own words beat the calendar, and naming the plan itself still counts.

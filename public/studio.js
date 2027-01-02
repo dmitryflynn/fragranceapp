@@ -122,15 +122,17 @@ function eraseWear(i){
 function shelfCheck(r){
  const notes=distinctNotes(r),seen=new Set()
  let closest,score=0,overlap=[]
+ const vector=scentVector(r[7],notesOf(r))
  const shelf=state.Shelf.filter(id=>id!==r[8]&&map[id])
  for(const id of shelf){
  const other=distinctNotes(map[id])
  other.forEach(v=>seen.add(v))
  const both=notes.filter(v=>other.includes(v))
- const weight=both.length/(other.length+notes.length-both.length||1)
+ // The notes that set a scent apart count for more than the bergamot in both.
+ const weight=both.length?scentSimilarity(vector,scentVector(map[id][7],notesOf(map[id]))):0
  if(weight>score){score=weight;closest=id;overlap=both}
  }
- return {closest,overlap,newNotes:notes.filter(n=>!seen.has(n)),valid:seen.size&&notes.length}
+ return {closest,alike:score,overlap,newNotes:notes.filter(n=>!seen.has(n)),valid:seen.size&&notes.length}
 }
 function studio(r){
  const logged=state.wears?.some(x=>x.id===detail&&x.day===localDay())
