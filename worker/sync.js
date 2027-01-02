@@ -113,6 +113,8 @@ function sameOrigin(req){return req.headers.get('origin')===new URL(req.url).ori
 const texts=(x,max=200)=>Array.isArray(x)?x.filter(v=>typeof v==='string'&&v.length<=200).slice(0,max):[]
 const pairsOf=(x,max)=>Array.isArray(x)?x.filter(v=>Array.isArray(v)&&typeof v[0]==='string'&&Number.isFinite(v[1])).slice(0,max):[]
 const catalogRow=r=>Array.isArray(r)&&r.length>=10&&r.length<=20&&r.slice(0,7).every(v=>typeof v==='string'&&v.length<=4000)&&Array.isArray(r[7])&&r[7].every(v=>typeof v==='string')&&typeof r[8]==='string'&&(r[12]==null||Array.isArray(r[12])&&r[12].every(v=>typeof v==='string'))
+// An average and how many scents it comes from.
+const tally=(x,most)=>Array.isArray(x)&&Number.isFinite(x[0])&&Number.isFinite(x[1])&&Math.abs(x[0])<=most?[x[0],Math.max(0,x[1])]:[0,0]
 function cleanTaste(t){
  return {
   stages:pairsOf(t.stages,500).filter(([k,v])=>k.length<=205&&Math.abs(v)<=1),direct:Number.isInteger(t.direct)?t.direct:0,
@@ -120,6 +122,7 @@ function cleanTaste(t){
   examples:Array.isArray(t.examples)?t.examples.filter(x=>Array.isArray(x)&&Number.isFinite(x[0])&&Array.isArray(x[1])&&Array.isArray(x[2])).slice(0,16).map(x=>[x[0],texts(x[1],60),texts(x[2],120),texts(x[3],120),typeof x[4]==='string'?x[4].slice(0,14):'']):[],
   pairs:Array.isArray(t.pairs)?t.pairs.filter(x=>Array.isArray(x)&&typeof x[0]==='string'&&typeof x[1]==='string'&&Number.isFinite(x[2])).slice(0,180):[],
   support:Number.isFinite(t.support)?t.support:0,season:typeof t.season==='string'?t.season:undefined,lean:texts(t.lean,3),
+  spend:tally(t.spend,4),audience:tally(t.audience,1),
   houses:pairsOf(t.houses,200).filter(([k,v])=>k.length<=200&&Math.abs(v)<=6).map(x=>x.slice(0,2))
  }
 }

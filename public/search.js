@@ -101,8 +101,8 @@ function easeOf(x){
  return x.ease=shopEase(brief)
 }
 // The same answer as seasonOf in model.js, from numbers. Tests hold the two together.
-const seasonCue=once(()=>words.map(w=>seasonCues.map(rx=>rx.test(w)?/^woody( notes)?$/.test(w)?.5:1:0)))
-const canonicalCue=once(()=>canonicalWords().map(w=>seasonCues.map(rx=>rx.test(w)?/^woody( notes)?$/.test(w)?.5:1:0)))
+const seasonCue=once(()=>words.map(w=>seasonCues.map(rx=>rx.test(w)?cueWeight(w):0)))
+const canonicalCue=once(()=>canonicalWords().map(w=>seasonCues.map(rx=>rx.test(w)?cueWeight(w):0)))
 const seasonSets=new Map(),seasonCodes=once(()=>null,'seasons')
 // Its first season times four plus its second, which is the first again when there is only
 // one. 255 means the notes say nothing.
@@ -190,6 +190,8 @@ function catalogStages(x){
  x.tiers=[1,2,4].map(bit=>[...new Set(x.notes.filter((n,j)=>Number(mask[j])&bit).map(canonicalNote))])
  return x.tiers
 }
+// With `least`, a scent that can't reach that value gets -1 instead. Most can't, and that is known
+// before the slow part, which is comparing it with every scent they rated.
 function fastFit(profile){
  const {keys,starts,ids,values,accords}=vectors(),size=keys.size
  const opinion=new Float64Array(size),flags=new Uint8Array(size),links=new Array(size),here=new Float64Array(size)
@@ -198,15 +200,19 @@ function fastFit(profile){
  for(const [key,v] of profile.counts)if(v>=2)put(key,k=>flags[k]|=4)
  for(const key of profile.loves)put(key,k=>{opinion[k]=1;flags[k]|=5})
  for(const key of profile.avoids)put(key,k=>{opinion[k]=-1;flags[k]=flags[k]&4|6})
- for(const [a,list] of profile.pairs)put(a,k=>links[k]=list.filter(([b])=>keys.has(b)).map(([b,w])=>[keys.get(b),w]))
+ // Number, weight, number, weight: one plain list for each label is much quicker to go through.
+ for(const [a,list] of profile.pairs)put(a,k=>links[k]=Float64Array.from(list.filter(([b])=>keys.has(b)).flatMap(([b,w])=>[keys.get(b),w])))
  // The scents they rated, side by side: for each label, how much of it every one of them has.
  // Most labels are in none of them, and those are passed over.
  const near=profile.neighbors.length,good=profile.neighbors.map(n=>n[0]>0),weights=profile.neighbors.map(n=>Math.min(1,Math.abs(n[0])))
- const shares=new Float64Array(size*near),known=new Uint8Array(size),dots=new Float64Array(near)
- profile.neighbors.forEach(([,vector],n)=>{for(const [key,v] of vector)put(key,k=>{shares[k*near+n]=v;known[k]=1})})
- return i=>{
+ const wide=Math.ceil(near/4)*4,shares=new Float64Array(size*wide),known=new Uint8Array(size),dots=new Float64Array(wide),at=new Uint32Array(512),share=new Float64Array(512),most=new Float64Array(size),total=new Float64Array(size)
+ profile.neighbors.forEach(([,vector],n)=>{for(const [key,v] of vector)put(key,k=>{
+  shares[k*wide+n]=v;known[k]=1
+  if(good[n]){most[k]=Math.max(most[k],v*weights[n]);total[k]+=v*weights[n]}
+ })})
+ return (i,least=0)=>{
   const from=starts[i],to=starts[i+1]
-  let mass=0,positive=0,negative=0,hits=0,liked=0,blocked=0,less=0,rank=0,reliable=0,high=0,low=0,best=0,worst=0
+  let mass=0,positive=0,negative=0,hits=0,liked=0,blocked=0,less=0,rank=0,reliable=0,high=0,low=0,best=0,worst=0,agree=0
   for(let j=from;j<to;j++){
    const k=ids[j],v=values[j],o=opinion[k],place=accords[k]?rank++:0
    mass+=v;here[k]=v
@@ -221,8 +227,8 @@ function fastFit(profile){
   }
   if(profile.pairs.size)for(let j=from;j<to;j++){
    const list=links[ids[j]]
-   if(list)for(const [b,w] of list)if(here[b]){
-    const signal=w*Math.min(1,2.8*Math.sqrt(values[j]*here[b]))
+   if(list)for(let q=0;q<list.length;q+=2)if(here[list[q]]){
+    const signal=list[q+1]*Math.min(1,2.8*Math.sqrt(values[j]*here[list[q]]))
     if(signal>high)high=signal
     if(signal<low)low=signal
    }
@@ -230,21 +236,35 @@ function fastFit(profile){
   for(let j=from;j<to;j++)here[ids[j]]=0
   // Avoided notes always lose, so skip the costlier comparisons.
   if(!mass||blocked)return 0
-  dots.fill(0)
-  for(let j=from;j<to;j++)if(known[ids[j]]){
-   const v=values[j],at=ids[j]*near
-   for(let n=0;n<near;n++)dots[n]+=v*shares[at+n]
+  const stage=profile.stages.size?stageEffect(catalogStages(rows[i]),profile):0
+  const gain=32*positive/mass+18*high+21*Math.min(1,liked),loss=38*negative/mass-18*low+60*less
+  const trust=Math.min(1,.42+.14*Math.log1p(Math.min(profile.support,hits+1))+.07*Math.min(reliable,4)+(liked||less?.22:0))
+  if(least){
+   // No favorite can be closer than `top`, nor all of them together than `sum`.
+   let top=0,sum=0,any=hits||stage||high||low
+   for(let j=from;j<to;j++){const k=ids[j];if(known[k]){any=1;top+=values[j]*most[k];sum+=values[j]*total[k]}}
+   if(any){
+    top=Math.min(1,top)
+    const points=Math.max(0,(gain-loss+closePoints(top,0,top*sum))*trust)+stage
+    if(50+curve((points-profile.shift)*profile.scale)<least-1e-6)return -1
+   }
+  }
+  // Only the labels they have met, then four scents at a time, which is twice as quick as one.
+  let met=0
+  for(let j=from;j<to;j++){const k=ids[j];if(known[k]){at[met]=k*wide;share[met++]=values[j]}}
+  for(let n=0;n<near;n+=4){
+   let a=0,b=0,c=0,d=0
+   for(let j=0;j<met;j++){const v=share[j],q=at[j]+n;a+=v*shares[q];b+=v*shares[q+1];c+=v*shares[q+2];d+=v*shares[q+3]}
+   dots[n]=a;dots[n+1]=b;dots[n+2]=c;dots[n+3]=d
   }
   for(let n=0;n<near;n++){
    const dot=Math.min(1,dots[n])*weights[n]
+   agree+=good[n]?dot*dot:-.6*dot*dot
    if(good[n]){if(dot>best)best=dot}else if(dot>worst)worst=dot
   }
-  const stage=profile.stages.size?stageEffect(catalogStages(rows[i]),profile):0
   if(!stage&&!hits&&!high&&!low&&!best&&!worst)return 0
-  const gain=32*positive/mass+24*Math.max(0,best-worst)+18*high+21*Math.min(1,liked)
-  const loss=38*negative/mass+27*Math.max(0,worst-best)-18*low+60*less
-  const support=evidenceScale(hits,liked,negative,best,worst,high,low)*Math.min(1,.42+.14*Math.log1p(Math.min(profile.support,hits+1))+.07*Math.min(reliable,4)+(liked||less?.22:0))
-  return Math.max(2,Math.min(98,50+curve(((gain-loss)*support+stage-profile.shift)*profile.scale)))
+  const support=evidenceScale(hits,liked,negative,best,worst,high,low)*trust
+  return Math.max(2,Math.min(98,50+curve(((gain-loss+closePoints(best,worst,agree))*support+stage-profile.shift)*profile.scale)))
  }
 }
 // Picks come from two shortlists. `shops` holds scents people can realistically
@@ -255,9 +275,9 @@ const shortlist=100
 // almost never more than .45 alike, so from there on a new bottle adds less and less, and
 // past `tooAlike` it is the same purchase twice.
 const freshUntil=.45,tooAlike=.75
-function shelfOverlap(ids){
+function shelfOverlap(list){
  const {starts,ids:keyIds,values,keys}=vectors(),own=[],twins=new Set(),dense=[]
- for(const x of rows)if(ids.has(x.id)){
+ for(const x of list){
   own.push(x.r);for(const id of comparedWith(x.id))twins.add(id)
   if(starts[x.i]===starts[x.i+1])continue
   const v=new Float32Array(keys.size)
@@ -275,9 +295,32 @@ function shelfOverlap(ids){
   return most
  }}
 }
+// Which scents are on each of these lists, in one pass: bit 1 for the first list, 2 for the
+// next, then 4 and 8.
+function onLists(...lists){
+ const sets=lists.map(l=>new Set(l)),marks=new Uint8Array(rows.length)
+ for(let i=0;i<marks.length;i++){const id=col.ids[i];for(let n=0;n<sets.length;n++)if(sets[n].size&&sets[n].has(id))marks[i]|=1<<n}
+ return marks
+}
 const overlapPenalty=o=>40*Math.max(0,o-freshUntil)
-// Brands they follow, or have rated well or badly more than once.
-const houseTaste=m=>new Map((m.taste||{}).houses||[])
+// Points for what surrounds a scent: its brand, its price, and who it is made for. They order
+// suggestions and never change a Scent Fit. Worked out per brand, as thousands share one.
+function surroundings(m,mine,{anyPrice,anyone}={}){
+ const taste=m.taste||{},houses=new Map(taste.houses||[]),usual=anyPrice?0:usualPrice(mine.own),[level,priced]=taste.spend||[0,0],[side,sided]=taste.audience||[0,0]
+ const ownHouses=new Set(mine.own.map(r=>r[1])),perBrand=new Map(),lean=anyone?[]:taste.lean||m.lean||[]
+ // What they asked for wins. Otherwise their favorites say who they usually buy.
+ const forWhom=lean.length||anyone?g=>leanPenalty(lean,g):g=>6*Math.min(1,sided/3)*Math.abs((sideOf[g]??0)-side)
+ const genders={}
+ return x=>{
+  let points=perBrand.get(x.house)
+  if(points===undefined){
+   const liked=houses.get(x.house)||0,price=priceLevel(x.r)
+   points=liked-(usual?6*Math.max(0,price-usual):0)-(priced>1&&price&&!anyPrice?2*Math.abs(price-level):0)-(everydayHouses.has(x.house)&&!ownHouses.has(x.house)&&liked<=0?14:0)
+   perBrand.set(x.house,points)
+  }
+  return points-(genders[x.gender]??=forWhom(x.gender))
+ }
+}
 // An easy-to-find scent must stay this close to the best alternative.
 const mixMargin=10,similarMargin=25
 function offer(list,candidate){
@@ -290,17 +333,13 @@ function recommendations(m){
  const drop=m.mode==='drop',daily=drop||m.mode==='daily',similar=m.mode==='similar'
  const source=similar?m.seed[0]:null
  const profile=makeProfile(m.taste||m)
- const skip=new Set(m.exclude),shops=[],finds=[],owned=new Map()
- const recent=new Set(m.recent),seen=new Set(m.seen),shelf=new Set(m.shelf),mine=shelfOverlap(shelf),usual=usualPrice(mine.own),houses=houseTaste(m)
+ const marks=onLists(m.exclude||[],m.shelf||[],m.hidden||[],daily&&m.recent||[]),shops=[],finds=[],owned=new Map()
+ const recent=new Set(m.recent),seen=new Set(m.seen),mine=shelfOverlap(rows.filter((x,i)=>marks[i]&2)),around=surroundings(m,mine)
  const context=m.context||[]
- const ownHouses=new Set([...mine.own.map(r=>r[1]),...[...houses].filter(x=>x[1]>0).map(x=>x[0])])
- const hidden=new Set(m.hidden),lean=(m.taste||m).lean
  const stageReady=profile.stages.size>0
  const own=(r,notes)=>{const line=lineOf(r,notes);owned.has(line.house)?owned.get(line.house).push(line):owned.set(line.house,[line])}
- for(const x of rows){
-  // A top pick rests for a week, along with its reissues.
-  if(skip.has(x.id)||daily&&recent.has(x.id))own(x.r,x.notes)
- }
+ // A top pick rests for a week, along with its reissues.
+ for(let i=0;i<rows.length;i++)if(marks[i]&9)own(rows[i].r,rows[i].notes)
  if(source)own(source)
  const enough=stageReady||profile.pairs.size||profile.neighbors.length||profile.loves.size||profile.evidence.size||profile.avoids.size
  const {starts,ids,values,keys}=vectors(),fit=!similar&&enough?fastFit(profile):null
@@ -314,8 +353,8 @@ function recommendations(m){
  }
  for(let i=0;i<rows.length;i++){
   if(starts[i]===starts[i+1])continue
-  const x=rows[i],id=x.id,ease=easeOf(x)
-  if(skip.has(id)||hidden.has(id))continue
+  if(marks[i]&5)continue
+  const x=rows[i],id=x.id,ease=easeOf(x),list=ease?shops:finds,full=list.length===shortlist
   // Filling a gap needs scents made for that season first, not just passable in it.
   if(m.season&&seasonsOf(x)[0]!==m.season)continue
   let quality,base=50
@@ -328,32 +367,28 @@ function recommendations(m){
    if(compared.has(id))quality+=200
    else if(x.gender===source[9])quality+=5
   }else{
-   const value=fit?fit(i):0
-   // Zero means nothing in common, or an avoided note. Only daily discovery may explore the first.
-   if(value&&value<50||!value&&(!daily||refused(x)))continue
    // Daily variation is bounded, so a weak candidate cannot eclipse a strong fit.
    let noise=(Number(id)^m.day)>>>0
    noise=Math.imul(noise^(noise>>>16),0x45d9f3b)
    noise=Math.imul(noise^(noise>>>16),0x45d9f3b)>>>0
-   quality=(value||50)+(daily?noise/4294967296*(value?Math.max(4,8-profile.support):5):0)
+   // Lean toward well-known scents. Undated records and short runs are hard to try.
+   const extra=around(x)+(ease===2?4:!ease&&(!Number(col.year[i])||shortRun.test(nameOf(i)))?-4:0),luck=daily?noise/4294967296:0,spread=Math.max(4,8-profile.support)
+   const value=fit?fit(i,full?Math.max(50,list[shortlist-1].quality-extra-luck*spread):50):0
+   // Zero means nothing in common, or an avoided note. Only daily discovery may explore the first.
+   if(value&&value<50||!value&&(!daily||refused(x)))continue
+   quality=(value||50)+luck*(value?spread:5)+extra
    base=value||50
    // Reward informative listings on a cold start, never their order in the index.
    if(!value)quality+=Math.min(1,noteCount(i)/5)*.6+Math.min(1,accordCount(i)/3)*.4
-   // Lean toward well-known scents. Undated records and short runs are hard to try.
-   if(ease===2)quality+=4
-   else if(!ease&&(!Number(col.year[i])||shortRun.test(nameOf(i))))quality-=4
   }
-  if(!similar)quality-=leanPenalty(lean,x.gender)+(everydayHouses.has(x.house)&&!ownHouses.has(x.house)?14:0)
-  const list=ease?shops:finds
   let overlap=0
   if(!similar){
-   quality+=(houses.get(x.house)||0)-pricePenalty(x.r,usual)
-   if(list.length===shortlist&&quality<=list[shortlist-1].quality)continue
+   if(full&&quality<=list[shortlist-1].quality)continue
    overlap=mine.of(x)
    if(overlap>tooAlike)continue
    quality-=overlapPenalty(overlap)
   }
-  if(list.length===shortlist&&quality<=list[shortlist-1].quality||ease<2&&sideProduct.test(x.r[0]))continue
+  if(full&&quality<=list[shortlist-1].quality||ease<2&&sideProduct.test(x.r[0]))continue
   const line=lineOf(x.r,x.notes)
   if(owned.get(line.house)?.some(o=>sameLine(o,line)))continue
   let shared
@@ -435,19 +470,19 @@ function recommendations(m){
 // with the scent counts far more than listing it, and scents people can find come first.
 function findScents(m){
  const profile=makeProfile(m.taste||{}),known=profile.stages.size||profile.pairs.size||profile.neighbors.length||profile.loves.size||profile.evidence.size,fit=known?fastFit(profile):null
- const want=m.want||[],also=m.also||[],skip=new Set(m.exclude),hidden=new Set(m.hidden),owned=[],list=[]
- const mine=shelfOverlap(new Set(m.shelf)),usual=m.max?0:usualPrice(mine.own),brands=houseTaste(m)
- for(const x of rows)if(skip.has(x.id))owned.push(lineOf(x.r,x.notes))
+ const want=m.want||[],also=m.also||[],marks=onLists(m.exclude||[],m.shelf||[],m.hidden||[]),owned=[],list=[]
+ const mine=shelfOverlap(rows.filter((x,i)=>marks[i]&2)),around=surroundings(m,mine,{anyPrice:!!m.max,anyone:!!m.gender})
+ for(let i=0;i<rows.length;i++)if(marks[i]&1)owned.push(lineOf(rows[i].r,rows[i].notes))
  // What they turned down in words counts further down the list, as in hasScent.
  const refused=(m.avoid||[]).filter(w=>!want.includes(w)),avoid=new Set([...refused,...avoidedAccords(profile)].filter(w=>!want.includes(w))),avoidNotes=[...(m.avoid||[]),...avoidedNotes(profile)].filter(w=>!want.includes(w))
- const listed=new Map(),listsNote=(x,w)=>{
+ const named=new Map(want.map(w=>[w,new RegExp('\\b'+w+'\\b','i')])),listed=new Map(),listsNote=(x,w)=>{
   let notes=listed.get(w);if(notes===undefined)listed.set(w,notes=flagged(i=>listsWord([words[i]],w)))
   return notes&&noteFlag(x.i,notes)
  }
  const badNotes=flagged(i=>hasNote([words[i]],avoidNotes))
  for(let i=0;i<rows.length;i++){
-  const x=rows[i],id=x.id
-  if(x.rare||skip.has(id)||hidden.has(id)||!accordCount(i)||!noteCount(i))continue
+  const x=rows[i]
+  if(x.rare||marks[i]&5||!accordCount(i)||!noteCount(i))continue
   if(m.gender&&x.gender!==m.gender&&x.gender!=='unisex')continue
   const r=x.r
   const level=priceLevel(r)
@@ -457,7 +492,7 @@ function findScents(m){
   for(const w of want){
    const place=r[7].indexOf(w),listed=listsNote(x,w)
    if(place<0&&!listed){missing++;continue}
-   quality+=(place<0?0:56-14*place)+(listed?16:0)+(new RegExp('\\b'+w+'\\b','i').test(r[0])?8:0)
+   quality+=(place<0?0:56-14*place)+(listed?16:0)+(named.get(w).test(r[0])?8:0)
   }
   if(want.length&&missing===want.length)continue
   if(want.length)quality=quality/want.length-missing*22
@@ -468,8 +503,8 @@ function findScents(m){
   quality+=value?(value-50)*(want.length?.25:1):0
   const ease=easeOf(x)
   quality+=ease===2?18:ease?10:!Number(r[2])||shortRun.test(r[0])?-26:level?0:-16
-  quality-=(everydayHouses.has(r[1])?14:0)+(m.max&&!level?14:0)+leanPenalty(m.gender?[]:(m.taste||{}).lean,r[9])
-  quality+=(brands.get(r[1])||0)-pricePenalty(r,usual)
+  quality-=m.max&&!level?14:0
+  quality+=around(x)
   if(list.length===120&&quality<=list[119].quality||ease<2&&sideProduct.test(r[0]))continue
   // Asking for vanilla with vanilla on the shelf is fine. A copy of that bottle isn't.
   const overlap=mine.of(x)
