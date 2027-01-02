@@ -83,6 +83,9 @@ for(let i=0;i<128;i++){
  }
  fs.writeFileSync(path,JSON.stringify(shard))
 }
+// Where the server finds a photo of the scents that only shops list.
+const shopPages=Object.fromEntries(fs.readFileSync('catalog/shop-pages.txt','utf8').split('\n').filter(l=>/^\d/.test(l)).map(l=>{const [id,...pages]=l.split('\t');return [id,pages]}))
+fs.writeFileSync(dir+'/shop-pages.json',JSON.stringify(shopPages))
 fs.writeFileSync(dir+'/index.json',JSON.stringify([words,index]))
 // Each brand's list, ready to send, so opening a brand never has to unpack the whole
 // catalog. Brands share 128 small files, picked by the same sum the app uses, and each

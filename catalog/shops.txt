@@ -1036,7 +1036,6 @@ The ids are our own: an 8 and eleven more digits. They have no photo.
 899930607261	Le Gemme Tygar X Refik Anadol	Bvlgari			bergamot, grapefruit, lemon	ambrette, ginger	ambergris, musk, patchouli, vetiver
 844297458429	Le Gemme Yasep	Bvlgari			sichuan pepper	cedar, sandalwood	amyris, musk, vetiver
 877560139573	Omnia Floral By Mary Katrantzou	Bvlgari			fig leaf, mandarin	gardenia, orange blossom	musk, white woods
-888751888273	Pur Femme	Bvlgari			bergamot, carnation, coriander, orange blossom, peach, pepper, violet	heliotrope, iris, jasmine, lily of the valley, orris, rose	benzoin, cedar, green tea, musk, sandalwood, vanilla, woody notes
 810599659900	Moonlight in Heaven Carafe	By Kilian			grapefruit, lemon, pink pepper	mango	tonka bean, vetiver
 832317080083	Straight to Heaven White Cristal	By Kilian				cacao, coffee, cognac, nutmeg, patchouli, whiskey
 828624300834	Elementi Di Luna	Byblos			aldehydes, bergamot, elemi	rose, violet	amber, musk, vetiver
@@ -1155,7 +1154,6 @@ The ids are our own: an 8 and eleven more digits. They have no photo.
 826041716896	Pure Arabian Velvet	Chkoudra Paris			clove, heliotrope, pepper	orange blossom, tobacco, tonka bean	honey, vanilla
 805774558042	Atelier des Fleurs Cedrus Intense	Chloe			bergamot, cardamom	cedar, cypriol	amber, sandalwood, vetiver
 859883097489	Atelier Des Fleurs Rosa Damascena	Chloe			bergamot, lemon, rose	damask rose, peony, violet	amber, cedar, musk
-871354836245	Duftöl	Chloe			freesia, litchi	lily of the valley, magnolia, rose	amber, cedar
 851141367559	Si̇gnature	Chloe			freesia, litchi, peony	lily of the valley, magnolia, rose	amber, virginia cedar
 842912461164	Imperiale Iris Malika	Chopard			pink pepper, wild berries	iris, jasmine, ylang-ylang, spices	benzoin, peru balsam, tonka bean, woody notes
 881568159731	Ed Hardy Skulls And Roses Chalkboard	Christian Audigier			bergamot, cardamom	lavender	musk, oakmoss
@@ -1748,7 +1746,6 @@ The ids are our own: an 8 and eleven more digits. They have no photo.
 885329636508	Wizard of Oud	Faverance					amber, angelica, cardamom, cedar, sandalwood, sichuan pepper, tonka bean, vanilla, vetiver
 821042061466	Wooudoo	Faverance				amber, cardamom, sandalwood, sichuan pepper, tonka bean, vanilla, vetiver
 803571429252	Your Bouqet	Faverance				guaiac wood, praline, rose, vanilla
-880859277831	1987	Fendi			mandarin, pepper, rose, ylang-ylang	clove, iris, jasmine, myrrh, nutmeg	amber, cedar, patchouli, vetiver
 861343148835	Angiolo	Flavia			lemon, lime, mandarin	jasmine, peony, praline	amber, cedar, musk, vanilla
 859558917325	Black Gold	Flavia			ginger, lemon	black pepper	cedar, tonka bean
 870257008497	Dominant Amber Elixir	Flavia			apple, cardamom, lavender	cedar, orris	amber, patchouli, woody notes
@@ -2532,7 +2529,6 @@ The ids are our own: an 8 and eleven more digits. They have no photo.
 893605768642	L'orientalenight de Paris Terra	L'Orientale Fragrances			blackcurrant, coriander, lemon, mint, orange	apricot, basil, rose de mai	ambrette, dates, fig
 839639929540	Duchess Of Edinburgh	La Beaute				bergamot, jasmine, litchi, moss, musk, orange blossom, peach, peony
 850708824819	Duke Of Edinburgh	La Beaute
-811977404156	Heaven Long Lasting Fragrance For Her	La Beaute		women
 851761282721	Heaven Luxury	La Beaute					amber, jasmine, musk, patchouli, pink pepper, tuberose, ylang-ylang
 860030428649	Juliet Loves Romeo	La Beaute			almond, coffee	jasmine sambac, tuberose	cacao, sandalwood, tonka bean, vanilla
 842391122513	Madallion Luxury	La Beaute					bergamot, cardamom, rhubarb, tea
@@ -4434,7 +4430,6 @@ The ids are our own: an 8 and eleven more digits. They have no photo.
 872640787235	Udv Vip	Ulric De Varens			lemon	thyme	labdanum
 856329089019	BeautyTRIBÙ Luscious Pink	United Colors & Prestige Beauty			caramel	amber, white flowers	vanilla, white musk, woody notes
 805341750919	BeautyTRIBÙ Untold	United Colors & Prestige Beauty			lemon	jasmine, rose	musk, woody notes
-804256092323	1978	Valentino			basil, green notes, lemon, peach	carnation, cyclamen, hyacinth, jasmine, lily of the valley, rose	cedar, civet, musk, oakmoss
 853720060824	V Pour Femme Vintage	Valentino		women	mandarin	freesia, neroli, rose	ambergris, cedar, sandalwood
 853844427615	Collection extraordinaire california reverie	Van Cleef Arpels			neroli	frangipani	beeswax, vanilla
 847341700287	Collection Extraordinaire Rose Rouge	Van Cleef Arpels			bergamot, blackcurrant, pink pepper	raspberry, rose, vetiver	musk, patchouli, vanilla
