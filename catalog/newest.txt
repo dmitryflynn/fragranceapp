@@ -1,7 +1,93 @@
-Listed on Fragrantica between September and December 31, 2026, after the source data was gathered.
-Fields, with tabs between them: id, name, brand, year, audience, top, heart, base. About 5,700 have only the first three.
+Scents that Fragrantica lists and the source data lacks. Most were added to it between September 2026 and January 1, 2027.
+Fields, with tabs between them: id, name, brand, year, audience, top, heart, base. Most have only the first three.
 A row stops counting once complete.py brings the scent with its accords.
 
+2974	Resurrection	Anastacia	2007	women
+4752	Neuropeptide Synergy	Dr Nicholas Perricone	2008	unisex
+4786	Darling Rose	Yeslam	2008	women
+5264	Acqua di Borotalco	Borotalco	2008	unisex
+6917	MORE&MORE	MORE&MORE	2009	women
+9830	Fleur de Nacre	Jennica	1985	women
+11713	Surplus	Jammie Nicholas	2011	unisex
+21172	Accident	Austin Young	2013	unisex
+24085	In Love	Calzedonia	2014	women
+24086	Lady Rock	Calzedonia	2014	women
+24087	Fabulous	Calzedonia	2014	women
+24255	November 18th	Anfasic		unisex
+24793	Eau De Toast	The Federation of Bakers	2014	unisex
+27043	Ad Infinitum	Etienne Barre	2014	women
+32710	Gene	Playmobil	2015	men
+33010	Moon	Moon by Dana Rogoz		women
+33227	Geranium	Modern Lady		women
+33230	Jasmine	Modern Lady		women
+33231	Lavender	Modern Lady		women
+33232	Rose	Modern Lady		women
+34055	Flowers Perfume Golden Osmanthus	XiangHai		unisex
+35747	LianXiangLu (Lotus Dew)	Daichun Lin	2009	women
+36046	Baby Magic Cologne	Baby Magic		unisex
+36275	Colonia muy suave	Denenes		unisex
+36417	Agua de Colonia	Nenuco		unisex
+37037	Florida Water	LiuShen	1990	unisex
+37039	Cool Blasts Triple Mint Florida Water	LiuShen	1990	unisex
+37040	Antipruritic Florida Water	LiuShen	1990	unisex
+37041	Refreshing Floral Florida Water	LiuShen	1990	unisex
+37042	Fresh Lily of the Valley Florida Water	LiuShen	1990	unisex
+37043	Ocean Passion Florida Water	LiuShen	1990	unisex
+37044	Argy Wormwood Leaf Florida Water	LiuShen	1990	unisex
+37045	Eau de Floral Florida Water	LiuShen	1990	unisex
+37046	Mosquito-Repelling Florida Water	LiuShen	1990	unisex
+38095	Siete Machos 7	Siete Machos		unisex
+39745	Spirit of Ayura	Ayura		women
+49200	Rose of Bulgaria for Men	Rose of Bulgaria		men
+50427	2Be3 Live	2 Be 3	2002	men
+54649	Maiglöckchen	Dralle	1911	women
+57467	Universe & Black Rose	Metanoa De La Rose	2019	unisex
+58658	Eau de Vienne	W. F. Adlmuller		men
+66302	Beau Mec	Doktor Michalis	1980	men
+69647	Hide	Redolescent	2021	unisex
+69648	Merge	Redolescent	2021	unisex
+69649	Hive Mind	Redolescent	2021	unisex
+70227	Osmanthus	Irene		unisex
+70228	French Jasmine	Irene		unisex
+76400	Deep	Aromatic	2020	unisex
+76572	Suzuran	Tsuki No Tomo	1970	unisex
+76573	Lavender	Tsuki No Tomo	1970	unisex
+76574	Suzuran	Ecrin		women
+76699	Burnt Hair	Boring Company	2022	unisex
+76857	KS	Ken Scott		women
+76858	KS Due	Ken Scott		women
+76859	Wicker	Ken Scott		men
+77944	Axiome	J. d'Arjental		women
+77945	Chambard	J. d'Arjental		women
+88781	Baglietto Eau de Toilette	Baglietto	1987	men
+91795	Pagina Bianca	Paola Bottai	2023	unisex
+92217	QH	Redolescent	2023	unisex
+101983	Nous Nous	Nous Parfums	2024	unisex
+107411	Powerful	Vilanova	2025	men
+107412	Eternal	Vilanova	2025	women
+107413	Mystical	Vilanova	2025	women
+107414	Romantic	Vilanova	2025	women
+107415	Evoke	Vilanova	2025	women
+107416	My Soul	Vilanova	2025	women
+107417	Delicate Soul	Vilanova	2025	women
+107418	Blaze	Vilanova	2025	women
+107808	Bon Vivant	Sid Martens	2020	unisex
+107809	La Fleur d'Oranger	Sid Martens		unisex
+107810	¿	Sid Martens	2025	unisex
+108691	Radiance	Vilanova	2025	women
+108694	Bliss	Vilanova	2025	women
+108695	Serenity	Vilanova	2025	women
+108698	Crystal	Vilanova	2025	women
+108700	Drizzle	Vilanova	2025	women
+108704	Berry	Vilanova	2025	women
+108705	Mandarine	Vilanova	2025	women
+108706	Fearless	Vilanova	2025	men
+108777	Soul	Vilanova	2025	men
+108780	Timeless	Vilanova	2025	unisex
+121699	Golden Whisper	Vilanova	2025	unisex
+121700	Honey Muse	Vilanova	2025	unisex
+121701	Pure Velvet	Vilanova	2025	unisex
+138356	Oud Khususi (Fragrance Mists)	Al Fares	2020	unisex
 142879	Lil Miss Wonderful	Fenty
 142880	Diorama (2026)	Dior			tarragon	tuberose, jasmine	oakmoss
 142881	Eau Fraîche (2026)	Dior
@@ -293,7 +379,7 @@ A row stops counting once complete.py brings the scent with its accords.
 143178	Belle	Gulf Orchid
 143179	Chic	Gulf Orchid
 143180	Amour	Gulf Orchid
-143181	Mr Carter	Thomson Carter
+143181	Mr Carter	Thomson Carter			ambroxan	vetiver	vanilla
 143182	Amber Radiance	Narcotica			lemon	amber, orange blossom, rum	ambergris, madagascar vanilla, musk
 143183	Dolce Arctica x Gents	Profumum Roma
 143184	Cherry Chocolate Honey Infused Hair Perfume	Gisou
@@ -309,7 +395,7 @@ A row stops counting once complete.py brings the scent with its accords.
 143195	Path / Presence	La Maison de Janus
 143196	Muse / Desire	La Maison de Janus
 143197	Whisper / Echo	La Maison de Janus
-143198	Dark Shadows	Lost Tribe
+143198	Dark Shadows	Lost Tribe			blood orange, neroli, ambergris, litchi, rose	bulgarian rose, osmanthus, cypress, fir, powdery notes	oud, patchouli, labdanum, oakmoss, vetiver, tobacco, cacao
 143199	Pearl Musk	Reef Perfumes			orange blossom	cinnamon	amber, musk, praline
 143200	Australian Tonka	Bujairami			anise, bergamot, rum, pink pepper	frangipani, italian mandarin, lavender, amber	tonka bean, benzoin, sandalwood, cocoa
 143201	Aurora	Bujairami			peach, gardenia, freesia	coriander, damask rose, jasmine	patchouli, vanilla, vetiver
@@ -438,7 +524,7 @@ A row stops counting once complete.py brings the scent with its accords.
 143339	Beyond Borders 无界	The Fragrance Academy
 143340	The Queen Joanna	The Fragrance Academy
 143341	Giglio Lily	L Erbolario
-143342	Desert Fire	Day Three
+143342	Desert Fire	Day Three			shiso, pink pepper	spices, palo santo, frankincense, myrrh	woody notes, leather, cypriol, resins
 143343	Lemon On Cloud Nine	The Dua Brand
 143344	Tonka Reverie	The Dua Brand			cinnamon, elemi, geranium	clary sage, incense, tobacco	tonka bean
 143345	Art Of Vanilla	The Dua Brand			neroli, pink pepper	lavender, orange blossom	tonka bean
@@ -602,6 +688,20 @@ A row stops counting once complete.py brings the scent with its accords.
 143509	Sunrise in Copacabana - Cocco & Frangipani	Tesori D Oriente
 143510	Karak & Shisha Extrait de Parfum	Grande
 143511	Cookie Extrait de Parfum	Grande
+143512	Ebbrezza Marina	Bertelli		women
+143513	Bautta	Bertelli	1920	women
+143514	Asso di Cuori	Bertelli	1928	women
+143515	Comme Tu Mi Vuoi	Bertelli	1935	women
+143516	Eva	Bertelli	1912	women
+143517	Colonia Classica	Bertelli		women
+143518	Venus	Bertelli	1914	women
+143519	Giardino Fiorito	Bertelli	1919	women
+143520	Estasi	Bertelli	1921	women
+143521	Origano	Bertelli	1921	women
+143522	Ambergris	Bertelli		women
+143523	Roma	Bertelli		women
+143524	Fatma	Bertelli		women
+143525	Idylle	Bertelli		women
 143526	Life is a journey for her	Mandarina Duck
 143527	Life is a journey for him	Mandarina Duck
 143528	Vanilla Ash	Cellorne
@@ -1966,7 +2066,7 @@ A row stops counting once complete.py brings the scent with its accords.
 145368	Solaris 38	Kyma Parfums
 145369	Sacred Leather 25	Kyma Parfums
 145371	Arrogate Pink Diva	Assaf			berries, orange, peach	gardenia, iris, rose	musk, patchouli, sandalwood
-145372	Patchouly	Eminence Parfums
+145372	Patchouly	Eminence Parfums			bergamot, orange, geranium, ylang-ylang, mandarin, celery seeds	patchouli, cedar, lily of the valley, lavender, clove, cinnamon, sandalwood	vanilla, tonka bean, orange blossom, white musk, immortelle
 145373	Patchouly Noir	Eminence Parfums
 145374	Deep Night	Eminence Parfums
 145375	Oud Rosa	Eminence Parfums
@@ -2198,7 +2298,7 @@ A row stops counting once complete.py brings the scent with its accords.
 145602	Leather Vanilla	Alyssa Ashley
 145603	Ambre Blanc	Alyssa Ashley			tiare flower	jasmine, ylang-ylang	amber, musk, vanilla
 145604	Oud Patchouli	Alyssa Ashley
-145605	Obsid Ember	Hetkinen
+145605	Obsid Ember	Hetkinen				plum, sour cherry, tea, marigold	oak, ambrette
 145606	Equilibrium	Hetkinen
 145607	Crunchy Vanilla	Karusll
 145608	Crassna & Rose Otto	Yadiy Hadini
@@ -2641,18 +2741,18 @@ A row stops counting once complete.py brings the scent with its accords.
 146054	Heritage	Grande
 146055	Plasma	Narici Milano
 146056	Pandoro	Narici Milano
-146057	Praize Glaze	FAAN
-146058	Praize Noir	FAAN
-146059	Praize Matchae	FAAN
-146060	Praize Her	FAAN
+146057	Praize Glaze	FAAN			cassis, bergamot, mandarin	lavender, salt	vanilla, bourbon vanilla
+146058	Praize Noir	FAAN			african orange flower, osmanthus, bergamot	musk, amber	vetiver, vanilla, patchouli
+146059	Praize Matchae	FAAN			pear	white chocolate	matcha tea
+146060	Praize Her	FAAN			pink pepper, apple, sugar	lily, jasmine, cashmere wood	benzoin, vanilla, sandalwood, oud
 146061	Praize Tendree	FAAN
 146062	Qasida Senses	FAAN			bergamot, jasmine, pear, pink pepper, raspberry, red berries	damask rose, iris, lily of the valley, mahonial, peony, petalia, vanilla	patchouli, sandalwood, white musk, woody notes
-146063	Qasida Sahm	FAAN
-146064	Qasida Purity	FAAN
+146063	Qasida Sahm	FAAN			mango, citruses, ginger	woody notes, spices	oud, leather, amber
+146064	Qasida Purity	FAAN			pear, fig nectar, lily of the valley	white flowers	sandalwood, vanilla, cashmere musk
 146065	Qasida Dunes	FAAN			incense	cypriol, leather	labdanum, sandalwood
-146066	Highness Noble	FAAN
-146067	Highness Marino	FAAN
-146068	Highness Flame	FAAN
+146066	Highness Noble	FAAN			mirabelle, lavender, mint	chestnut, vanilla, benzoin	sandalwood, honey, tonka bean, tobacco
+146067	Highness Marino	FAAN			apple, bergamot, lemon	orange blossom, plum, cardamom	moss, driftwood, amber, musk
+146068	Highness Flame	FAAN			bergamot, orange blossom	tuberose, jasmine, amberwood	bourbon vanilla, virginia cedar, white musk, ambroxan
 146069	Amjad Mystery	FAAN			hazelnut, pear	jasmine sambac, osmanthus, rose, saffron	akigalawood, ambergris, sandalwood, vanilla
 146070	Amjad Kingdom	FAAN			ambrette, elemi, hibiscus, vetiver	amber, benzoin, styrax, violet	ambergris, labdanum, musk
 146071	Amjad Coral	FAAN			bergamot, ginger, mandarin, pear	georgywood, orange blossom	akigalawood, ambroxan, cedar, musk
@@ -2986,7 +3086,7 @@ A row stops counting once complete.py brings the scent with its accords.
 146498	Amsyaat	Ard Al Zaafaran			bergamot, blackcurrant, mandarin, pear	orange blossom, peach, rose	patchouli, sandalwood, tonka bean, vanilla
 146499	Areej	Ard Al Zaafaran
 146500	Aroob	Ard Al Zaafaran			apple, blackcurrant, pear	orange blossom, rose, tuberose	musk, sandalwood, vanilla
-146501	Downtown Parfum	Day Three
+146501	Downtown Parfum	Day Three			black cherry, sweet orange	whipped cream, cashmere wood	vanilla, amber, hazelnut
 146502	Osmanthia	Providence Perfume Co
 146503	0.4 Fuoco	03_Studio
 146504	Diriyahs Nektar	Inhale
@@ -3067,6 +3167,13 @@ A row stops counting once complete.py brings the scent with its accords.
 146596	Majorelle	Maison Délire			orange, litsea cubeba, ginger, cinnamon	iris, violet, jasmine, incense	malt, vanilla, patchouli, cedar, lichen
 146597	Vanillart	Maison Délire				vanilla, cappuccino, caramel, wild berries, ylang-ylang
 146598	Bloomer	Maison Délire				juniper berries, ambergris, resins
+146599	Solchiaro	Profumi di Procida		unisex
+146600	Procida	Profumi di Procida		unisex
+146601	Terra Murata	Profumi di Procida		unisex
+146602	Graziella	Profumi di Procida		unisex
+146603	Marina di Corricella	Profumi di Procida		unisex
+146604	Vivara	Profumi di Procida		unisex
+146605	Limone	Profumi di Procida		unisex
 146606	Ocean Sea Salt	Urthy	2022	unisex
 146607	Warm Sands	Urthy	2022	unisex
 146608	DO · Neroli 2026	Spezieria Siciliana
@@ -3222,6 +3329,11 @@ A row stops counting once complete.py brings the scent with its accords.
 146784	Shamisen	Nocturne Perfumery				oud, sandalwood, white rose, musk
 146785	Insatiable	Pierre Cardin
 146786	Cashmere Milk	Orebella
+146787	Bananambar	FABIOMELONI	2026	unisex
+146788	Habitoud	FABIOMELONI	2026	unisex
+146789	Corall	FABIOMELONI	2026	unisex
+146790	LSD	FABIOMELONI	2026	unisex
+146791	Orbace	FABIOMELONI	2026	unisex
 146793	Silk Elixir	Yodeyma
 146794	Violetta	Antica Spezieria Monastero Domenicano Santa Maria della Neve
 146795	Giaggiolo	Antica Spezieria Monastero Domenicano Santa Maria della Neve
@@ -3569,10 +3681,10 @@ A row stops counting once complete.py brings the scent with its accords.
 147227	Orian	Thauy
 147229	L’Isolé	Helvé Noé
 147230	L’Isolée	Helvé Noé
-147231	Fika Flamme	Être
-147232	Café Curieux	Être
-147233	Pain Perdu	Être
-147234	Matcha Muse	Être
+147231	Fika Flamme	Être				cinnamon, cardamom, vanilla
+147232	Café Curieux	Être				coffee, paper
+147233	Pain Perdu	Être				milk, honey, neroli
+147234	Matcha Muse	Être				matcha tea, tonka bean
 147235	Coffin Heaven	Obscura Fragrancia
 147236	Burned Alive	Obscura Fragrancia
 147237	Poisoned Teacup	Obscura Fragrancia
@@ -3698,11 +3810,11 @@ A row stops counting once complete.py brings the scent with its accords.
 147417	Tropical Tango	Antidote Parfums Paris
 147418	Vanilla's Touch	Orebella
 147419	Blodwode	Heretic Parfums			cinnamon	jasmine	patchouli
-147420	Werwulf	Heretic Parfums
-147421	Wode Hath Teth	Heretic Parfums
+147420	Werwulf	Heretic Parfums			pomelo, turkish rose, osmanthus	orris, violet leaf, vanilla bean	labdanum, vetiver, benzoin
+147421	Wode Hath Teth	Heretic Parfums			mineral notes, pine	cypress, black pepper, osmanthus, carrot seeds	vetiver, musk, patchouli
 147422	First Waltz	Le Persona
-147423	Michael Myers	Lost Tribe
-147424	Riddler	Lost Tribe
+147423	Michael Myers	Lost Tribe			cherry, rose, bitter almond, pimento	amber, spices, cream, peru balsam, frangipani, floral notes	oud, vanilla, tonka bean, benzoin
+147424	Riddler	Lost Tribe			grapes, raspberry, black currant, bergamot, clary sage	fir, orris, magnolia, rose, clove	oud, cedar, patchouli, hemlock
 147425	A Dream of Stars	Sorce
 147426	This Is Just To Say	Sorce
 147427	Fantastic	Voyager
@@ -4168,6 +4280,26 @@ A row stops counting once complete.py brings the scent with its accords.
 148135	Perle de Nuit	Stellary
 148136	Fleur de Soleil	Stellary
 148137	Oud Mystique	Stellary
+148152	Azores	Casa Qordova	2026	unisex
+148153	Murcia	Casa Qordova	2026	unisex
+148154	Fuengirola	Casa Qordova	2026	unisex
+148155	Lisboa	Casa Qordova	2026	unisex
+148156	Baeza	Casa Qordova	2026	unisex
+148157	Seville	Casa Qordova	2026	unisex
+148158	Ronda	Casa Qordova	2026	unisex
+148159	Madeira	Casa Qordova	2026	unisex
+148160	Sierra	Casa Qordova	2026	unisex
+148161	Tarifa	Casa Qordova	2026	unisex
+148162	Amor Adventure	Natural Blends	2026	unisex
+148163	Black Oud	Natural Blends	2026	unisex
+148164	Blooming Musk	Natural Blends	2026	unisex
+148165	Fourage Leather	Natural Blends	2026	unisex
+148166	Love Drop	Natural Blends	2026	unisex
+148167	Musk Blossom	Natural Blends	2026	unisex
+148168	Night Musk	Natural Blends	2026	unisex
+148169	Patchouli Scent	Natural Blends	2026	unisex
+148170	Vetiver Lovers	Natural Blends	2026	unisex
+148171	White Oud	Natural Blends	2026	unisex
 148184	Tonka Royale	Mahdi Perfumes	2026	unisex
 148185	Mousse Royale	Mahdi Perfumes	2026	unisex
 148186	Bourbon Noire X	Mahdi Perfumes	2026	unisex
@@ -4292,7 +4424,12 @@ A row stops counting once complete.py brings the scent with its accords.
 148325	Moroccan Mint	Alexandra Lind Perfumes
 148326	Night Of Nordlys	Alexandra Lind Perfumes
 148327	Tallinn	Alexandra Lind Perfumes
+148328	Bow: Pathfinder	Bienbiang	2025	unisex
+148329	Deer: Pure Eyes	Bienbiang	2025	unisex
 148330	Sandal Musk N°1	Mirage	2024	unisex
+148331	Origin: 99 Mountains	Bienbiang	2025	unisex
+148332	Origin: 99 Streams	Bienbiang	2025	unisex
+148333	East Hill: End Point	Bienbiang	2025	unisex
 148334	Vanilla Wood N°2	Mirage	2024	unisex
 148336	Amber Saffron N°3	Mirage	2024	unisex
 148337	Citrus N°4	Mirage	2026	unisex
@@ -4307,6 +4444,20 @@ A row stops counting once complete.py brings the scent with its accords.
 148346	Bourbon Oud	Mirage	2026	women
 148347	Coconut Cloud	Mirage	2026	women
 148348	Blanche Cream Limited Edition Alicia Andritschke	Mirage	2026	unisex
+148349	Muse	Wadha	2026	women
+148350	White Light	Wadha	2026	women
+148351	Imperial	Wadha	2026	women
+148352	Virtue	Wadha	2026	women
+148353	Aura	Wadha	2026	women
+148354	Revere	Wadha	2026	women
+148355	Sole	Wadha	2026	women
+148373	Bahia, dos Meus Encantos	TURBUK	2026	unisex
+148374	Bodhi, da Noite ao Amanhecer	TURBUK	2026	unisex
+148375	Helsinki, Entre Gelo e Flores	TURBUK	2026	unisex
+148376	Kadisha, Ecos do Vale	TURBUK	2026	unisex
+148377	Lohr, a Visão do Espelho	TURBUK	2026	unisex
+148378	San Juan, Sol, Mar e Piña Colada	TURBUK	2026	unisex
+148379	Tati	Kalya	2026	women
 148392	Rose Pale	Nonfiction	2024	unisex
 148394	Diaveu14	BiBiANG
 148395	Hwiamo17	BiBiANG
@@ -4348,6 +4499,9 @@ A row stops counting once complete.py brings the scent with its accords.
 148448	Fleur de Tulipe	MysNyx Perfume
 148449	The Magician	MysNyx Perfume
 148450	Great Argus	SAKUNA Fragrance
+148460	Clear Smoke	UNSAID	2021	unisex
+148461	Before It Happens	UNSAID	2021	unisex
+148462	Controlled Chaos	UNSAID	2021	unisex
 148475	Heart Of Ice Ever Blue	Vinci
 148476	Heart of Ice Intrigue	Vinci
 148477	Heart Of Ice Pink Forest	Vinci
@@ -4431,6 +4585,11 @@ A row stops counting once complete.py brings the scent with its accords.
 148575	Modern Honor	Basmni Perfumes
 148587	Alpha Blanche	Nuancielo	2024	men
 148588	Mondé Parallèle	Nuancielo	2024	men
+148589	No. 625 After Hours	Eighty-Five Reserve	2026	unisex
+148590	No. 811 DayBreak	Eighty-Five Reserve	2026	unisex
+148591	No. 930 White Room	Eighty-Five Reserve	2026	unisex
+148593	No. 2190 Golden Hour	Eighty-Five Reserve	2026	unisex
+148595	No. 1985 Cold Authority	Eighty-Five Reserve	2026	unisex
 148604	First Class	Maison Chanceux			pineapple, bergamot, grapefruit, ginger, pink pepper	black tea, violet, cardamom	vetiver, cedar, sandalwood, moss, amber, musk
 148605	Aqua Ultra	Roelen
 148606	Fruit of Gold	Maison Chanceux
@@ -4504,17 +4663,17 @@ A row stops counting once complete.py brings the scent with its accords.
 148694	Rome Pink PP Vanille	Bharara		women	bergamot, blackcurrant, pink pepper	jasmine, rose, violet	amber, cashmere wood, guaiac wood, musk, vanilla
 148695	Cacao Vert	Contrapposto			cocoa, pink pepper, neroli	cannabis, clary sage	vanilla, tonka bean, patchouli
 148696	Q.M.P.	Contrapposto			litchi, black currant	honey, saffron, orange blossom, rose	sandalwood, akigalawood, vanilla
-148697	Wirikuta	Perfumérica
+148697	Wirikuta	Perfumérica			saffron, bergamot	bulgarian rose, oud	amber, tonka bean, moss, musk, cashmere wood, honey, sandalwood
 148698	Copal con Cempasúchil	Perfumérica
 148699	Xêrosa Pérola Chic	Salon Line
-148700	Sleep in Symphony	Perfumérica
-148701	Beats Below Zero	Perfumérica
+148700	Sleep in Symphony	Perfumérica			pineapple, galbanum, bergamot, grapefruit	amber, musk, water lily, nutty notes, apple	leather, patchouli, moss, caramel
+148701	Beats Below Zero	Perfumérica			lily of the valley, marine notes, earthy notes	raspberry, saffron, birch, leather	white musk, vetiver, amber, orris root
 148702	Xêrosa Angel nas Nuvens	Salon Line
-148703	Berilo	Perfumérica
-148704	Zunzún	Perfumérica
+148703	Berilo	Perfumérica			lavender, grapefruit, lemon, bergamot	jasmine, magnolia, violet	amber, musk, sandalwood, incense, patchouli
+148704	Zunzún	Perfumérica			citron, bergamot, orange	neroli, ginger, cinnamon	black tea, guaiac wood, olibanum
 148705	Xêrosa Doce Blush	Salon Line
 148706	Grand Reserve Vanilla	House of Brandt
-148707	H16 Matcha	Perfumérica
+148707	H16 Matcha	Perfumérica			fig, matcha tea, orange, bergamot	cedar, spices	vetiver, amber, sandalwood
 148708	Xêrosa Musa Doce	Salon Line
 148709	Xêrosa Lady Rouge	Salon Line
 148710	Obscure	Calms
@@ -4524,6 +4683,12 @@ A row stops counting once complete.py brings the scent with its accords.
 148714	Xêrosa Vanilla Secreta	Salon Line
 148715	Xêrosa Estrela Cósmica	Salon Line
 148716	Xêrosa Aura Dourada	Salon Line
+148718	Orpheus	Antonio Amatucci	2025	unisex
+148719	Bring Me The Horizon	Antonio Amatucci	2025	unisex
+148720	Garden of Immortal	Antonio Amatucci	2025	unisex
+148721	It's Probably Me	Antonio Amatucci	2025	unisex
+148722	Night of Vanity	Antonio Amatucci	2025	unisex
+148723	Back in Black	Antonio Amatucci	2025	unisex
 148725	A Street in Bronzeville	Memoir
 148726	Baptiste	Memoir Fragrances
 148727	Bespoke	Memoir
@@ -4588,7 +4753,14 @@ A row stops counting once complete.py brings the scent with its accords.
 148801	Luar da Anna	Duale
 148802	White Dress	Agatho Parfum
 148803	10 Maison Délice	Ledda
-148819	Bling Mul	Hetkinen
+148805	Caresse Gourmande	Atelier des Nectars	2026	unisex
+148812	Spilled Milk	EN BAD TASTE	2026	unisex
+148813	Coquette Reds	EN BAD TASTE	2026	unisex
+148814	Hotel	EN BAD TASTE	2026	unisex
+148815	Dulce Cabana	EN BAD TASTE	2026	unisex
+148816	Fairly Grimm	EN BAD TASTE	2026	unisex
+148817	Sucre Bleu!	EN BAD TASTE	2026	unisex
+148819	Bling Mul	Hetkinen			yuzu, lime, birch, ginger	apple blossom, lilac, white rose	apricot, ambrette
 148820	Mycel	Hetkinen
 148821	Iris Veil	Daniel's Truth
 148822	Blendique 1 Hair Mist	Daniel's Truth
@@ -4622,7 +4794,7 @@ A row stops counting once complete.py brings the scent with its accords.
 148851	Vanilla Aura	Scent.br
 148852	Lázaro	Santiago David Parfums
 148853	Primer Beso	Santiago David Parfums
-148854	Falling into Neptune	Castanez Parfums
+148854	Falling into Neptune	Castanez Parfums			ozonic notes	mineral notes, woody notes	oud, ambergris
 148855	Madame	Lucce Parfums
 148856	Amber Pure	Lucce Parfums
 148857	Electra	Castanez Parfums
@@ -4785,6 +4957,24 @@ A row stops counting once complete.py brings the scent with its accords.
 149031	Cuir Moderne	PK Perfumes
 149035	Lay Dinapanda +J	CHEIZZOS	2020	women
 149036	Tia do Doce	CHEIZZOS	2025	unisex
+149040	Pussy Power Vanille Soleil	Nicole P Cosmetics	2026	unisex
+149042	Nerolica	LOWVIBE	2026	unisex
+149043	Naked Petal	LOWVIBE	2026	unisex
+149044	Soft Coconut	LOWVIBE	2026	unisex
+149045	Our Rose	LOWVIBE	2026	unisex
+149046	Green Parasol	LOWVIBE	2026	unisex
+149047	Milky Bath	LOWVIBE	2026	unisex
+149048	Beige Pillow	LOWVIBE	2026	unisex
+149049	028	LOWVIBE	2025	unisex
+149050	Nuak	LOWVIBE	2025	unisex
+149051	Pale	LOWVIBE	2025	unisex
+149052	KHAKI	LOWVIBE	2025	unisex
+149068	Peace & Unity	Harith Parfums	2026	unisex
+149071	The Ark	Harith Parfums	2026	unisex
+149072	Derawar	Harith Parfums	2026	unisex
+149073	Aqua	ELSA Tuscan Fragrance	2026	unisex
+149074	Cantuccio	ELSA Tuscan Fragrance	2026	unisex
+149075	Naturae	ELSA Tuscan Fragrance	2026	unisex
 149078	Aring Sinukuan	HSI	2025	unisex
 149080	Bathala	HSI	2025	unisex
 149081	Mayari	HSI	2025	unisex
@@ -4827,8 +5017,30 @@ A row stops counting once complete.py brings the scent with its accords.
 149119	Sun Stone	Auralia Perfume	2025	unisex
 149120	Corner of Feeling	Auralia Perfume	2025	unisex
 149121	Relic I	Auralia Perfume	2025	unisex
+149122	Dream of Green	Lilium Parfum	2025	unisex
+149123	Au + C	Lilium Parfum	2025	unisex
+149124	09.07	Lilium Parfum	2025	unisex
+149137	Marilyn	Sir Francis	2026	women
+149138	Lyon	Sir Francis	2026	men
+149139	Sigma	Sir Francis	2026	men
+149140	Sigma Elixir	Sir Francis	2026	men
+149141	Red Ylang	NOTD	2026	unisex
+149142	Aromatic Patchouli	NOTD	2026	unisex
+149143	Tea Hour	NOTD	2026	unisex
+149144	Ice Neroli	NOTD	2026	unisex
+149145	White Cherry	NOTD	2026	unisex
+149146	Tangerine Twist	NOTD	2026	unisex
+149147	Divine Lychee	NOTD	2026	unisex
+149148	First Light	Valence	2026	unisex
+149149	8:13 PM Driving Home Alone	Lioràtelier	2026	unisex
+149150	Fireside Reserve	Valence	2026	unisex
+149154	Northern Exposure	Valence	2026	unisex
+149155	Journal	Valence	2026	unisex
+149156	Where The Bells Grow	Valence	2026	unisex
+149158	Torchwood	Valence	2026	unisex
 149162	Alioth Absolu	Star de Night	2025	men
 149163	Alkaid	Star de Night	2024	unisex
+149168	Anglicus Somnium Extrait de Parfum	Ark Fragrances	2026	unisex
 149171	Rosa	Bugatti
 149191	Smoked Latte	Aetherii Fragrance
 149192	Nº 90 Urbi et Orbi	ROSETO 1927
@@ -4873,6 +5085,7 @@ A row stops counting once complete.py brings the scent with its accords.
 149237	The Absolute	The Fragrance Kitchen
 149238	The Imagination	The Fragrance Kitchen
 149239	The Road	The Fragrance Kitchen
+149241	Halocline	Doomsayer	2026	unisex
 149243	Luxe Oud	Mansourique
 149244	Vanilla Whirl	Mansourique
 149245	Velvet Allure	Mansourique
@@ -5072,6 +5285,26 @@ A row stops counting once complete.py brings the scent with its accords.
 149455	Unda Tertia Mimosa	Unda Prisca
 149456	Unda Secunda Incense	Unda Prisca
 149457	Unda Quarta Jasmine	Unda Prisca
+149471	Snake Charmer	Khet		unisex
+149472	Kala Pani	Khet		unisex
+149473	Lachi	Khet		unisex
+149474	Chai & Rum	Khet		unisex
+149475	Tota Keri	Khet		unisex
+149476	Santri	Khet		unisex
+149478	Atlas Mist	NOOR	2026	women
+149479	Marakech Spice	NOOR	2026	unisex
+149489	Shadow Musk	Ambury		women
+149490	Ruby Saffron	Ambury		unisex
+149491	Fantasy Tea	Ambury		men
+149492	Rum Vanilla	Ambury		unisex
+149493	Poised Lavender	Ambury		women
+149494	Ethereal Musk	Ambury		unisex
+149495	Ocean Incense	Ambury		men
+149496	Rosy Lychee	Ambury		women
+149497	Alpine Tonka	Ambury		men
+149498	Prestige Oakmoss	Ambury		men
+149499	Self Blossom	Ambury		men
+149500	Cozy Pistachio	Ambury		women
 149520	Keep on Chasing	PANTAMOLLE		unisex
 149521	Life is Life	PANTAMOLLE		unisex
 149522	Dreams for Dreamers	PANTAMOLLE		unisex
@@ -5277,6 +5510,25 @@ A row stops counting once complete.py brings the scent with its accords.
 149771	Berry Puff	Vierro
 149772	Sérénité	Cayumas
 149773	Le Jardin Parfait	Cayumas
+149774	Lavande	H pour Hommes		men
+149775	220	H pour Hommes		men
+149776	Fougère Royale	H pour Hommes	1963	men
+149777	Safari 220	H pour Hommes	1978	men
+149778	Épice	H pour Hommes		men
+149779	Bleu Profond	H pour Hommes		men
+149780	Pure	H pour Hommes		men
+149781	Ambre Noir	H pour Hommes		men
+149782	Bois Vert	H pour Hommes		men
+149783	Cap Horn	H pour Hommes	1999	men
+149784	Club H	H pour Hommes		men
+149785	Titanium Pour Homme	H pour Hommes	1999	men
+149786	Rebel	H pour Hommes	1993	men
+149787	Kongaï	H pour Hommes	1999	men
+149788	Titanium Aquaforce	H pour Hommes	2001	men
+149789	Arrakis	Sir Francis	2026	unisex
+149795	Osmose	Bestiale	2026	unisex
+149796	Charnel	Bestiale	2026	unisex
+149797	Extase	Bestiale	2026	unisex
 149857	Solo	Nook Hill	2026	unisex
 149860	VANILLA CHROME	Black Heart		unisex
 149861	Riccio	Nook Hill	2026	unisex
@@ -5302,9 +5554,12 @@ A row stops counting once complete.py brings the scent with its accords.
 149897	S.O.R	Nook Hill	2026	unisex
 149898	Lovey	Nook Hill	2025	unisex
 149900	White Noise	Nook Hill	2026	unisex
+149902	Becoming	KALA Scarlett Privé	2026	unisex
 149903	Royal Eagle Prestige	Stefano Ricci		men
 149904	Astrologer	Nook Hill	2026	unisex
+149905	Sérénité	KALA Scarlett Privé	2026	unisex
 149907	Royal Eagle Oud	Stefano Ricci		men
+149908	Aeterna	KALA Scarlett Privé	2026	unisex
 149909	Friends	Nook Hill	2026	unisex
 149911	New York	Stefano Ricci		men
 149913	Luxor	Stefano Ricci		men	bergamot, lemon	lavender, nutmeg, coriander	musk, cedar, fir
@@ -5405,6 +5660,10 @@ A row stops counting once complete.py brings the scent with its accords.
 150053	Souk Nhar	Wrong Side of Customs
 150054	Oumaima	Wrong Side of Customs
 150055	Naima	Wrong Side of Customs
+150064	Aura of the Sultan	Sir Empire	2026	men
+150065	Harmlik Pure Luxury Oil	Sir Empire	2026	women
+150066	Harlmik	Sir Empire	2026	women
+150067	Aura of the Sultan Pure Luxury Oil	Sir Empire	2026	men
 150069	#follow the heart	Esotiq
 150070	#follow the night	Esotiq
 150077	Adronitis	KKuny Perfumes	2025	unisex
@@ -5469,6 +5728,7 @@ A row stops counting once complete.py brings the scent with its accords.
 150148	Divine Hero	Caline
 150149	Imperia Intense	Rayhaan			cypress, pepper, tangerine	incense, lavender, orange blossom, vetiver	cashmere wood, musk, sandalwood, vanilla
 150150	Baby Baphomet	Söppö
+150163	Pneuma	Gnosis	2026	unisex
 150167	MMXIV for Her	Rue21
 150168	Preziose	Verset Parfums
 150170	White Oud	Inayaa Perfumes
@@ -5488,24 +5748,24 @@ A row stops counting once complete.py brings the scent with its accords.
 150185	Cuir Zeste	Mondial 1908
 150186	Santal Skin	High Notes
 150187	Royal Cologne	Mondial 1908
-150188	Verdant	AMD Perfumes
-150189	Claret	AMD Perfumes
-150190	Waffle	AMD Perfumes
+150188	Verdant	AMD Perfumes			apple, lemon, basil, black currant, bergamot, sage	heliotrope, jasmine, lily-of-the-valley	cedar, musk, sandalwood
+150189	Claret	AMD Perfumes			orange blossom, vanilla	amber, citruses	cedar, musk, woody notes
+150190	Waffle	AMD Perfumes			hazelnut, milk, saffron, orange blossom, lemon	toffee, cinnamon	vanilla, musk, sugar, tonka bean
 150191	N° 908	Mondial 1908
-150192	Mocha Truffle	AMD Perfumes
+150192	Mocha Truffle	AMD Perfumes			coffee, milk, bergamot	toffee, chocolate	white musk, ambergris, vanilla
 150193	Reverie	AMD Perfumes
 150194	Ice Gin	Mondial 1908
 150195	Eternal	AMD Perfumes
 150196	Rich Water	Mondial 1908
-150197	Opus	AMD Perfumes
+150197	Opus	AMD Perfumes			bergamot	aldehydes, orange blossom	white musk, cedar
 150198	Neroli Zest	High Notes
-150199	Pulse	AMD Perfumes
+150199	Pulse	AMD Perfumes			bergamot, lemon	rose, musk, peru balsam	guaiac wood, amber
 150200	Hypnotic	Mondial 1908
-150201	Iconic	AMD Perfumes
+150201	Iconic	AMD Perfumes			incense, leather	myrrh, davana	cedar, patchouli
 150202	White Spice	High Notes
-150203	Venin	AMD Perfumes
-150204	Lune	AMD Perfumes
-150205	Reve	AMD Perfumes
+150203	Venin	AMD Perfumes			bergamot, citruses	cedar, patchouli	ambergris, musk, oud
+150204	Lune	AMD Perfumes			mango, blackberry, orris	lotus, jasmine	patchouli, vanilla, black pepper
+150205	Reve	AMD Perfumes			pomegranate, sweet notes	lotus, champaca, persimmon	amber, musk, mahogany
 150206	Unholy Amber	Renoir Parfums
 150208	Enigme des sables	Maison Manël
 150221	Hello Bella Ragazza	Jeisly Blossom
@@ -5660,9 +5920,9 @@ A row stops counting once complete.py brings the scent with its accords.
 150402	Golden Empire	Bujairami			saffron	jasmine, tobacco	akigalawood, benzoin, patchouli, vanilla
 150403	Spoturno 1917	Spoturno
 150404	Moda Elixir IV	The Dua Brand				pineapple, mango, grapefruit, calabrian bergamot, ginger, pink pepper, mango blossom, lavender, geranium, water notes, musk, amber, benzoin, peru balsam, guaiac wood, vetiver, suede, patchouli
-150405	Milk of the Siren	Portals Parfums
-150406	Pluto	Portals Parfums
-150407	Powder	Portals Parfums
+150405	Milk of the Siren	Portals Parfums				rice, cream, cinnamon, hazelnut, vanilla, sandalwood
+150406	Pluto	Portals Parfums				plum, rum, whipped cream, black pepper, cacao, patchouli, labdanum
+150407	Powder	Portals Parfums				marshmallow, vanilla, almond, saffron, ginger
 150408	Double Patchouli	Phaedon
 150409	Solstice Serenade	DejaVous
 150410	Fleurs du Ciel	DejaVous
@@ -5701,6 +5961,16 @@ A row stops counting once complete.py brings the scent with its accords.
 150449	SUGAR BABY	Monblue
 150450	SUR LA PLAGE	Teo Cabanel
 150452	Cha-Ba	Liberta Perfume
+150460	Eye of the Vault	MANGLA	2026	unisex
+150461	The Limitless Realm	MANGLA	2026	unisex
+150462	Art of Motion	MANGLA	2026	unisex
+150463	Kiss of Healing	MANGLA	2026	unisex
+150464	The Purest of Snow	MANGLA	2026	unisex
+150465	Earthen Breath	MANGLA	2026	unisex
+150466	Thaw Glow	MANGLA	2026	unisex
+150467	White Silence	MANGLA	2026	unisex
+150468	Pilgrim Revival	MANGLA	2026	unisex
+150469	Sacred Ripple	MANGLA	2026	unisex
 150470	Xuanwu	Le Baron
 150471	Qinglong	Le Baron
 150472	Baihu	Le Baron
@@ -6051,8 +6321,24 @@ A row stops counting once complete.py brings the scent with its accords.
 150931	Satin Kiss	Mazalle Elite
 150932	Heavenly Loaf’s Fluff Of Sweetness	The Dua Brand			cotton candy, marshmallow	vanilla	musk
 150933	White Choco Milk & Macadamia Cookies	The Dua Brand			caramel, sea salt	coumarin, honey	tonka bean, vanilla, white musk
+150934	Rummy	Leo MontClair	2026	unisex
+150935	Carbone	Leo MontClair	2026	unisex
+150936	Monaco	Leo MontClair	2026	unisex
+150937	Vanilla	Leo MontClair	2026	unisex
+150938	Mimosa	Leo MontClair	2026	unisex
+150939	Sigma	Leo MontClair	2026	unisex
 150940	Phangan	Antonelli Ki Parfums	2023	unisex
 150941	Soblazn	Antonelli Ki Parfums	2023	women
+150942	Imperial Night	Teodora Doukas	2025	men
+150943	Thalor	Teodora Doukas	2025	unisex
+150944	Adrenis	Teodora Doukas	2025	unisex
+150945	Aurora	Teodora Doukas	2025	unisex
+150946	Blooming Epoque	Teodora Doukas	2025	women
+150947	Cuir Amber	Teodora Doukas	2025	unisex
+150948	Dark Enigma	Teodora Doukas	2025	men
+150949	Deep Wave	Teodora Doukas	2025	men
+150950	Florentia	Teodora Doukas	2025	unisex
+150951	Tropique	Teodora Doukas	2025	unisex
 150993	Latina Tabaccum	Al-Maham
 150994	Latte Pacifique (hybrid)	Al-Maham
 150995	Afrodite Mystic Garden	Yasmin Beauty
@@ -6094,17 +6380,17 @@ A row stops counting once complete.py brings the scent with its accords.
 151038	Golden Hour	ERA Collection
 151039	Soft Spoken	Bujairami			pink pepper, sichuan pepper, ginger, blood orange, bergamot	cashmeran, egyptian jasmine	musk, ambroxan, guaiac wood
 151040	Parade Édition Spéciale	Celine
-151041	Tonka Bean	Mivaan Perfume
-151042	Oud Elixir	Mivaan Perfume
-151043	Sovereign	Mivaan Perfume
-151044	Enigma	Mivaan Perfume
-151045	Vibrance	Mivaan Perfume
-151046	Vanilla Seen	Mivaan Perfume
+151041	Tonka Bean	Mivaan Perfume			saffron, bergamot	oud, bulgarian rose	tonka bean, sugar cane, amber, white musk, oakmoss
+151042	Oud Elixir	Mivaan Perfume			passionfruit, fruity notes, saffron, turkish rose	oud, benzoin, patchouli	leather, akigalawood, amber, vanilla, labdanum
+151043	Sovereign	Mivaan Perfume			bergamot, lemon, orange	cinnamon, ginger, neroli	ambroxan, black tea, frankincense, guaiac wood
+151044	Enigma	Mivaan Perfume			pear, bergamot, mandarin orange, ginger	orange blossom, woody notes	musk, ambroxan, akigalawood, cedar
+151045	Vibrance	Mivaan Perfume			grapefruit, bergamot, jasmine, magnolia	ginger, herbal notes, powdery notes	musk, cedar, amber, patchouli, orris root
+151046	Vanilla Seen	Mivaan Perfume			caramel	coumarin, honey	vanilla, white musk
 151047	Loyalty	Express
-151048	Exotic Land	Mivaan Perfume
-151049	Summer Sine X	Mivaan Perfume
-151050	Elysian	Mivaan Perfume
-151051	Wanderlust	Mivaan Perfume
+151048	Exotic Land	Mivaan Perfume			frankincense, cardamom, elemi, lemon, bergamot, sichuan pepper	patchouli, anise, coriander, saffron, cumin, wormwood, orange blossom, geranium, rose	vanilla, amber, benzoin, oud, opoponax, birch, labdanum, ambergris, musk
+151049	Summer Sine X	Mivaan Perfume			bergamot, apple, lemon, black currant, pink pepper	pineapple, patchouli, moroccan jasmine	birch, musk, oakmoss, cedar, ambroxan
+151050	Elysian	Mivaan Perfume			juniper berries, nutmeg, bergamot, pineapple	coriander	musk, woody notes, cedar, amber, vanilla
+151051	Wanderlust	Mivaan Perfume			bergamot, lemon, pink pepper	black currant, saffron, cinnamon	guaiac wood, cedar, olibanum
 151052	Loyalty	Express
 151053	Dolç Fosc	Mirall
 151054	Llevant	Mirall
@@ -6150,6 +6436,12 @@ A row stops counting once complete.py brings the scent with its accords.
 151101	Dream Girl	Victoria S Secret
 151102	Extra Sweet	Victoria S Secret
 151103	Heartbreaker	Victoria S Secret			strawberry	jasmine	vanilla
+151106	Pane e Burro	Gourmart	2026	unisex
+151109	Frappè alla Banana	Gourmart	2026	unisex
+151112	Fatti Mordere	Gourmart	2026	unisex
+151113	Croissant	Gourmart	2026	unisex
+151114	Caffè Nocciolino	Gourmart	2026	unisex
+151115	Burro di Monoi	Gourmart	2026	unisex
 151121	Oasis	La Maga y El Lobo
 151122	Prisma	La Maga y El Lobo
 151123	Shogun	La Maga y El Lobo
@@ -6513,7 +6805,7 @@ A row stops counting once complete.py brings the scent with its accords.
 151610	La Roseraie	Touché.
 151611	Le Protecteur	Touché.
 151612	Cherry Crush	Touché.
-151613	Thorn and Throne	Day Three
+151613	Thorn and Throne	Day Three			blackberry, peach	cognac, rose, frankincense	myrrh, amber, caramel
 151614	La Roseraie	Touché.
 151616	Purple Spell	Curiosa
 151617	Starlight	Curiosa
