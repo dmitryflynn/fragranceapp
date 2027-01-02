@@ -21,8 +21,9 @@ const newest=[]
  const have=new Set([...original,...supplement.map(r=>r[8]),...ownRecords.map(r=>r[8])])
  const more=rest.filter(r=>!have.has(r[8]))
  for(const r of more)have.add(r[8])
- // Released since, and mostly known only by name until the next data release.
- for(const line of fs.readFileSync('catalog/newest.txt','utf8').split('\n').filter(l=>/^\d/.test(l))){
+ // Released since, and mostly known only by name until the next data release. Then those
+ // that only shops list.
+ for(const line of ['newest','shops'].flatMap(f=>fs.readFileSync('catalog/'+f+'.txt','utf8').split('\n')).filter(l=>/^\d/.test(l))){
   const [id,name,brand,year='',audience='',top='',heart='',base='']=line.split('\t')
   if(!have.has(id))more.push([name,brand,year,top,heart,base,'',[],id,audience,'','']),newest.push(id)
  }
