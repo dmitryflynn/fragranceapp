@@ -87,12 +87,28 @@ async function ask(m){await ctx.onmessage({data:{mode:'search',custom:[],q:'',st
   assert.deepEqual([...ctx.seasonOf(row(id))],[])
   assert((await ask({q:'pineward'})).count>40)
  }
+ // The way people really type: slips, short names, strengths and joined words.
+ {
+  const plain=vm.runInContext('clean',ctx),first=async q=>{const d=await ask({q});return d.out.length?[...d.out[0].slice(0,2).map(plain),!!d.fixed].join():''}
+  for(const [q,name,house,fixed=false] of [['sauvge','sauvage','dior',true],['savage dior','sauvage','dior',true],['bacarat rouge','baccaratrouge540','maisonfranciskurkdjian',true],['ysl black opium','blackopium','yvessaintlaurent'],['dior sauvage edp','sauvageeaudeparfum','dior'],['poison dior','poison','dior'],['tf oud wood','oudwood','tomford'],['chanel number 5','chanelno5eaudeparfum','chanel'],['br540','baccaratrouge540','maisonfranciskurkdjian'],['one million','1million','pacorabanne'],['creed adventus','aventus','creed',true]])assert.equal(await first(q),[name,house,fixed].join(),q)
+  // What is spelled right, or is a note, is left as it was typed. So is nonsense.
+  for(const q of ['vanilla rose','creed','chan','oud','sauvage elixir'])assert(!(await ask({q})).fixed,q)
+  assert.equal((await ask({q:'zzqqxx'})).count,0)
+  // A filter that leaves nothing is no reason to change the words.
+  assert(!(await ask({q:'aventus',gender:'women',season:'Winter',family:'coconut'})).fixed)
+  const all=await ask({q:'sauvge'}),men=await ask({q:'sauvge',gender:'men'}),next=await ask({q:'savage',start:30});assert(men.fixed==='sauvage'&&men.count<all.count&&!next.fixed)
+ }
  const a=await ask({q:'creed aventus',gender:'men'}),id=a.out[0][8]
  assert.equal(row(id)[0],'Aventus')
  const b=await ask({season:'Summer',gender:'unisex',family:'citrus'})
  assert(b.out.length===30&&b.out.every(r=>r[9]==='unisex'&&r[7].includes('citrus')&&ctx.seasonOf(row(r[8])).includes('Summer')))
  const c=await ask({mode:'similar',seed:[row(id)],exclude:[id],prefs:[]})
  assert(c.out.length===6&&c.out.every(x=>x.r[8]!==id&&x.shared.length>=2))
+ // Two scents of one perfumer are more alike than their notes tell, and so are two for the same people.
+ {
+  const seed=row('2145')||row(id),{out}=await ask({mode:'similar',seed:[seed],exclude:[seed[8]]}),flip={men:'women',women:'men'}[seed[9]]
+  assert(out.length===6&&(!flip||out.filter(x=>x.r[9]===flip).length<2))
+ }
  console.log('Matches:',c.out[0].r[0],c.out[0].shared.slice(0,3))
  assert.equal((await ask({start:30})).out.length,30)
 })()

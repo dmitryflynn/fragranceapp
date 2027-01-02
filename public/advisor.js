@@ -36,7 +36,7 @@ const needsCare=/\b(kill(ing)? my ?self|suicid\w*|end(ing)? (my life|it all)|(wa
 async function askKolone(text,{lean,than,day,skip}={}){
  if(needsCare.test(text.replace(/[‘’]/g,"'")))return {status:'care',say:'',picks:[]}
  const plan=readPlan(text)
- plannedDay=dayWith(day?.weather||plan.weather,day?.occasion||plan.occasion)
+ plannedDay=dayWith(day?.weather||plan.weather,day?.occasion||plan.occasion,day?.at)
  try{
   let list=rotationOptions().filter(x=>x.days!==0&&!skip?.(x.id))
   if(plan.forgotten)list=[...list].sort((a,b)=>(b.days??9999)-(a.days??9999))
@@ -98,6 +98,9 @@ async function useTools(turns){
  // Their calendar fills in what they didn't say. Their own words always win.
  const plan=ask.kind==='buy'?null:planFor(text,ask.occasion)
  if(plan&&!ask.occasion)ask.occasion=plan.kind
+ // A plan's own hour decides how warm it will be. "Tonight" alone means about eight.
+ if(plan?.at!=null)ask.at=plan.at
+ else if(/\b(tonight|tn|this evening)\b/i.test(text))ask.at=1200
  // "Something like that" and "is it worth it" point at a scent from earlier.
  let named=await namedScents(text)
  for(let i=texts.length-2;!named.length&&ask.like&&ask.step&&i>=0;i--)named=await namedScents(texts[i])
@@ -119,7 +122,7 @@ async function useTools(turns){
 function talkFacts(turns,{ask,plan,named,buy,shown,search,barred,tone},looked){
  const real=new Map(),today=localDay(),weather=ask.weather||todayContext().weather,money=/\$|price|cost|cheap|expensive|worth|spend|budget/i.test(turns.at(-1).text)
  const give=(id,letter,extra)=>{const short=letter+([...real.keys()].filter(k=>k[0]===letter).length+1);real.set(short,id);return describe(id,{id:short,...((letter==='i'||money)&&priceOf(id)?{price:priceOf(id)}:{}),...extra})}
- plannedDay=dayWith(weather,ask.occasion)
+ plannedDay=dayWith(weather,ask.occasion,ask.at)
  let bottles
  try{
   const ready=rotationOptions().filter(x=>x.days!==0&&!barred(x.id)),fits=new Set(ready.map(x=>x.id))
@@ -151,7 +154,7 @@ async function namedScents(text){
  return found
 }
 // Whether its reason already says why it suits the day. If not, the scent itself is the reason.
-const dayReason=(id,ask)=>{plannedDay=dayWith(ask.weather,ask.occasion);try{return dayFit(map[id]).reasons.length>0}finally{plannedDay=null}}
+const dayReason=(id,ask)=>{plannedDay=dayWith(ask.weather,ask.occasion,ask.at);try{return dayFit(map[id]).reasons.length>0}finally{plannedDay=null}}
 // The same conversation without the AI. It can choose from the shelf, find something new,
 // go lighter or bolder, move on, and ask what would narrow it down.
 async function ownTalk(turns,found){
@@ -198,18 +201,18 @@ async function buyVerdict(id,signal){
  return answer&&(!own.near||answer.why.includes(map[own.near][0]))?{...own,why:answer.why}:own
 }
 function ruleVerdict(id){
- const r=map[id],{closest,overlap,valid}=shelfCheck(r),same=overlapPercent(r)||0,score=fit(r)?.score??null
+ const r=map[id],{closest,alike,overlap,valid}=shelfCheck(r),score=fit(r)?.score??null
  const worn=closest?state.wears.filter(w=>w.id===closest).length:0,near=closest?map[closest]:null
  // They have already smelled it, so their own rating beats any score.
  const stars=state['rating'+id]
  if(stars&&stars<=2)return {final:true,verdict:'skip',why:`You gave it ${stars===1?'one star':'two stars'}.`}
  if(excludedByTaste(r,state))return {final:true,verdict:'skip',why:'It has something you asked to avoid.'}
- if(near&&same>=50)return {verdict:'skip',near:closest,why:`You own ${near[0]}, which shares ${overlap.length} of its ${valid} listed notes.${worn?` You’ve worn it ${worn===1?'once':worn+' times'}.`:' You haven’t worn it yet.'}`}
+ if(near&&alike>=.65)return {verdict:'skip',near:closest,why:`You own ${near[0]}, which shares ${overlap.length} of its ${valid} listed notes.${worn?` You’ve worn it ${worn===1?'once':worn+' times'}.`:' You haven’t worn it yet.'}`}
  if(stars>=4)return {final:true,verdict:'yes',why:`You gave it ${stars===5?'five':'four'} stars.`}
  if(learning())return {final:true,verdict:'sample',why:`KOLONE is still learning your taste. Rate ${ratingsLeft()} more ${ratingsLeft()===1?'scent':'scents'} for a clearer answer.`}
  if(score!==null&&score<42)return {verdict:'skip',why:'It leans away from the scents you rate highest.'}
- if(score!==null&&score>=68&&same<35)return {verdict:'yes',why:near?'It suits your taste, and nothing on your shelf is close to it.':'It suits your taste.'}
- if(near&&same>=35)return {verdict:'sample',near:closest,why:`It suits you, but it sits close to ${near[0]}. Try it on skin before you decide.`}
+ if(score!==null&&score>=68&&alike<.5)return {verdict:'yes',why:near?'It suits your taste, and nothing on your shelf is close to it.':'It suits your taste.'}
+ if(near&&alike>=.5)return {verdict:'sample',near:closest,why:`It suits you, but it sits close to ${near[0]}. Try it on skin before you decide.`}
  return {verdict:'sample',why:'It’s near your taste, but not a sure thing. Try it on skin first.'}
 }
 // The best partner on the shelf. The heavier scent goes on first, so it doesn't bury
