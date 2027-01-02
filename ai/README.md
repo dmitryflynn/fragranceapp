@@ -20,7 +20,7 @@ The server uses this folder through `vercel/ai.mjs`. Only the owner can reach it
 | Chat, buy, layer, letter | `nvidia/nemotron-3.5-lightning-30b-a3b`, thinking off | `minimaxai/minimax-m3.1-flash` |
 | Scan | `nvidia/nemotron-3.5-super-vl-120b-a12b` | `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning`, thinking off, then `minimaxai/minimax-m3.1-flash` |
 
-The scan starts the next model after 7 seconds without an answer and gives up at 40. The log then says how each model went, like `nemotron-3.5-super-vl-120b-a12b no reply`.
+The scan starts the next model after 7 seconds without an answer and gives up at 40. If the first answer left a bottle unsure and another model is still reading, it waits up to 3 more seconds and keeps the better one. The log then says how each model went, like `nemotron-3.5-super-vl-120b-a12b no reply`.
 
 NVIDIA retires models often. Set `NVIDIA_MODEL` or `NVIDIA_VISION_MODEL` in Vercel to change one without new code.
 

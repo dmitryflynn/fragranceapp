@@ -49,6 +49,15 @@ assert(drift.n>40000&&drift.worst<.001,JSON.stringify(drift))
  for(const [r,house] of [[back,'Bond No 9'],[twice,'Creed']])assert(r.house&&!r.same&&r.rows.length===9&&r.rows.every(x=>x[1]===house),house)
  assert(!lost.same&&lost.rows[0][0]==='Baccarat Rouge 540','a misread house still offers the scent')
  assert.equal((await ask({mode:'labels',labels:[]})).length,0)
+ // What else is on a bottle: a short house name, the line, the perfumer, a size next to a number, a nickname on a decant.
+ const printed=[['CK','one','CK One'],['Viktor&Rolf','FLOWERBOMB','Flowerbomb'],['Casamorati','Lira','Lira'],['DKNY','Be Delicious','DKNY Be Delicious'],['Frédéric Malle','Carnal Flower Dominique Ropion','Carnal Flower'],['TOM FORD','Private Blend Tuscan Leather','Tuscan Leather'],['Bond No.9 New York','SCENT OF PEACE','The Scent Of Peace'],['Moschino','Toy 2 100 ml','Toy 2'],['MFK','BR540','Baccarat Rouge 540'],['Nishane','Ani Extrait de Parfum','Ani'],['Dior Sauvage','Eau de Toilette','Sauvage'],['Creed Aventus','','Aventus'],['Chloé','Eau de Parfum','Chloe Eau De Parfum'],['Elie Saab','Le Parfum','Le Parfum']]
+ const shown=await ask({mode:'labels',labels:printed.map(([brand,name])=>({brand,name}))})
+ printed.forEach(([brand,name,want],i)=>{assert.equal(shown[i].rows[0]?.[0],want,brand+' '+name);assert(shown[i].same,brand+' '+name+' is clear')})
+ // Who it's for decides between two with one name, and is never ignored.
+ const [men,brit,armaf,hawas]=await ask({mode:'labels',labels:[{brand:'Clinique',name:'Happy for men'},{brand:'Burberry',name:'Brit for him'},{brand:'Armaf',name:'Club de Nuit Intense'},{brand:'Rasasi',name:'Hawas'}]})
+ assert(men.same&&men.rows[0][9]==='men');assert(!brit.same&&brit.rows[0][9]==='men');assert(!armaf.same);assert.equal(hawas.rows[0][0],'Hawas For Him')
+ // A house and a strength, with no name, is only a house.
+ for(const r of await ask({mode:'labels',labels:[{brand:'Gucci',name:'Eau de Parfum'},{brand:'Dior',name:''},{brand:'',name:'Dior'},{brand:'Bond No 9',name:'Eau de Parfum'}]}))assert(r.house&&!r.same&&r.rows.length>5)
 }
 
 // Exclusions follow note families. Accords count by how much they lead.

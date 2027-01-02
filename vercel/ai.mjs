@@ -21,8 +21,8 @@ export const lineup=(job,env={})=>job==='scan'
 // Milliseconds. If a model hasn't answered by `backup`, the next one starts too and the
 // first good answer wins. At `stop` the app gives up and uses its own rules. The scan's
 // stop has to stay under the app's own wait in askServer and Vercel's 60 seconds.
-const pace={ask:{backup:3500,stop:8000},chat:{backup:4000,stop:11000},buy:{backup:3000,stop:6500},layer:{backup:3000,stop:6500},letter:{backup:12000,stop:25000},scan:{backup:7000,stop:40000}}
-const room={ask:700,chat:600,buy:300,layer:300,letter:900,scan:1200}
+const pace={ask:{backup:3500,stop:8000},chat:{backup:4000,stop:11000},buy:{backup:3000,stop:6500},layer:{backup:3000,stop:6500},letter:{backup:12000,stop:25000},scan:{backup:7000,stop:40000,better:3000}}
+const room={ask:700,chat:600,buy:300,layer:300,letter:900,scan:2600} // Forty bottles are about 2,000 tokens.
 
 // ---------- What may be sent ----------
 // The browser's message is never passed on as it is. Only these fields are copied, and
@@ -78,6 +78,14 @@ export function readJson(text){
  const from=s.indexOf('{'),to=s.lastIndexOf('}')
  try{return from<0?null:JSON.parse(s.slice(from,to+1))}catch{return null}
 }
+// A long list can be cut off when a model runs out of room. The bottles before the cut are
+// still good, so each whole one is kept. A bare list, without "found", is read the same way.
+function readBottles(text){
+ const whole=readJson(text);if(Array.isArray(whole?.found))return whole
+ const found=[]
+ for(const [part] of String(text??'').replace(/<think>[\s\S]*?(<\/think>|$)/g,'').matchAll(/\{[^{}]*\}/g))try{const x=JSON.parse(part);if('brand' in x||'name' in x)found.push(x)}catch{}
+ return found.length?{found}:null
+}
 const curl=s=>s.replace(/(\p{L})'(\p{L})/gu,'$1’$2')
 const dress=v=>typeof v==='string'?curl(v):Array.isArray(v)?v.map(dress):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,k==='id'?x:dress(x)])):v
 // Some models refuse a fixed answer shape. NVIDIA's pages say so for these two, and any
@@ -107,7 +115,7 @@ async function one(model,job,input,key,signal,send,light=false){
   if(r.ok&&refused)nearsighted.add(model)
  }
  if(!r.ok)throw new Trouble(reasons[r.status]||'down')
- const answer=checkAnswer(job,readJson((await r.json()).choices?.[0]?.message?.content),input)
+ const answer=checkAnswer(job,(job==='scan'?readBottles:readJson)((await r.json()).choices?.[0]?.message?.content),input)
  if(!answer)throw new Trouble('blocked')
  // Seeing no bottles at all is worth a second look by the other model.
  if(job==='scan'&&!answer.found.length)throw new Trouble('empty')
@@ -118,8 +126,10 @@ async function one(model,job,input,key,signal,send,light=false){
 export async function askModels(job,input,{key,env={},send=fetch,timing=pace[job]}){
  const stop=new AbortController(),models=[...new Set(lineup(job,env))],started=Date.now(),trail=models.map(()=>'')
  return new Promise(done=>{
-  let next=0,open=0,reason='slow',timer,empty=false
-  const finish=result=>{clearTimeout(timer);clearTimeout(end);stop.abort();done({...(empty&&!result.answer?{answer:{found:[]}}:result),ms:Date.now()-started,trail:trail.filter(Boolean).join(', ')})}
+  let next=0,open=0,reason='slow',timer,empty=false,held=null,wait
+  // How much of a photo was read: first the clear bottles, then all of them.
+  const read=r=>r.answer.found.filter(x=>x.sure).length*100+r.answer.found.length
+  const finish=result=>{clearTimeout(timer);clearTimeout(end);clearTimeout(wait);if(held&&!result.answer)result=held;stop.abort();done({...(empty&&!result.answer?{answer:{found:[]}}:result),ms:Date.now()-started,trail:trail.filter(Boolean).join(', ')})}
   // A model that starts because the last one is slow gets the small photo, so a photo that
   // is slow to take in can't hold up all of them.
   const start=(late=false)=>{
@@ -128,9 +138,17 @@ export async function askModels(job,input,{key,env={},send=fetch,timing=pace[job
    const at=next++,model=models[at],began=Date.now(),went=how=>{trail[at]=model.split('/').at(-1)+' '+how+' '+(Date.now()-began)+'ms'};open++
    trail[at]=model.split('/').at(-1)+' no reply'
    if(next<models.length)timer=setTimeout(start,timing.backup,true)
-   one(model,job,input,key,stop.signal,send,late).then(result=>{if(stop.signal.aborted)return;went('ok');finish(result)},e=>{
+   one(model,job,input,key,stop.signal,send,late).then(result=>{if(stop.signal.aborted)return;went('ok');open--
+    // The fastest answer often comes from the small photo. If it left a bottle unsure and another
+    // model is still reading, that one gets a moment to do better.
+    if(job!=='scan')return finish(result)
+    if(!held||read(result)>read(held))held=result
+    if(!open||held.answer.found.every(x=>x.sure))return finish(held)
+    clearTimeout(timer);wait??=setTimeout(()=>finish(held),timing.better??0)
+   },e=>{
     if(stop.signal.aborted)return
     open--;reason=e.reason||'down';went(reason);empty||=reason==='empty'
+    if(held){if(!open)finish(held);return}
     // A bad key is bad for every model.
     if(reason!=='key'&&next<models.length)start()
     else if(!open||reason==='key')finish({answer:null,reason})
